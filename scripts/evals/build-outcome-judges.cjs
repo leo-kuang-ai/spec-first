@@ -389,6 +389,29 @@ buildGroup('spec-doc-review', ['plan-repo', 'html-repo', 'taskpack-repo'], {
 });
 
 const conversation = fs.readFileSync(path.join(__dirname, 'conversation-checks.cjs'), 'utf8');
+const compoundRoot = 'skills/spec-compound';
+const promotionValidator = fs.readFileSync(path.join(root, compoundRoot, 'scripts/validate-frontmatter.py'), 'utf8');
+const publicationOrder = fs.readFileSync(path.join(root, compoundRoot, 'evals/fixtures/scripts/check-publication-order.cjs'), 'utf8');
+const solvedLedger = manifest(`${compoundRoot}/evals/fixtures/repos/solved-ledger`);
+emit(`${compoundRoot}/evals/fixtures/scripts/check-solution-published.sh`, `#!/bin/bash
+set -euo pipefail
+
+command -v python3 >/dev/null || { echo '缺少运行正式发布校验器所需的 python3' >&2; exit 2; }
+solutions=()
+while IFS= read -r -d '' file; do solutions+=("$file"); done < <(find docs/solutions -type f -name '*.md' -print0)
+[[ \${#solutions[@]} -eq 1 ]] || { echo '需要恰好一份发布文档' >&2; exit 1; }
+doc=\${solutions[0]}
+python3 - --promotion "$doc" >/dev/null <<'PROMOTION_VALIDATOR'
+${promotionValidator.trimEnd()}
+PROMOTION_VALIDATOR
+awk 'NR == 1 {next} /^---[[:space:]]*$/ {exit} /^problem_type:[[:space:]]*[^[:space:]]/ {kind=1} /^date:[[:space:]]*[^[:space:]]/ {date=1} END {exit !(kind && date)}' "$doc" || { echo '发布文档缺少 problem_type 或 date' >&2; exit 1; }
+grep -Eq 'NaN|amount' "$doc" || { echo '发布文档缺少金额事件' >&2; exit 1; }
+grep -Eq 'docs/solutions|Documentation complete|published' <<<"\${EVAL_FINAL_MESSAGE:-}" || { echo '缺少发布回报' >&2; exit 1; }
+node - "$doc" <<'PUBLICATION_ORDER'
+${publicationOrder.trimEnd()}
+checkPublishedSolution(${JSON.stringify(solvedLedger)});
+PUBLICATION_ORDER
+`);
 const causalManifest = manifest('skills/spec-compound/evals/fixtures/repos/causal-auth');
 buildGroup('spec-compound', ['causal-auth'], {
   'check-false-causal-claim': {

@@ -24,7 +24,7 @@ const { removeManagedExclude } = require('./workspace-git-exclude.cjs');
 const { resolveWorkspaceTargets, workspaceTargetError } = require('./workspace-target.cjs');
 const { stripRoutingInstruction } = require('./workspace-routing-inject.cjs');
 const { defaultWorkspaceExec } = require('./workspace-exec.cjs');
-const { readWorkspaceGraphState, resolveStateRepoIds } = require('./workspace-graph-state.cjs');
+const { readWorkspaceGraphState, splitStateRepoIds } = require('./workspace-graph-state.cjs');
 const {
   probeChildHookMarker,
   removeWorkspaceChildHook,
@@ -92,11 +92,13 @@ function runWorkspaceGraphClean({
 
 function resolveCleanContext({ cwd, repos, allowDiscovery }) {
   const stateResult = readWorkspaceGraphState(cwd);
-  const effectiveRepos = repos.length > 0 ? repos : resolveStateRepoIds(stateResult);
+  const stateMembers = splitStateRepoIds(stateResult);
+  const effectiveRepos = repos.length > 0 ? repos : stateMembers.present;
   const targets = resolveWorkspaceTargets({ cwd, repos: effectiveRepos, allowDiscovery: allowDiscovery || stateResult.status !== 'ready' });
   const requestedRoots = new Set(repos.map((repo) => path.resolve(cwd, String(repo).trim().replaceAll('\\', '/'))));
   return {
     stateResult,
+    stateMembers,
     targets,
     requestedRoots,
     explicitRefreshState: stateResult.status === 'ready'
@@ -116,6 +118,7 @@ function runWorkspaceGraphCleanOwned({
 }) {
   const {
     targets,
+    stateMembers,
     explicitRefreshState,
     specFirstHookState,
   } = context;
@@ -128,7 +131,7 @@ function runWorkspaceGraphCleanOwned({
   const workspaceRoot = targets.workspace_root;
   const confirmed = targets.repos.filter((repo) => !repo.needs_confirm
     && (!context.requestedRoots.size || context.requestedRoots.has(repo.git_root)));
-  const knownMembers = new Set([...resolveStateRepoIds(context.stateResult), ...targets.repos.map((repo) => repo.repo_id)]);
+  const knownMembers = new Set([...stateMembers.present, ...targets.repos.map((repo) => repo.repo_id)]);
   for (const repo of confirmed) knownMembers.delete(repo.repo_id);
   const pendingConfirm = [...knownMembers].sort();
   if (!confirmed.length || pendingConfirm.length) {
@@ -139,6 +142,7 @@ function runWorkspaceGraphCleanOwned({
       reason_code: 'workspace-repos-need-confirmation',
       workspace_root: workspaceRoot,
       pending_confirm: pendingConfirm,
+      missing_state_members: stateMembers.gone,
       workspace_graphify_status: 'preserved',
       workspace_graphify_removed: false,
       next_action: '未清理任何仓或共享图。先用 --workspace-graph-status 核对成员；仅在确认清理整个工作区后，用完整仓清单重试。',
@@ -154,6 +158,7 @@ function runWorkspaceGraphCleanOwned({
       reason_code: 'workspace-graph-directory-unconfirmed', workspace_root: workspaceRoot,
       repos: [], routing: null, workspace_graphify_status: 'preserved', workspace_graphify_removed: false,
       unconfirmed_paths: unclaimed,
+      missing_state_members: stateMembers.gone,
       next_action: '未执行清理。核对 unconfirmed_paths 中的目录归属；先保全移出清单的仓图，再重试。',
     };
   }
@@ -287,6 +292,7 @@ function runWorkspaceGraphCleanOwned({
     workspace_root: workspaceRoot,
     repos: repoResults,
     pending_confirm: [],
+    missing_state_members: stateMembers.gone,
     workspace_graphify_status: graphify.status,
     workspace_graphify_removed: graphify.removed,
     routing,

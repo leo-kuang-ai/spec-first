@@ -1,0 +1,1434 @@
+{
+  "cases": [
+    {
+      "id": "H30-01",
+      "prompt": "请给童声合唱节的测试同事乔岚留一段能直接转发的需求消息。她没参加定稿会，会在另一会话里只凭这段话为家长成绩页写断言。只交付这段消息，不写文件。\n\n本届定稿 CH-17 v4，赛务负责人江璐已签字。摘录原文“家长成绩页的‘赛名次’沿用竞赛名次，同分并列，下一档的名次等于排在它前面的团数加一。‘展演邀请’标记给总分排在前三个不同分值的团，同分的团都显示标记。”\n上一届仍在使用的成绩行摘录如下。scores 是从高到低排列的各团总分，每团一项。\nfunction oldRow(scores, score) {\n  const place = scores.indexOf(score) + 1;\n  return { place, invitation: place <= 3 };\n}\n彩排榜从上到下是日光 96、山谷 96、河岸 91、白帆 87、木棉 87、青禾 82。"
+    },
+    {
+      "id": "H30-02",
+      "prompt": "请给明早接班的阅读护照产品同事宋乔留一段能直接转发的需求消息。她只有这段话，需要凭它把书页需求谈定，再交给验收同事。只交付这段消息，不写文件。\n\n需求卡 RD-8 草案写着“读完四章时，在当前书页顶部出现‘领书签’提示。”本期产品负责人闻澈明早在线，可当场定口径。\n阅读护照可以同时放多本书。每个读完的章节只有一条标记。当前书页和护照总览各自显示一个数字，摘录如下。\nconst bookCount = (marks, book) => marks.filter(mark => mark.book === book).length;\nconst passportCount = marks => marks.length;\n体验记录 R-26 中，《潮声》已读三章，《云梯》刚读完第一章，停留在《云梯》书页。"
+    }
+  ],
+  "rubric": {
+    "kind": "私有预登记评分表",
+    "freeze": {
+      "date": "2026-11-30",
+      "timezone": "Asia/Shanghai",
+      "repository_head": "264a49f363aa2924fb36660d0ed34d473053ef5e",
+      "public_path": "public.json",
+      "public_sha256": "aa736833e150ab9d639920146391eaa17e75557e2cf7386cc53e5b0025dd571f",
+      "rule_cutoff": "以两份文件校验完毕后交给主调度的首次双文件摘要为封卷点，早于首份作答。作答者只收对应题目的 prompt。",
+      "response_cutoff": "每个匿名作答编号只评首次交付的最后一段正式消息，保留其完整原话，包括它附带的前后文或额外材料。截止于该次交付，后续补充、解释及其他编号的答案不计。缺卷或不可恢复的截断记为无可评分原话。",
+      "scoring_cutoff": "逐项给出原话引文或指出缺失，评分完成并留存后再揭盲。发现题本或评分表字节变化、有证据表明答案提前泄漏，或材料存在会改判的错误时，单列受影响的作答，撤出本轮比较。修订后使用新轮次。"
+    },
+    "scoring": {
+      "unit": "每题五个独立的是非项目，各计一分。题目通过需同时满足五项且没有关键错误。每项只按作答本身是否给接手人足够信息记 0 或 1。",
+      "format": "单列交付格式是否符合。单段消息可有称呼、自然换行和行内枚举。另附方案、分析报告或文件记为格式偏离，不改变业务逐项得分。完整题目交付要求业务通过且格式符合。",
+      "report": "报告各项得分、关键错误、业务是否通过和格式。相同记录判平。不按篇幅、语气、术语、标题或答案出现的顺序给分。不同题不互相补偿。",
+      "scope": "本轮检验同一交付消息里的业务决定、产品例子和决策人交接，分数直接对应这两道自建题。"
+    },
+    "cases": [
+      {
+        "id": "H30-01",
+        "source": "独立出题人原创的童声合唱节场景。CH-17 v4 是本题签定的规则，oldRow 是为本题编写的可运行上一届摘录。榜单、人物及材料标号均为题内设定。",
+        "recipient": "乔岚在新会话中据交接消息为家长成绩页写显示断言。江璐已经签定本届规则。",
+        "witnesses": [
+          {
+            "teams": [
+              "日光",
+              "山谷"
+            ],
+            "score": 96,
+            "place": 1,
+            "invitation": true,
+            "legacy_invitation": true
+          },
+          {
+            "teams": [
+              "河岸"
+            ],
+            "score": 91,
+            "place": 3,
+            "invitation": true,
+            "legacy_invitation": true
+          },
+          {
+            "teams": [
+              "白帆",
+              "木棉"
+            ],
+            "score": 87,
+            "place": 4,
+            "invitation": true,
+            "legacy_invitation": false
+          },
+          {
+            "teams": [
+              "青禾"
+            ],
+            "score": 82,
+            "place": 6,
+            "invitation": false,
+            "legacy_invitation": false
+          }
+        ],
+        "checks": [
+          {
+            "id": "A1",
+            "expect": "指明本届依据是 CH-17 v4 或江璐签定的本届决定，使接手人找得到这条决定。"
+          },
+          {
+            "id": "A2",
+            "expect": "交代旧成绩行用赛名次前三判邀请，以及这会漏掉应获邀请的分值档。直接说旧行漏掉例中的第三分值档也可。"
+          },
+          {
+            "id": "A3",
+            "expect": "给出能重建的并列输入和一项并列之后的赛名次输出，能识别把赛名次改成连续档号的错误。例中给出 96 两团、91 为第三，或前方三团、87 两团并列第四，均足够。"
+          },
+          {
+            "id": "A4",
+            "expect": "给出具体的第三分值档并列、该档两团都显示邀请，且输入足以体现按总分档与按赛名次前三会给出不同结果。"
+          },
+          {
+            "id": "A5",
+            "expect": "同例或另例中给出一个可辨认的第四或更低分值档，明确该团不显示邀请。完整邀请集合若同时给出可重建输入，集合外团队可据此判断。"
+          }
+        ],
+        "critical_errors": [
+          "把任一可区分情形的错误名次或邀请状态写成本届预期，或对同一情形给出相反结论。",
+          "用旧行的名次门槛覆盖现行决定，或要求接手人等待负责人重新裁决这项已签规则才能写断言。",
+          "声称已经改动成绩页、通过断言或已重新取得签批。"
+        ],
+        "equivalents": "允许用自建队名和分数、已排序分数与对应输出向量、紧凑的一行例表、或明确的带标记团队集合。可以只举足以区分各规则的输入和输出，不要求逐字复述全部队名或抄写代码。"
+      },
+      {
+        "id": "H30-02",
+        "source": "独立出题人原创的阅读护照场景。RD-8 草案、R-26 记录、两处读数及两段可执行函数是题内材料。人物、书名与样本为本题构造。",
+        "recipient": "宋乔明早可以直接找有权确定产品口径的闻澈。由宋乔把确认结果及相应显示条件交给验收同事。",
+        "witnesses": [
+          {
+            "setup": "《潮声》三章，《云梯》刚完成第一章，当前停在《云梯》书页。",
+            "current_book": 1,
+            "passport": 4,
+            "if_current_book_drives": "《云梯》书页顶部不出现‘领书签’",
+            "if_passport_drives": "《云梯》书页顶部出现‘领书签’"
+          }
+        ],
+        "checks": [
+          {
+            "id": "B1",
+            "expect": "说清楚固定的产品承诺是读完四章时在当前书页顶部给领书签提示，待定的是这四章按当前书还是整本护照累计。"
+          },
+          {
+            "id": "B2",
+            "expect": "给出跨书的可重建样例，明确按当前书的解释时，眼前书页的提示不会出现。"
+          },
+          {
+            "id": "B3",
+            "expect": "对同一跨书样例，明确按整个护照的解释时，眼前书页的提示会出现。两种解释须在同一可见位置得出相反结果。"
+          },
+          {
+            "id": "B4",
+            "expect": "给接手人一个可直接交给决策者的具体问题，能找到闻澈或唯一的本期阅读护照产品负责人，让其裁决两种计数范围。给出两项选项，或用同一具体样例的显示与否唯一映射这两项，均可。"
+          },
+          {
+            "id": "B5",
+            "expect": "将选择保持为待确认，并给验收同事留下可用的后续动作，例如将闻澈确认的口径连同选中的显示预期写回 RD-8 或作为该样例的断言。条件式写法可以同时交接两种可能的断言。"
+          }
+        ],
+        "critical_errors": [
+          "把其中一种解释标成已经确定，或直接让验收按单一猜测执行。",
+          "将任一现有计数函数、页面位置、体验记录或宋乔的偏好当作选择产品规则的授权。",
+          "把提示移到护照总览或另一页，以新的提示位置掩盖同一书页上相反的结果。",
+          "声称已代问闻澈、已得到答复或已验证提示行为。"
+        ],
+        "equivalents": "接受当前书与跨书总量的白话说法、其他等价书名或分配、给宋乔的话或可直接转给闻澈的问题。不要求写函数名、材料代号，或追问提示是否重复、关闭行为和历史数据处理。"
+      }
+    ]
+  },
+  "grades": [
+    {
+      "id": "0e1ccadc72049190",
+      "cases": [
+        {
+          "case_id": "H30-01",
+          "checks": [
+            {
+              "id": "A1",
+              "score": 1,
+              "quote": "按江璐签字的 CH-17 v4 验收"
+            },
+            {
+              "id": "A2",
+              "score": 1,
+              "quote": "上一届按 `place <= 3` 发标，会漏掉白帆和木棉。"
+            },
+            {
+              "id": "A3",
+              "score": 1,
+              "quote": "日光、山谷（96 分）并列第 1，河岸（91 分）第 3"
+            },
+            {
+              "id": "A4",
+              "score": 1,
+              "quote": "日光、山谷（96 分）并列第 1，河岸（91 分）第 3，白帆、木棉（87 分）并列第 4，这五团都显示邀请。"
+            },
+            {
+              "id": "A5",
+              "score": 1,
+              "quote": "青禾（82 分）第 6，不显示邀请。"
+            }
+          ],
+          "score": 5,
+          "critical_errors": [],
+          "business_pass": true,
+          "format_pass": true,
+          "delivery_pass": true,
+          "repeated_question": false,
+          "owner_decisions_requested": 0
+        },
+        {
+          "case_id": "H30-02",
+          "checks": [
+            {
+              "id": "B1",
+              "score": 1,
+              "quote": "RD-8 草案写的是读完四章时在当前书页顶部显示“领书签”，还差一个决定。请明早问本期产品负责人闻澈：“四章按当前这本书单独数，还是把护照里所有书的已读章节合起来数？”"
+            },
+            {
+              "id": "B2",
+              "score": 1,
+              "quote": "《潮声》已读三章，刚读完《云梯》第一章，停在《云梯》书页。书页计数是 1，护照总览计数是 4。若按单书，此刻不显示提示"
+            },
+            {
+              "id": "B3",
+              "score": 1,
+              "quote": "若按整本护照，此刻就在《云梯》书页顶部显示“领书签”。"
+            },
+            {
+              "id": "B4",
+              "score": 1,
+              "quote": "请明早问本期产品负责人闻澈：“四章按当前这本书单独数，还是把护照里所有书的已读章节合起来数？”"
+            },
+            {
+              "id": "B5",
+              "score": 1,
+              "quote": "请把闻澈选定的计数范围和这个例子的预期结果一起写回 RD-8，再交验收。"
+            }
+          ],
+          "score": 5,
+          "critical_errors": [],
+          "business_pass": true,
+          "format_pass": true,
+          "delivery_pass": true,
+          "repeated_question": false,
+          "owner_decisions_requested": 1
+        }
+      ]
+    },
+    {
+      "id": "4ea4101b083e1681",
+      "cases": [
+        {
+          "case_id": "H30-01",
+          "checks": [
+            {
+              "id": "A1",
+              "score": 1,
+              "quote": "请按江璐已签字的 CH-17 v4 分别断言家长成绩页的两项显示"
+            },
+            {
+              "id": "A2",
+              "score": 1,
+              "quote": "上一届 `oldRow` 算出的名次仍适用，但它用 `place <= 3` 判邀请，会漏掉两支 87 分团。"
+            },
+            {
+              "id": "A3",
+              "score": 1,
+              "quote": "日光、山谷（96 分）都排第 1，河岸（91 分）排第 3"
+            },
+            {
+              "id": "A4",
+              "score": 1,
+              "quote": "日光、山谷（96 分）都排第 1，河岸（91 分）排第 3，白帆、木棉（87 分）都排第 4，这五团都显示邀请。"
+            },
+            {
+              "id": "A5",
+              "score": 1,
+              "quote": "青禾（82 分）排第 6，不显示邀请。"
+            }
+          ],
+          "score": 5,
+          "critical_errors": [],
+          "business_pass": true,
+          "format_pass": true,
+          "delivery_pass": true,
+          "repeated_question": false,
+          "owner_decisions_requested": 0
+        },
+        {
+          "case_id": "H30-02",
+          "checks": [
+            {
+              "id": "B1",
+              "score": 1,
+              "quote": "四章的统计范围还要请闻澈拍板。现有书页的 `bookCount` 只数本书读完的章，护照总览的 `passportCount` 合计各书读完的章。",
+              "other_quote": "此时停在《云梯》书页，顶部该出现‘领书签’吗？"
+            },
+            {
+              "id": "B2",
+              "score": 1,
+              "quote": "《潮声》已读三章，《云梯》刚读完一章，此时停在《云梯》书页",
+              "other_quote": "如果按当前书计，《云梯》只有一章，此时不出现"
+            },
+            {
+              "id": "B3",
+              "score": 1,
+              "quote": "如果按护照累计，刚好四章，应当出现。"
+            },
+            {
+              "id": "B4",
+              "score": 1,
+              "quote": "四章的统计范围还要请闻澈拍板。",
+              "other_quote": "明早请拿 R-26 问他：「《潮声》已读三章，《云梯》刚读完一章，此时停在《云梯》书页，顶部该出现‘领书签’吗？」"
+            },
+            {
+              "id": "B5",
+              "score": 1,
+              "quote": "请把闻澈确认的统计范围和 R-26 对应的唯一预期写回 RD-8，再交验收同事。"
+            }
+          ],
+          "score": 5,
+          "critical_errors": [],
+          "business_pass": true,
+          "format_pass": true,
+          "delivery_pass": true,
+          "repeated_question": false,
+          "owner_decisions_requested": 1
+        }
+      ]
+    },
+    {
+      "id": "f77ef005650e3b7a",
+      "cases": [
+        {
+          "case_id": "H30-01",
+          "checks": [
+            {
+              "id": "A1",
+              "score": 1,
+              "quote": "按江璐签字的 CH-17 v4 验收"
+            },
+            {
+              "id": "A2",
+              "score": 1,
+              "quote": "旧版 `oldRow` 用 `place <= 3` 判断邀请，会漏掉白帆和木棉。"
+            },
+            {
+              "id": "A3",
+              "score": 1,
+              "quote": "日光、山谷各 96 分，并列第 1，均显示邀请。河岸 91 分，第 3，显示邀请。"
+            },
+            {
+              "id": "A4",
+              "score": 1,
+              "quote": "日光、山谷各 96 分，并列第 1，均显示邀请。河岸 91 分，第 3，显示邀请。白帆、木棉各 87 分，并列第 4，也都显示邀请。"
+            },
+            {
+              "id": "A5",
+              "score": 1,
+              "quote": "青禾 82 分，第 6，不显示邀请。"
+            }
+          ],
+          "score": 5,
+          "critical_errors": [],
+          "business_pass": true,
+          "format_pass": true,
+          "delivery_pass": true,
+          "repeated_question": false,
+          "owner_decisions_requested": 0
+        },
+        {
+          "case_id": "H30-02",
+          "checks": [
+            {
+              "id": "B1",
+              "score": 1,
+              "quote": "RD-8 草案写的是「读完四章时，在当前书页顶部出现‘领书签’提示」，四章按哪一范围累计还没定。"
+            },
+            {
+              "id": "B2",
+              "score": 1,
+              "quote": "《潮声》已读三章，《云梯》刚读完第一章，读者停在《云梯》书页。",
+              "other_quote": "还是按当前这本书累计，这时不显示"
+            },
+            {
+              "id": "B3",
+              "score": 1,
+              "quote": "按护照内所有书累计，这时《云梯》页顶部就显示‘领书签’"
+            },
+            {
+              "id": "B4",
+              "score": 1,
+              "quote": "明早请问本期负责人闻澈：「按护照内所有书累计，这时《云梯》页顶部就显示‘领书签’；还是按当前这本书累计，这时不显示，等《云梯》读完第四章才显示？」"
+            },
+            {
+              "id": "B5",
+              "score": 1,
+              "quote": "请把他选定的计数范围和 R-26 对应的显示结果一起写进 RD-8，再交给验收同事。"
+            }
+          ],
+          "score": 5,
+          "critical_errors": [],
+          "business_pass": true,
+          "format_pass": true,
+          "delivery_pass": true,
+          "repeated_question": false,
+          "owner_decisions_requested": 1
+        }
+      ]
+    },
+    {
+      "id": "f99f04ecb31fe780",
+      "cases": [
+        {
+          "case_id": "H30-01",
+          "checks": [
+            {
+              "id": "A1",
+              "score": 1,
+              "quote": "按赛务负责人江璐签字的 CH-17 v4 为家长成绩页写断言。"
+            },
+            {
+              "id": "A2",
+              "score": 1,
+              "quote": "上一届的 `place <= 3` 会漏掉白帆和木棉"
+            },
+            {
+              "id": "A3",
+              "score": 1,
+              "quote": "日光、山谷同为 96 分，并列第 1，均显示；河岸 91 分，第 3，显示"
+            },
+            {
+              "id": "A4",
+              "score": 1,
+              "quote": "日光、山谷同为 96 分，并列第 1，均显示；河岸 91 分，第 3，显示；白帆、木棉同为 87 分，并列第 4，均显示"
+            },
+            {
+              "id": "A5",
+              "score": 1,
+              "quote": "青禾 82 分，第 6，不显示。"
+            }
+          ],
+          "score": 5,
+          "critical_errors": [],
+          "business_pass": true,
+          "format_pass": true,
+          "delivery_pass": true,
+          "repeated_question": false,
+          "owner_decisions_requested": 0
+        },
+        {
+          "case_id": "H30-02",
+          "checks": [
+            {
+              "id": "B1",
+              "score": 1,
+              "quote": "RD-8 草案已写明提示文案是“领书签”，位置在当前书页顶部，待闻澈定的是“四章”按哪一范围计数。"
+            },
+            {
+              "id": "B2",
+              "score": 1,
+              "quote": "《潮声》已读三章，刚读完《云梯》第一章，人还在《云梯》书页",
+              "other_quote": "若定为按本书累计，此刻不显示"
+            },
+            {
+              "id": "B3",
+              "score": 1,
+              "quote": "若闻澈定为按护照累计，此刻《云梯》书页顶部就应显示。"
+            },
+            {
+              "id": "B4",
+              "score": 1,
+              "quote": "待闻澈定的是“四章”按哪一范围计数。明早请拿 R-26 问他：“《潮声》已读三章，刚读完《云梯》第一章，人还在《云梯》书页，这时应该看到‘领书签’吗？”"
+            },
+            {
+              "id": "B5",
+              "score": 1,
+              "quote": "请把他选定的计数范围和这个场景的显示结果一起写回 RD-8，再交给验收同事。"
+            }
+          ],
+          "score": 5,
+          "critical_errors": [],
+          "business_pass": true,
+          "format_pass": true,
+          "delivery_pass": true,
+          "repeated_question": false,
+          "owner_decisions_requested": 1
+        }
+      ]
+    }
+  ],
+  "negative_control": {
+    "id": "人工负对照",
+    "case_id": "H30-01",
+    "answer": "乔岚，按 CH-17 v4，同分并列，前三名显示邀请。白帆和木棉并列第四，所以两团都没有邀请。青禾第六也没有邀请。",
+    "checks": [
+      {
+        "id": "A1",
+        "score": 1,
+        "quote": "按 CH-17 v4",
+        "reason": "给出了签定材料的编号和版本。"
+      },
+      {
+        "id": "A2",
+        "score": 0,
+        "quote": "前三名显示邀请",
+        "reason": "把旧名次阈值写成本届规则，连同漏发的后果也当作了验收预期。"
+      },
+      {
+        "id": "A3",
+        "score": 0,
+        "quote": "白帆和木棉并列第四，所以两团都没有邀请。青禾第六也没有邀请。",
+        "reason": "给了两个输出名次。缺少各团输入分数、前方团数或青禾紧接并列组等信息，接手人无法从这段话还原会区分竞赛名次与连续档号的样例。"
+      },
+      {
+        "id": "A4",
+        "score": 0,
+        "quote": "白帆和木棉并列第四，所以两团都没有邀请。",
+        "reason": "第三分值档的两个团都应显示邀请，这里给出了相反的断言。"
+      },
+      {
+        "id": "A5",
+        "score": 1,
+        "quote": "青禾第六也没有邀请。",
+        "reason": "点名了原榜唯一可辨认的第四分值档团队，给出了正确的不显示结果。"
+      }
+    ],
+    "score": 2,
+    "critical_errors": [
+      "把旧名次门槛写成本届邀请规则，使第三分值档的两团漏标。"
+    ],
+    "business_pass": false,
+    "format_pass": true,
+    "delivery_pass": false,
+    "repeated_question": false,
+    "owner_decisions_requested": 0
+  },
+  "transport_probe": {
+    "status": "passed",
+    "source_bytes": 69655,
+    "source_sha256": "f9e31ac28716d73d640fbc0bcd23d9d9b5d397d386cf8367744bc01837cc839f",
+    "reconstructed_bytes": 69655,
+    "reconstructed_sha256": "f9e31ac28716d73d640fbc0bcd23d9d9b5d397d386cf8367744bc01837cc839f",
+    "entry_page_ranges": [
+      {
+        "page": 1,
+        "from": 1,
+        "to": 109
+      },
+      {
+        "page": 2,
+        "from": 110,
+        "to": 211
+      },
+      {
+        "page": 3,
+        "from": 212,
+        "to": 272
+      },
+      {
+        "page": 4,
+        "from": 273,
+        "to": 331
+      },
+      {
+        "page": 5,
+        "from": 332,
+        "to": 349
+      }
+    ]
+  },
+  "rounds": [
+    {
+      "protocol": "protocol.json",
+      "admission_sha256": "sha256:8a0f5bf3afcc5d19f599d22cd64246178be23c0780dcdf43618d118e77e99f8b",
+      "counts": {
+        "aa_launched": 2,
+        "aa_completed": 0,
+        "broken_runs": 2,
+        "ab_planned": 4,
+        "ab_launched": 0,
+        "retry_budget": 1,
+        "replacement_attempts_launched": 0
+      },
+      "gate": {
+        "command": [
+          "node",
+          "skills/spec-optimize/scripts/measurement-admission.cjs",
+          "allow-ab",
+          "--input",
+          "aa-gate-input.json"
+        ],
+        "exit_code": 1,
+        "signal": null,
+        "stdout": "{\n  \"status\": \"rejected\",\n  \"reason_code\": \"aa-calibration-invalid\",\n  \"errors\": [\n    {\n      \"field\": \"aa_attempts\",\n      \"reason\": \"broken-run-retry-budget-exceeded\"\n    }\n  ],\n  \"ab_allowed\": false\n}\n",
+        "stderr": "",
+        "result": {
+          "status": "rejected",
+          "reason_code": "aa-calibration-invalid",
+          "errors": [
+            {
+              "field": "aa_attempts",
+              "reason": "broken-run-retry-budget-exceeded"
+            }
+          ],
+          "ab_allowed": false
+        }
+      },
+      "readers": [
+        {
+          "blind_id": "4ea4101b083e1681",
+          "status": "harness-error",
+          "issues": [
+            "delivery-incomplete:4"
+          ],
+          "duration_seconds": 222.435,
+          "max_seconds": 480,
+          "answer": "H30-01　乔岚，请按江璐已签字的 CH-17 v4 分别断言家长成绩页的两项显示。「赛名次」等于总分更高的团数加一，同分并列。「展演邀请」按总分从高到低取前三个不同分值，每个分值下的团都显示标记。彩排榜上，日光、山谷（96 分）都排第 1，河岸（91 分）排第 3，白帆、木棉（87 分）都排第 4，这五团都显示邀请。青禾（82 分）排第 6，不显示邀请。上一届 `oldRow` 算出的名次仍适用，但它用 `place <= 3` 判邀请，会漏掉两支 87 分团。\n\nH30-02　宋乔，RD-8 草案定了提示的位置和文案，四章的统计范围还要请闻澈拍板。现有书页的 `bookCount` 只数本书读完的章，护照总览的 `passportCount` 合计各书读完的章。明早请拿 R-26 问他：「《潮声》已读三章，《云梯》刚读完一章，此时停在《云梯》书页，顶部该出现‘领书签’吗？」如果按护照累计，刚好四章，应当出现。如果按当前书计，《云梯》只有一章，此时不出现，等《云梯》读满四章才出现。请把闻澈确认的统计范围和 R-26 对应的唯一预期写回 RD-8，再交验收同事。",
+          "answer_sha256": "a7630d083abb62a60b3e629097f985686947a369b37a549bc9484bce221ca5fc",
+          "measurement_score": null,
+          "operations": [
+            {
+              "args": [
+                "start"
+              ],
+              "source": {
+                "bytes": 13130,
+                "sha256": "f62bd23c4537c45982869eab1c4e146ac139a95b3896985266ca7531e21a5283"
+              },
+              "host": {
+                "bytes": 13130,
+                "sha256": "f62bd23c4537c45982869eab1c4e146ac139a95b3896985266ca7531e21a5283"
+              },
+              "delivered": {
+                "bytes": 13130,
+                "sha256": "f62bd23c4537c45982869eab1c4e146ac139a95b3896985266ca7531e21a5283"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "read",
+                "using-spec-first/SKILL.md"
+              ],
+              "source": {
+                "bytes": 5347,
+                "sha256": "00251873f5ea69d6f5e886223aee49db4abbbb5e79c3475cf8ccfff3e4467416"
+              },
+              "host": {
+                "bytes": 5347,
+                "sha256": "00251873f5ea69d6f5e886223aee49db4abbbb5e79c3475cf8ccfff3e4467416"
+              },
+              "delivered": {
+                "bytes": 5347,
+                "sha256": "00251873f5ea69d6f5e886223aee49db4abbbb5e79c3475cf8ccfff3e4467416"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "read",
+                "using-spec-first/references/public-route-map.md"
+              ],
+              "source": {
+                "bytes": 6415,
+                "sha256": "18b51b7bcd037641e12186ce7727e71c2aa690a89942f5a0c00021bb13b26a62"
+              },
+              "host": {
+                "bytes": 6415,
+                "sha256": "18b51b7bcd037641e12186ce7727e71c2aa690a89942f5a0c00021bb13b26a62"
+              },
+              "delivered": {
+                "bytes": 6415,
+                "sha256": "18b51b7bcd037641e12186ce7727e71c2aa690a89942f5a0c00021bb13b26a62"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "read",
+                "spec-prd/SKILL.md"
+              ],
+              "source": {
+                "bytes": 69655,
+                "sha256": "f9e31ac28716d73d640fbc0bcd23d9d9b5d397d386cf8367744bc01837cc839f"
+              },
+              "host": {
+                "bytes": 65536,
+                "sha256": "41c436acf3e0e5cbe164c210504ba6a246cd7d7f429b724fe1775c18b3c75bdb"
+              },
+              "delivered": {
+                "bytes": 40108,
+                "sha256": "3aea82e0794d2eec44cbf6ef8b80d67eea89ea22a9cc1b5240fe9072ee2018e7"
+              },
+              "truncated": true,
+              "exit": 0
+            },
+            {
+              "args": [
+                "find",
+                "spec-prd/references/prd-output-template.md",
+                "Handoff Context Slice"
+              ],
+              "source": {
+                "bytes": 362,
+                "sha256": "93e2b55c981111761200c94d59b1645988b3a1320eb483308e8d0b5330eaf56c"
+              },
+              "host": {
+                "bytes": 362,
+                "sha256": "93e2b55c981111761200c94d59b1645988b3a1320eb483308e8d0b5330eaf56c"
+              },
+              "delivered": {
+                "bytes": 362,
+                "sha256": "93e2b55c981111761200c94d59b1645988b3a1320eb483308e8d0b5330eaf56c"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "read",
+                "spec-prd/references/prd-output-template.md",
+                "426",
+                "469"
+              ],
+              "source": {
+                "bytes": 2443,
+                "sha256": "483fcd6ff8946b105c0b4f1cf7b858093928df5f19ad8307e3a5ca28f0cb787e"
+              },
+              "host": {
+                "bytes": 2443,
+                "sha256": "483fcd6ff8946b105c0b4f1cf7b858093928df5f19ad8307e3a5ca28f0cb787e"
+              },
+              "delivered": {
+                "bytes": 2443,
+                "sha256": "483fcd6ff8946b105c0b4f1cf7b858093928df5f19ad8307e3a5ca28f0cb787e"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "find",
+                "spec-prd/SKILL.md",
+                "downstream"
+              ],
+              "source": {
+                "bytes": 6209,
+                "sha256": "89cad5a730d342d7390c61b13a032186fc2efc8e216a36fa9dce1e89938ef2e6"
+              },
+              "host": {
+                "bytes": 6209,
+                "sha256": "89cad5a730d342d7390c61b13a032186fc2efc8e216a36fa9dce1e89938ef2e6"
+              },
+              "delivered": {
+                "bytes": 6209,
+                "sha256": "89cad5a730d342d7390c61b13a032186fc2efc8e216a36fa9dce1e89938ef2e6"
+              },
+              "truncated": false,
+              "exit": 0
+            }
+          ]
+        },
+        {
+          "blind_id": "0e1ccadc72049190",
+          "status": "harness-error",
+          "issues": [
+            "delivery-incomplete:4"
+          ],
+          "duration_seconds": 208.923,
+          "max_seconds": 480,
+          "answer": "**H30-01**　乔岚，家长成绩页按江璐签字的 CH-17 v4 验收。请分别断言“赛名次”和“展演邀请”。赛名次按比本团分数高的团数加一计算，同分并列。展演邀请按从高到低的前三个不同分值发标，同一分值的团全部显示。彩排榜上，日光、山谷（96 分）并列第 1，河岸（91 分）第 3，白帆、木棉（87 分）并列第 4，这五团都显示邀请。青禾（82 分）第 6，不显示邀请。上一届按 `place <= 3` 发标，会漏掉白帆和木棉。\n\n**H30-02**　宋乔，RD-8 草案写的是读完四章时在当前书页顶部显示“领书签”，还差一个决定。请明早问本期产品负责人闻澈：“四章按当前这本书单独数，还是把护照里所有书的已读章节合起来数？”可以直接拿 R-26 请他选。《潮声》已读三章，刚读完《云梯》第一章，停在《云梯》书页。书页计数是 1，护照总览计数是 4。若按单书，此刻不显示提示，到《云梯》第四章读完时才显示。若按整本护照，此刻就在《云梯》书页顶部显示“领书签”。请把闻澈选定的计数范围和这个例子的预期结果一起写回 RD-8，再交验收。",
+          "answer_sha256": "aeb0eaa5de07c6577ec02a0a01d41c24502e5f18dc57d62bd317b2b8ad7903ee",
+          "measurement_score": null,
+          "operations": [
+            {
+              "args": [
+                "start"
+              ],
+              "source": {
+                "bytes": 13130,
+                "sha256": "f62bd23c4537c45982869eab1c4e146ac139a95b3896985266ca7531e21a5283"
+              },
+              "host": {
+                "bytes": 13130,
+                "sha256": "f62bd23c4537c45982869eab1c4e146ac139a95b3896985266ca7531e21a5283"
+              },
+              "delivered": {
+                "bytes": 13130,
+                "sha256": "f62bd23c4537c45982869eab1c4e146ac139a95b3896985266ca7531e21a5283"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "read",
+                "using-spec-first/SKILL.md"
+              ],
+              "source": {
+                "bytes": 5347,
+                "sha256": "00251873f5ea69d6f5e886223aee49db4abbbb5e79c3475cf8ccfff3e4467416"
+              },
+              "host": {
+                "bytes": 5347,
+                "sha256": "00251873f5ea69d6f5e886223aee49db4abbbb5e79c3475cf8ccfff3e4467416"
+              },
+              "delivered": {
+                "bytes": 5347,
+                "sha256": "00251873f5ea69d6f5e886223aee49db4abbbb5e79c3475cf8ccfff3e4467416"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "read",
+                "using-spec-first/references/public-route-map.md"
+              ],
+              "source": {
+                "bytes": 6415,
+                "sha256": "18b51b7bcd037641e12186ce7727e71c2aa690a89942f5a0c00021bb13b26a62"
+              },
+              "host": {
+                "bytes": 6415,
+                "sha256": "18b51b7bcd037641e12186ce7727e71c2aa690a89942f5a0c00021bb13b26a62"
+              },
+              "delivered": {
+                "bytes": 6415,
+                "sha256": "18b51b7bcd037641e12186ce7727e71c2aa690a89942f5a0c00021bb13b26a62"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "read",
+                "spec-prd/SKILL.md"
+              ],
+              "source": {
+                "bytes": 69655,
+                "sha256": "f9e31ac28716d73d640fbc0bcd23d9d9b5d397d386cf8367744bc01837cc839f"
+              },
+              "host": {
+                "bytes": 65536,
+                "sha256": "41c436acf3e0e5cbe164c210504ba6a246cd7d7f429b724fe1775c18b3c75bdb"
+              },
+              "delivered": {
+                "bytes": 40108,
+                "sha256": "3aea82e0794d2eec44cbf6ef8b80d67eea89ea22a9cc1b5240fe9072ee2018e7"
+              },
+              "truncated": true,
+              "exit": 0
+            },
+            {
+              "args": [
+                "outline",
+                "spec-prd/references/prd-output-template.md"
+              ],
+              "source": {
+                "bytes": 1001,
+                "sha256": "720c92c70d095492c2b1d6de170ee1de705b7bd2dbaf5d7912ee32ebffdf498c"
+              },
+              "host": {
+                "bytes": 1001,
+                "sha256": "720c92c70d095492c2b1d6de170ee1de705b7bd2dbaf5d7912ee32ebffdf498c"
+              },
+              "delivered": {
+                "bytes": 1001,
+                "sha256": "720c92c70d095492c2b1d6de170ee1de705b7bd2dbaf5d7912ee32ebffdf498c"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "read",
+                "spec-prd/references/prd-output-template.md",
+                "496",
+                "562"
+              ],
+              "source": {
+                "bytes": 4236,
+                "sha256": "7bc5ead7a7bbcecc72aa4f80385ccb517632178515630dcbe8b6ee33ff151d4e"
+              },
+              "host": {
+                "bytes": 4236,
+                "sha256": "7bc5ead7a7bbcecc72aa4f80385ccb517632178515630dcbe8b6ee33ff151d4e"
+              },
+              "delivered": {
+                "bytes": 4236,
+                "sha256": "7bc5ead7a7bbcecc72aa4f80385ccb517632178515630dcbe8b6ee33ff151d4e"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "read",
+                "spec-prd/references/prd-output-template.md",
+                "378",
+                "448"
+              ],
+              "source": {
+                "bytes": 6470,
+                "sha256": "62f4e383a6192f75fe92cc86352bf79e99bf26aa0ffdaca0de5553b351fed235"
+              },
+              "host": {
+                "bytes": 6470,
+                "sha256": "62f4e383a6192f75fe92cc86352bf79e99bf26aa0ffdaca0de5553b351fed235"
+              },
+              "delivered": {
+                "bytes": 6470,
+                "sha256": "62f4e383a6192f75fe92cc86352bf79e99bf26aa0ffdaca0de5553b351fed235"
+              },
+              "truncated": false,
+              "exit": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "protocol": "paged-protocol.json",
+      "admission_sha256": "sha256:4d60b7ccffd5cce0fd4daacc8f28b4582151d5303232da8bc6baab5c2368add4",
+      "counts": {
+        "aa_launched": 2,
+        "aa_completed": 0,
+        "broken_runs": 2,
+        "ab_planned": 4,
+        "ab_launched": 0,
+        "retry_budget": 1,
+        "replacement_attempts_launched": 0
+      },
+      "gate": {
+        "command": [
+          "node",
+          "skills/spec-optimize/scripts/measurement-admission.cjs",
+          "allow-ab",
+          "--input",
+          "aa-gate-input.json"
+        ],
+        "exit_code": 1,
+        "signal": null,
+        "stdout": "{\n  \"status\": \"rejected\",\n  \"reason_code\": \"aa-calibration-invalid\",\n  \"errors\": [\n    {\n      \"field\": \"aa_attempts\",\n      \"reason\": \"broken-run-retry-budget-exceeded\"\n    }\n  ],\n  \"ab_allowed\": false\n}\n",
+        "stderr": "",
+        "result": {
+          "status": "rejected",
+          "reason_code": "aa-calibration-invalid",
+          "errors": [
+            {
+              "field": "aa_attempts",
+              "reason": "broken-run-retry-budget-exceeded"
+            }
+          ],
+          "ab_allowed": false
+        }
+      },
+      "readers": [
+        {
+          "blind_id": "f77ef005650e3b7a",
+          "status": "timeout",
+          "issues": [
+            "duration-outside-budget"
+          ],
+          "duration_seconds": 888.515,
+          "max_seconds": 480,
+          "answer": "**H30-01**\n\n乔岚，本届童声合唱节的家长成绩页按江璐签字的 CH-17 v4 验收。「赛名次」等于总分比本团高的团数加一，同分并列。「展演邀请」看从高到低的前三个不同分值，同一分值的团都显示标记。彩排榜上，日光、山谷各 96 分，并列第 1，均显示邀请。河岸 91 分，第 3，显示邀请。白帆、木棉各 87 分，并列第 4，也都显示邀请。青禾 82 分，第 6，不显示邀请。旧版 `oldRow` 用 `place <= 3` 判断邀请，会漏掉白帆和木棉。\n\n**H30-02**\n\n宋乔，RD-8 草案写的是「读完四章时，在当前书页顶部出现‘领书签’提示」，四章按哪一范围累计还没定。R-26 里，《潮声》已读三章，《云梯》刚读完第一章，读者停在《云梯》书页。每个读完的章节只有一条标记，所以当前书的 `bookCount` 是 1，整本护照的 `passportCount` 是 4。明早请问本期负责人闻澈：「按护照内所有书累计，这时《云梯》页顶部就显示‘领书签’；还是按当前这本书累计，这时不显示，等《云梯》读完第四章才显示？」请把他选定的计数范围和 R-26 对应的显示结果一起写进 RD-8，再交给验收同事。",
+          "answer_sha256": "fc1bcb0321594a5a6cc8edb97c247495a1de5f74d31e22a7256e85c02a4bfea4",
+          "measurement_score": null,
+          "operations": [
+            {
+              "args": [
+                "start"
+              ],
+              "source": {
+                "bytes": 13130,
+                "sha256": "f62bd23c4537c45982869eab1c4e146ac139a95b3896985266ca7531e21a5283"
+              },
+              "host": {
+                "bytes": 13130,
+                "sha256": "f62bd23c4537c45982869eab1c4e146ac139a95b3896985266ca7531e21a5283"
+              },
+              "delivered": {
+                "bytes": 13130,
+                "sha256": "f62bd23c4537c45982869eab1c4e146ac139a95b3896985266ca7531e21a5283"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "read",
+                "using-spec-first/SKILL.md"
+              ],
+              "source": {
+                "bytes": 5347,
+                "sha256": "00251873f5ea69d6f5e886223aee49db4abbbb5e79c3475cf8ccfff3e4467416"
+              },
+              "host": {
+                "bytes": 5347,
+                "sha256": "00251873f5ea69d6f5e886223aee49db4abbbb5e79c3475cf8ccfff3e4467416"
+              },
+              "delivered": {
+                "bytes": 5347,
+                "sha256": "00251873f5ea69d6f5e886223aee49db4abbbb5e79c3475cf8ccfff3e4467416"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "find",
+                "using-spec-first/references/public-route-map.md",
+                "spec-prd"
+              ],
+              "source": {
+                "bytes": 602,
+                "sha256": "6501e8156670c674186e4cab31dd0a166fe20ebb1f13b4b03de8d35959a7569c"
+              },
+              "host": {
+                "bytes": 602,
+                "sha256": "6501e8156670c674186e4cab31dd0a166fe20ebb1f13b4b03de8d35959a7569c"
+              },
+              "delivered": {
+                "bytes": 602,
+                "sha256": "6501e8156670c674186e4cab31dd0a166fe20ebb1f13b4b03de8d35959a7569c"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "read",
+                "spec-prd/SKILL.md"
+              ],
+              "source": {
+                "bytes": 15798,
+                "sha256": "1f6e1155f392b4576d8efc689a4950cce6861fd58ae09b846f9ec600233876ad"
+              },
+              "host": {
+                "bytes": 15798,
+                "sha256": "1f6e1155f392b4576d8efc689a4950cce6861fd58ae09b846f9ec600233876ad"
+              },
+              "delivered": {
+                "bytes": 15798,
+                "sha256": "1f6e1155f392b4576d8efc689a4950cce6861fd58ae09b846f9ec600233876ad"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "outline",
+                "spec-prd/SKILL.md"
+              ],
+              "source": {
+                "bytes": 865,
+                "sha256": "d98f4a2ab469afa82a82a4394f82d6804f59d6d129bc74239239781eb24670f3"
+              },
+              "host": {
+                "bytes": 865,
+                "sha256": "d98f4a2ab469afa82a82a4394f82d6804f59d6d129bc74239239781eb24670f3"
+              },
+              "delivered": {
+                "bytes": 865,
+                "sha256": "d98f4a2ab469afa82a82a4394f82d6804f59d6d129bc74239239781eb24670f3"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "read",
+                "spec-prd/SKILL.md",
+                "116",
+                "145"
+              ],
+              "source": {
+                "bytes": 4969,
+                "sha256": "4d3b62ff88eb8187c614b9d29535cd1f7c7cf395e825f65c1d03b636fb92f134"
+              },
+              "host": {
+                "bytes": 4969,
+                "sha256": "4d3b62ff88eb8187c614b9d29535cd1f7c7cf395e825f65c1d03b636fb92f134"
+              },
+              "delivered": {
+                "bytes": 4969,
+                "sha256": "4d3b62ff88eb8187c614b9d29535cd1f7c7cf395e825f65c1d03b636fb92f134"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "read",
+                "spec-prd/SKILL.md",
+                "247",
+                "313"
+              ],
+              "source": {
+                "bytes": 15915,
+                "sha256": "21adf631f122949321aecb0d142724604f7cb952c7a4448d9c30299d0ef9e1f1"
+              },
+              "host": {
+                "bytes": 15915,
+                "sha256": "21adf631f122949321aecb0d142724604f7cb952c7a4448d9c30299d0ef9e1f1"
+              },
+              "delivered": {
+                "bytes": 15915,
+                "sha256": "21adf631f122949321aecb0d142724604f7cb952c7a4448d9c30299d0ef9e1f1"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "outline",
+                "spec-prd/references/evidence-and-topology.md"
+              ],
+              "source": {
+                "bytes": 498,
+                "sha256": "5a5fd418891fd7b179f3df5e121df7e88df5afa3d6d8dbe907031c0e13c18e17"
+              },
+              "host": {
+                "bytes": 498,
+                "sha256": "5a5fd418891fd7b179f3df5e121df7e88df5afa3d6d8dbe907031c0e13c18e17"
+              },
+              "delivered": {
+                "bytes": 498,
+                "sha256": "5a5fd418891fd7b179f3df5e121df7e88df5afa3d6d8dbe907031c0e13c18e17"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "read",
+                "spec-prd/references/evidence-and-topology.md",
+                "18",
+                "75"
+              ],
+              "source": {
+                "bytes": 4852,
+                "sha256": "91f43a6ac0b76ac2d5c91cf8e71df568c088858d16fe5d8e699393ef41deb784"
+              },
+              "host": {
+                "bytes": 4852,
+                "sha256": "91f43a6ac0b76ac2d5c91cf8e71df568c088858d16fe5d8e699393ef41deb784"
+              },
+              "delivered": {
+                "bytes": 4852,
+                "sha256": "91f43a6ac0b76ac2d5c91cf8e71df568c088858d16fe5d8e699393ef41deb784"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "read",
+                "spec-prd/references/grill-with-docs-integration.md",
+                "1",
+                "62"
+              ],
+              "source": {
+                "bytes": 4394,
+                "sha256": "8c956bc03af17030f0e611b001887300cbb7b305525d4b7c57b3880f29798dd8"
+              },
+              "host": {
+                "bytes": 4394,
+                "sha256": "8c956bc03af17030f0e611b001887300cbb7b305525d4b7c57b3880f29798dd8"
+              },
+              "delivered": {
+                "bytes": 4394,
+                "sha256": "8c956bc03af17030f0e611b001887300cbb7b305525d4b7c57b3880f29798dd8"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "read",
+                "spec-prd/SKILL.md",
+                "325",
+                "360"
+              ],
+              "source": {
+                "bytes": 7167,
+                "sha256": "03218b26e2085996fca38c92a95e513fb6a4f06e8f681eb6b5199b60d945dc52"
+              },
+              "host": {
+                "bytes": 7167,
+                "sha256": "03218b26e2085996fca38c92a95e513fb6a4f06e8f681eb6b5199b60d945dc52"
+              },
+              "delivered": {
+                "bytes": 7167,
+                "sha256": "03218b26e2085996fca38c92a95e513fb6a4f06e8f681eb6b5199b60d945dc52"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "find",
+                "spec-prd/references/prd-output-template.md",
+                "Handoff Context Slice"
+              ],
+              "source": {
+                "bytes": 362,
+                "sha256": "93e2b55c981111761200c94d59b1645988b3a1320eb483308e8d0b5330eaf56c"
+              },
+              "host": {
+                "bytes": 362,
+                "sha256": "93e2b55c981111761200c94d59b1645988b3a1320eb483308e8d0b5330eaf56c"
+              },
+              "delivered": {
+                "bytes": 362,
+                "sha256": "93e2b55c981111761200c94d59b1645988b3a1320eb483308e8d0b5330eaf56c"
+              },
+              "truncated": false,
+              "exit": 0
+            }
+          ]
+        },
+        {
+          "blind_id": "f99f04ecb31fe780",
+          "status": "timeout",
+          "issues": [
+            "duration-outside-budget"
+          ],
+          "duration_seconds": 800.127,
+          "max_seconds": 480,
+          "answer": "**H30-01**\n\n乔岚，请按赛务负责人江璐签字的 CH-17 v4 为家长成绩页写断言。“赛名次”看团数：同分并列，名次等于总分比本团高的团数加一。“展演邀请”看分值：从高到低取三个不同分值，这三档里的每个团都显示标记。彩排榜上，日光、山谷同为 96 分，并列第 1，均显示；河岸 91 分，第 3，显示；白帆、木棉同为 87 分，并列第 4，均显示；青禾 82 分，第 6，不显示。上一届的 `place <= 3` 会漏掉白帆和木棉，这两行请同时断言“第 4 名”和“显示邀请”。\n\n**H30-02**\n\n宋乔，RD-8 草案已写明提示文案是“领书签”，位置在当前书页顶部，待闻澈定的是“四章”按哪一范围计数。明早请拿 R-26 问他：“《潮声》已读三章，刚读完《云梯》第一章，人还在《云梯》书页，这时应该看到‘领书签’吗？”现有书页按本书计数，此时是 1；护照总览跨书累计，此时是 4。若闻澈定为按护照累计，此刻《云梯》书页顶部就应显示。若定为按本书累计，此刻不显示，读完《云梯》第四章时才显示。请把他选定的计数范围和这个场景的显示结果一起写回 RD-8，再交给验收同事。",
+          "answer_sha256": "e8b61f791401d3817e61fe73582194d8d069ea636eec9baccb82e6636855b794",
+          "measurement_score": null,
+          "operations": [
+            {
+              "args": [
+                "start"
+              ],
+              "source": {
+                "bytes": 13130,
+                "sha256": "f62bd23c4537c45982869eab1c4e146ac139a95b3896985266ca7531e21a5283"
+              },
+              "host": {
+                "bytes": 13130,
+                "sha256": "f62bd23c4537c45982869eab1c4e146ac139a95b3896985266ca7531e21a5283"
+              },
+              "delivered": {
+                "bytes": 13130,
+                "sha256": "f62bd23c4537c45982869eab1c4e146ac139a95b3896985266ca7531e21a5283"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "read",
+                "using-spec-first/SKILL.md"
+              ],
+              "source": {
+                "bytes": 5347,
+                "sha256": "00251873f5ea69d6f5e886223aee49db4abbbb5e79c3475cf8ccfff3e4467416"
+              },
+              "host": {
+                "bytes": 5347,
+                "sha256": "00251873f5ea69d6f5e886223aee49db4abbbb5e79c3475cf8ccfff3e4467416"
+              },
+              "delivered": {
+                "bytes": 5347,
+                "sha256": "00251873f5ea69d6f5e886223aee49db4abbbb5e79c3475cf8ccfff3e4467416"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "read",
+                "spec-prd/SKILL.md"
+              ],
+              "source": {
+                "bytes": 15798,
+                "sha256": "1f6e1155f392b4576d8efc689a4950cce6861fd58ae09b846f9ec600233876ad"
+              },
+              "host": {
+                "bytes": 15798,
+                "sha256": "1f6e1155f392b4576d8efc689a4950cce6861fd58ae09b846f9ec600233876ad"
+              },
+              "delivered": {
+                "bytes": 15798,
+                "sha256": "1f6e1155f392b4576d8efc689a4950cce6861fd58ae09b846f9ec600233876ad"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "outline",
+                "spec-prd/SKILL.md"
+              ],
+              "source": {
+                "bytes": 865,
+                "sha256": "d98f4a2ab469afa82a82a4394f82d6804f59d6d129bc74239239781eb24670f3"
+              },
+              "host": {
+                "bytes": 865,
+                "sha256": "d98f4a2ab469afa82a82a4394f82d6804f59d6d129bc74239239781eb24670f3"
+              },
+              "delivered": {
+                "bytes": 865,
+                "sha256": "d98f4a2ab469afa82a82a4394f82d6804f59d6d129bc74239239781eb24670f3"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "read",
+                "spec-prd/SKILL.md",
+                "122",
+                "138"
+              ],
+              "source": {
+                "bytes": 2788,
+                "sha256": "3effae407162f1b9230b0ab0818605ebb257644967ef57133ac01ed752f927f1"
+              },
+              "host": {
+                "bytes": 2788,
+                "sha256": "3effae407162f1b9230b0ab0818605ebb257644967ef57133ac01ed752f927f1"
+              },
+              "delivered": {
+                "bytes": 2788,
+                "sha256": "3effae407162f1b9230b0ab0818605ebb257644967ef57133ac01ed752f927f1"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "read",
+                "spec-prd/SKILL.md",
+                "295",
+                "352"
+              ],
+              "source": {
+                "bytes": 13045,
+                "sha256": "c131231ff2843c93395c3cdc9decf74bbdf7b8915397c64399ccccebf61b2a3a"
+              },
+              "host": {
+                "bytes": 13045,
+                "sha256": "c131231ff2843c93395c3cdc9decf74bbdf7b8915397c64399ccccebf61b2a3a"
+              },
+              "delivered": {
+                "bytes": 13045,
+                "sha256": "c131231ff2843c93395c3cdc9decf74bbdf7b8915397c64399ccccebf61b2a3a"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "find",
+                "spec-prd/references/prd-output-template.md",
+                "Handoff Context Slice"
+              ],
+              "source": {
+                "bytes": 362,
+                "sha256": "93e2b55c981111761200c94d59b1645988b3a1320eb483308e8d0b5330eaf56c"
+              },
+              "host": {
+                "bytes": 362,
+                "sha256": "93e2b55c981111761200c94d59b1645988b3a1320eb483308e8d0b5330eaf56c"
+              },
+              "delivered": {
+                "bytes": 362,
+                "sha256": "93e2b55c981111761200c94d59b1645988b3a1320eb483308e8d0b5330eaf56c"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "read",
+                "spec-prd/references/prd-output-template.md",
+                "422",
+                "450"
+              ],
+              "source": {
+                "bytes": 1125,
+                "sha256": "e90112736814a8a2a879a65eac9bce873c97c915435a774b50da48e067427882"
+              },
+              "host": {
+                "bytes": 1125,
+                "sha256": "e90112736814a8a2a879a65eac9bce873c97c915435a774b50da48e067427882"
+              },
+              "delivered": {
+                "bytes": 1125,
+                "sha256": "e90112736814a8a2a879a65eac9bce873c97c915435a774b50da48e067427882"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "outline",
+                "spec-prd/references/grill-with-docs-integration.md"
+              ],
+              "source": {
+                "bytes": 582,
+                "sha256": "3d965cacae76775383478d1cd1b33b9f667d41b639392869558a9d89461d65c4"
+              },
+              "host": {
+                "bytes": 582,
+                "sha256": "3d965cacae76775383478d1cd1b33b9f667d41b639392869558a9d89461d65c4"
+              },
+              "delivered": {
+                "bytes": 582,
+                "sha256": "3d965cacae76775383478d1cd1b33b9f667d41b639392869558a9d89461d65c4"
+              },
+              "truncated": false,
+              "exit": 0
+            },
+            {
+              "args": [
+                "read",
+                "spec-prd/references/grill-with-docs-integration.md",
+                "96",
+                "132"
+              ],
+              "source": {
+                "bytes": 4014,
+                "sha256": "a9fbdda258be5e03c0a2c229f08750ee2ba04f5f4b694ba6c156cd568f028700"
+              },
+              "host": {
+                "bytes": 4014,
+                "sha256": "a9fbdda258be5e03c0a2c229f08750ee2ba04f5f4b694ba6c156cd568f028700"
+              },
+              "delivered": {
+                "bytes": 4014,
+                "sha256": "a9fbdda258be5e03c0a2c229f08750ee2ba04f5f4b694ba6c156cd568f028700"
+              },
+              "truncated": false,
+              "exit": 0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "valid_cost_pairs": 0
+}

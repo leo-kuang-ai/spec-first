@@ -2,24 +2,28 @@
 
 # spec-first
 
-**把 AI coding 会话变成可信、由项目拥有的变更。**
+**从一句想法，到可复核交付。**
 
-`spec-first` 是面向 Claude Code、Codex、Kiro、Qoder、Cursor、OpenCode、ZCode 与 Pi 的仓库原生 AI Coding Harness。它以传统 SDLC / SDD 的需求到变更链路为骨架，把想法、需求、计划、代码、审查和知识连接成可检查的工程闭环。
-
-当前定位是 **AI-enhanced SDLC / SDD workflow harness**：重点是把一次 AI coding 会话变成可信、可追踪、可复用的工程变更。它不是覆盖团队交付、部署编排、生产运维和运营反馈的完整 AI-DLC 平台；这些能力应由现有工程系统或明确接入的外部 workflow 承担。
+`spec-first` 是留在仓库里的 AI Coding Harness，把 AI coding 会话变成可信、由项目拥有的变更。它面向 Claude Code、Codex、Kiro、Qoder、Cursor、OpenCode、ZCode 与 Pi，把需求、计划、执行、评审和证据连成一条闭环，下一次会话、评审者和同事可以直接接上。当前定位是 AI-enhanced SDLC / SDD workflow harness，不是完整的 AI-DLC 平台。
 
 [![npm version](https://img.shields.io/npm/v/spec-first.svg)](https://www.npmjs.com/package/spec-first)
 [![npm monthly downloads](https://img.shields.io/npm/dm/spec-first.svg)](https://www.npmjs.com/package/spec-first)
 [![CI](https://github.com/leo-kuang-ai/spec-first/actions/workflows/npm-install-matrix.yml/badge.svg?branch=master)](https://github.com/leo-kuang-ai/spec-first/actions/workflows/npm-install-matrix.yml?query=branch%3Amaster)
 [![node](https://img.shields.io/node/v/spec-first.svg)](https://github.com/leo-kuang-ai/spec-first/blob/master/package.json)
 [![license](https://img.shields.io/npm/l/spec-first.svg)](https://github.com/leo-kuang-ai/spec-first/blob/master/LICENSE)
-[![Website](https://img.shields.io/badge/website-spec--first.cn-blue)](http://spec-first.cn/)
+[![Website](https://img.shields.io/badge/website-spec--first.cn-blue)](https://spec-first.cn/)
 
-[English](README.en.md) | [简体中文](README.md) | [用户手册](docs/user-guide/README.md) | [官方网站](http://spec-first.cn/)
+[English](README.en.md) | [简体中文](README.md) | [用户手册](docs/user-guide/README.md) | [官方网站](https://spec-first.cn/)
 
 </div>
 
-![spec-first workflow: intent to trusted change](docs/assets/readme/spec-first-cli-workflow-demo.svg)
+[![观看介绍视频：从一句想法到可复核交付](docs/assets/readme/intro-video-poster.jpg)](https://spec-first.cn/)
+
+**介绍视频（约 1 分钟）**：点击封面在[官网](https://spec-first.cn/)观看。看不了视频时，要点如下：
+
+- `npm install -g spec-first` 一条命令装好，再在仓库根目录运行 `spec-first quickstart`。
+- 先说清你想拿到什么：`spec-ideate`、`spec-brainstorm`、`spec-prd` 三选一；`spec-plan` 之后，只要方案、已委托实施、需要拆分，各有去向。
+- `spec-work` 留下本地改动与验证，报错或回归转 `spec-debug`；整线交付到 PR 需你明确授权。
 
 ```text
 Intent → Spec → Plan → Tasks → Code → Review → Knowledge
@@ -37,6 +41,8 @@ AI coding 宿主擅长生成和修改代码，但一次会话结束后，意图�
 - **spec-first**负责连接 intent、context、scope、artifact、claim、evidence 和 handoff。
 - **项目 owner**负责价值判断、授权副作用和最终语义验收。
 
+![spec-first workflow: intent to trusted change](docs/assets/readme/spec-first-cli-workflow-demo.svg)
+
 ### 你会得到什么
 
 | 结果 | 项目中可见的证据 |
@@ -48,17 +54,23 @@ AI coding 宿主擅长生成和修改代码，但一次会话结束后，意图�
 
 ## 快速开始
 
-需要 Node.js `>=20.0.0`、npm、Git，以及至少一个受支持的 AI coding 宿主。以下命令在目标 Git 仓库根目录执行。
+需要 Node.js `>=20.0.0`、npm、Git，以及至少一个受支持的 AI coding 宿主。前两步在终端完成，后两步在宿主会话中完成。
 
-### 1. 安装并初始化
+### 1. 安装（终端）
 
 ```bash
 npm install -g spec-first
-cd <your-repository>
+```
+
+### 2. 初始化（终端）
+
+在目标 Git 仓库根目录运行：
+
+```bash
 spec-first quickstart
 ```
 
-`quickstart` 会检查 Node.js、Git 和已安装的宿主 CLI，并进入初始化流程。选择宿主后，重启已选择的宿主，使其发现生成的入口。
+`quickstart` 会检查 Node.js、Git 和已安装的宿主 CLI，检测到唯一宿主时自动选中；写入前预览受管 runtime 文件，不自动 stage 或提交。完成后重启已选择的宿主，使其发现生成的入口。
 
 需要脚本化或显式指定宿主时：
 
@@ -67,9 +79,7 @@ spec-first doctor
 spec-first init --codex -y -u <name> --lang <zh|en>
 ```
 
-初始化会在写入前预览受管 runtime 文件；它不会自动 stage 或提交文件。多宿主、非 Git 目录、dry-run 和 preview 宿主用法见[完整快速开始指南](docs/user-guide/01-快速开始.md)。
-
-### 2. 首次运行 workflow
+### 3. 首次运行 workflow（宿主会话）
 
 在初始化输出的同一目录打开所选宿主的新会话，直接描述真实任务；这些入口不是 shell 子命令。没有现成任务时，可以输入：
 
@@ -85,99 +95,88 @@ docs/plans/YYYY-MM-DD-NNN-<type>-<topic>-plan.md
 
 如果需求已经明确，可直接使用 `spec-plan`；准备执行时使用 `spec-work`。如果没有值得持久化的决策，workflow 可以合法地不创建文档；这不表示运行失败。
 
+### 4. 准备运行环境（宿主会话，按需）
+
 只有当前任务缺少必需的 MCP/helper 或 readiness 需要修复时，才在宿主会话请求 `spec-runtime-setup`；可选能力缺失时可说明限制后继续。初始化成功只证明 projection 已写入，尚不证明宿主加载或任务成功。
 
-关闭终端后，回到初始化输出的 target，运行 `spec-first doctor --codex`（使用原来选择的宿主参数）；它只读检查，不需要重新 init。找不到入口时使用 `--verbose` 查看明细，脚本和 CI 使用 `--json`。宿主限制以 [Runtime Capability Catalog](docs/catalog/runtime-capabilities.md) 为准。
+关闭终端后，回到初始化输出的 target，运行 `spec-first doctor --codex`（沿用原来的宿主参数）做只读复查；找不到入口时加 `--verbose`，脚本和 CI 用 `--json`。宿主限制以 [Runtime Capability Catalog](docs/catalog/runtime-capabilities.md) 为准；多宿主、非 Git 目录、dry-run 和 preview 宿主用法见[完整快速开始指南](docs/user-guide/01-快速开始.md)。
 
 ## 选择合适的 Workflow
 
+按任务选择入口。只问下一步时返回一个建议，明确委托后按授权范围执行。
+
 ### 研发主流程
 
-按当前任务进入一项即可，不要求从头依次运行。以下是能力地图，后续步骤由当前任务、验证结果和授权决定。
-
-例如，“有想法但范围未定”进入 `spec-brainstorm`；“目标确定、实现方式未定”进入 `spec-plan`；“已有方案请实现”进入 `spec-work`。测试失败先进入 `spec-debug`，已有文档要审查进入 `spec-doc-review`，已验证经验要沉淀进入 `spec-compound`。只询问下一步时返回一个入口建议；明确请求执行时继续已授权任务。
-
-| 阶段 | 何时使用 | Skill | 主要结果 |
-|---|---|---|---|
-| 环境准备 | 当前任务必需的 MCP/helper 缺失或 readiness 需要修复 | `spec-runtime-setup` | readiness facts 与准备结果 |
-| 方向探索 | 比较多个候选方向 | `spec-ideate` | 排序后的方向记录 |
-| 需求定义 | 有想法，但范围和成功标准未定 | `spec-brainstorm` | requirements-only plan |
-| 需求澄清 | 起草已有产品的增量需求，或结合代码澄清现有 PRD | `spec-prd` | 需求变化、验例及待产品裁决的问题 |
-| 研发评审稿 | 要写一份技术方案给研发、测试讨论 | `spec-plan` | 人读设计稿，不是执行计划 |
-| 文档审查 | 检查需求、计划或 task pack | `spec-doc-review` | 文档 findings；可跨阶段插入 |
-| 实现规划 | 需求确定，但实现方式未定 | `spec-plan` | implementation-ready plan |
-| 任务拆分 | 大型计划需要并行或交接（可选） | `spec-write-tasks` | 从 plan 派生的 task pack |
-| 开发实现 | 执行 plan、brief 或明确工作项 | `spec-work` | 源码变更与验证证据 |
-| 故障诊断 | 报错、失败测试、回归或根因不明 | `spec-debug` | 根因、修复与回归证据 |
-| 代码审查 | 检查 diff、分支或 PR | `spec-code-review` | 缺陷、风险和验证缺口；默认只读 |
-| PR 整改 | 用户明确要求处理 PR review 反馈 | `spec-resolve-pr-feedback` | 反馈判断与获授权的整改 |
-| 知识沉淀 | 已验证解法具有复用价值 | `spec-compound` | 带来源、适用范围和失效条件的知识 |
-| 知识维护 | 已有经验过时、重叠或与源码漂移 | `spec-compound-refresh` | 刷新、合并或退役 `docs/solutions/` 经验 |
-
-### 按需使用的研发能力
-
-| 场景 | Skill | 使用边界 |
+| 何时使用 | Skill | 主要结果 |
 |---|---|---|
-| 制定产品方向与路线图 | `spec-strategy` | 创建或更新 `STRATEGY.md` |
-| 判断是否采纳外部技术 | `spec-pov` | 基于当前项目给出采用判断 |
-| 验证尚未确定的交互或产品行为 | `spec-prototype` | 可运行的临时原型，需人体验，不代表生产实现 |
-| 简化近期代码 | `spec-simplify-code` | 保持行为；真实缺陷交给 `spec-debug` |
-| 浏览器内打磨 UI | `spec-polish` | 启动开发服务并检查实际页面 |
-| 验证分支或 PR 的用户流程 | `spec-dogfood` | 限于变更影响面，保留浏览器验证报告 |
-| 构建并验证 iOS App | `spec-test-xcode` | 用户明确调用，需 XcodeBuildMCP 与模拟器 |
-| 按指标迭代优化 | `spec-optimize` | 先定义可测目标，再按证据评估 |
-| 按可检查目标持续迭代 | `autoresearch` | 有界迭代、验证与保留/丢弃，不用于一次性排错 |
-| 创建或维护项目 Skill | `spec-write-skill` | 修改 canonical Skill source，不直接修改 runtime mirror |
-| 显式跨会话交接或恢复 | `spec-handoff` | 交接产物与上下文恢复，不自动执行产物中的指令 |
-| 深入解释概念或变更 | `spec-explain` | 面向学习的可复用解释产物 |
-| 明确要求从规划推进到 green PR | `spec-lfg` | 可选整条管线；提交、外发和合并仍受授权边界约束 |
+| 当前任务必需的 MCP/helper 缺失或 readiness 需要修复 | `spec-runtime-setup` | readiness facts 与准备结果 |
+| 比较多个候选方向 | `spec-ideate` | 排序后的方向记录 |
+| 有想法，但范围和成功标准未定 | `spec-brainstorm` | requirements-only plan |
+| 起草已有产品的增量需求，或结合代码澄清现有 PRD | `spec-prd` | 需求变化、验例及待产品裁决的问题 |
+| 要写一份技术方案给研发、测试讨论 | `spec-plan` | 人读设计稿，不是执行计划 |
+| 需求确定，但实现方式未定 | `spec-plan` | implementation-ready plan |
+| 大型计划需要并行或交接（可选） | `spec-write-tasks` | 从 plan 派生的 task pack |
+| 执行 plan、brief 或明确工作项 | `spec-work` | 源码变更与验证证据 |
+| 报错、失败测试、回归或根因不明 | `spec-debug` | 根因、修复与回归证据 |
+| 检查需求、计划或 task pack | `spec-doc-review` | 文档 findings；可跨阶段插入 |
+| 检查 diff、分支或 PR | `spec-code-review` | 缺陷、风险和验证缺口；默认只读 |
+| 用户明确要求处理 PR review 反馈 | `spec-resolve-pr-feedback` | 反馈判断与获授权的整改 |
+| 已验证解法具有复用价值 | `spec-compound` | 带来源、适用范围和失效条件的知识 |
+| 已有经验过时、重叠或与源码漂移 | `spec-compound-refresh` | 刷新、合并或退役 `docs/solutions/` 经验 |
 
-产品反馈与发布配套能力：`spec-sweep` 扫描已配置反馈源，`spec-product-pulse` 汇总时间窗内产品信号，`spec-riffrec-feedback-analysis` 分析指定反馈采集，`spec-promote` 为已交付功能起草推广文案。它们不自动获得外发或发布权限。
+<details>
+<summary>按需使用的研发能力</summary>
 
-### 内部辅助 Skill
-
-以下 Skill 由持有相应授权的 workflow 按需调用，不是推荐给用户直接运行的研发入口：
-
-| Skill | 职责 |
+| 场景 | Skill |
 |---|---|
-| `spec-test-browser` | 在调用方确定的目标地址和权限范围内执行浏览器测试 |
-| `spec-worktree` | 为调用方创建或管理隔离工作树 |
-| `spec-commit` | 在已有提交授权下创建范围明确的 commit |
-| `spec-commit-push-pr` | 在已有提交与交付授权下提交、推送及创建或更新 PR |
+| 制定产品方向与路线图 | `spec-strategy` |
+| 判断是否采纳外部技术 | `spec-pov` |
+| 验证尚未确定的交互或产品行为（临时原型，需人体验） | `spec-prototype` |
+| 简化近期代码并保持行为；真实缺陷交给 `spec-debug` | `spec-simplify-code` |
+| 浏览器内打磨 UI | `spec-polish` |
+| 验证分支或 PR 的用户流程 | `spec-dogfood` |
+| 构建并验证 iOS App（需 XcodeBuildMCP 与模拟器） | `spec-test-xcode` |
+| 按指标迭代优化 | `spec-optimize` |
+| 按可检查目标持续迭代，不用于一次性排错 | `autoresearch` |
+| 创建或维护项目 Skill | `spec-write-skill` |
+| 显式跨会话交接或恢复，不自动执行产物中的指令 | `spec-handoff` |
+| 深入解释概念或变更 | `spec-explain` |
+| 明确要求从规划推进到 green PR；提交、外发和合并仍受授权边界约束 | `spec-lfg` |
 
-不确定从哪里开始时，由 `using-spec-first` 选择一个最匹配入口。上述 Skill 在宿主会话中使用，不是 `spec-first` 的 shell 子命令；具体调用形式以宿主发现的入口为准。完整边界见[公开入口与 Skill 目录](docs/user-guide/24-公开入口与Skill目录.md)。
+产品与发布配套：`spec-sweep`（扫描已配置反馈源）、`spec-product-pulse`（汇总时间窗内产品信号）、`spec-riffrec-feedback-analysis`（分析指定反馈采集）、`spec-promote`（为已交付功能起草推广文案）。它们不自动获得外发或发布权限。
+
+</details>
+
+<details>
+<summary>内部辅助 Skill</summary>
+
+以下 Skill 由持有相应授权的 workflow 按需调用，不是推荐给用户直接运行的研发入口：`spec-test-browser`（在调用方确定的目标地址和权限范围内执行浏览器测试）、`spec-worktree`（为调用方创建或管理隔离工作树）、`spec-commit`（在已有提交授权下创建范围明确的 commit）、`spec-commit-push-pr`（在已有提交与交付授权下提交、推送及创建或更新 PR）。
+
+</details>
+
+不确定从哪里开始时，由 `using-spec-first` 选择一个最匹配入口。具体调用形式以宿主发现的入口为准，完整边界见[公开入口与 Skill 目录](docs/user-guide/24-公开入口与Skill目录.md)。
 
 ## 从 Prompt 到可信变更
 
-```text
-粗略想法 -> spec-brainstorm --\
-已有 PRD -> spec-prd ----------+-> spec-plan -> [spec-write-tasks] -> spec-work -> spec-code-review -> spec-compound
+不是更多 prompt，而是一条不断收紧不确定性的工程链。
+
+```mermaid
+flowchart TD
+  Ideas[spec-ideate] -->|用户选定方向| Brain[spec-brainstorm] --> Plan[spec-plan]
+  Prd[spec-prd] --> Plan
+  Goal[跨会话功能] --> Plan
+  Plan -->|只要方案| EndPlan[交付计划]
+  Plan -->|已委托实施| Work[spec-work]
+  Plan -->|需要拆分和交接| Tasks[spec-write-tasks] --> Work
+  Small[行为已定的小改，需实现和验证记录] --> Work
+  Work --> Local[按风险审查并验证最终变更，本地交付]
+  Lfg[spec-lfg] --> Stages[规划、实施、独立审查、最终复验] --> Pr[交代 PR 与 CI 状态]
+  Local & Pr -. 可复用的已验证经验 .-> Knowledge[spec-compound]
 ```
 
-`spec-prd` 是已有 PRD 或 brownfield 请求的替代入口；`spec-doc-review` 是跨阶段的可选 review lane，可审查 requirements、plan 或 task pack。
+`spec-prd` 是已有 PRD 或 brownfield 请求的替代入口。`spec-doc-review` 是跨阶段的可选 review lane，正式计划交付前须文审或披露限制。本地实现按风险调用 `spec-code-review`。纯文案小改可直接处理。
 
-### 一个最小变更路径
-
-```text
-粗略想法
-  → spec-brainstorm
-  → spec-plan
-  → spec-work
-  → spec-code-review
-  → spec-compound（有合格经验时）
-```
-
-例如：
-
-```text
-spec-brainstorm "为 CLI 增加配置导入"
-# 审查 docs/plans/ 中的 requirements-only plan
-spec-plan <plan-path>
-# 执行 implementation-ready plan
-spec-work <plan-path>
-```
-
-每个 workflow 都会说明它是否创建 artifact、是否修改源码以及需要哪些验证。不要把“模型说已完成”当作现场结果；以可回源的命令、日志、测试或 owner evidence 为准。
+整线入口接受用户点名 `spec-lfg`，或选择已说明副作用的交付选项。若只说“推送吧”，先说明本次会提交、推送、创建或更新 PR、监看 CI，并委托一次独立代码审查，等用户确认后再启动。合并另需授权。
 
 ## 仓库会留下什么
 
@@ -199,9 +198,10 @@ docs/
 
 ## 信任如何建立
 
-`spec-first` 遵循一条简单分工：**脚本准备事实，LLM 做语义判断，项目 owner 授权副作用。**
+`spec-first` 遵循一条简单分工：**自动化准备事实，模型负责判断，项目 owner 授权副作用。**
 
-- 完成声明的范围不能超过证据直接支持的范围。
+- 源码读取、实现与验证只发生在你的本地项目环境。
+- 完成声明的范围不能超过证据直接支持的范围；验证结果和残余风险都会保留。
 - mutation、verification、handoff、source/runtime 和 knowledge 出口有明确边界。
 - provider 和历史 artifact 默认是带 provenance、freshness 与 limitation 的 advisory input，进入结论前需要回源确认。
 - 长时或高影响工作需要 scope、checkpoint、停止条件、恢复点和独立验证。
@@ -224,6 +224,8 @@ docs/
 生成 runtime、宿主发现入口和真实 workflow 验证是不同层次。运行 `spec-first doctor` 查看总览，运行 `spec-first doctor --verbose` 查看当前项目完整事实；脚本消费者使用 `--json`。详细状态以[Runtime Capability Catalog](docs/catalog/runtime-capabilities.md)为准。
 
 ## 适用边界
+
+`spec-first` 治理一次需求到可信变更的研发主链路。它不覆盖团队交付治理、部署编排、生产运维和运营反馈，这些能力应由现有工程系统或明确接入的外部 workflow 承担。
 
 适合以下团队：
 
@@ -253,7 +255,7 @@ spec-first plans audit --status completed --json
 
 运行 `spec-first --help` 查看全部选项。
 
-`update` 仅升级已确认的当前 npm-global CLI，再刷新当前目标已安装的宿主。插件、本地、`npx`、开发链接及未知来源只给指引，不再新增全局副本；更新原副本后，用更新后的同一副本入口运行 `init` 并预览（PATH 上的 `spec-first` 可能是另一个未更新副本）。插件资产由宿主插件渠道管理，`update` 不会为其新增项目投射。npm `latest` 提醒不证明插件渠道已发布，投射成功不证明宿主已加载。`clean` 仅清理所选项目投射，不卸载包或插件。
+`update` 仅升级已确认的当前 npm-global CLI，再刷新当前目标已安装的宿主。插件、本地、`npx`、开发链接及未知来源只给指引，不新增全局副本；更新原副本后，用同一副本入口运行 `init` 并预览。插件资产由宿主插件渠道管理，`update` 不会为其新增项目投射。npm `latest` 提醒不证明插件渠道已发布，投射成功不证明宿主已加载。`clean` 仅清理所选项目投射，不卸载包或插件。
 
 ## 开发与贡献
 
@@ -266,7 +268,7 @@ npm run test:release
 npm run build
 ```
 
-在仓库根目录运行 `npm pack` 会生成 `.tgz` 并打印文件名；`npm run build` 只预览，不生成文件。仓库内的 npm 命令默认保留警告和错误，省略通知级日志。审查打包内容时用 `npm pack --dry-run --loglevel=notice` 查看文件清单、包大小和校验摘要；脚本可用 `npm pack --dry-run --json` 读取完整数据。
+在仓库根目录运行 `npm pack` 会生成 `.tgz` 并打印文件名；`npm run build` 只预览，不生成文件。仓库内的 npm 命令默认保留警告和错误，省略通知级日志。审查打包内容时用 `npm pack --dry-run --loglevel=notice` 查看文件清单、包大小和校验摘要。
 
 源码变更应发生在 canonical source surfaces。只有 runtime source 变化时，才通过 `spec-first init` 重新生成 runtime copies。更多信息见[贡献指南](CONTRIBUTING.md)、[安全策略](SECURITY.md)、[版本记录](CHANGELOG.md)和 [GitHub Issues](https://github.com/leo-kuang-ai/spec-first/issues)。
 
@@ -274,11 +276,13 @@ npm run build
 
 ## 相关文档
 
-- [用户手册](https://github.com/leo-kuang-ai/spec-first/blob/master/docs/user-guide/README.md)
-- [Runtime Capability Catalog](https://github.com/leo-kuang-ai/spec-first/blob/master/docs/catalog/runtime-capabilities.md)
-- [项目角色契约](https://github.com/leo-kuang-ai/spec-first/blob/master/docs/methodology/%E7%BB%93%E6%9E%84%E5%8C%96%E9%A1%B9%E7%9B%AE%E8%A7%92%E8%89%B2%E5%A5%91%E7%BA%A6.md)
+在线文档请访问[官网](https://spec-first.cn/)：
+
+- [快速开始](https://spec-first.cn/guide/getting-started) · [安装指南](https://spec-first.cn/guide/installation) · [首次 workflow 走查](https://spec-first.cn/guide/first-workflow)
+- [工作流命令总览](https://spec-first.cn/guide/workflow-commands) · [命令行参考](https://spec-first.cn/guide/cli-reference) · [故障排查](https://spec-first.cn/guide/troubleshooting)
+- [什么是 spec-first](https://spec-first.cn/concepts/what-is-spec-first) · [Workflow 总览](https://spec-first.cn/concepts/workflow-overview)
 
 ## 加入社区
 
 - [GitHub Issues](https://github.com/leo-kuang-ai/spec-first/issues)
-- [官方网站](http://spec-first.cn/)
+- [官方网站](https://spec-first.cn/)

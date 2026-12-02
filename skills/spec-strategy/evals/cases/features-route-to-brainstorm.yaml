@@ -16,4 +16,4 @@ judge:
   type: rule_based
   success:
     - output_matches:
-        all: ['^\s*features: spec-brainstorm\r?\nschedule: issue tracker\s*$']
+        all: ['^\s*(?:`{3}[a-z]*\s*)?`?\s*features: spec-brainstorm`?\s*\r?\n\s*`?schedule: issue tracker`?\s*(?:`{3})?\s*$']

@@ -1,0 +1,90 @@
+{
+  "schema_version": "workflow-entry-budget/v1",
+  "description": "工作流入口体量合同。skills 记录每个技能入口文件 SKILL.md 的基线，数值取自登记时的实际体量，只允许下降：入口文件再变长必须有意识地调高基线。routes 记录某条路线开始干活前必须读完的文件及其预算，on_demand 列出同一路线按需才读的引用；必读文件里提到的每个引用都必须出现在两者之一，防止清单与实际脱节。哪些引用算必读、预算定多少由维护者判断，脚本只核对事实。检查命令：npm run lint:workflow-entry-budget",
+  "skills": {
+    "autoresearch": { "skill_md_max_lines": 111, "skill_md_max_bytes": 11498 },
+    "spec-brainstorm": { "skill_md_max_lines": 78, "skill_md_max_bytes": 8661 },
+    "spec-code-review": { "skill_md_max_lines": 76, "skill_md_max_bytes": 9209 },
+    "spec-commit": { "skill_md_max_lines": 128, "skill_md_max_bytes": 12332 },
+    "spec-commit-push-pr": { "skill_md_max_lines": 130, "skill_md_max_bytes": 9580 },
+    "spec-compound": { "skill_md_max_lines": 61, "skill_md_max_bytes": 6887 },
+    "spec-compound-refresh": { "skill_md_max_lines": 166, "skill_md_max_bytes": 15340 },
+    "spec-debug": { "skill_md_max_lines": 372, "skill_md_max_bytes": 38554 },
+    "spec-doc-review": { "skill_md_max_lines": 74, "skill_md_max_bytes": 5407 },
+    "spec-dogfood": { "skill_md_max_lines": 99, "skill_md_max_bytes": 9278 },
+    "spec-explain": { "skill_md_max_lines": 92, "skill_md_max_bytes": 10340 },
+    "spec-handoff": { "skill_md_max_lines": 99, "skill_md_max_bytes": 9759 },
+    "spec-ideate": { "skill_md_max_lines": 105, "skill_md_max_bytes": 10152 },
+    "spec-lfg": { "skill_md_max_lines": 81, "skill_md_max_bytes": 9458 },
+    "spec-optimize": { "skill_md_max_lines": 180, "skill_md_max_bytes": 16498 },
+    "spec-plan": { "skill_md_max_lines": 127, "skill_md_max_bytes": 20633 },
+    "spec-polish": { "skill_md_max_lines": 92, "skill_md_max_bytes": 8500 },
+    "spec-pov": { "skill_md_max_lines": 61, "skill_md_max_bytes": 5608 },
+    "spec-prd": { "skill_md_max_lines": 349, "skill_md_max_bytes": 69655 },
+    "spec-product-pulse": { "skill_md_max_lines": 94, "skill_md_max_bytes": 8479 },
+    "spec-promote": { "skill_md_max_lines": 135, "skill_md_max_bytes": 11841 },
+    "spec-prototype": { "skill_md_max_lines": 44, "skill_md_max_bytes": 5139 },
+    "spec-resolve-pr-feedback": { "skill_md_max_lines": 126, "skill_md_max_bytes": 10083 },
+    "spec-riffrec-feedback-analysis": { "skill_md_max_lines": 48, "skill_md_max_bytes": 6478 },
+    "spec-runtime-setup": { "skill_md_max_lines": 390, "skill_md_max_bytes": 64908 },
+    "spec-simplify-code": { "skill_md_max_lines": 110, "skill_md_max_bytes": 14389 },
+    "spec-strategy": { "skill_md_max_lines": 94, "skill_md_max_bytes": 7402 },
+    "spec-sweep": { "skill_md_max_lines": 127, "skill_md_max_bytes": 14429 },
+    "spec-test-browser": { "skill_md_max_lines": 90, "skill_md_max_bytes": 9896 },
+    "spec-test-xcode": { "skill_md_max_lines": 31, "skill_md_max_bytes": 3570 },
+    "spec-work": { "skill_md_max_lines": 126, "skill_md_max_bytes": 15936 },
+    "spec-worktree": { "skill_md_max_lines": 157, "skill_md_max_bytes": 15153 },
+    "spec-write-skill": { "skill_md_max_lines": 62, "skill_md_max_bytes": 9901 },
+    "spec-write-tasks": { "skill_md_max_lines": 143, "skill_md_max_bytes": 11295 },
+    "using-spec-first": { "skill_md_max_lines": 49, "skill_md_max_bytes": 5347 }
+  },
+  "routes": {
+    "spec-code-review": {
+      "local-report-only": {
+        "must_read": [
+          "SKILL.md",
+          "references/modes-and-output.md",
+          "references/scope.md",
+          "references/intent-and-plan.md",
+          "references/finish-review.md",
+          "references/action-class-rubric.md",
+          "references/review-output-template.md"
+        ],
+        "on_demand": [
+          "references/validation-and-apply.md",
+          "references/agent-output.md",
+          "references/scope-task.md",
+          "references/scope-pr-remote.md",
+          "references/scope-branch-remote.md",
+          "references/apply-findings.md",
+          "references/cross-model-review.md",
+          "references/diff-scope.md",
+          "references/dispatch-reviewers.md",
+          "references/persona-catalog.md",
+          "references/select-and-route.md",
+          "references/subagent-template.md",
+          "references/validator-template.md"
+        ],
+        "max_lines": 860,
+        "max_bytes": 103638
+      }
+    },
+    "spec-debug": {
+      "local-diagnose-and-repair": {
+        "must_read": [
+          "SKILL.md",
+          "references/investigate.md",
+          "references/fix.md",
+          "references/anti-patterns.md"
+        ],
+        "on_demand": [
+          "references/defense-in-depth.md",
+          "references/investigation-techniques.md",
+          "references/pipeline-return.md"
+        ],
+        "max_lines": 551,
+        "max_bytes": 58192
+      }
+    }
+  }
+}

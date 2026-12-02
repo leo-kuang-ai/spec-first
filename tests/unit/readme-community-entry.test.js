@@ -76,14 +76,15 @@ describe('README community entry contract', () => {
       'Community',
     ]);
     expect(readme).toContain('把 AI coding 会话变成可信、由项目拥有的变更。');
-    expect(readmeEn).toContain('Turn AI coding sessions into trusted, project-owned changes.');
+    expect(readmeEn).toContain('turns AI coding sessions into trusted, project-owned changes.');
     expect(readmeZhCompat).toBe(readme);
     for (const markdown of [readme, readmeEn, readmeZhCompat]) {
       expect(markdown).toContain('(README.en.md)');
       expect(markdown).toContain('(README.md)');
     }
+    // 中文仍是默认入口，保持更紧的预算；等量内容下英文比中文多约 10% 字节。
     expect(Buffer.byteLength(readme)).toBeLessThanOrEqual(16 * 1024);
-    expect(Buffer.byteLength(readmeEn)).toBeLessThanOrEqual(16 * 1024);
+    expect(Buffer.byteLength(readmeEn)).toBeLessThanOrEqual(18 * 1024);
     expect(Buffer.byteLength(readmeZhCompat)).toBeLessThanOrEqual(16 * 1024);
   });
 
@@ -200,7 +201,7 @@ describe('README community entry contract', () => {
       expect(markdown).toContain('[![npm version]');
       expect(markdown).toContain('[![license]');
       expect(markdown).toContain('npm-install-matrix.yml');
-      expect(markdown).toContain('http://spec-first.cn/');
+      expect(markdown).toContain('https://spec-first.cn/');
       expect(markdown).not.toContain('docs/reviews');
       expect(markdown).not.toContain('blob/main');
       expect(markdown).not.toContain('/main/docs/');
@@ -227,5 +228,19 @@ describe('README community entry contract', () => {
       expect(demo).not.toContain('reviews/');
     }
     expect(demoEn).not.toMatch(/[\u3400-\u9fff]/u);
+  });
+
+  test('keeps the intro video entry pointing at the official website', () => {
+    const posterPath = 'docs/assets/readme/intro-video-poster.jpg';
+    for (const markdown of [readme, readmeEn, readmeZhCompat]) {
+      // 封面可点击并跳转官网播放；视频文件由官网仓库拥有，不随 README 或 npm 包分发。
+      expect(markdown).toContain(`](${posterPath})](https://spec-first.cn/)`);
+      expect(markdown).not.toContain('.mp4');
+    }
+    // 与官网封面同一预算：封面只是缩略图，不能膨胀成第二份视频。
+    expect(fs.statSync(path.join(repoRoot, posterPath)).size).toBeLessThanOrEqual(120_000);
+    // npm 页面只渲染随包发布的相对路径图片。
+    const packageJson = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
+    expect(packageJson.files).toContain(posterPath);
   });
 });

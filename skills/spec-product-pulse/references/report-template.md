@@ -1,6 +1,6 @@
 # Pulse Report Template
 
-Loaded by `SKILL.md` at Phase 2.3 after queries have returned. Fill the template using the query results. Target total length: 30-40 lines.
+Loaded by `SKILL.md` at Phase 2.3 after queries have returned. Fill the template using the query results and save the report under `docs/pulse-reports/`. Aim for a single page; a thin window produces a shorter report.
 
 ## Rules for filling in
 

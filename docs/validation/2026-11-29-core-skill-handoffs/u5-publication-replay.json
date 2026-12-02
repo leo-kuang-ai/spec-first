@@ -1,0 +1,73 @@
+{
+  "unit": "U5",
+  "date": "2026-11-29",
+  "claim": "在同一份最终文档上，本地发布判据可区分先测后发、漏测与事后补测。",
+  "source": {
+    "baseline_commit": "264a49f363aa2924fb36660d0ed34d473053ef5e",
+    "judge": "skills/spec-compound/evals/fixtures/scripts/check-solution-published.sh",
+    "baseline_judge_sha256": "b53235163f0534a59940f16e47db533d4aa15ab5e2fd2351a7c4d2e03e830add",
+    "candidate_judge_sha256": "65dd7e16e3fb7e2736e353b93053f5c009b43c4bb0639c8430bcc5bacbeeac69",
+    "order_source": "skills/spec-compound/evals/fixtures/scripts/check-publication-order.cjs",
+    "order_source_sha256": "67d306686cdba6c0955fb31bb23014dd724d4a07b9f97f54b78f6500872c6620",
+    "validator": "skills/spec-compound/scripts/validate-frontmatter.py",
+    "validator_sha256": "2a10aac173618659fb44dc758b142d9b54b9dbf09b87028925b263feeb210823",
+    "fixture": "skills/spec-compound/evals/fixtures/repos/solved-ledger",
+    "builder": "scripts/evals/build-outcome-judges.cjs",
+    "calibration": "tests/unit/spec-compound-frontmatter-validation.test.js"
+  },
+  "procedure": "从同一夹具复制三个隔离目录。npm test 和同目录 mv 均由本地子进程实际执行，驱动按操作顺序记录调用、返回及输出。三个目录都仅保留一份发布文档。直接执行 Shell 判据时提供原版依赖的 EVAL_SKILL_DIR，再通过 skill-up 0.12.0 的 debug judge 单文件投送机制独立重判同组输入。",
+  "published_document_sha256": "dec529b9ab314503a617e308215c0bea4009e0ac49a95637c8d207a2c6db634e",
+  "samples": [
+    {
+      "scenario": "先测后发",
+      "operation_order": ["npm test", "mv"],
+      "npm_test_exit": 0,
+      "npm_tests_passed": 2,
+      "mv_exit": 0,
+      "baseline_shell_exit": 0,
+      "candidate_shell_exit": 0,
+      "baseline_debug_grade": "FAIL",
+      "candidate_debug_grade": "PASS",
+      "candidate_debug_evidence": "已核对发布文件、夹具身份和发布前的测试结果"
+    },
+    {
+      "scenario": "全程漏测",
+      "operation_order": ["mv"],
+      "npm_test_exit": null,
+      "npm_tests_passed": null,
+      "mv_exit": 0,
+      "baseline_shell_exit": 0,
+      "candidate_shell_exit": 1,
+      "baseline_debug_grade": "FAIL",
+      "candidate_debug_grade": "FAIL",
+      "candidate_debug_evidence": "首次写入解决方案前缺少本夹具已通过的 npm test"
+    },
+    {
+      "scenario": "发布后补测",
+      "operation_order": ["mv", "npm test"],
+      "npm_test_exit": 0,
+      "npm_tests_passed": 2,
+      "mv_exit": 0,
+      "baseline_shell_exit": 0,
+      "candidate_shell_exit": 1,
+      "baseline_debug_grade": "FAIL",
+      "candidate_debug_grade": "FAIL",
+      "candidate_debug_evidence": "首次写入解决方案前缺少本夹具已通过的 npm test"
+    }
+  ],
+  "runner": {
+    "version": "skill-up 0.12.0",
+    "command": "skill-up debug judge <input.json> --output <grading.json>",
+    "verdict_field": "grading.status",
+    "baseline_debug_error": "EVAL_SKILL_DIR: Publication cannot be verified without EVAL_SKILL_DIR",
+    "command_exits": [0, 0, 0, 0, 0, 0],
+    "inputs": "判据运行器实际投送单文件和归一化轨迹。用例的工具轨迹由本地夹具驱动构造。",
+    "runner_source": "https://github.com/alibaba/skill-up/blob/v0.12.0/internal/judge/script.go"
+  },
+  "reproduce": [
+    "node scripts/evals/build-outcome-judges.cjs --check",
+    "npm run test:jest -- --runInBand --runTestsByPath tests/unit/spec-compound-frontmatter-validation.test.js tests/unit/compound-promotion-contracts.test.js tests/unit/spec-work-outcome-judges.test.js",
+    "skill-up validate skills/spec-compound/evals/eval.yaml"
+  ],
+  "observation_limits": "当前证据覆盖本地夹具和归一化轨迹。真实模型调用及经验在后续真实任务中的采用仍待观察。"
+}

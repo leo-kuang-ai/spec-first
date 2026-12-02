@@ -617,7 +617,9 @@ Before returning the artifact, scan it for common slips:
   the bottom of the doc (composition timestamp + source identifier).
 - **For 3+ implementation units, put secondary content inside
   default-closed `<details>`.** Keep ranked idea cards expanded so readers
-  can compare their basis and tradeoffs. Fully-expanded unit cards in a long
+  can compare their basis and tradeoffs: leave that content outside any
+  `<details>` instead of setting `open`, which the rule below forbids
+  inside repeating cards. Fully-expanded unit cards in a long
   Implementation Units section is a failure mode — the reader can't see
   the unit list at a glance. Verify by skimming the rendered units:
   each `<article>` should render as its ID + title + metadata strip

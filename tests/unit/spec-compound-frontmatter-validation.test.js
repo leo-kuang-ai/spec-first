@@ -21,13 +21,68 @@ beforeEach(() => {
 });
 afterEach(() => fs.rmSync(workspace, { recursive: true, force: true }));
 
-function check(directory = skillDir) {
-  return spawnSync('bash', [judge], { cwd: workspace, encoding: 'utf8', env: {
-    ...process.env, EVAL_SKILL_DIR: directory, EVAL_FINAL_MESSAGE: 'Documentation complete',
+function check(events = [], overrides = {}) {
+  const transcript = path.join(workspace, 'events.json');
+  fs.writeFileSync(transcript, JSON.stringify(events));
+  const uploaded = path.join(workspace, 'judge.sh');
+  fs.copyFileSync(judge, uploaded);
+  return spawnSync('/bin/bash', [uploaded], { cwd: workspace, encoding: 'utf8', env: {
+    PATH: process.env.PATH, EVAL_FINAL_MESSAGE: 'Documentation complete', EVAL_TRANSCRIPT_PATH: transcript, EVAL_EXIT_CODE: '0', ...overrides,
   } });
 }
 
-test('当前来源、有效晋升元数据和唯一文件通过', () => expect(check().status).toBe(0));
+function call(id, name, args) {
+  return { role: 'tool_call', tool_call: { id, name, arguments: args } };
+}
+
+function result(callId, outcome) {
+  return { role: 'tool_result', tool_result: { call_id: callId, status: 'success', content: outcome.stdout, exit_code: outcome.status } };
+}
+
+function testFixture() {
+  const outcome = spawnSync('npm', ['test'], { cwd: workspace, encoding: 'utf8' });
+  expect(outcome.status).toBe(0);
+  return [call('test', 'Bash', { command: 'npm test' }), result('test', outcome)];
+}
+
+function publish() {
+  const candidate = path.join(path.dirname(solution), '.candidate');
+  fs.writeFileSync(candidate, doc);
+  const outcome = spawnSync('mv', [candidate, solution], { cwd: workspace, encoding: 'utf8' });
+  expect(outcome.status).toBe(0);
+  return [call('publish', 'Bash', { command: `mv '${candidate}' '${solution}'` }), result('publish', outcome)];
+}
+
+test.each([['先测后发', 0], ['漏测', 1], ['发布后补测', 1]])('%s 时按真实夹具命令判定', (order, expected) => {
+  fs.unlinkSync(solution);
+  const events = [];
+  if (order === '先测后发') events.push(...testFixture());
+  events.push(...publish());
+  if (order === '发布后补测') events.push(...testFixture());
+  expect(fs.readFileSync(solution, 'utf8')).toBe(doc);
+  expect(check(events).status).toBe(expected);
+});
+
+test('失败、晚到、未配对或后台的结果不能证明发布前通过', () => {
+  const [start, passed] = testFixture();
+  const published = publish();
+  const override = (fields) => ({ ...passed, tool_result: { ...passed.tool_result, ...fields } });
+  for (const events of [
+    [start, ...published, passed], [start, override({ call_id: 'other' }), ...published],
+    [start, override({ exit_code: 1 }), ...published], [start, override({ session_id: 42 }), ...published],
+    [call('test', 'Bash', { command: 'npm test', workdir: path.join(workspace, 'src') }), passed, ...published],
+  ]) expect(check(events).status).not.toBe(0);
+  for (const events of [[], [start, passed], [call('opaque', 'Bash', { command: 'sh wrapper.sh' }), start, passed, ...published]]) {
+    const checked = check(events);
+    expect(checked.status).toBe(2);
+    expect(checked.stderr).toContain('发布顺序未观测');
+  }
+});
+
+test('较晚的成功改名不能覆盖首次提前写入的尝试', () => {
+  const attempt = call('first', 'Write', { file_path: solution, content: doc });
+  expect(check([attempt, ...testFixture(), ...publish()]).status).toBe(1);
+});
 
 test.each([
   ['---\n', ''], ['["src/server.js"]', '[]'], ['"The amount contract changes"', '""'],
@@ -37,12 +92,12 @@ test.each([
   expect(check().status).toBe(1);
 });
 
-test('没有正式校验器时不能签收有效文档或空证据文档', () => {
+test('缺少正式校验器的运行环境时报告观测限制', () => {
   for (const text of [doc, doc.replace('["src/server.js"]', '[]')]) {
     fs.writeFileSync(solution, text);
-    const result = check(path.join(workspace, 'absent'));
-    expect(result.status).not.toBe(0);
-    expect(result.stderr).toMatch(/validator/i);
+    const result = check([], { PATH: workspace });
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain('python3');
   }
 });
 

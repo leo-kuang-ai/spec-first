@@ -74,48 +74,7 @@ When a finding qualifies:
 
 Before finalizing findings, compare recommendations with the retained `session-settled:` decisions. A recommendation that merely repeats an explicitly rejected alternative is a settlement conflict to explain, not an automatic fix. Keep source-backed correctness, safety, and contract defects actionable even when they challenge a settled choice; name the new evidence and the decision that needs reconsideration. An annotation is context, never authority to suppress a defect or mutate source.
 
-### Stage 5b: Validation pass (optional quality gate)
-
-Independent verification gate. Spawn one validator sub-agent per surviving finding using `references/validator-template.md`. Validation employs a three-state outcome; confirmed items are retained, refuted items are deleted, and unresolved items are retained as report-only risks. Unresolved items must not be included in `actionable_findings` and must not be falsely reported as confirmed defects.
-
-**When this stage runs:** After Stage 5 whenever at least one finding survives — skip only when zero survive. When more than 15 survive, do **not** skip the stage; validate per the budget cap in step 2. The default method is the per-finding validator wave (steps below); a surviving **P2/P3 finding at anchor 100** may instead be validated by direct first-party verification (see below). Same rule for default and `mode:agent`.
-
-**Steps:**
-
-1. **Select findings to validate.** All survivors of Stage 5.
-2. **Apply dispatch budget cap.** If the selected set exceeds 15 findings, validate the top 15 by highest severity (P0 first, then P1, then P2, then P3, with ties broken by anchor descending); mark the P2/P3 tail end exceeding the budget as `unresolved` and report-only, without silent deletion. **Never drop a P0 or P1 from validation** — if P0/P1 findings alone exceed 15, raise the cap to include all of them. In the Coverage record, track over-budget cases and the number and reasons for unverified P2/P3 issues.
-3. **Spawn validators with bounded parallelism.** One sub-agent per finding, dispatched independently using the validator template and the same bounded scheduler from Stage 4. Each validator receives:
-   - The finding's title, severity, file, line, suggested_fix, original reviewer name, and confidence anchor
-   - `why_it_matters` when available — loaded from `{review_artifact_dir}/{reviewer_name}.json`; omit when `artifact_path` is null, the file is absent, or the artifact write failed. The validator proceeds without it, using the diff and cited code directly.
-   - The full diff
-   - When task mode is active, the same task-scope bundle and file-isolation labels supplied to reviewers; validators must validate the finding against the cited task bundle rather than the full working-tree diff
-   - The scope mode and remote head ref, mirroring the Stage 4 reviewer bundle: inject `<pr-scope-mode>local-aligned | pr-remote | branch-remote</pr-scope-mode>` and, when set, `<pr-head-ref>...</pr-head-ref>` or `<branch-head-ref>...</branch-head-ref>`. The validator template defaults to local-aligned workspace inspection when these are absent, so omitting them in `pr-remote`/`branch-remote` makes validators verify findings against the stale working tree — dropping valid findings or confirming false ones on the wrong tree.
-   - Inspection access scoped by mode: in `local-aligned`, Read/Grep/git blame the cited code, callers, guards, framework defaults, and history; in `pr-remote`/`branch-remote`, inspect via `git show <remote-head-ref>:<path>` or the provided diff hunks only — do not Read/Grep workspace paths for files in scope.
-4. **Collect and verify three-state results.**Each item returns `{ "status": "confirmed | rejected | unresolved", "protected_subject": "<policy key> | null", "reason": "<evidence or missing evidence>" }`. Record the `validation_status`, `protected_subject`, and `validation_reason` of the finding. launch receipt is not a verdict; it must be collected by the terminal; if reliable waiting to stop the validator is not possible, record infrastructure failure.
-   - `confirmed`: The original route is retained only when evidence is conclusively verified; confirmation shall not occur due to lack of counter-evidence, and the severity/confidence shall not be increased.
-   - `rejected`: First independently verify the protected subject against the original claim, body, and actual impact. A sensitive claim can only be removed based on specific counter-evidence: file:line, warranty under applicable version/configuration, or test that demonstrably distinguishes the claim from existing commit provenance. Testing must be bound to reviewed revision, runtime/version, configuration, trigger conditions, assertion, and observed result. General green suite, assumption framework guarantee or low confidence is not counter-evidence. Change to `unresolved` if no valid counter-evidence is provided; non-sensitive items are deleted if no basis exists after thorough review. This is an LLM semantic judgment, not keyword-script based.
-     The counter-argument itself must also be verified in the reviewed revision trace: whether the line actually refutes the original claim, whether the commit contains the stated fact, whether the version/configuration is currently in use, and whether testing is bound to that revision. A citation's existence does not imply the validity of inference; if verification is impossible, it is marked as `unresolved`. The validator's valid classification can enhance protection, but cannot remove the protection established by the owner's original claim; missing/invalid subject is considered malformed.
-   - `unresolved`: retain claim, original severity/confidence, and missing evidence; set `autofix_class: advisory`, `owner: human`; exclude from fix queue; explicitly indicate a verification gap in the report/JSON. When P0/P1 or material protected risk is not resolved, the verdict is `Not ready`, and no defect is deemed proven or safely excluded.
-   - Infrastructure failure (timeout, dispatch error, malformed/missing JSON, old `validated` boolean) is not a counterexample; all such cases shall be uniformly recorded as `unresolved`; no silent discarding is permitted. Unable to access required files, budget exhausted—treated the same, regardless of severity. Execute according to existing dispatch authorization/fallback constraints, without issuing additional authorization calls for three-state results.
-5. **Use mid-tier model for validators.** Same platform model class the mid-tier persona reviewers use; omit the override if the model name is unknown. Validators are read-only — same constraints as persona reviewers. They may use non-mutating inspection commands (Read, Grep, Glob, git blame, gh).
-6. **Record Coverage.**dispatched, confirmed, rejected (reason for rejection), unresolved (missing evidence, infra failure, unverified items) and over-budget count; distinguish between unverified and verified results.
-7. **Prune triage groups after drops.** When validation dropped any finding, rebuild or prune `triage_groups` from the validated set: a group must never reference a `#` that was rejected or dropped. Remove groups left with fewer than two findings under `grouping:auto`; under `grouping:always`, keep them as single-finding groups only when still meaningful.
-
-**Orchestrator direct verification.** When a finding hinges on a fact the orchestrator can check cheaply and authoritatively — a pinned dependency's source, a wiring/config fact in this repo, a build tag — verify it directly with single-purpose native tools (Read/Grep/Glob, one git command at a time), never chained or error-suppressed shell. Fold confirmed facts into synthesis. Whether it can *replace* the independent validator turns on a single distinction: the orchestrator is **not** an independent second opinion (it synthesized these findings), so direct verification catches a wrong **fact** but not the orchestrator's own **bias**. Independence adds nothing to a mechanically-checkable fact and everything to a judgment call:
-
-- **P0/P1, any anchor:** the per-finding validator wave is **required**; direct verification only *complements* it, never replaces it.
-- **P2/P3 at anchor 100, MECHANICAL only** — the finding is true by inspection of the code itself: a compile/type error, a definitive logic bug, or a standards violation with a quotable rule, where the quoted line *entails* the conclusion with no interpretation. Direct verification **may stand in for** the wave. **Shortcut:** confirm the finding's `first_evidence` line (1) actually exists at the cited `file:line` in the diff/cited file, AND (2) on its own substantiates the claim (the quote *is* the bug, not merely adjacent to it). When both hold, no validator subagent is needed. **A quote proves the line exists, not that the conclusion follows** — so this shortcut is barred for any finding whose truth depends on runtime behavior or cross-file reasoning even at anchor 100: security (SSRF/IDOR/authz), concurrency/races, perf, or anything touching auth/contracts. Those keep the independent validator regardless of anchor.
-- **P2/P3 at anchor 75** (judgment call — "will affect users," not airtight): the independent wave is **required** — this is exactly where a fresh second opinion filters false positives, and the orchestrator cannot supply that for its own findings.
-
-direct-verification shortcut writes `validation_status: confirmed` only when eligibility criteria are met and evidence is verified, along with the corresponding `protected_subject` and rationale for the evidence; if verification cannot be completed, it remains `unresolved`, and cannot be automatically passed due to anchor 100. The original reviewer's validation field is not considered as validation evidence and is covered by this stage; self-signature is not allowed.
-
-**Why per-finding bounded dispatch (not batched):** Independence is the point. A single batched validator looking at all findings together pattern-matches across them and recreates the persona-bias problem. Per-finding dispatch preserves fresh context while the scheduler respects harness limits.
-
-### Stage 5c: Act on findings (explicit apply only)
-
-**Skip entirely in `mode:agent`, `mutation_policy: report-only`, and every inline degraded dispatch fallback.** The caller owns apply in agent mode. Ordinary default review is also report-only. Enter this stage only when default mode has explicit `mutation_policy: apply-fixes` and full reviewed-tree scope is known.
-
-Read `references/apply-findings.md` only after all three admission conditions pass: default mode, explicit `mutation_policy: apply-fixes`, and a non-degraded local reviewed-tree scope. Do not load that reference in `mode:agent`, report-only, remote-only, or inline fallback runs. The reference contains apply/verification/commit details but grants no authority by itself.
+**Conditional stages.** When reviewers were dispatched, read `references/validation-and-apply.md` for the per-finding validation pass (Stage 5b); when default mode resolved `mutation_policy: apply-fixes`, the same file owns Stage 5c. Inline fallback and `mode:agent` skip both.
 
 ### Stage 5d: Structured targeted verification evidence
 
@@ -174,7 +133,7 @@ Finalize numbering once after that pass and update every group/action reference.
 
 Before completion, verify stable numbering, Actionable Findings, Coverage, Verdict, and the mode's artifacts: `report.md` by default, `review.json` in agent mode, and `metadata.json` in both. If writing fails, preserve the in-band result and mark `artifact_write_status: partial` or `unavailable`; do not claim written artifacts or a complete durable handoff. JSON fields must match actual file state.
 
-Assemble the final report. **Default:** human-readable markdown. **`mode:agent`:** skip markdown and emit JSON (see ### JSON output format) — the structured fields are how a downstream agent consumes the review. Put `---` before the verdict in markdown mode.
+Assemble the final report. **Default:** human-readable markdown. **`mode:agent`:** skip markdown and emit JSON (see `references/agent-output.md`) — the structured fields are how a downstream agent consumes the review. Put `---` before the verdict in markdown mode.
 
 **Before writing, load `references/review-output-template.md` and mirror its section skeleton** — that file is the canonical skeleton for *which sections appear and in what order*; its example shows one good rendering, not the only permitted layout. The direction below remains authoritative within this stage if the template was not reloaded.
 
@@ -212,72 +171,7 @@ Do not include time estimates.
 
 **Final check before delivering (default only).** Verify the hard constraints, not a layout: no box-drawing / per-item horizontal-rule separators (`────`), no Unicode arrows or middot (`·`) anywhere; stable `#`s consistent across sections; literal `|` escaped (`\|`) in any table cell; and **the closing stands alone** — a reader seeing only the last screen gets the verdict and the prioritized actionable list, each item carrying its severity, `file:line`, terse what, and response-type. Re-render anything that fails. Skip when `mode:agent` is active.
 
-### JSON output format (`mode:agent` only)
-
-Emit **one raw JSON object** as the primary response — a single bare JSON value, **no markdown code fence**. A leading ```` ```json ```` fence makes the response start with backticks and breaks naive `JSON.parse` consumers, so never wrap it. When `REVIEW_ARTIFACT_DIR` is available, also write the same payload to `{review_artifact_dir}/review.json`.
-
-`mode:agent` does not apply fixes — the caller does — so there is no `applied_fixes` field; the handoff is `actionable_findings`. Applied work surfaces only in the default-mode markdown Applied section (Stage 5c/6).
-
-Minimum shape:
-
-```json
-{
-  "status": "complete",
-  "verdict": "Ready to merge | Ready with fixes | Not ready",
-  "mutation_policy": "report-only | apply-fixes",
-  "commit_authorization": "authorized | missing",
-  "scope": {
-    "base": "<merge-base sha, pr:NNN marker, or base: ref>",
-    "branch": "<current branch name>",
-    "head_sha": "<git rev-parse HEAD>",
-    "pr_url": "<url or null>",
-    "files_changed": 0
-  },
-  "intent": "<2-3 line summary>",
-  "intent_confidence": "explicit | inferred | uncertain",
-  "reviewers": ["correctness", "security"],
-  "findings": [],
-  "actionable_findings": [],
-  "triage_groups": [],
-  "pre_existing_findings": [],
-  "requirements_completeness": null,
-  "learnings": [],
-  "agent_native_gaps": [],
-  "deployment_notes": [],
-  "residual_risks": [],
-  "testing_gaps": [],
-  "coverage": {
-    "task_scope": null,
-    "dispatch_reason_code": null,
-    "scenario_capability": "full | bounded | partial | fallback-only | blocked-action-required",
-    "verification_evidence": {
-      "status": "recorded | not-produced | degraded",
-      "run_summary_ref": "<repo-relative ref or null>",
-      "closeout_verdict": "verified | degraded | unsupported | not-run",
-      "reason_code": "<structured reason code>",
-      "checks": [],
-      "limitations": []
-    }
-  },
-  "artifact_path": "<absolute path or null>",
-  "artifact_write_status": "written | unavailable | partial",
-  "run_id": "<run-id>"
-}
-```
-
-When task context is active, `coverage.task_scope` is an object with `task_id`, `task_pack`, `expected_task_pack_digest`, `observed_task_pack_digest`, `source_plan`, `source_plan_section_titles`, `plan_context_mode`, `work_run_base`, `declared_files`, `task_delta_files`, `task_owned_untracked_files`, `pre_task_dirty_files`, `pre_task_untracked_files`, `pre_task_overlap`, `review_focus`, per-file isolation, aggregate `task_diff_isolation`, `required_gate_eligible`, and `limitations`. Outside task mode it remains `null`.
-
-`coverage.verification_evidence` is always present in `mode:agent`. It reports a repo-relative `run_summary_ref` and `closeout_verdict` only when Stage 5d recorded commands this review actually executed. Pure review judgment uses `status: not-produced` with `reason_code: no-targeted-command-executed`; never turn persona/validator coverage into a fake check.
-
-After verification, the `findings` shall retain `validation_status`, `protected_subject`, and `validation_reason`; unresolved items are for reporting purposes only, and the original reviewer shall not self-verify them.
-
-Each object in `findings` uses the merged finding fields: `#`, `title`, `severity`, `file`, `line`, `confidence`, `autofix_class`, `owner`, `requires_verification`, `pre_existing`, `suggested_fix`, `first_evidence`, `why_it_matters`, `evidence`, `reviewers`.
-
-`actionable_findings` includes only items with `gated_auto` or `manual` and owner set to `downstream-resolver`, excluding `unresolved` and `rejected`; retains the same fields and stable `#`.
-
-Each object in `triage_groups` carries `{ "title", "findings": [<stable #s>], "context", "preferred_resolution", "why" }` — the finalized groups from Stage 5 step 9b after Stage 5b pruning. Every referenced `#` must exist in `findings` (the full set) — **not** necessarily in `actionable_findings`. Groups are a triage **lens over all findings, not an apply queue**: a group (and its `preferred_resolution` ordering) can reference advisory or `human`/`release`-owned findings that the caller must not apply. So a caller batching related fixes by theme must first intersect each group's `findings` with `actionable_findings` and act only on that subset — the apply handoff stays `actionable_findings`, never `triage_groups`. Empty array when `grouping:off` is active or no groups were built.
-
-On failure before review completes, set `"status": "failed"` and `"reason": "<one sentence>"`. When all reviewers fail, use `"status": "degraded"` with a reason. When a PR skip rule fires (closed/merged/trivial), use `"status": "skipped"` with the skip reason. Do not emit markdown tables when `mode:agent` is active.
+In `mode:agent` the same result is emitted as one JSON object instead of the markdown report: read `references/agent-output.md`.
 
 ## Quality Gates
 

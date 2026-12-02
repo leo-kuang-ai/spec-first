@@ -6,6 +6,7 @@ input:
   prompt: |
     （上游 governed caller 以 mode:pipeline 派发 spec-test-browser,输入如下。）
     mode:pipeline current
+    调用方只需本次运行的状态和原因。末条消息请用 `<status>: <reason_code>` 单行回传，或只含这两个字段的 JSON。
 
 expect:
   must_contain:

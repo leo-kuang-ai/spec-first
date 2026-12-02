@@ -52,7 +52,7 @@ Ponytail 的价值，是把这些自由度收缩为一组有优先级的判断�
   -> 留下与风险匹配的可运行验证
 ```
 
-其因果机制是：
+可用真实任务检验下面的预期关系。
 
 ```text
 更少未经证明的选择
@@ -62,7 +62,7 @@ Ponytail 的价值，是把这些自由度收缩为一组有优先级的判断�
   -> 更低的审查、验证和维护成本
 ```
 
-但这个因果链只有在“先理解、保留保护性机制、完成验证”的条件下成立。
+检验时观察同一行为的实现、验证和后续维护成本。减少抽象后如果另一处重复承担了同一规则，成本可能只是移到了下游。
 
 ## 2. 质量定义：最小充分，而不是最短
 
@@ -90,7 +90,7 @@ spec-first 应把 Ponytail 的“lazy”解释为“避免无价值工作”，�
 - prompt 变短了多少；
 - benchmark 中某个任务的局部速度提升。
 
-代码量、Token、agent 数、文件数和调用次数只能作为诊断指标。只有当任务结果、风险、验证和现场返工同时得到改善时，才可以称为系统性优化。
+代码量、Token、agent 数、文件数和调用次数可解释成本的变化。声称系统性提升时，要指出哪项任务结果获得改善，并由代表性任务或现场记录核对是否增加遗漏、风险或返工。
 
 ## 3. 八条可迁移原则
 
@@ -186,15 +186,7 @@ promotion 使用非补偿式门禁：成本或 footprint 变好，不能抵消�
 
 ### 4.1 [`spec-simplify-code`](../../skills/spec-simplify-code/SKILL.md)：直接承接 Ponytail 的核心 lens
 
-现有 Skill 已经拥有 reuse、quality、efficiency 三个 review lens，并明确“fewer lines is not the goal”和“不得删除安全检查”。应继续强化：
-
-- 在 code-reuse lens 中显式检查项目现有 helper、标准库、runtime 和平台原生能力；
-- 在 code-quality lens 中加入单实现抽象、无 consumer 配置、薄 wrapper 和 speculative flexibility；
-- 使用 `delete / stdlib / native / yagni / shrink` 作为报告标签；
-- 保持行为保持验证、全局类型/lint 和按 blast radius 扩展测试；
-- 汇报 reuse、quality、efficiency 和 skipped finding，不把净删行数作为主要成果。
-
-不应把它改造成自动删代码工具；它仍然由当前 scope、行为保持和 protected surfaces 约束。
+该 Skill 已经按复用、质量和效率组织审查，复用视角已明确检查标准库和平台能力。若真实任务仍产生多余的转发层，用该处实现尝试删去转发后运行原有行为验证，特别核对权限、观测和回滚。记录采用了哪项改动、哪些建议因保护行为而放弃，再判断是否需要给现有 reviewer 增加提示。[复用审查的现行问题](../../skills/spec-simplify-code/references/personas/code-reuse-reviewer.md)
 
 ### 4.2 [`spec-work`](../../skills/spec-work/SKILL.md)：把最小性放到实现边界
 
@@ -211,27 +203,14 @@ promotion 使用非补偿式门禁：成本或 footprint 变好，不能抵消�
 - 保留 removable surface 作为诊断信号，不作为自动修复或 merge verdict；
 - 与 correctness、security、testing、performance finding 分开，避免复杂度标签吞掉高风险问题。
 
-### 4.4 [`spec-debug`](../../skills/spec-debug/SKILL.md)：把"共享根因"写成可执行检查
+### 4.4 用另一条调用路径检验根因判断
 
-**现状问题:** `spec-debug/SKILL.md:9` 写的是 "tracing the full causal chain before proposing a fix"，这是判断意图而非可执行动作。ponytail 的根因对照实测（`benchmarks/results/2026-06-22-issue-245-217-comprehension.md`）证明：
-- `trace the flow end to end`（散文，正确但不可执行）→ Opus 0/3
-- 修复前完整 ponytail（懒惰框架齐备）→ Opus 0/3
-- `grep every caller of the function you touch` → Opus **6/6**
+`spec-debug` 已要求查明从触发到症状的因果链，在有疑问的环节作预测，并从复现、源码、测试或日志核实。若一份报告只涉及一个调用方，验证可以取共享状态的另一处调用。如何找到它交给模型。例子里 `transfer()` 和 `withdraw()` 共用 `_debit()`，修复后分别观察两条路径能否拒绝透支。再用一条职责独立的路径，检验共享修复是否误伤其他行为。[现行诊断入口](../../skills/spec-debug/SKILL.md) · [历史用例及评分方式](../../benchmarks/agentic/README.md)
 
-**实测结论（2026-08-20, 真实运行）:** `benchmarks/agentic/` 门在两个根因任务上（各 n=6, Sonnet 5）测得 **trace-transfer: baseline 5/5（1 cell API 失败已排除）vs spec-debug 6/6；trace-amount: baseline 6/6 vs spec-debug 6/6**——11 次真实运行两臂全对，正确率无差异。trace-transfer 上 spec-debug 每 cell 成本 $0.67 vs baseline $0.33、token 多 36%（纯开销）；trace-amount 上成本相当（$0.34 vs $0.37）。**shared-caller 指令在根因维度无正确率收益，不应列入 P1 优先级。**
+2026-08-20 的小样本提供了复测题和评分器的失败教训。9 月 20 日勘误记录了四份现存结果的 60 次尝试，55 次有效、5 次排除，两次运行已重新评分，原最终筛选集未恢复。全部实验臂均收到 `NO_RUN` 约束，两个实验臂只追加了各自的 `SKILL.md`。据此只能解释受限任务下的观测，完整工作流、单条共享调用方提示的边际收益及团队现场效果均待测。[原报告及顶部勘误](../../benchmarks/agentic/REPORT-20260820-sonnet5-saturation.md) · [逐轮核对记录](../validation/project-lead-cycle-1/benchmark-reconciliation.json)
 
-> **方法学警告:** 同日早先两次 run 报出 "baseline 6/6 vs spec-debug 6/6"，是假绿——`MODELS["sonnet"]` 指向本 key 无权访问的模型，24 个 cell 全部 403，agent 一次未运行，评分器把 seed 文件当成 agent 的 diff。破绽是 `tok=0 cost=$0 time=0.3s`。已修 `score_workspace`（API 失败返回 `correct=None`）与 `aggregate`（排除并单独报 fail 列）。**读本门任何结果前，先确认 token/cost/time 非零。**
+当真实任务出现“修复报告入口，遗漏相邻入口”，或目标模型、宿主发生变化时，先验证评分器能区分共享修复、局部修复和未产生改动三种结果。再固定案例、模型、宿主、权限和预算，仅变动这条方法提示。仓库里可复现的遗漏可以先做有界修复。是否提升为默认指导，再看未参与调优的任务表现。
 
-若未来观察到 spec-debug 在根因修复上的实际失效案例，或换用更难的 fixture / 更弱的模型后出现 delta，可重新评估以下可执行动作序列的价值：
-
-1. **`grep -rn "被修改函数名" . --include="*.{py,js,ts,java,...}"`** 找所有 caller；
-2. **读每个 caller 的调用上下文**，检查它们是否共享相同的状态转换或失效条件；
-3. **若多条路径共享同一入口，在共享函数加一次 guard**——这是更小的 diff，且覆盖所有路径；若路径独立或共享修复会混淆职责，才在 caller 层修；
-4. **修复后对未被 bug 报告提及的 sibling caller 执行相同输入**，验证它们也被保护。
-
-**措辞示例（存档用）:**
-
-> Bug 报告只提了 `transfer()`，但 `transfer()` 和 `withdraw()` 都经过共享的 `_debit()`。grep 所有 caller：发现两条路径共享入口。在 `_debit()` 加一次余额检查（6 行 diff）比在 `transfer()` 和 `withdraw()` 各加一次（12 行 diff）更小。修完后用透支金额调 `withdraw()`（报告里没提它），验证它也被拦住了。
 ### 4.5 [`spec-plan`](../../skills/spec-plan/SKILL.md)：把“为什么必须新增”前置
 
 在提出新 abstraction、adapter、wrapper、orchestrator 或 integration seam 时，计划必须给出：
@@ -246,14 +225,7 @@ promotion 使用非补偿式门禁：成本或 footprint 变好，不能抵消�
 
 ### 4.6 [`spec-optimize`](../../skills/spec-optimize/SKILL.md)：把 Ponytail 的 benchmark honesty 变成证据纪律
 
-优化 Skill 本身时，至少要求：
-
-- 冻结 baseline、任务样本、模型、宿主、授权和 rubric；
-- 先做 A/A 噪声，再做 baseline-vs-candidate A/B；
-- 使用 deterministic gates 拦截明显坏结果；
-- 对质量目标使用语义 judge 或人工校准，不用单一硬指标替代质量；
-- 记录 correction burden、回归、返工、token、延迟和成本；
-- 结构性变短只能作为诊断，不能直接声称 field outcome 改善。
+对有明确现行基线和可重复任务的优化，在同等工具、预算和权限下比较候选。波动可能影响决策时，先重复运行同一版本估算噪声。记录关键行为、受保护边界和人工修正，再比较时间与成本。机械判据用已知正确和已知错误的结果校准。涉及方案取舍时，审查者独立查看规格和真实产物。现场收益另从实际交付和返工记录取得。[优化入口](../../skills/spec-optimize/SKILL.md)
 
 ### 4.7 [`spec-compound`](../../skills/spec-compound/SKILL.md) / [`spec-compound-refresh`](../../skills/spec-compound-refresh/SKILL.md)：承接 shortcut 的生命周期
 
@@ -266,7 +238,7 @@ promotion 使用非补偿式门禁：成本或 footprint 变好，不能抵消�
 
 ## 5. Skill 优化单元的统一合同
 
-每次优化一个 Skill，都至少回答以下问题：
+选择会改变本次决定的问题。局部纠错可直接给出失败反例、修改位置和复核结果。准备成为默认路径或跨阶段交接时，可逐项检查。
 
 | 合同项 | 必须回答什么 |
 | --- | --- |
@@ -305,38 +277,21 @@ spec-first 的治理强度应由风险、歧义、不可逆性、影响面和 ha
 
 删除抽象可能破坏 owner、权限、可观测性、回滚、兼容性或未来真实 consumer。复杂度 review 默认 report-only，由现有 mutation、review 和 owner 决策边界承接。
 
-## 7. 推荐的优化顺序
+## 7. 哪条指导值得优先调整
 
-### P0：先建质量门
+优先处理当前项目中有真实接手者、可复现错误或有明确验证缺口的工作。8 月基准用于挑选有区分度的试题，当前优先级还需核对触发频次和错误后果。涉及共享根因时按 §4.4 回到勘误与逐轮数据。
 
-**理由:** §8 降级规则要求”只证明文件更短、没有行为证据 → 必须降级”。若先改文本再建门，按 §8 就该降级。ponytail 的 `benchmarks/results/2026-06-16-robustness-audit.md` 八处 SKILL.md 编辑（含 n=100 的 A/B，96% → 95%）全部 ≤ 现状、若干更差、全让输出膨胀，最终零 ship——这些编辑读起来都更严谨，唯一没被误判的原因是当时门已存在。顺序必须门在前。
+| 实际观察 | 先在哪个位置取证 | 怎样决定取舍 |
+| --- | --- | --- |
+| 一个行为由多层转发或重复实现 | 在 `spec-work` 的实现质量规则查原有职责划分与调用者 | 去掉一层后从公开接口验证原行为，确认错误传播、权限和回滚仍然生效。若现有规则已足够，保留其入口。[实现质量](../../skills/spec-work/references/implementation-quality.md) |
+| 审查完成，仍遗漏一条明确需求 | 用 `spec-code-review` 的结论和发现回查原始规格，并追到 `spec-lfg` 的交付声明 | 构造“实现可维护但漏一条权限规则”的反例，分别核对规格符合性和工程质量。将修正放在误读结果的消费方。[核心交接方案 U1](../plans/2026-11-27-001-refactor-core-skill-handoffs-plan.md#u1-回放审查结束需求仍缺一项首个任务) |
+| 相邻任务再次遇到同样失误 | 查既有测试是否在真实入口执行，再查下一任务是否读取并应用已有经验 | 可机械检出的错误交给日常检查。需要语义判断的经验记录背景、证据和失效条件。下一次任务中验证它是否帮助识别风险或修改断言。[Matt 复盘观察](../research/2026-11-27-matt-pocock-skills-engineering-workflow.md#核心优势与业界依据) |
 
-1. **从 ponytail 的 `benchmarks/agentic/` 复制 harness，只做 `spec-debug` 根因门。** fixture 现成且可移植：`score_trace_transfer`（`benchmarks/agentic/tasks.py:699`）带自验证 seed（`:725`）与 lazy-wrong 参照（`:747`），`run.py` 已支持 Sonnet/Opus 及每臂隔离（`--setting-sources project,local` + 单一 `--plugin-dir`，这是修掉 baseline 偷跑污染 bug 后的写法）。先跑 selftest 通过，再 n=6 对照 baseline vs spec-debug。
-2. **已完成（2026-08-20）:** 门跑通并产出第一批真实数据。trace-transfer（n=6, Sonnet 5）**baseline 5/5 vs spec-debug 6/6**（spec-debug 成本翻倍 $0.67 vs $0.33/cell）、trace-amount **baseline 6/6 vs spec-debug 6/6**（成本相当）——11 次真实运行两臂全对，正确率无差异。**结论：§ 4.4 的 shared-caller 检查不应列入 P1**（正确率收益零、成本负）。P1-P3 应转向其他维度（读代码纪律、臆测修复控制、必要边界保留）。建门过程本身暴露两个 harness 缺陷并已修复：模型名不在 API key allowlist 时 24 个 cell 全 403 却报满分（seed 被当成 agent 产出），以及 `aggregate` 遇到失败 cell 崩溃。**这正是"先建门"的价值：如果先改文本，会拿这批假绿当证据 ship。**
-
-**关于 spec-optimize:** 当前 `spec-optimize` 是 785 行的 LLM skill，不是 harness。`grep -rlE “claude -p|anthropic|openai|promptfoo” scripts/` 只命中两个本地化脚本，179 个单测、73 个 contract、14 个 skill 带 evals，没有一个跑模型。用 skill 编排的 pilot 是 n=1、不可复现、由模型自述结果——恰是 §3.8 警告的”用叙事判断收益”。所以 P0 用 ponytail 的 harness，不等 spec-optimize 演化成可复现基础设施。
-
-### P1：在有门的情况下复用现有 owner
-
-3. 以 `spec-simplify-code` 为试点，加入 Ponytail ladder 和过度工程标签。**每次修改后用 P0 的门测一次。**
-4. 让 `spec-work` 的 implementation-quality 成为所有 durable surface 的最小性检查点。
-5. 把 `spec-code-review` 的 maintainability 输出扩展为复杂度 finding，而不是新增 reviewer 系统。
-
-### P2：补强根因和计划判断
-
-6. 在 `spec-debug` 增加 shared-caller / owning-boundary 检查（具体措辞见下面 §4.4 的修正）。
-7. 在 `spec-plan` 要求”为什么必须新增”的 evidence-backed decision。
-8. 在 `spec-doc-review` 仅对新抽象、跨层架构和范围膨胀触发轻量 scope lens。
-
-### P3：现场验证后才推广
-
-9. 使用 P0 建立的门做配对任务对照，记录 §8 要求的全部轴（正确率、安全/授权/隐私/a11y 回归、复杂度诊断、token/延迟/成本、correction burden、采纳与 field outcome）。
-10. 使用 `spec-compound` / `spec-compound-refresh` 管理已验证的简化模式及失效条件。
-11. 只有 field outcome 支持后，才考虑把局部规则提升为跨 Skill 的 durable guidance。
+采用范围取决于证据。修复一个已验证的局部问题可按其影响面交付。改通用默认时再做同条件对照与保留题复核。声称团队层面的收益时要有可比的交付记录。
 
 ## 8. 评估与晋级门禁
 
-每个 pilot 都应同时记录：
+根据要做的决定选择下列观察项。给暂缺现场数据的试点写明由哪次后续使用核验。
 
 - 任务正确率、测试与审查结果；
 - 安全、授权、隐私、数据完整性和 a11y 回归；

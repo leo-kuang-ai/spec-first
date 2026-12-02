@@ -25,7 +25,7 @@ const {
 const {
   inspectRepoSnapshot,
   readWorkspaceGraphState,
-  resolveStateRepoIds,
+  splitStateRepoIds,
 } = require('./workspace-graph-state.cjs');
 const {
   inspectWorkspaceChildHookPosture,
@@ -52,8 +52,8 @@ function runWorkspaceGraphStatus({
   pathHintCwd = null,
 } = {}) {
   const stateResult = readWorkspaceGraphState(cwd);
-  const stateRepoIds = resolveStateRepoIds(stateResult);
-  const effectiveRepos = repos.length > 0 ? repos : stateRepoIds;
+  const stateMembers = splitStateRepoIds(stateResult);
+  const effectiveRepos = repos.length > 0 ? repos : stateMembers.present;
   const targets = resolveWorkspaceTargets({
     cwd,
     repos: effectiveRepos,
@@ -281,6 +281,7 @@ function runWorkspaceGraphStatus({
     reason_code: reasonCode,
     workspace_root: workspaceRoot,
     pending_confirm: pendingConfirm.map((r) => r.repo_id),
+    missing_state_members: stateMembers.gone,
     repos: repoFacts,
     workspace: {
       graphify_dir: graphifyDir,

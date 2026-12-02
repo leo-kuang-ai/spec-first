@@ -2,76 +2,15 @@
 
 Read before Stage 1. This file owns local, remote, and task scope, snapshot validation, and the inline path when dispatch is unavailable. Remote review must not inspect unrelated local source.
 
+**Mode routing.** This file owns the local path (`base:` or standalone) and the shared Stage 1a-1c. Read it first, then read exactly one mode reference when that scope applies: `references/scope-task.md` for task-pack intake, `references/scope-pr-remote.md` for a PR number or URL, `references/scope-branch-remote.md` for a branch name.
+
 ### Stage 1: Determine scope
 
 Compute the diff range, file list, and diff. Minimize permission prompts by combining into as few commands as possible.
 
 **No source repository:** For regular local review, first verify the presence of commits using `git rev-parse --verify HEAD`. If neither a submission is made nor a resolvable `base:` is provided, return `status: failed`, `reason: review-base-unresolved`, `required_gate_eligible: false`, listing the staged and untracked paths along with the unreviewed scope; do not treat the failure as an empty diff or as approved review. When recovering, explicitly specify a local, accessible commit consistent with the current review intent as `base:<ref>`; only staged files can establish a baseline. Do not fabricate HEAD, default branch, or empty tree commit. Untracked files in regular mode are still excluded: prompt owner to temporarily store the exact path during a separately authorized preparation step, or provide a verified task-owned bundle from the caller; this report-only review does not perform caching, create an initial commit, or fetch. The range remains frozen and revalidated according to the rules below, even when a `base:` is specified.
 
-#### Task-scoped `mode:agent` intake
-
-When `task-pack:`, `task:`, and `task-context:` are present, run this branch before the ordinary `base:` fast path. This is a bounded review of one Task Card inside the current checkout. It remains report-only: task context never enables Stage 5c, checkout mutation, commit, push, PR, or ticket creation.
-
-The caller-owned context file must be local, readable, inside the caller's authorized work-run/artifact root, and shaped as:
-
-```json
-{
-  "schema_version": "spec-code-review-task-context/v1",
-  "task_pack_digest": "sha256:<64-hex>",
-  "source_plan": "docs/plans/...",
-  "source_plan_section_titles": ["### U6. ...", "### Interface Contracts"],
-  "work_run_base": "<same ref or resolved SHA passed via base:>",
-  "pre_task_dirty_files": ["repo/relative/path"],
-  "pre_task_untracked_files": ["repo/relative/path"],
-  "pre_task_file_facts": [
-    {
-      "path": "repo/relative/path",
-      "base_content_sha256": "sha256:<64-hex> | absent",
-      "pre_task_content_sha256": "sha256:<64-hex> | absent"
-    }
-  ],
-  "task_delta_files": [
-    {
-      "path": "repo/relative/path",
-      "change_kind": "modified | added | deleted | renamed",
-      "old_path": "repo/relative/old-path | null",
-      "current_content_sha256": "sha256:<64-hex> | absent"
-    }
-  ],
-  "task_owned_untracked_files": ["repo/relative/new-path"]
-}
-```
-
-These are caller-captured run facts, not workflow state. The caller must capture the pre-task facts before task mutation; the reviewer must not reconstruct or invent them after the fact. Normalize all paths to repo-relative POSIX paths, reject absolute paths, `..` escape, generated runtime mirrors, secret-path matches, duplicate/conflicting entries, and rename endpoints outside the task's declared/allowed surface.
-
-Validate before reviewer dispatch:
-
-1. Read the task pack, find exactly one `Task Pack Contract` JSON block, and select exactly one Task Card whose `task_id` equals `task:`. An unknown task_id, unreadable pack, duplicate task ID, or malformed contract returns `status: failed` without dispatch.
-2. Hash the current task-pack file bytes as SHA-256 and compare them with `task_pack_digest`. Digest drift returns `status: failed`, `required_gate_eligible: false`, and reason `task-pack-digest-drift`; do not silently review a different pack.
-3. Confirm task-pack `source_plan`, optional explicit `plan:`, context `source_plan`, and `work_run_base`/`base:` agree. A mismatch is a failed scope contract, not inferred intent.
-4. Read the Task Card's `files`, `expected_side_effects`, `review_gate`, and `review_focus`. The declared files plus narrowly bounded expected side effects are the allowed task surface. `review_focus` guides reviewers but never suppresses correctness findings.
-5. Require a pre-task file fact for every task delta path and both rename endpoints. Re-hash every current delta file and compare it with `current_content_sha256` (`absent` for deletion). Missing, drifting, or contradictory attribution returns `status: degraded`, reason `task-scope-unattributed`, and `required_gate_eligible: false`; a required review must not pass on an invented or concurrently changed task diff.
-
-### Task-Scoped Live Plan Context
-
-`source_plan_section_titles` is an optional producer label list of exact visible section headings relevant to the selected Task Card. It transports only the current plan path plus section titles: never plan body bytes, hashes, byte offsets, anchors, access-control claims, or a second context schema.
-
-When task context provides readable `source_plan` and one or more titles, reviewers re-read that same live file in the current checkout and use only the named sections as plan context. The producer does not attest that the plan is unchanged and the reviewer does not reconstruct a same-session hash check. Ordinary bounded heading lookup is enough; do not introduce an anchor parser.
-
-When the path is missing/unreadable, a title is absent, or section labels are absent, retain the attributed task diff review but set `plan_context_mode: diff-only` and record respectively `task-plan-unreadable`, `task-plan-section-unreadable`, or `task-plan-section-hints-missing`. Do not claim plan-aware coverage, do not invent omitted requirements, and do not fail the task solely because the additive plan context is unavailable.
-
-Build one review bundle with per-file provenance:
-
-- **`exact-file`**: `base_content_sha256` equals `pre_task_content_sha256`, including `absent == absent`. The file had no pre-task divergence from the work-run baseline, so its current base-to-working-tree patch is attributable to this task.
-- **`cumulative-file`**: the hashes differ. Include the file's full current diff against `base:` and disclose that it also contains pre-existing dirty work or earlier task changes. Do not call it an isolated task diff; reviewers may mark unrelated hunks `pre_existing`.
-- **Task-owned new file**: the path is in `task_delta_files` and `task_owned_untracked_files`, was `absent` at base and pre-task, exists now, and is declared/allowed. Include a full-addition patch or bounded full content generated without assuming POSIX `/dev/null`; do not apply the standalone rule that excludes all untracked files.
-- **Pre-existing untracked**: paths listed in `pre_task_untracked_files` stay excluded and disclosed when untouched. If the task delta claims one, attribution is degraded and the required gate is ineligible because no base-to-pre-task boundary exists.
-- **Scope expansion**: a delta or task-owned new file outside declared `files` and bounded `expected_side_effects` returns `status: failed`, reason `task-scope-expansion`, and names the paths. Do not broaden review scope to legitimize the mutation.
-- **Unattributed current file**: a changed/untracked path claimed by neither pre-task facts nor task delta returns degraded `task-scope-unattributed`; do not hide it or call the task clean.
-
-Set per-file isolation and one aggregate `task_diff_isolation`: `exact-file` when every included file is exact, `cumulative-file` when every included file is cumulative, `mixed` when both are fully attributed, and `degraded` when any required fact or file attribution is missing. `cumulative-file`/`mixed` are honest bounded review scopes with limitations; only `degraded` or failed scope makes `required_gate_eligible: false` before findings are considered.
-
-For task mode, `BASE` remains the work-run baseline used for file diffs and reviewer context. It is not a pre-task snapshot. Set `FILES` to the attributed task bundle, `DIFF` to the labeled per-file patches/content, and `UNTRACKED` to two separate lists: excluded pre-existing untracked files and included task-owned untracked files. Pass the Task Card, observed/expected pack digest, source plan, `source_plan_section_titles`, `plan_context_mode`, declared files, delta files, file isolation map, aggregate isolation, review focus, and limitations to every reviewer and validator. Requirements completeness is limited to this Task Card's cited source refs; final branch/plan completeness remains the Phase 3 full review's job.
+A task-scoped `mode:agent` intake (`task-pack:`, `task:`, `task-context:`) follows `references/scope-task.md` instead of the local paths below.
 
 **If `base:` argument is provided (fast path):**
 
@@ -90,91 +29,11 @@ echo "BASE:$BASE" && echo "FILES:" && git diff --name-only $BASE && echo "DIFF:"
 
 This path works with any ref — a SHA, `origin/main`, a branch name. Callers reviewing the current checkout should pass explicit `base:` when auto-detection is unnecessary. **Do not combine `base:` with a PR number or branch target.** If both are present, stop with an error: "Cannot use `base:` with a PR number or branch target — `base:` implies the current checkout is already the correct branch. Pass `base:` alone, or pass the target alone and let scope detection resolve the base."
 
-**If a PR number or GitHub URL is provided as an argument:**
-
-Do **not** check out the PR branch. Scope comes from GitHub read APIs plus optional local alignment when HEAD already matches the PR head branch.
-
-**Skip-condition pre-check.** Before scope detection, run a PR-state probe:
-
-```
-gh pr view <number-or-url> --json state,title,body,files
-```
-
-Apply skip rules in order:
-
-- `state` is `CLOSED` or `MERGED` -> stop with reason `PR is closed/merged; not reviewing.`
-- **Trivial-PR judgment**: perform this conservative judgment in the orchestrator inline from the PR title, body, and changed file paths; this pre-gate check does not dispatch a sub-agent. Ask: "Is this an automated or trivial PR that does not warrant a code review? Consider dependency lock-file or manifest-only bumps, automated release commits, and chore version increments with no substantive code changes." When in doubt, answer no — false negatives (skipped reviews that should run) are more costly than false positives (an unnecessary review). If the judgment returns yes: stop with reason `PR appears to be a trivial automated PR; not reviewing. Run without a PR argument to review the current branch, or pass base:<ref> if review is intended.`
-
-When any skip rule fires, stop without dispatching reviewers. **Default mode:** emit the reason as plain text. **`mode:agent`:** emit JSON only — `{"status":"skipped","reason":"<same message>"}` — so programmatic callers can parse the outcome. **Standalone**, **`base:`**, and **branch-remote** paths are unaffected. **Draft PRs are reviewed normally.**
-
-If no skip rule fires, fetch PR metadata **without checkout**:
-
-```
-gh pr view <number-or-url> --json number,title,body,baseRefName,baseRefOid,headRefName,headRefOid,isCrossRepository,url,files,reviews,comments --jq '{number, title, body, baseRefName, baseRefOid, headRefName, headRefOid, isCrossRepository, url, files: [.files[].path], hasPriorComments: ((.reviews | map(select(.state != "APPROVED" or .body != "")) | length) > 0 or (.comments | length) > 0)}'
-```
-
-Set `BASE:` to `pr:<number-or-url>` (logical marker — not a git SHA). Set `UNTRACKED:` from `git ls-files --others --exclude-standard` on the **current** checkout (usually empty during PR-remote review).
-
-**PR scope mode.** Classify as **`local-aligned`** only when **all** of these hold; otherwise use **`pr-remote`**. A matching branch name alone is not enough — a fork PR or a stale local branch can share a name with the PR head while pointing at unrelated code, and trusting the name would diff and inspect the wrong tree.
-
-1. `git rev-parse --abbrev-ref HEAD` equals `headRefName`.
-2. The PR is **not** cross-repository (`isCrossRepository` is false).
-3. `git rev-parse HEAD` matches exactly with the obtained `headRefOid`, `git status --porcelain=v1 --untracked-files=all` succeeds and outputs nothing, and the local repository can resolve the obtained `baseRefOid`. Only when there are changes in ancestor relationships, indices, or the working tree, or when identity verification fails, does it proceed with `pr-remote`. Local fixes not pushed can be separately noted, but the remote finding cannot be closed.
-
-- **`local-aligned`** — all three checks pass. Local Read/Grep/git blame against workspace files are valid for PR changed paths.
-- **`pr-remote`** — any check fails. The working tree is **not** the PR head; workspace file contents for changed paths may be stale or unrelated.
-
-**Diff by scope mode** (do not mix remote and local diffs — contradictory hunks cause false positives):
-
-- **`local-aligned`:** Uses `git merge-base <baseRefOid> <headRefOid>` as the `BASE`; compares the file list and patch from `BASE` to `headRefOid`, using two immutable commits, without employing branch names or worktree as the difference endpoint. Fails to find common ancestor, then falls back to `pr-remote`. Both PR mode reports indicate the actual base/head OID reviewed. Begin verification or local repair only after confirming local alignment; halt any actions on the working tree if alignment has failed. Verify the identities of both remote ends before drawing the current PR conclusion; if changes are detected, re-collect evidence; local fixes not pushed do not alter the original PR conclusion.
-- **`pr-remote`:** Set `FILES:` from the PR `files` array. Set `DIFF:` from `gh pr diff <number-or-url> --color=never`. If `gh pr diff` fails, stop with an actionable error — do not fall back to checkout.
-
-When **`pr-remote`**, before Stage 4:
-
-1. Resolve the PR's base repository from its canonical `url` (exact host/owner/repo), and its fetch URL as `PR_REPO_URL`. Do not assume that local `origin` is that repository. Set `PR_NUMBER` and `PR_HEAD_OID` from the captured metadata. Fetch the base repository's PR ref, which also identifies fork PRs; never substitute a same-named branch.
-
-```bash
-unset PR_HEAD_REF
-[[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ && "$PR_HEAD_OID" =~ ^[0-9a-f]{40}$ ]] || { echo "pr_head_metadata_invalid" >&2; exit 1; }
-if git fetch --no-tags -- "$PR_REPO_URL" "refs/pull/$PR_NUMBER/head"; then
-  FETCHED_PR_HEAD=$(git rev-parse --verify 'FETCH_HEAD^{commit}') || exit 1
-  [ "$FETCHED_PR_HEAD" = "$PR_HEAD_OID" ] || { echo "pr_head_identity_mismatch" >&2; exit 1; }
-  PR_HEAD_REF="$PR_HEAD_OID"
-else
-  echo "pr_head_fetch_unavailable: diff-only coverage" >&2
-fi
-```
-
-2. Only a matching SHA may become `PR_HEAD_REF`; pass the immutable SHA, not a mutable local ref. A mismatch stops this review and requires a fresh metadata/diff snapshot. Fetch failure may retain diff-only coverage with `PR_HEAD_REF` absent; it never permits a fallback to `origin/<headRefName>` or a previous run's ref.
-3. Fetch the captured `baseRefOid` from the same `PR_REPO_URL` without checkout. Set `PR_BASE_REF` only after the fetched commit equals that metadata SHA. A mismatch stops; an unavailable fetch omits the ref and degrades to diff hunks. Do not assume `main`, the local base branch, or local `origin`. The `pr:<number-or-url>` logical marker stays the scope marker; `PR_BASE_REF` is the verified, diffable base SHA.
-4. Re-read `headRefOid` and `baseRefOid` from the same PR after obtaining its diff and refs. If either changed, discard this mixed snapshot and re-resolve before review. Include `<pr-scope-mode>pr-remote</pr-scope-mode>` and only verified immutable head/base refs in the Stage 4 bundle.
-
-Reviewers and Stage 5b validators in **`pr-remote`** mode must **not** Read/Grep workspace paths for files in `FILES:`. Inspect via `git show <PR_HEAD_REF>:<path>` when `PR_HEAD_REF` is set, otherwise use only the provided diff hunks. **`local-aligned`** uses normal workspace inspection.
-
-**If a branch name is provided as an argument:**
-
-Substitute the provided branch name as `<branch>`. Do **not** check out `<branch>`.
-
-If `git rev-parse --abbrev-ref HEAD` equals `<branch>`, use the **standalone (current branch)** path below — same tree, explicit branch name; do not use remote-only diff.
-
-Otherwise diff the remote/local ref **without checkout**:
-
-1. Try `gh pr view <branch> --json baseRefName,url,headRefName` — if a PR exists, prefer the **PR number/URL path** above (same remote diff rules).
-2. Else resolve `<branch>` as `origin/<branch>` or `<branch>` after `git fetch --no-tags origin <branch>` when needed.
-3. Resolve default base branch (same logic as standalone). Compute `BASE=$(git merge-base <base-ref> <branch-ref>)` and `git diff -U10 $BASE <branch-ref>`.
-4. If `<branch-ref>` cannot be resolved locally, stop: "Cannot diff branch `<branch>` without checkout. Check out that branch, pass its open PR URL/number, or review the current branch with `base:`."
-
-On success for remote branch diff, set **branch-remote scope**. The working tree is **not** `<branch>`. Include `<pr-scope-mode>branch-remote</pr-scope-mode>` and `<branch-head-ref><branch-ref></branch-head-ref>` in the Stage 4 review context bundle. Reviewers and Stage 5b validators must **not** Read/Grep workspace paths for files in `FILES:`. Inspect via `git show <branch-ref>:<path>` or diff hunks only.
-
-Produce:
-
-```
-echo "BASE:$BASE" && echo "FILES:" && git diff --name-only $BASE <branch-ref> && echo "DIFF:" && git diff -U10 $BASE <branch-ref> && echo "UNTRACKED:" && git ls-files --others --exclude-standard
-```
+A PR number, GitHub URL or branch name selects remote scope: follow `references/scope-pr-remote.md` or `references/scope-branch-remote.md` instead of the standalone path below.
 
 **If no argument (standalone on current branch):**
 
-Apply the same base-detection logic as branch mode above, using the current branch (i.e., `gh pr view --json baseRefName,url` with no argument defaults to the current branch).
+Apply the same base-detection logic as branch mode in `references/scope-branch-remote.md`, using the current branch (i.e., `gh pr view --json baseRefName,url` with no argument defaults to the current branch).
 
 If no base can be resolved, **stop**. Do not fall back to `git diff HEAD` — a standalone review without the base would only show uncommitted changes and silently miss all committed work on the branch.
 

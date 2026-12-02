@@ -9,9 +9,9 @@ engine:
 cases:
   files:
     - evals/cases/simple-qa-not-triggered.yaml
-defaults:
-  timeout_seconds: 480
-  max_turns: 12
+  defaults:
+    timeout_seconds: 480
+    max_turns: 12
   parallelism: 1
 report:
   formats: [json, html]

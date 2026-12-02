@@ -47,7 +47,7 @@ Apply a **15-minute trailing buffer** to the window's upper bound. Many analytic
 ## Core Principles
 
 1. **Read it like a founder.** No hardcoded thresholds. Do not label things "bad" or "good" by default - present the numbers and let the reader judge.
-2. **Single page.** Target 30-40 lines of terminal output. If the report is getting long, cut.
+2. **Single page.** If the report is getting long, cut it. A thin window produces a shorter report; do not pad it to a line count.
 3. **No PII in saved reports.** Do not include user emails, account IDs, or message content in the report written to disk.
 4. **Parallel where safe, serial where it matters.** Analytics and tracing queries run in parallel. Database queries run serially to avoid load.
 5. **Memory through saved reports.** Every run writes to `docs/pulse-reports/` so past pulses are browseable as a timeline.

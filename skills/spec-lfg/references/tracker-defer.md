@@ -141,7 +141,7 @@ Stem:
 > Defer failed: <tracker name> returned <error summary>. How should the agent handle this finding?
 
 Options:
-- `Retry on <tracker>` — re-attempt the same tracker once more (useful for transient errors)
+- `Retry on <tracker>` — re-attempt the same tracker once more, only after confirmed non-creation (for example, the service rejected the request before creating anything)
 - `Fall back to next sink` — move this finding's Defer to the next tier in the fallback chain (e.g., from Linear to GitHub Issues)
 - `Convert to Skip — record the failure` — abandon this Defer, note the failure in the completion report's failure section, and continue the walk-through or bulk flow
 

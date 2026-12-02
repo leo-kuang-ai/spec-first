@@ -34,6 +34,18 @@ test('两种模式共用建单对账，标签失败不能绕过', () => {
   expect(github).toMatch(/only after[^|]+label[^|]+not created/i);
   expect(github).not.toMatch(/on first failure/i);
   expect(tracker).toMatch(/`no_sink` for findings with no attempted write/);
+  // 瞬时错误查不清时仍是 failed、不重试，所以重试选项不能把自己说成适用于瞬时错误。
+  const retry = failure.split('\n').find(line => line.startsWith('- `Retry on <tracker>`'));
+  expect(retry).toMatch(/only after confirmed non-creation/);
+  expect(retry).not.toMatch(/transient/);
+});
+
+test('创意卡靠不折叠保持展开，与重复卡不得带 open 的检查项一致', () => {
+  const html = source('html-rendering').replace(/\s+/g, ' ');
+  const rule = html.split('Keep ranked idea cards expanded')[1].split('Fully-expanded unit cards')[0];
+  expect(rule).toMatch(/outside any `<details>`/);
+  expect(rule).toMatch(/`open`/);
+  expect(html).toMatch(/<details>`\*\* inside repeating cards have no `open` attribute/);
 });
 
 test('源码引用指向已发布的具体版本，未提交内容退回相对路径', () => {

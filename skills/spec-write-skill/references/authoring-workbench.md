@@ -68,3 +68,5 @@ const manifest = {
 ```
 
 After the write, pass the host's actual receipt to `verifyWriteReceipt({ preview, root, writeSet, patch_receipt })` from the same module. Without a receipt, it returns `actual_change_list_unavailable` and `completion_claim_allowed: false` even if the preview passed. Do not construct a receipt from this example.
+
+Pass the run-local directory in canonical form (`fs.realpathSync`) as well as `root`. The validator refuses any input path that traverses a symbolic-link segment and exits without JSON, and the default macOS temp directory (`/var/folders/...`) contains one.

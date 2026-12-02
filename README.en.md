@@ -2,24 +2,28 @@
 
 # spec-first
 
-**Turn AI coding sessions into trusted, project-owned changes.**
+**From an idea to a delivery you can review.**
 
-`spec-first` is a repository-native AI Coding Harness for Claude Code, Codex, Kiro, Qoder, Cursor, OpenCode, ZCode, and Pi. It uses the traditional SDLC / SDD requirements-to-change path as its backbone and connects intent, requirements, plans, code, review, evidence, and reusable knowledge in one inspectable engineering loop.
-
-Its current position is an **AI-enhanced SDLC / SDD workflow harness**. It turns an AI coding session into a trusted, traceable, reusable engineering change. It is not a full AI-DLC platform covering team delivery governance, deployment orchestration, production operations, and operational feedback; those responsibilities belong to existing engineering systems or explicitly connected workflows.
+`spec-first` is an AI Coding Harness that lives in your repository. It turns AI coding sessions into trusted, project-owned changes. It works with Claude Code, Codex, Kiro, Qoder, Cursor, OpenCode, ZCode, and Pi, linking requirements, plans, execution, review, and evidence in one loop that the next session or reviewer can pick up directly. Its position is an AI-enhanced SDLC / SDD workflow harness, not a full AI-DLC platform.
 
 [![npm version](https://img.shields.io/npm/v/spec-first.svg)](https://www.npmjs.com/package/spec-first)
 [![npm monthly downloads](https://img.shields.io/npm/dm/spec-first.svg)](https://www.npmjs.com/package/spec-first)
 [![CI](https://github.com/leo-kuang-ai/spec-first/actions/workflows/npm-install-matrix.yml/badge.svg?branch=master)](https://github.com/leo-kuang-ai/spec-first/actions/workflows/npm-install-matrix.yml?query=branch%3Amaster)
 [![node](https://img.shields.io/node/v/spec-first.svg)](https://github.com/leo-kuang-ai/spec-first/blob/master/package.json)
 [![license](https://img.shields.io/npm/l/spec-first.svg)](https://github.com/leo-kuang-ai/spec-first/blob/master/LICENSE)
-[![Website](https://img.shields.io/badge/website-spec--first.cn-blue)](http://spec-first.cn/)
+[![Website](https://img.shields.io/badge/website-spec--first.cn-blue)](https://spec-first.cn/)
 
-[简体中文](README.md) | [English](README.en.md) | [User Manual](docs/user-guide/README.md) | [Website](http://spec-first.cn/)
+[简体中文](README.md) | [English](README.en.md) | [User Manual](docs/user-guide/README.md) | [Website](https://spec-first.cn/)
 
 </div>
 
-![spec-first workflow: intent to trusted change](docs/assets/readme/spec-first-cli-workflow-demo.en.svg)
+[![Watch the intro video: from an idea to a reviewable delivery](docs/assets/readme/intro-video-poster.jpg)](https://spec-first.cn/)
+
+**Intro video (about 1 minute, in Chinese)**: click the poster to watch it on the [official website](https://spec-first.cn/). If you cannot watch it, the key points are:
+
+- Install with one command, `npm install -g spec-first`, then run `spec-first quickstart` at the repository root.
+- State the outcome you want and pick `spec-ideate`, `spec-brainstorm`, or `spec-prd`. After `spec-plan`, a plan-only request, an implementation, or a breakdown each takes its own path.
+- `spec-work` leaves local changes and verification; errors or regressions go to `spec-debug`; a full pipeline to a PR needs your explicit authorization.
 
 ```text
 Intent → Spec → Plan → Tasks → Code → Review → Knowledge
@@ -29,13 +33,15 @@ Intent → Spec → Plan → Tasks → Code → Review → Knowledge
 
 ### Understand it in 30 seconds
 
-AI coding hosts are good at generating and editing code, but a session can lose the intent, scope, trade-offs, verification evidence, and unresolved risks behind that code. `spec-first` keeps those artifacts inside the project and exposes the same `spec-*` workflow identities across supported hosts.
+AI coding hosts generate and edit code well, but a session can lose the intent, scope, trade-offs, evidence, and open risks behind that code. `spec-first` keeps those artifacts in the project and exposes the same `spec-*` workflow entries across supported hosts.
 
 Three layers work together:
 
 - **The host** provides the model, tools, permissions, and execution environment.
 - **spec-first** connects intent, context, scope, artifacts, claims, evidence, and handoffs.
 - **The project owner** decides value, authorizes side effects, and accepts the final semantics.
+
+![spec-first workflow: intent to trusted change](docs/assets/readme/spec-first-cli-workflow-demo.en.svg)
 
 ### What you get
 
@@ -48,17 +54,23 @@ Three layers work together:
 
 ## Quick start
 
-You need Node.js `>=20.0.0`, npm, Git, and at least one supported AI coding host. Run these commands from the root of the target Git repository.
+You need Node.js `>=20.0.0`, npm, Git, and at least one supported AI coding host. The first two steps run in a terminal; the last two run inside the host session.
 
-### 1. Install and initialize
+### 1. Install (terminal)
 
 ```bash
 npm install -g spec-first
-cd <your-repository>
+```
+
+### 2. Initialize (terminal)
+
+Run this from the root of the target Git repository:
+
+```bash
 spec-first quickstart
 ```
 
-`quickstart` checks Node.js, Git, and installed host CLIs, then enters initialization. Restart the selected host so it can discover the generated entries.
+`quickstart` checks Node.js, Git, and installed host CLIs, auto-selects the host when exactly one is detected, previews the managed runtime files before writing, and stages or commits nothing. Restart the selected host afterwards so it discovers the generated entries.
 
 For scripted or explicit initialization:
 
@@ -67,17 +79,15 @@ spec-first doctor
 spec-first init --codex -y -u <name> --lang <zh|en>
 ```
 
-Initialization previews managed runtime files before writing and does not stage or commit them. See the [full quick start guide](docs/user-guide/01-快速开始.md) for multi-host, non-Git, dry-run, and preview-host usage.
+### 3. Run your first workflow (host session)
 
-### 2. Run your first workflow
-
-Open a new session in the selected host at the target shown by initialization and describe your real task. Workflow entries are not shell subcommands. Without a current task, try:
+Open a new session in the selected host at the directory shown by initialization and describe your real task; these entries are not shell subcommands. Without a current task, try:
 
 ```text
 Please use spec-brainstorm: I want to reduce repeated requirements clarification in this project. Help me define use cases, scope, and success criteria.
 ```
 
-The first substantive result should contain a problem definition, scope, success criteria, and open questions. A greeting or entry recommendation is not success. Durable requirements artifacts usually live under:
+The first substantive result should contain a problem definition, scope, success criteria, and open questions; a greeting or entry recommendation is not success. Durable requirements artifacts usually live under:
 
 ```text
 docs/plans/YYYY-MM-DD-NNN-<type>-<topic>-plan.md
@@ -85,98 +95,88 @@ docs/plans/YYYY-MM-DD-NNN-<type>-<topic>-plan.md
 
 Use `spec-plan` when the requirements are settled and `spec-work` when the plan is ready to execute. Without durable decisions, the workflow may legitimately skip writing a document; that is not a failure.
 
+### 4. Prepare the runtime (host session, as needed)
+
 Request `spec-runtime-setup` inside the host only when a capability required by the current task is missing or readiness needs repair. Missing optional capabilities can be disclosed while work continues. Successful initialization proves that projections were written, not that the host loaded them or completed a task.
 
-After closing the terminal, return to the original target and run `spec-first doctor --codex` using your original host flag. This is read-only and requires no re-init. Add `--verbose` for details or `--json` for scripts. See the [Runtime Capability Catalog](docs/catalog/runtime-capabilities.md) for host limitations.
+After closing the terminal, return to the target shown by initialization and run `spec-first doctor --codex` (your original host flag) for a read-only recheck; add `--verbose` if entries are missing. See the [Runtime Capability Catalog](docs/catalog/runtime-capabilities.md) for host limitations and the [full quick start guide](docs/user-guide/01-快速开始.md) for multi-host, non-Git, and dry-run usage.
 
 ## Choose the Right Workflow
 
+Choose the entry that matches the task. A request for advice gets one recommendation. An execution request continues within the authorized scope.
+
 ### Development lifecycle
 
-Enter at the step that matches the current task; running every step is not required. This is a capability map. Task needs, verification results, and authorization determine what follows.
-
-For example, use `spec-brainstorm` for an idea with unsettled scope, `spec-plan` for a clear goal with an unsettled implementation, and `spec-work` to execute a ready plan. Use `spec-debug` for failing tests, `spec-doc-review` for an existing document, and `spec-compound` for verified reusable experience. A request for advice gets one recommendation; an execution request continues the authorized task.
-
-| Stage | When to use it | Skill | Main result |
-|---|---|---|---|
-| Environment | A task-required MCP/helper is missing or readiness needs repair | `spec-runtime-setup` | Readiness facts and setup results |
-| Exploration | Compare candidate directions | `spec-ideate` | Ranked ideas |
-| Requirements | Scope and success criteria remain unsettled | `spec-brainstorm` | Requirements-only plan |
-| PRD clarification | Clarify an existing PRD against the codebase | `spec-prd` | Planning-readiness artifact |
-| Document review | Inspect requirements, plans, or task packs | `spec-doc-review` | Document findings; available across stages |
-| Planning | Requirements are clear but implementation is not | `spec-plan` | Implementation-ready plan |
-| Task breakdown | A large plan needs parallel work or handoffs (optional) | `spec-write-tasks` | Task pack derived from the plan |
-| Implementation | Execute a plan, brief, or concrete work item | `spec-work` | Source changes and verification evidence |
-| Diagnosis | Errors, failed tests, regressions, or unknown root causes | `spec-debug` | Root cause, fix, and regression evidence |
-| Code review | Inspect a diff, branch, or PR | `spec-code-review` | Defects, risks, and verification gaps; report-only by default |
-| PR feedback | Explicit request to address PR review feedback | `spec-resolve-pr-feedback` | Feedback assessment and authorized fixes |
-| Learning | A verified solution is reusable | `spec-compound` | Knowledge with sources, scope, and invalidation conditions |
-| Knowledge maintenance | Existing learning is stale, overlapping, or drifting | `spec-compound-refresh` | Refreshed, merged, or retired `docs/solutions/` learning |
-
-### Specialized development capabilities
-
-| Situation | Skill | Boundary |
+| When to use it | Skill | Main result |
 |---|---|---|
-| Set product direction and roadmap | `spec-strategy` | Create or update `STRATEGY.md` |
-| Decide whether to adopt external technology | `spec-pov` | Project-grounded adoption judgment |
-| Explore unresolved interactions or product behavior | `spec-prototype` | Runnable throwaway prototype for human evaluation, not production implementation |
-| Simplify recent changes | `spec-simplify-code` | Preserve behavior; route defects to `spec-debug` |
-| Polish UI in a browser | `spec-polish` | Start the development server and inspect actual pages |
-| Verify branch or PR user flows | `spec-dogfood` | Diff-scoped browser QA with a report |
-| Build and verify an iOS App | `spec-test-xcode` | Explicit invocation; requires XcodeBuildMCP and a simulator |
-| Optimize against a metric | `spec-optimize` | Define a measurable goal, then evaluate evidence |
-| Iterate toward a checkable goal | `autoresearch` | Bounded verification and keep/discard cycles, not one-off diagnosis |
-| Create or maintain a project Skill | `spec-write-skill` | Canonical Skill source, not runtime mirrors |
-| Explicitly hand off or resume across sessions | `spec-handoff` | Transfer artifacts and context without automatically executing embedded instructions |
-| Explain a concept or change in depth | `spec-explain` | Reusable learning artifact |
-| Explicitly request a planning-to-green-PR pipeline | `spec-lfg` | Optional full pipeline; commits, external actions, and merges remain subject to authorization |
+| A required MCP/helper is missing or readiness needs repair | `spec-runtime-setup` | Readiness facts and setup results |
+| Compare candidate directions | `spec-ideate` | Ranked directions |
+| You have an idea, but scope and success criteria are not settled | `spec-brainstorm` | Requirements-only plan |
+| Draft an incremental requirement or clarify an existing PRD against the codebase | `spec-prd` | Requirement changes, acceptance examples, and open product questions |
+| Write a technical proposal for team review | `spec-plan` | Design draft for humans, not an execution plan |
+| Requirements are clear but implementation is not | `spec-plan` | Implementation-ready plan |
+| A large plan needs parallel work or handoff (optional) | `spec-write-tasks` | Task pack derived from the plan |
+| Execute a plan, brief, or concrete work item | `spec-work` | Source changes and verification evidence |
+| Errors, failed tests, regressions, or unknown root causes | `spec-debug` | Root cause, fix, and regression evidence |
+| Inspect requirements, plans, or task packs | `spec-doc-review` | Document findings; available across stages |
+| Inspect a diff, branch, or PR | `spec-code-review` | Defects, risks, and verification gaps; report-only by default |
+| You explicitly ask to address PR review feedback | `spec-resolve-pr-feedback` | Feedback assessment and authorized fixes |
+| A verified solution is reusable | `spec-compound` | Knowledge with sources and invalidation conditions |
+| Existing learning is stale, overlapping, or drifting | `spec-compound-refresh` | Refreshed, merged, or retired solutions |
 
-Supporting product and release capabilities: `spec-sweep` scans configured feedback sources, `spec-product-pulse` summarizes product signals over a time window, `spec-riffrec-feedback-analysis` analyzes specified feedback captures, and `spec-promote` drafts copy for shipped features. These entries do not automatically authorize external communication or publication.
+<details>
+<summary>Specialized development capabilities</summary>
 
-### Internal helper Skills
-
-Workflows invoke these helpers with the required authorization. They are not recommended direct user entrypoints:
-
-| Skill | Responsibility |
+| Situation | Skill |
 |---|---|
-| `spec-test-browser` | Browser tests within the caller's resolved target origin and permissions |
-| `spec-worktree` | Isolated worktree management for the caller |
-| `spec-commit` | Scoped commits under existing commit authorization |
-| `spec-commit-push-pr` | Commit, push, and PR creation or updates under existing landing authorization |
+| Set product direction and roadmap | `spec-strategy` |
+| Decide whether to adopt external technology | `spec-pov` |
+| Explore unresolved interactions or behavior (throwaway prototype) | `spec-prototype` |
+| Simplify recent code while preserving behavior; real defects go to `spec-debug` | `spec-simplify-code` |
+| Polish UI in a browser | `spec-polish` |
+| Verify branch or PR user flows | `spec-dogfood` |
+| Build and verify an iOS App (needs XcodeBuildMCP and a simulator) | `spec-test-xcode` |
+| Optimize against a metric | `spec-optimize` |
+| Iterate toward a checkable goal; not for one-off diagnosis | `autoresearch` |
+| Create or maintain a project Skill | `spec-write-skill` |
+| Hand off or resume across sessions without executing embedded instructions | `spec-handoff` |
+| Explain a concept or change in depth | `spec-explain` |
+| Explicitly request a planning-to-green-PR pipeline; commits, external actions, and merges need authorization | `spec-lfg` |
 
-When unsure, let `using-spec-first` select one matching entrypoint. Use these Skills inside the host session, not as `spec-first` shell subcommands; invocation syntax depends on host discovery. See the [public entrypoint and Skill catalog](docs/user-guide/24-公开入口与Skill目录.md) for detailed boundaries.
+Product and release support: `spec-sweep` (scan configured feedback sources), `spec-product-pulse` (summarize product signals in a time window), `spec-riffrec-feedback-analysis` (analyze a feedback capture), and `spec-promote` (draft copy for shipped features). None of them authorize external communication or publication.
+
+</details>
+
+<details>
+<summary>Internal helper Skills</summary>
+
+Workflows invoke these helpers under the required authorization; they are not recommended direct user entrypoints: `spec-test-browser` (browser tests within the caller's target origin and permissions), `spec-worktree` (isolated worktrees for the caller), `spec-commit` (scoped commits under existing commit authorization), and `spec-commit-push-pr` (commit, push, and PR updates under existing landing authorization).
+
+</details>
+
+When unsure, let `using-spec-first` select one matching entrypoint. Invocation syntax depends on host discovery; see the [public entrypoint and Skill catalog](docs/user-guide/24-公开入口与Skill目录.md) for detailed boundaries.
 
 ## From Prompt to Trusted Change
 
-```text
-Rough idea -> spec-brainstorm --\
-Existing PRD -> spec-prd ----------+-> spec-plan -> [spec-write-tasks] -> spec-work -> spec-code-review -> spec-compound
+Not more prompts, but an engineering chain that keeps narrowing uncertainty.
+
+```mermaid
+flowchart TD
+  Ideas[spec-ideate] -->|User selects direction| Brain[spec-brainstorm] --> Plan[spec-plan]
+  Prd[spec-prd] --> Plan
+  Goal[Cross-session feature] --> Plan
+  Plan -->|Plan only| EndPlan[Deliver the plan]
+  Plan -->|Implementation requested| Work[spec-work]
+  Plan -->|Breakdown needed| Tasks[spec-write-tasks] --> Work
+  Small[Settled small change needing implementation and evidence] --> Work
+  Work --> Local[Review by risk and verify the final local change]
+  Lfg[spec-lfg] --> Stages[Plan, implement, independent review, final verification] --> Pr[Report PR and CI state]
+  Local & Pr -. Verified reusable learning .-> Knowledge[spec-compound]
 ```
 
-`spec-prd` is the alternative entry for an existing PRD or brownfield request; `spec-doc-review` is an optional cross-stage review lane for requirements, plans, or task packs.
+`spec-prd` is the alternative entry for an existing PRD or brownfield request. `spec-doc-review` is an optional cross-stage review lane; formal plans need document review or a disclosed coverage gap before delivery. Local implementation uses `spec-code-review` according to risk. A small copy edit can take the Direct Lane through `using-spec-first`.
 
-### A minimal change path
-
-```text
-Rough idea
-  → spec-brainstorm
-  → spec-plan
-  → spec-work
-  → spec-code-review
-  → spec-compound (when the learning qualifies)
-```
-
-For example:
-
-```text
-spec-brainstorm "Add configuration import to the CLI"
-# review the requirements-only plan in docs/plans/
-spec-plan <plan-path>
-# execute the implementation-ready plan
-spec-work <plan-path>
-```
-
-Each workflow states whether it creates an artifact, changes source, and what verification it requires. Treat claims as no stronger than their direct evidence.
+Start the full pipeline when the user names `spec-lfg` or selects an option that discloses its effects. For a bare “push it”, first explain that the pipeline commits, pushes, creates or updates a PR, watches CI and delegates one independent code review. Wait for confirmation before starting. Merging needs separate authorization.
 
 ## What Stays in the Repository
 
@@ -198,9 +198,10 @@ Artifacts prove only the claims covered by their direct evidence. Host runtime a
 
 ## How Trust Works
 
-The division is simple: **scripts prepare facts, LLMs make semantic judgments, and project owners authorize side effects.**
+The division is simple: **automation prepares facts, models make semantic judgments, and project owners authorize side effects.**
 
-- Completion claims cannot exceed the evidence that directly supports them.
+- Source reading, implementation, and verification happen only in your local project environment.
+- Completion claims cannot exceed their direct evidence; verification results and residual risks are both kept.
 - Mutation, verification, handoff, source/runtime, and knowledge exits have explicit boundaries.
 - Providers and historical artifacts are advisory inputs with provenance, freshness, and limitations until confirmed against source evidence.
 - Long-running or high-impact work needs scope, checkpoints, stop conditions, recovery points, and independent verification.
@@ -220,11 +221,13 @@ See the [project role contract](docs/methodology/结构化项目角色契约.md)
 | ZCode | Opt-in preview; some capabilities live-verified | `--zcode` |
 | Pi | Opt-in preview; some capabilities live-verified | `--pi` |
 
-Generated runtime, host discovery, and real workflow verification are separate claims. Run `spec-first doctor --verbose` for project facts; see the [Runtime Capability Catalog](docs/catalog/runtime-capabilities.md) for detailed status.
+Generated runtime, host discovery, and real workflow verification are separate claims. Run `spec-first doctor` for an overview or `spec-first doctor --verbose` for full project facts; use `--json` in scripts. See the [Runtime Capability Catalog](docs/catalog/runtime-capabilities.md) for detailed status.
 
 ## When It Fits
 
-`spec-first` fits teams that already use AI coding hosts and need to preserve intent across sessions or hosts, keep review and verification evidence, and return qualified learning to the project.
+`spec-first` governs the engineering path from a requirement to a trusted change. It does not cover team delivery governance, deployment orchestration, production operations, or operational feedback; those belong to existing engineering systems or explicitly connected workflows.
+
+It fits teams that already use AI coding hosts and need to preserve intent across sessions or hosts, keep review and verification evidence, and return qualified learning to the project.
 
 It is usually unnecessary when you only want a one-off prompt, cannot store workflow artifacts in the repository, need a standalone IDE, or expect a central engine to decide product priorities and architecture for you.
 
@@ -234,12 +237,15 @@ It is usually unnecessary when you only want a one-off prompt, cannot store work
 spec-first quickstart  # check prerequisites and enter init
 spec-first doctor      # inspect environment and runtime health
 spec-first init        # generate runtime assets for selected hosts
+spec-first update --dry-run  # query the target version, preview the host refresh scope, and list follow-up commands when skipping; the project is not changed
 spec-first update      # upgrade the CLI and refresh runtime assets
 spec-first clean       # remove managed generated assets
 spec-first plans audit --status completed --json
 ```
 
 Run `spec-first --help` for all options.
+
+`update` upgrades only the confirmed npm-global CLI, then refreshes the hosts installed in the current target. Plugins, local, `npx`, development links, and unknown sources only get guidance, with no new global copy; after updating the original copy, run `init` from that same copy and preview. Plugin assets are managed by the host plugin channel; `update` adds no project projections for them. An npm `latest` notice does not prove the plugin channel has published, and a successful projection does not prove the host has loaded it. `clean` only removes projections in the selected project; it does not uninstall the package or plugin.
 
 ## Development & Contributing
 
@@ -252,17 +258,21 @@ npm run test:release
 npm run build
 ```
 
+Running `npm pack` from the repository root produces a `.tgz` and prints its file name; `npm run build` only previews it. npm commands here keep warnings and errors by default and omit notice-level logs. Use `npm pack --dry-run --loglevel=notice` to review the file list, package size, and checksum digest.
+
 Make source changes in canonical source surfaces. Regenerate runtime copies with `spec-first init` only when the runtime source changes. See the [contribution guide](CONTRIBUTING.md), [security policy](SECURITY.md), [changelog](CHANGELOG.md), and [GitHub Issues](https://github.com/leo-kuang-ai/spec-first/issues).
 
 MIT licensed.
 
 ## Documentation
 
-- [User Manual](docs/user-guide/README.md)
-- [Runtime Capability Catalog](https://github.com/leo-kuang-ai/spec-first/blob/master/docs/catalog/runtime-capabilities.md)
-- [Project Role Contract](https://github.com/leo-kuang-ai/spec-first/blob/master/docs/methodology/%E7%BB%93%E6%9E%84%E5%8C%96%E9%A1%B9%E7%9B%AE%E8%A7%92%E8%89%B2%E5%A5%91%E7%BA%A6.md)
+Online documentation (Chinese) lives on the [official website](https://spec-first.cn/):
+
+- [Getting started](https://spec-first.cn/guide/getting-started) · [Installation](https://spec-first.cn/guide/installation) · [First workflow walkthrough](https://spec-first.cn/guide/first-workflow)
+- [Workflow commands](https://spec-first.cn/guide/workflow-commands) · [CLI reference](https://spec-first.cn/guide/cli-reference) · [Troubleshooting](https://spec-first.cn/guide/troubleshooting)
+- [What is spec-first](https://spec-first.cn/concepts/what-is-spec-first) · [Workflow overview](https://spec-first.cn/concepts/workflow-overview)
 
 ## Community
 
 - [GitHub Issues](https://github.com/leo-kuang-ai/spec-first/issues)
-- [Website](http://spec-first.cn/)
+- [Website](https://spec-first.cn/)

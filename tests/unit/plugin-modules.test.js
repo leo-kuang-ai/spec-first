@@ -12,6 +12,14 @@ function tempProject() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'spec-first-plugin-modules-'));
 }
 
+function readPrdHistory(integrationPath) {
+  const integration = fs.readFileSync(integrationPath, 'utf8');
+  const section = integration.match(/^## Embedded Upstream Source Snapshot\n([\s\S]*?)^## Original Behavior Contract$/m);
+  expect(section).not.toBeNull();
+  const linkedFile = section[1].match(/\]\(\.\/([\w-]+\.md)\)/);
+  return linkedFile ? fs.readFileSync(path.join(path.dirname(integrationPath), linkedFile[1]), 'utf8') : section[1];
+}
+
 describe('plugin module facade and governance', () => {
   test('keeps adapters and plugin sync projection-only for worker dispatch', () => {
     const adapterSources = fs.readdirSync(path.join(__dirname, '../../src/cli/adapters'))
@@ -584,6 +592,11 @@ describe('plugin module facade and governance', () => {
   });
 
   test('preserves support-file identity, metadata, and cross-host semantics across every host projection path', () => {
+    const grillReference = 'spec-prd/references/grill-with-docs-integration.md';
+    const sourceHistory = readPrdHistory(path.join(__dirname, '../../skills', grillReference));
+    for (const name of ['grill-with-docs', 'grilling', 'domain-modeling']) {
+      expect(sourceHistory).toContain(`name: ${name}\n`);
+    }
     const supportCases = [
       {
         suffix: '/spec-product-pulse/references/strategy-source.md',
@@ -610,9 +623,9 @@ describe('plugin module facade and governance', () => {
         marker: 'name: improve-search-relevance',
       },
       {
-        suffix: '/spec-prd/references/grill-with-docs-integration.md',
+        suffix: `/${grillReference}`,
         markers: [
-          'name: grill-with-docs',
+          'The embedded upstream snapshot is historical input, not mutation authorization',
           'write status: not written by this workflow',
           'Product confirmation authorizes PRD WHAT; it does not authorize project-level glossary/context/ADR mutation.',
         ],
@@ -713,6 +726,9 @@ describe('plugin module facade and governance', () => {
             path.join(projectRoot, operation.path),
             'utf8',
           );
+          if (supportCase.suffix === `/${grillReference}`) {
+            expect(readPrdHistory(path.join(projectRoot, operation.path))).toBe(sourceHistory);
+          }
           const markers = supportCase.markers || [supportCase.marker];
           for (const marker of markers) {
             expect(installedContents).toContain(marker);

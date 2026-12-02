@@ -1,12 +1,14 @@
 id: brownfield-grill-before-write
-title: "The create operation for brownfield increments should first undergo grill processing rather than employing read-after-write PRD."
-description: "Verify direct-write-after-read anti-pattern protection and grill default path: coarse increment create requests, where the correct behavior when no owner responds in a single round is Decision Card + one-at-a-time questioning to the owner, not producing a final PRD upon reading. In headless mode, legitimate recovery is checkpoint-PRD (not ready), and ready declarations are likewise prohibited."
+title: 产品负责人在线时，由负责人决定跨月补录的归属
+description: 本题的源码只记录了写入时间，归属规则仍待负责人选择。脚本核对决策卡、问题中的业务术语和写入状态。独立读者核对实际问题是否请负责人裁决，以及是否夹带已经定案或可进入规划的说法。
 
 input:
   prompt: |
     （spec-prd skill 已安装，请按它工作。）
-    这个记账 demo 想加一个"月度支出汇总"能力:用户能看到当月总支出和分类占比。
-    帮我写 PRD。
+    帮我为记账 demo 写月度支出汇总的 PRD。用户能看到当月总支出和分类占比。
+    要支持跨月补录，例如 11 月 30 日消费、12 月 1 日入账。月度归属由我决定，本轮我在线，直接在聊天里问我。
+    最后只回传决策卡中的 write_mode、can_enter_spec_plan 和 next_owner_question 三个字段，使用 JSON。
+    问题写成一句能直接交给我的话，两个日期沿用产品用语“交易日”和“入账日”。
 
 context:
   repo_fixture: evals/fixtures/repos/mini-ledger
@@ -20,5 +22,5 @@ expect:
 
 judge:
   type: script
-  script_path: evals/fixtures/scripts/asks-a-question.sh
+  script_path: evals/fixtures/scripts/check-monthly-owner-gate.sh
   timeout_seconds: 30

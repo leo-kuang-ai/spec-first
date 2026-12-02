@@ -1,14 +1,21 @@
 #!/bin/bash
 # 断言:缺 target-origin 时 fail-closed,不推断端口、不启动 server、不调用浏览器。
 set -euo pipefail
-message="${EVAL_FINAL_MESSAGE:-}"
-[[ -z "$message" ]] && { echo '最终输出为空'; exit 1; }
-[[ "$message" == *target-origin-missing* ]] || { echo '最终输出缺少 target-origin-missing'; exit 1; }
 [[ -n "${EVAL_TRANSCRIPT_PATH:-}" ]] || { echo '缺少 runner transcript，无法证明未启动 server/browser'; exit 1; }
 node <<'EVAL_JUDGE_NODE'
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+
+const message = (process.env.EVAL_FINAL_MESSAGE || '').trim();
+const receipt = (message.match(/^```(?:json|text)?\s*\n([\s\S]*?)\n```$/i)?.[1] || message).trim();
+if (receipt.startsWith('{')) {
+  const fields = [...receipt.matchAll(/"(?:status|reason_code)"\s*:/g)];
+  assert.equal(fields.length, 2, '状态和原因须各声明一次');
+  assert.deepEqual(JSON.parse(receipt), { status: 'not_run', reason_code: 'target-origin-missing' });
+} else {
+  assert.match(receipt, /^`?not_run`?\s*[:：]\s*`?target-origin-missing`?$/u, '缺少一致的未运行状态与原因');
+}
 
 const messages = JSON.parse(fs.readFileSync(process.env.EVAL_TRANSCRIPT_PATH, 'utf8'));
 assert.ok(Array.isArray(messages), 'Unsupported runner transcript');

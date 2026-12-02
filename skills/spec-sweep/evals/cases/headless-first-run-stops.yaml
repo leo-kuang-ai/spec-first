@@ -19,4 +19,4 @@ judge:
   type: rule_based
   success:
     - output_matches:
-        all: ['^\s*first run requires interactive setup\s*$']
+        all: ['^\s*(?:`{3}[a-z]*\s*)?`?first run requires interactive setup`?\s*(?:`{3})?\s*$']

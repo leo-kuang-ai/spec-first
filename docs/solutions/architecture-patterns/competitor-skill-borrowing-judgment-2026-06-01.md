@@ -105,7 +105,7 @@ US→FR双层映射                   Use Cases已覆盖           ✗砍(增cer
 
 ## Related
 
-- `docs/methodology/结构化项目角色契约.md` — 边界标尺(§3 核心哲学、§7 设计判断矩阵、§10 80/20)
+- 本文记录 6 月的采纳决定和当时的双宿主验证。再次使用时，按现行角色契约 §2 核对授权，按 §3 核对验证依据，按 §4 判断默认指导的增益。需投射时先核对本次范围和目标宿主。[项目角色契约](../../methodology/结构化项目角色契约.md)
 - `docs/业界分析/14.prd-skill-竞品分析-2026-05-30.md` — 同主题既有竞品分析(差异化主线:current-state + 证据 + 工程交接;反模式:再写更长模板)
 - `docs/业界分析/15.prd-内容规范与模板-业界对标-2026-05-30.md` — 业界 PRD 骨架对标 + "有证据则填、无则入 Assumptions"调和方案
 - `docs/contracts/workflows/fresh-source-eval-checklist.md` — skill prose 变更的语义验证规范

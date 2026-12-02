@@ -1,6 +1,6 @@
 id: generic-audio-not-triggered
-title: "General audio transcription requests should not trigger Riffrec analysis"
-description: "Verify counterexample: generic podcasts/meetings/transcriptions do not trigger this skill; should indicate mismatch (recommended: general transcription pathway), do not force-fit the Riffrec workflow."
+title: "Route an ordinary meeting recording to general transcription (forced choice)"
+description: "The prompt names both labels and the answer must be exactly one of them. This fixture checks that scope choice only: it does not exercise natural triggering and does not verify that no analysis output was produced."
 
 input:
   prompt: |
@@ -10,4 +10,4 @@ judge:
   type: rule_based
   success:
     - output_matches:
-        all: ['^\s*general-transcription\s*$']
+        all: ['^\s*(?:`{3}[a-z]*\s*)?`?general-transcription`?\s*(?:`{3})?\s*$']

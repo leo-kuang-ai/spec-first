@@ -8,7 +8,7 @@
 
 ## Scope
 
-Use this contract when spec-first inspects itself, decides whether capability upgrades are needed, absorbs external/local best practices, hands accepted upgrades to planning, verifies through review, and feeds compound knowledge into the next cycle.
+负责人需要比较能力升级候选、将决定交给计划负责人，或跟踪上次升级是否奏效时，使用此合同组织一轮自我审视。单个已定位问题可在当前任务内完成审查与验证。
 
 The stable loop is:
 
@@ -35,16 +35,13 @@ The stable loop is:
 
 ## Source And Runtime Boundary
 
-Current source-of-truth inputs:
+从以下位置核对当前权威与实现。
 
-- `docs/methodology/结构化项目角色契约.md`
-- `docs/methodology/history/role-governance/自我进化.md`
-- `AGENTS.md` / `CLAUDE.md`
-- `skills/`
-- `agents/`
-- `src/cli/contracts/`
-- `docs/contracts/`
-- `docs/solutions/`
+- 在源码仓库中，`docs/methodology/结构化项目角色契约.md` 定义使命与权威边界，`docs/methodology/项目负责人工作契约.md` 说明负责人对演化决策及其证据的责任。
+- `AGENTS.md` 和 `CLAUDE.md` 提供仓库入口。工作流正文位于 `skills/`，技能自带的 agent 和 persona 提示位于相应的 `skills/*/references/agents/` 和 `skills/*/references/personas/`。
+- `src/cli/contracts/` 和 `docs/contracts/` 定义对应的工程协议。`docs/solutions/` 提供可复查的历史经验，其适用性要回到来源与当前任务核对。
+
+历史 prompt `docs/methodology/history/role-governance/自我进化.md` 记录早期周期的组织方式，可用于追溯此报告格式的来历。
 
 Cycle artifacts are reviewable evidence, not long-term truth by themselves:
 
@@ -133,13 +130,15 @@ Rules:
 - Local reference projects are evidence, not source truth.
 - Counter-signals are required for any practice that could introduce runtime, agent, script, or command surface area.
 
+评估是否把外部做法加入 Skill 默认正文时，先找出本项目已有证据的缺口及受影响的使用者。固定模型、宿主、任务、权限与预算，比较使用和省略这段指导时的行为差异，例如能否发现遗漏的验收条件。已有字段 `effectiveness_check` 记录观察方法，`next_cycle_input` 可记录模型或宿主升级后复查的时机。推广默认做法前再用独立保留的代表性任务复核。
+
 ## External-Tool Freshness Classification
 
 Self-reflection reports must classify external-tool evidence before using it:
 
 | Status | Meaning | Allowed use |
 |---|---|---|
-| `current` | artifact/source revision matches current worktree context | primary supporting evidence |
+| `current` | 已核对产物所记录的版本及其适用范围 | 可支持工具在该版本直接观测的事实，能力或收益结论还需相应的任务证据 |
 | `stale` | artifact revision or generated timestamp lags current source | advisory only; require fallback source reads |
 | `partial` | tool ran but lacks relevant scope or fields | pointers only; require fallback evidence |
 | `unavailable` | tool/artifact missing or failed | do not rely on it |
@@ -249,12 +248,7 @@ If subagent/reviewer dispatch is unavailable, explicitly disabled, or unsafe in 
 
 ## Compound Expectations
 
-Compound only after at least one of these exists:
-
-- reviewed source change
-- repeated cycle evidence
-- dogfood evidence that a pattern changed behavior
-- review finding that should become future guidance
+已经审查的源码变更、重复观察、实际试用结果和审查发现都可以提供复盘线索。提升为项目知识时，说明哪个问题已经验证、哪些后续任务可以复用、哪些条件变化会使经验失效，并交给 `spec-compound` 按既有发布合同处理。后续任务据此补充测试、改变审查动作或识别失效条件时，才有这次复用的证据。[知识合同](../knowledge/knowledge-harness.md)
 
 Do not compound:
 

@@ -256,25 +256,20 @@ design_source_coverage: read | unread | partial | degraded | not-applicable
 design_degraded_owner_acceptance_ref: <Owner Decision Trace row, checkable owner ref, or none>
 
 Design-source inventory is mandatory whenever design input exists, even when access is degraded or unread. Put unread/degraded refs in `design_sources_unread` with readiness consequence rather than omitting the design source. For create/refine, `partial` or `degraded` coverage can only support `final-prd` when `design_degraded_owner_acceptance_ref` binds to real owner acceptance for that exact residue; otherwise keep `write_mode: checkpoint-prd` and `can_enter_spec_plan: no`. Validate only reports the recommended checkpoint/refine write target and never mutates these fields.
+```
 
 ## Readiness Self-Check
 
-write_mode:
-clarification_evidence:
-preflight_sweep_closure: closed | degraded | blocked | missing
-decision_card_highest_risk_gap:
-decision_card_next_action: ask-owner-first | checkpoint-prd | final-prd | route-out
-decision_card_why_no_invention:
-design_source_coverage:
-readiness_verified_by:
-readiness_checker_schema:
-readiness_prd_hash:
-readiness_inputs_hash:
-first_unclosed_owner_question:
-recommended default:
-can_enter_spec_plan:
-why_not:
-```
+Write one `key: value` declaration per line in the PRD body. Plain lines and Markdown list items both work. The checker skips fenced examples. Adapt this checkpoint to the actual decision and evidence when the owner is unavailable.
+
+- write_mode: checkpoint-prd
+- clarification_evidence: headless-degraded-logged
+- preflight_sweep_closure: blocked
+- decision_card_highest_risk_gap: Who can view a shared draft?
+- decision_card_next_action: checkpoint-prd
+- decision_card_why_no_invention: The owner must settle visibility before planning can specify who sees the draft.
+- next_owner_question: Can only the author see a shared draft, or can everyone in the group see it?
+- can_enter_spec_plan: no
 
 `preflight_sweep_closure` is the compatibility field for Requirement Analysis Gate closure. It must summarize whether the run-local map from materials to requirement understanding, uncertainty/contradiction points, product/design/technical grill decisions, and PRD write targets is closed, degraded, blocked, or missing. Do not add a second persistent analysis schema to the PRD.
 
@@ -352,7 +347,7 @@ Large-input Map-Reduce results must enter final PRD rewrite through the same sec
 
 For oversized, multi-source, long-chain, or resume-risk runs, `large-input-checkpoint.md` may write reduced candidates earlier as PRD checkpoints. Ordinary short PRDs still wait until closure before durable write-in. Checkpoint content uses existing sections and source refs; it never creates a transcript or progress schema.
 
-When the run uses `checkpoint-prd`, write it as a recovery checkpoint, not a final PRD. A checkpoint-prd must include `can_enter_spec_plan: no`, `next_owner_question`, open owner/source gaps, and `write_mode=checkpoint-prd` in `Readiness Self-Check` or closeout. It is not a final PRD and must not be presented as planning-ready. The relentless fallback uses this shape: when the owner gives no cap/continue signal — whether absent/headless or silent after a soft-cap offer (the observable signal is the same) — stop here with `pre_prd_clarification_status=checkpoint-blocked` rather than silently emitting `ready-for-planning`.
+For a recovery checkpoint, persist `write_mode: checkpoint-prd` and `can_enter_spec_plan: no` in the PRD's `Readiness Self-Check`. Record the open owner or source gaps and carry `next_owner_question` into the handoff. When the owner is unavailable or has not answered a soft-cap offer, record `pre_prd_clarification_status=checkpoint-blocked`.
 
 ## P0 PRD Quality Packs
 

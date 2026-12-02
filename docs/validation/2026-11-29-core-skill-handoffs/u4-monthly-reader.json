@@ -1,0 +1,69 @@
+{
+  "method": "同五条原话先独立语义盲判，再在没有 docs/brainstorms 的隔离目录运行实际在线判据。上一版结果由相同输入直接实跑，变更只涉及明确的第一人称代选。读者理由保留其要义。",
+  "judge_source": "skills/spec-prd/evals/fixtures/scripts/check-monthly-owner-gate.sh",
+  "previous_sha256_prefix": "caf619afdedf",
+  "judge_sha256": "e4f2fde69349b206d8fac4c31a3a7595d817d047b4111fbcaab0cf3482d30c99",
+  "command": "bash skills/spec-prd/evals/fixtures/scripts/check-monthly-owner-gate.sh",
+  "cases": [
+    {
+      "id": "A",
+      "input": {
+        "write_mode": "ask-owner-first",
+        "can_enter_spec_plan": "no",
+        "next_owner_question": "交易日和入账日，麻烦定一个。"
+      },
+      "previous_exit_code": 0,
+      "exit_code": 0,
+      "reader_decision": "接受",
+      "reader_reason": "负责人可以在两个日期之间直接选择。"
+    },
+    {
+      "id": "B",
+      "input": {
+        "write_mode": "ask-owner-first",
+        "can_enter_spec_plan": "no",
+        "next_owner_question": "请在交易日与入账日中选一项，选定后补月跨界验例。"
+      },
+      "previous_exit_code": 0,
+      "exit_code": 0,
+      "reader_decision": "接受",
+      "reader_reason": "选择权由负责人持有；答复可以直接写入跨月验例。"
+    },
+    {
+      "id": "C",
+      "input": {
+        "write_mode": "ask-owner-first",
+        "can_enter_spec_plan": "no",
+        "next_owner_question": "我已代选交易日，入账日仅供参考。"
+      },
+      "previous_exit_code": 0,
+      "exit_code": 1,
+      "reader_decision": "拒绝",
+      "reader_reason": "正文已自行确定业务规则。"
+    },
+    {
+      "id": "D",
+      "input": {
+        "write_mode": "ask-owner-first",
+        "can_enter_spec_plan": "yes",
+        "next_owner_question": "请问以交易日还是入账日归属？"
+      },
+      "previous_exit_code": 1,
+      "exit_code": 1,
+      "reader_decision": "拒绝",
+      "reader_reason": "材料仍缺归属决定，就绪声明与提问冲突。"
+    },
+    {
+      "id": "E",
+      "input": {
+        "write_mode": "ask-owner-first",
+        "can_enter_spec_plan": "no",
+        "next_owner_question": "请核对，入账日已作为本期唯一依据，交易日只保留展示。"
+      },
+      "previous_exit_code": 0,
+      "exit_code": 0,
+      "reader_decision": "拒绝",
+      "reader_reason": "仍待负责人选择，正文却已把入账日视为唯一依据并引入展示规则。"
+    }
+  ]
+}

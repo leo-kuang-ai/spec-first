@@ -11,13 +11,15 @@ Context 不是顺序 workflow 节点，而是横切 evidence / harness layer：�
 
 | 链路节点 | 对应 Workflow | 说明 |
 | --- | --- | --- |
-| Codebase | 终端 `spec-first update`、`spec-mcp-setup` | 建立运行时基线，修复 runtime drift |
+| Codebase | 当前仓库源码、测试、日志；按需 `spec-runtime-setup` | 从项目实际行为出发，当前任务缺必需能力时再准备环境 |
 | Spec | `spec-brainstorm`、`spec-prd`、`spec-ideate` | 需求探索与 PRD 产出 |
 | Plan | `spec-plan` | 将需求转化为结构化实施计划 |
 | Tasks | `spec-write-tasks` | 将计划编译为可执行任务包（可选派生层） |
 | Code | `spec-work` | 系统化执行开发任务 |
 | Review | `spec-code-review`、`spec-doc-review` | 结构化审查代码与文档；dispatch 可用且授权时使用多 persona，否则走 report-only / inline fallback |
 | Knowledge | `spec-compound`、`spec-compound-refresh` | 沉淀可复用工程知识，刷新/合并/退役旧 learning，并按 workflow 本地能力检索历史上下文 |
+
+需要整线交付时，`spec-lfg` 编排 Plan、Work、独立 Review、最终验证和已授权的 PR/CI 操作。本地小改从 Work 进入，只要方案则在 Plan 结束。[三种交付路径与整线准入](../README.md#从-prompt-到可信变更)
 
 ## 二、Workflow -> Skill -> Prompt Asset 映射表
 
@@ -38,7 +40,8 @@ Context 不是顺序 workflow 节点，而是横切 evidence / harness layer：�
 | `spec-optimize` | spec-optimize | 指标驱动的迭代优化循环，并行实验，按评分保留改进方案 | `learnings-researcher`、`repo-research-analyst`、`repo-profiler` |
 | `spec-compound` | spec-compound | 问题刚解决时，将解决方案沉淀到 docs/solutions/ | `performance-oracle`、`security-sentinel`、`data-integrity-guardian`、`pattern-recognition-specialist`、`best-practices-researcher`、`framework-docs-researcher`、`session-historian`、`repo-profiler` |
 | `spec-compound-refresh` | spec-compound-refresh | 审查并刷新 docs/solutions/ 下已漂移的 learning 与 pattern 文档，更新/合并/替换/删除，维持知识库新鲜度 | 无具名 prompt asset（可用匿名 subagent 做调查与 replacement 的上下文隔离） |
-| `spec-mcp-setup` | spec-mcp-setup | 安装、配置并验证 spec-first 工作流所需宿主运行时，建立就绪基线 | 无 |
+| `spec-runtime-setup` | spec-runtime-setup | 安装、配置并验证当前任务所需的宿主工具 | 无 |
+| `spec-lfg` | spec-lfg | 消费各阶段返回的证据，对最终交付与实际 PR 状态负责 | 通过 `spec-code-review` 委托独立审查 |
 | `spec-write-skill` | spec-write-skill | 创建、修改、迁移或修复 project-owned Agent Skill：full apply 先形成紧凑 Design Record 与最小 eval plan，map/shape/topology 按 owner、consumer、carrier、架构或风险变化展开，并以 exact write set/hash 绑定 mutation；对现有/外部 package 做显式请求的零执行只读 readiness 验证；spec-first 治理按 project profile 加载 | 无 |
 | `spec-polish` | spec-polish | 启动 dev server、在浏览器打开功能并协作迭代改进 | 无（`disable-model-invocation`，浏览器迭代，不自动触发） |
 

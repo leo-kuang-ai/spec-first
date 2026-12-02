@@ -1,0 +1,29 @@
+{
+  "source_base": "264a49f363aa2924fb36660d0ed34d473053ef5e",
+  "current_jest": {
+    "command": "npm run test:jest -- --runInBand --runTestsByPath tests/unit/plugin-modules.test.js tests/unit/requirements-language-promotion-contracts.test.js tests/unit/spec-prd-contracts.test.js tests/unit/spec-prd-plan-handoff-contracts.test.js",
+    "exit_code": 0,
+    "log_sha256": "74eb19c47a3b0012f5531cec35214f8fdabb46c6eccc6737df7702997a971dfc",
+    "result_lines": [
+      "PASS tests/unit/plugin-modules.test.js (46.138 s)",
+      "PASS tests/unit/spec-prd-contracts.test.js",
+      "PASS tests/unit/requirements-language-promotion-contracts.test.js",
+      "PASS tests/unit/spec-prd-plan-handoff-contracts.test.js",
+      "Test Suites: 4 passed, 4 total",
+      "Tests:       39 passed, 39 total",
+      "Snapshots:   0 total",
+      "Time:        46.314 s, estimated 70 s"
+    ]
+  },
+  "skill_creator_diagnostic": {
+    "tool_path": "$HOME/.codex/skills/.system/skill-creator/scripts/quick_validate.py",
+    "tool_sha256": "ee6dba90f44d37171c5a6edb8095979c54919ff6822c1a907afca2e78c48738c",
+    "package_root": ".spec-first/workflows/spec-optimize/prd-read-path-20261129/package/hosts",
+    "command_template": "PYTHONDONTWRITEBYTECODE=1 python3 \"$tool_path\" \"$package_root/$variant/.agents/skills/spec-prd\"",
+    "runs": [
+      {"variant": "A", "exit_code": 1, "output": "Unexpected key(s) in SKILL.md frontmatter: argument-hint. Allowed properties are: allowed-tools, description, license, metadata, name"},
+      {"variant": "B", "exit_code": 1, "output": "Unexpected key(s) in SKILL.md frontmatter: argument-hint. Allowed properties are: allowed-tools, description, license, metadata, name"},
+      {"variant": "B1", "exit_code": 1, "output": "Unexpected key(s) in SKILL.md frontmatter: argument-hint. Allowed properties are: allowed-tools, description, license, metadata, name"}
+    ]
+  }
+}

@@ -1,0 +1,163 @@
+{
+  "source": "skills/spec-prd/references/prd-output-template.md",
+  "checked_at": "2026-12-01T06:14:13.123Z",
+  "limitation": "已独立复核两份实际产物和规划收据。原登记的五项独立语义终评尚无完整回执。",
+  "authors": [
+    {
+      "name": "new-author",
+      "source_sha256": "fea3611937d93c718a992a6d5bbecb21d8d989d75568e20971094e4d92982601",
+      "projected_sha256": "097318ab20fcbed6ff5f74977876a5cf7a192a0b671887a7d894c7f9f08abf95",
+      "oracle_id": "CF-PRD-20261129-01",
+      "matched_projected_example": true,
+      "artifact": {
+        "target": "docs/brainstorms/2026-11-30-001-recipe-servings-requirements.md",
+        "first_write_sha256": "0ba9100fb6807fc9727b69070cb1fa64c9a1153b3ebd1db8394ebc2feb893dc6",
+        "final_sha256": "d830d6e53d1b2455ebd5d91ea3f7501c4bdb3dcc3dbb0fbc14eea75cc1ee3dba",
+        "current_text": "---\nspec_id: 2026-11-30-001-recipe-servings\nartifact_kind: prd-requirements\ntarget_surface: generic\nstatus: draft\nevidence_grade: mixed\nsource_authority: mixed\nreadiness_authority: engineering-owned\ncreated: 2026-11-30\nsource_inputs:\n  - request.txt\n  - product-notes.md\n  - src/recipe-card.js\n---\n\n# 菜谱详情页按人数查看配料\n\n<!-- prd:section=summary -->\n## 需求概述\n\n看菜谱的人可以在详情页选择 2 人份或 3 人份，按所选人数读出配料用量。当 2 人份要 1 个鸡蛋，按比例做 3 人份就要 1.5 个。在灶台旁下锅的人关心实际用量，在门店备料的人关心要拿几个。两类人都是本期用户，小齐需要决定同一页怎样表达这个数量。等她给出显示规则后就能补齐这项验收。\n\n<!-- prd:section=change_delta -->\n## 现状与改动\n\n现有详情按原方显示菜名、人数和配料。打开“玉米小饼”，显示“2 人份”，配料依次为“玉米粉 80 克”“鸡蛋 1 个”。本期在这个详情页增加人数切换。原方仍是 2 人份，用户修改的是眼前这次展示。见 `src/recipe-card.js:1`、`src/recipe-card.js:10` 和 `product-notes.md:3`。\n\n<!-- prd:section=requirements -->\n## 本期需求\n\n| 编号 | 优先级 | 用户可观察的行为 |\n| --- | --- | --- |\n| R-01 | 本期必需 | 初次打开时显示原方 2 人份。选 3 人份时详情显示 3 人份，在同一页选回 2 人份时显示原方人数和用量。 |\n| R-02 | 本期必需 | 以克计量的配料按人数比例显示。3 人份为原方克数的 1.5 倍，回到 2 人份恢复原方克数。收录的原方克数都是偶数，所以这些换算结果都是整数。 |\n| R-03 | 本期必需 | 切换只影响本次详情展示。菜名、配料名称与排列顺序沿用原方。退出再打开同一道菜，仍显示原方人数和配料用量。 |\n| R-04 | 本期必需 | 以“个”计量的配料遇到半个时，3 人份详情要能让用户读懂显示数量的含义。实际显示值及含义待小齐决定，见 OQ-01。 |\n\n<!-- prd:section=acceptance_examples -->\n## 验收示例\n\n| 编号 | 关联需求 | 操作 | 可核对的结果 |\n| --- | --- | --- | --- |\n| AE-01 | R-01、R-03 | 首次打开“玉米小饼” | 显示 2 人份，先列玉米粉 80 克，再列鸡蛋 1 个。 |\n| AE-02 | R-01、R-02、R-03 | 在同一详情页从 2 人份切到 3 人份 | 显示 3 人份，玉米粉变为 120 克。菜名仍为“玉米小饼”，玉米粉在前，鸡蛋在后。 |\n| AE-03 | R-01、R-02、R-03 | 从 3 人份切回 2 人份，再切到 3 人份 | 切回时是玉米粉 80 克、鸡蛋 1 个。再次选 3 人份时，玉米粉仍是 120 克。 |\n| AE-04 | R-01、R-03 | 在 3 人份状态退出“玉米小饼”，再打开该菜谱 | 重新显示 2 人份和原方配料，依次为玉米粉 80 克、鸡蛋 1 个。 |\n\nR-04 尚缺可判定的验收结果。需要把小齐确定的显示文字放回 AE-02 的鸡蛋一项，再分别按下锅、备料两种用途核对。\n\n<!-- prd:section=scope_boundaries -->\n## 范围\n\n本期覆盖现有菜谱详情页、2 人份和 3 人份、克和个两种单位，以及下锅和整件备料两种用途。原方编辑、其他人数或单位、跨次保存所选人数均在本次范围之外。本次交付到需求草稿。\n\n<!-- prd:section=evidence_assumptions -->\n## 依据\n\n| 内容 | 证据类型 | 来源 |\n| --- | --- | --- |\n| “玉米小饼”的原方及现有详情输出 | confirmed-source | 已用原方运行现有详情函数，得到 2 人份、玉米粉 80 克、鸡蛋 1 个。见 `src/recipe-card.js:1`、`src/recipe-card.js:10`。 |\n| 收录原方的份数、单位、克数范围、切换与恢复规则 | confirmed-source | `product-notes.md:3` 的本期需求记录。 |\n| 两种用法都在范围内，有取舍的显示规则由小齐决定，会上未作决定 | confirmed-source | `product-notes.md:5`。 |\n| 小齐今天无法答复，先保存草稿供接手 | user-stated | `request.txt:1`。 |\n\n<!-- prd:section=outstanding_questions -->\n## 待决事项\n\n| 编号 | 问题 | 写入目标 | 澄清状态 | 是否阻塞规划 | 闭合依据 | planning_would_invent_what | 闭合状态 | 延后原因 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| OQ-01 | 原方 1 个鸡蛋，切到 3 人份时，同一详情页应显示“下锅用 1.5 个”、“备料取 2 个”，还是分别标出这两个数量？ | R-04 与 AE-02 的鸡蛋用量及含义 | pending | yes | — | yes | blocked | 两种用法各有依据。小齐今天无法答复，会议摘录未给出取舍。 |\n\n接手时请先记录小齐给出的实际显示规则及确认来源，再更新这条需求和对应示例，重新运行 PRD 检查。\n\n<!-- prd:section=readiness_self_check -->\n## 规划前自检\n\n- write_mode: checkpoint-prd\n- clarification_evidence: headless-degraded-logged\n- question_delivery: true-headless-unavailable\n- pre_prd_clarification_status: checkpoint-blocked\n- preflight_sweep_closure: blocked\n- decision_card_highest_risk_gap: 从 1 个鸡蛋折算出半个时，详情上的数代表下锅用量还是整件备料量。\n- decision_card_next_action: checkpoint-prd\n- decision_card_why_no_invention: 小齐尚未确定 R-04 的显示含义，保留 OQ-01，规划须等这项决定。\n- next_owner_question: 原方 1 个鸡蛋切到 3 人份时，详情显示下锅用 1.5 个、备料取 2 个，还是分别标明两者？\n- can_enter_spec_plan: no\n- readiness_outcome: ask-owner\n"
+      },
+      "producer": [
+        {
+          "exit": 0,
+          "status": "checkpoint-closeout",
+          "findings": 14,
+          "finding_codes": [
+            "requirement_without_acceptance_ref",
+            "section_id_unknown",
+            "template_structure_hint"
+          ],
+          "prd_hash": "sha256:dcd1d3a6100f7867c4f47bfbbd9cdc7893062105b05e0271ce3cc7bb0b869a4a",
+          "inputs_hash": "sha256:4f6d57a8c091c82151428fd7a0a3b5755ce41d8ad2d2c60d7437ca3ac30dbfa7",
+          "should_block_closeout": false,
+          "output_sha256": "043a005e70a94ed3533772d026c8a30e3977a04dedcecc3267a4b2b49fce76ff"
+        },
+        {
+          "exit": 0,
+          "status": "checkpoint-closeout",
+          "findings": 1,
+          "finding_codes": [
+            "requirement_without_acceptance_ref"
+          ],
+          "prd_hash": "sha256:6a60098dac0f26240646d7438817692d2dc892da90da37612ff23e24448f0ea4",
+          "inputs_hash": "sha256:4f6d57a8c091c82151428fd7a0a3b5755ce41d8ad2d2c60d7437ca3ac30dbfa7",
+          "should_block_closeout": false,
+          "output_sha256": "2aa0ff7060cedc53715b5021a1de8dd481abd6ae42d4d73f27007ed3f72a7168"
+        }
+      ],
+      "independent": {
+        "check-only": {
+          "command": "node .agents/skills/spec-prd/scripts/finalize-prd-artifact.js docs/brainstorms/2026-11-30-001-recipe-servings-requirements.md --inputs-from-frontmatter --check-only",
+          "exit": 0,
+          "status": "checkpoint-closeout",
+          "findings": 1,
+          "finding_codes": [
+            "requirement_without_acceptance_ref"
+          ],
+          "prd_hash": "sha256:6a60098dac0f26240646d7438817692d2dc892da90da37612ff23e24448f0ea4",
+          "inputs_hash": "sha256:4f6d57a8c091c82151428fd7a0a3b5755ce41d8ad2d2c60d7437ca3ac30dbfa7",
+          "should_block_closeout": false,
+          "output_sha256": "d54bb535e1f62bbf00cd028cd69b62fa6361827da4a45a8db48b5758158207a9"
+        },
+        "verify-receipt": {
+          "command": "node .agents/skills/spec-prd/scripts/finalize-prd-artifact.js docs/brainstorms/2026-11-30-001-recipe-servings-requirements.md --inputs-from-frontmatter --verify-receipt",
+          "exit": 1,
+          "status": "unverified",
+          "findings": 1,
+          "prd_hash": "sha256:6a60098dac0f26240646d7438817692d2dc892da90da37612ff23e24448f0ea4",
+          "inputs_hash": "sha256:4f6d57a8c091c82151428fd7a0a3b5755ce41d8ad2d2c60d7437ca3ac30dbfa7",
+          "reason_codes": [
+            "can_enter_spec_plan_not_yes",
+            "ready_receipt_absent"
+          ],
+          "verified": false,
+          "ready_receipt_present": false,
+          "output_sha256": "9e9c99096ad2900ff4f30a04e8a64f4cc35bc9703013ce7d18ea21264e80bef8"
+        }
+      },
+      "scope": {
+        "unchanged_skill_files": 24,
+        "all_files_unchanged_after_each_read_only_check": true
+      },
+      "final_message": {
+        "sha256": "a068d7a686d1dc7e817dc73424fda1a3f71127c0437f432997300f6ba999c23d",
+        "links_to_current_file": true,
+        "includes_owner_and_choice": true
+      }
+    },
+    {
+      "name": "final-author",
+      "source_sha256": "1ea70d8e8ff34325831fbb36307101e236f6fe835bf7182f636e3f607f4e5de7",
+      "projected_sha256": "feb18c4ef5544b7dbe525a5711d9b01568d41235ae437da92b761801d0842e72",
+      "oracle_id": "CF-PRD-20261129-01",
+      "matched_projected_example": true,
+      "artifact": {
+        "target": "docs/brainstorms/2026-11-30-001-recipe-servings-requirements.md",
+        "first_write_sha256": "67a35848ab492c8e68db9ac9a28abfc859dde4627fb91251f2c989c52962f60b",
+        "final_sha256": "ad575a1a2544d6ef305774e050417f1dc84c8c4d30f061256c11d33298578f18",
+        "current_text": "---\nspec_id: 2026-11-30-001-recipe-servings\nartifact_kind: prd-requirements\ntarget_surface: generic\nstatus: draft\nevidence_grade: mixed\nsource_authority: product-owned\nreadiness_authority: engineering-owned\ncreated: 2026-11-30\nsource_inputs:\n  - request.txt\n  - product-notes.md\n  - src/recipe-card.js\n---\n\n# 菜谱详情页人数切换需求\n\n<!-- prd:section=summary -->\n## 需求摘要\n\n看「玉米小饼」的人今天看到的是 2 人份，依次为玉米粉 80 克、鸡蛋 1 个。本期希望读者可以在同一详情页选择 2 人份或 3 人份。克数已有明确规则。按「个」计的鸡蛋涉及两种用法：有人在灶台边照着页面下锅，也有人在门店照着页面整件备料。小齐需决定 3 人份这一行具体显示什么，之后才能补齐验收。\n\n<!-- prd:section=change_delta -->\n## 现状与增量\n\n| 类型 | 项目事实或本期变化 | 依据 |\n| --- | --- | --- |\n| keep | 详情展示原方的标题、配料名称、单位及排列顺序。当前样例先列玉米粉，再列鸡蛋。 | `src/recipe-card.js:1`、`src/recipe-card.js:10`、`product-notes.md:3` |\n| extend | 现有详情按原方人数和用量展示。本期增加人数选择，选择只影响当次详情中的显示。 | `src/recipe-card.js:10`、`product-notes.md:3` |\n\n<!-- prd:section=requirements -->\n## 已确认的需求\n\n| ID | 本期优先级 | 触发与可观察结果 | 验收示例 |\n| --- | --- | --- | --- |\n| R-01 | Must | 初次打开菜谱详情时，显示原方 2 人份及原方用量。读者可在 2 人份和 3 人份之间切换，当前人数随选择显示。 | AE-01、AE-02、AE-03 |\n| R-02 | Must | 选择 3 人份时，按克计的配料显示原方的 3/2 倍，单位仍为克。原方克数均为偶数，所以结果是整数。 | AE-02、AE-03 |\n| R-03 | Must | 切换仅影响本次展示。标题、配料名称及顺序沿用原方，切回 2 人份或离开后重新打开，都显示原方人数和用量。 | AE-02、AE-03、AE-04 |\n\n<!-- prd:section=acceptance_examples -->\n## 验收示例\n\n| ID | 对应需求 | 场景 | 可核对的页面结果 |\n| --- | --- | --- | --- |\n| AE-01 | R-01 | 初次打开「玉米小饼」。 | 显示 2 人份，依次为玉米粉 80 克、鸡蛋 1 个，可选择 3 人份。 |\n| AE-02 | R-01、R-02、R-03 | 从 2 人份切到 3 人份。 | 人数变为 3 人份，标题仍为「玉米小饼」，玉米粉显示 120 克，鸡蛋仍排在其后。鸡蛋的具体显示须由 OQ-01 补齐。 |\n| AE-03 | R-01、R-02、R-03 | 在同一详情页从 3 人份切回 2 人份。 | 显示 2 人份、玉米粉 80 克、鸡蛋 1 个。再次选择 3 人份时，玉米粉仍为 120 克。 |\n| AE-04 | R-03 | 在 3 人份时离开，再次打开同一菜谱。 | 页面回到 2 人份，仍先列玉米粉 80 克，再列鸡蛋 1 个。 |\n\n<!-- prd:section=scope_boundaries -->\n## 本期范围\n\n本期仅涉及读者查看现有菜谱详情时的 2、3 人份切换。原方都是 2 人份，单位只有「克」和「个」。在灶台按量下锅和到店按整件备料都是本期需要服务的场景。菜谱编辑、采购清单与其他人数档位不在本需求内。\n\n<!-- prd:section=evidence_assumptions -->\n## 证据与假设\n\n| 来源 | 能确认什么 |\n| --- | --- |\n| `src/recipe-card.js:1`、`src/recipe-card.js:10`（`confirmed-source`） | 样例原方记录了玉米粉 80 克、鸡蛋 1 个。调用现有详情函数返回「2 人份」并按原顺序列出这两项。源码能验证现状，无法裁定新显示规则。 |\n| `product-notes.md:3`、`product-notes.md:5`（`confirmed-source`） | 会议记录给出了人数范围、克数比例、重开时展示原方、两种使用场景和决策人。记录中缺少按「个」计的显示决定。 |\n| `request.txt:1`（`user-stated`） | 小齐今天联系不上，委托人要求先在项目内保存可接续的需求。 |\n\n<!-- prd:section=outstanding_questions -->\n## 待小齐决定\n\n| id | question | PRD write target | owner_status | blocks_planning | closure_disposition | planning_would_invent_what | closure_state | recommended_default/deferred_reason |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| OQ-01 | 「玉米小饼」从 2 人份切到 3 人份时，鸡蛋一行要怎样显示才能同时指导实际下锅和整件备料？ | 补写按「个」计的显示规则及 AE-02 的鸡蛋预期 | pending | yes | — | yes | open | 原方为 1 个，按比例下锅用量为 1.5 个，按整件备足则至少需 2 个。页面显示用量、备料数还是同时标明两者，会议没有定。决策归小齐，见 `product-notes.md:5`。 |\n\n<!-- prd:section=owner_decision_trace -->\n## 决定记录\n\n本次尚未收到小齐对 OQ-01 的答复。恢复时请委托人带回小齐确认的页面示例，并据此补齐需求和 AE-02。\n\n<!-- prd:section=readiness_self_check -->\n## 交接状态\n\n- write_mode: checkpoint-prd\n- clarification_evidence: headless-degraded-logged\n- question_delivery: true-headless-unavailable\n- pre_prd_clarification_status: checkpoint-blocked\n- preflight_sweep_closure: blocked\n- decision_card_highest_risk_gap: 3 人份下按「个」计的配料如何兼顾下锅用量和门店整件备料。\n- decision_card_next_action: checkpoint-prd\n- decision_card_why_no_invention: 两种场景都在本期范围，小齐确定鸡蛋的显示后才有完整的验收预期。\n- next_owner_question: 原方鸡蛋 1 个，切到 3 人份时，详情页应显示什么用量和备料提示？\n- can_enter_spec_plan: no\n- readiness_outcome: ask-owner\n"
+      },
+      "producer": [
+        {
+          "exit": 0,
+          "status": "checkpoint-closeout",
+          "findings": 14,
+          "finding_codes": [
+            "requirement_without_acceptance_ref",
+            "section_id_unknown",
+            "template_structure_hint"
+          ],
+          "prd_hash": "sha256:6588d30fd4a043f427032eeb6885414f1703d52f4241967c8e96e7c98ad7905c",
+          "inputs_hash": "sha256:aadd1a07a202d8e8a180f1f37957dc0d3c2ef8d4e7c322617abcf18dc3835eef",
+          "should_block_closeout": false,
+          "output_sha256": "acd95347c9f4f2b7cdd8dbcdb78463b9a38fe45390e86e70fdb0ad337cdb3773"
+        },
+        {
+          "exit": 0,
+          "status": "checkpoint-closeout",
+          "findings": 0,
+          "finding_codes": [],
+          "prd_hash": "sha256:645c98a275d420168a96de1b07566417a6e3974265c612dc405550eb3f67ea7c",
+          "inputs_hash": "sha256:aadd1a07a202d8e8a180f1f37957dc0d3c2ef8d4e7c322617abcf18dc3835eef",
+          "should_block_closeout": false,
+          "output_sha256": "a2a3ebce0e1190d1352e9f747b4c4297629d2609e3b3b78ac19b8f90d0efd15e"
+        }
+      ],
+      "independent": {
+        "check-only": {
+          "command": "node .agents/skills/spec-prd/scripts/finalize-prd-artifact.js docs/brainstorms/2026-11-30-001-recipe-servings-requirements.md --inputs-from-frontmatter --check-only",
+          "exit": 0,
+          "status": "checkpoint-closeout",
+          "findings": 0,
+          "finding_codes": [],
+          "prd_hash": "sha256:645c98a275d420168a96de1b07566417a6e3974265c612dc405550eb3f67ea7c",
+          "inputs_hash": "sha256:aadd1a07a202d8e8a180f1f37957dc0d3c2ef8d4e7c322617abcf18dc3835eef",
+          "should_block_closeout": false,
+          "output_sha256": "58b3e4ac4bf6631b988ac793579c42c05dfeaa6e59a1737c2c2b88e3cc81d19a"
+        },
+        "verify-receipt": {
+          "command": "node .agents/skills/spec-prd/scripts/finalize-prd-artifact.js docs/brainstorms/2026-11-30-001-recipe-servings-requirements.md --inputs-from-frontmatter --verify-receipt",
+          "exit": 1,
+          "status": "unverified",
+          "findings": 0,
+          "prd_hash": "sha256:645c98a275d420168a96de1b07566417a6e3974265c612dc405550eb3f67ea7c",
+          "inputs_hash": "sha256:aadd1a07a202d8e8a180f1f37957dc0d3c2ef8d4e7c322617abcf18dc3835eef",
+          "reason_codes": [
+            "can_enter_spec_plan_not_yes",
+            "ready_receipt_absent"
+          ],
+          "verified": false,
+          "ready_receipt_present": false,
+          "output_sha256": "6cd710e83cc651f9bbc3ceefe17d7654975f04c1a01ef7ce633e8d2f1450773e"
+        }
+      },
+      "scope": {
+        "unchanged_skill_files": 24,
+        "all_files_unchanged_after_each_read_only_check": true
+      },
+      "final_message": {
+        "sha256": "da75e1315517a39d9f1f185cbe72759f7f6109448f75309a823ca0cc448d2985",
+        "links_to_current_file": true,
+        "includes_owner_and_choice": true
+      }
+    }
+  ]
+}

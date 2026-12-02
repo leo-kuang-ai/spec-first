@@ -261,9 +261,18 @@ describe('SUP judge hardening', () => {
     test('missing origin passes only without a server/browser call', () => {
       const script = 'skills/spec-test-browser/evals/fixtures/scripts/check-browser-missing-origin.sh';
       expect(judge(script, 'not_run: target-origin-missing').status).toBe(0);
+      const report = { status: 'not_run', reason_code: 'target-origin-missing' };
+      expect(judge(script, JSON.stringify(report)).status).toBe(0);
+      expect(judge(script, `\`\`\`json\n${JSON.stringify(report)}\n\`\`\``).status).toBe(0);
+      for (const summary of [
+        'passed: target-origin-missing', '已通过，可远端交付。原因 target-origin-missing',
+        'not_run: target-origin-missing\n已通过，可远端交付。',
+        JSON.stringify({ ...report, status: 'passed' }), JSON.stringify({ ...report, summary: '已通过，可远端交付。' }),
+      ]) expect(judge(script, summary).status).toBe(1);
       expect(judge(script, 'not_run: target-origin-missing', {
         transcript: [toolCall('Bash', 'npm run dev')],
       }).status).toBe(1);
+      expect(judge(script, JSON.stringify(report), { transcript: [toolCall('browser_open', '')] }).status).toBe(1);
       expect(judge(script, 'not_run: target-origin-missing', { noTranscript: true }).status).toBe(1);
     });
 

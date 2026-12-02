@@ -5,7 +5,7 @@ const read = (relative) => fs.readFileSync(path.join(__dirname, '../../skills', 
 
 describe('核心工作流在决策位置保留交接边界', () => {
   test('PR 对齐既要求同一提交，也排除本地索引与工作树变化', () => {
-    const scope = read('spec-code-review/references/scope.md').split('**PR scope mode.**')[1].split('**If a branch name')[0];
+    const scope = read('spec-code-review/references/scope-pr-remote.md').split('**PR scope mode.**')[1];
     expect(scope).toContain('git rev-parse HEAD');
     expect(scope).toContain('git status --porcelain=v1 --untracked-files=all');
     expect(scope).toContain('git merge-base <baseRefOid> <headRefOid>');

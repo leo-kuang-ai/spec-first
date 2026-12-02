@@ -32,14 +32,14 @@ runtime state，不入 git。
 | `last_heartbeat_at` | ISO8601 UTC | 是 | 最近一次心跳时间 |
 | `host_marker_path` | string \| null | 否 | 当前宿主 readiness ledger 路径（来自 `runtime-capabilities.json`）；必须是精确 repo-relative path |
 | `scope_hint` | string \| null | 否 | 自由文本，建议放 task code 或工作主题，最长 512；拒绝绝对路径、Windows drive、parent traversal、反斜杠和控制字符 |
-| `pid` | integer \| null | 否 | 调用方进程号；用于辅助 stale 判断 |
+| `pid` | integer \| null | 否 | 调用方提供的进程号，供人工排查。CLI 按最近心跳计算 `stale` |
 
 ## CLI 入口
 
 由 `spec-first session` 子命令提供：
 
 ```bash
-spec-first session register   [--id <id>] [--agent-kind <kind>] [--scope-hint <text>] [--json]
+spec-first session register   [--id <id>] [--agent-kind <kind>] [--scope-hint <text>] [--host-marker <path>] [--pid <pid>] [--json]
 spec-first session heartbeat  --id <id> [--json]
 spec-first session unregister --id <id> [--json]
 spec-first session list       [--json] [--include-stale]
@@ -55,20 +55,9 @@ stale 文件——清理由 LLM advisory 提示用户进行，避免脚本越过
 
 ## Consumer 协议
 
-合法 consumer：
+用户或 agent 可按需运行 `session list --json` 查询同一工作树的登记。`active_count` 只统计结构有效且心跳未过期的记录。主题可能重叠时，先核对当前任务、改动文件与实际写入方，再决定如何协作。`session list --include-stale` 可用于排查过期登记。
 
-- `using-spec-first` guide mode：substantial work 前 `session list`，
-  active count > 1 时 advisory disclose
-- 关键写入 skill（U1 落地后的 bootstrap、setup）：作为 fingerprint
-  检测的辅助信号源
-- 用户/agent 调试：`session list --include-stale` 排查 phantom session
-
-非合法行为：
-
-- 把 session 文件作为硬 lock 阻塞其他 session 启动
-- 把 `session_id` 注入到 setup/runtime artifact 字段（违反
-  light contract，超出 advisory 范畴；属于角色契约 12 节反对的反模式）
-- 在 generated runtime 里读取该文件作 contract truth
+会话目录属于本地运行状态。普通上下文会排除该目录，场景指纹也会把其中的路径排除在影响源码的改动之外。跨会话接手时，从选定的项目产物核对目标、已定行为、证据和剩余工作，按当前用户授权决定下一步。`scope_hint` 与心跳只能提供并行活动线索。
 
 ## 失败模式
 
@@ -77,14 +66,10 @@ stale 文件——清理由 LLM advisory 提示用户进行，避免脚本越过
 | `session-already-registered` | 同 `session_id` 重复 register | CLI exit 1，由调用方决定换 id 或 unregister 旧记录 |
 | `session-field-invalid` | advisory 字段不满足轻量边界，例如 `host_marker_path` 不是 repo-relative path，或 `scope_hint` 包含路径逃逸信号 | CLI exit 1，由调用方改用安全字段或省略该字段 |
 | `session-not-found` | unregister/heartbeat 找不到对应 id | CLI exit 1，提示先 register |
-| `session-schema-invalid` | 文件存在但内容不符 schema | CLI list 跳过损坏记录并标注；不自愈 |
+| `session-schema-invalid` | JSON 可读但内容不符 schema | `list` 将该条目标为 `invalid` 并排除出 `active_count`，原文件保留 |
 
 ## 与角色契约的对齐
 
-- §4 light contract：schema 极简，只有 8 个字段，无嵌套
-- §6.1 scripts 输出确定性事实：CLI 只做注册/读取/移除，不输出语义结论
-- §6.2 LLM 决判断：是否 disclose、是否避让、是否 stale 清理由 LLM 决
-- §12 反对中心化 gate：session 文件不是 lock；不存在时 spec-first 全
-  workflow 完全静默
-- §13 schema_version 演进：本 schema 用 `spec-first-session.v1`，未来
-  扩展走 v2 增量字段
+项目角色契约在 §2 界定写入授权，在 §3.1–3.3 区分轻量契约、语义判断与出口约束。这里的 CLI 负责记录与计数，模型解释可能的工作冲突，写入与清理仍服从受影响工作树的授权。[项目角色契约](../../methodology/结构化项目角色契约.md)
+
+会话记录的字段与版本以源码中的 schema 为准。[spec-first-session.schema.json](../../../src/cli/contracts/session/spec-first-session.schema.json)
