@@ -57,10 +57,10 @@ const TIER_A_FAMILIES = {
 const TIER_BC_FAMILIES = {
   // Review has additional evidence applicability rules; preserve its intentional variant.
   'learnings-researcher.md': {
-    'skills/spec-code-review/references/personas': 'e5b1c4a9d6b8f2bc1ffb6b759daf6736e9daaed4f8fb3efcb3d8a33efd717b97',
-    'skills/spec-ideate/references/agents': '7c355f1163ef167efd7b724f7d52b4defde37fab3b774c648024a63013272085',
-    'skills/spec-optimize/references/agents': 'd0161176aec31d84a307c9b4b528393c037a57445e76957d152e541de3b8c982',
-    'skills/spec-plan/references/agents': 'fc6f523cc5c597c49e007b88de3dd0f465bfcef88f6f9fe7070032f1f2caf399',
+    'skills/spec-code-review/references/personas': 'efb8a5f87320a7bb771db4237fecca91001ce1ed72c6ae920b017a106f54aa22',
+    'skills/spec-ideate/references/agents': '59c3653c4dc14aba834045e7f281665fca483871990ac8e35e135b145aef9324',
+    'skills/spec-optimize/references/agents': '535df9da1d3d321cb042f78fb7d28faaee461a4c7ea5fe758446607627ec8d3f',
+    'skills/spec-plan/references/agents': 'df5ce727bbe367b6e4e9098ccbb86564a99493d6923e4ab66b910fa47d703eab',
   },
   'best-practices-researcher.md': {
     'skills/spec-compound/references/agents': '19c48a8741546888efae2bfd5798115eb5cdc1d2c4c098c9cd696017effef22c',

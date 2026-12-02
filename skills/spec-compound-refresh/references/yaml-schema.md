@@ -83,6 +83,8 @@ No additional track-specific required fields beyond the shared fields and the pr
 - **related_components**: Other components involved
 - **tags**: Search keywords, lowercase and hyphen-separated
 
+`title` is the learning title and `category` is the category directory used by the template. Both are optional. When reading historical stale markers, report any missing fields. When adding or updating a marker, write `status: stale`, a non-empty `stale_reason` string, and a valid `stale_date` in `YYYY-MM-DD` format together. Check current source or contracts independently before recommending the guidance. When evidence confirms it applies again, remove all three fields through candidate publication.
+
 ## Optional Fields (bug track only)
 
 - **framework_version**: Observed framework or runtime and version, for example `node 22.4.0`.

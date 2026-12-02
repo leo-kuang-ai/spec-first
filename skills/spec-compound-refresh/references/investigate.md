@@ -4,6 +4,10 @@ For an authorized dispatch, correct a pre-launch argument rejection once without
 
 For each learning in scope, read it, cross-reference its claims against the current codebase, and form a recommendation.
 
+Before investigating each code-behavior claim, identify the source version. For a resolved default-branch commit or another known commit, record its full ID and read the definitions from that tree. For uncommitted behavior with known ownership, record each cited path and its SHA-256 digest. Include these source references in the investigation results for verification before publication.
+
+For stale entries, use `stale_reason` and `stale_date` to locate the original decision. Check the reason for drift and the current conditions for applicability, and report missing historical fields.
+
 A learning has several dimensions that can independently go stale. Surface-level checks catch the obvious drift, but staleness often hides deeper:
 
 - **References** — do the file paths, class names, and modules it mentions still exist or have they moved?

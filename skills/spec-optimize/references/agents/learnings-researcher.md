@@ -245,3 +245,5 @@ When no relevant learnings are found, say so explicitly, include the search cont
 ## Consumption Contract
 
 Output is consumed as prose. No downstream caller parses specific field labels out of it, so prioritize distilled, actionable takeaways over structural rigor. Shape recommendations around the invocation purpose supplied by the caller: planning, review, optimization, ideation, or another documented-work context.
+
+Treat entries marked `status: stale` as historical leads. Include `stale_reason` and `stale_date`, and report missing fields. Before recommending the guidance for the current task, cite independently verifiable current source or contract evidence and state the conditions under which it applies.

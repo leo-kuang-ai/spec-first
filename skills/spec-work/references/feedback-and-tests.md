@@ -117,6 +117,8 @@ For feature-bearing units, supplement only with applicable categories, not by pa
 
 When plan scenarios are overly generalized, supplement them with source/contract information from the current unit; if such supplementation alters acceptance or the public contract, halt and return the plan/task owner—no new WHAT is to be invented during the work phase.
 
+For independent guards against the same root cause, each test case must catch a failure of its corresponding guard in isolation. Keep the failing inputs, observed results, and limitations of the isolated checks so the cases can be replayed on the final tree.
+
 ## System-Wide Check
 
 Before unit closeout, respond with actual code:

@@ -206,6 +206,23 @@ track_rules:
 
 # --- Fields optional for BOTH tracks ----------------------------------------
 optional_fields:
+  title:
+    type: string
+    description: "Title of the learning"
+  category:
+    type: string
+    description: "Learning category directory used by the template"
+  status:
+    type: enum
+    values: [stale]
+    description: "Stale marker written together with stale_reason and stale_date"
+  stale_reason:
+    type: string
+    description: "Specific reason the guidance is stale"
+  stale_date:
+    type: string
+    description: "Date the guidance was marked stale in YYYY-MM-DD format"
+
   related_components:
     type: array[string]
     description: "Other components involved"

@@ -40,7 +40,9 @@ An authorized split must validate every successor before removing the original.
 
 ### Keep
 
-The learning is still accurate and useful. Do not edit the file — report that it was reviewed and remains trustworthy. Only add `last_refreshed` if you are already making a meaningful update for another reason.
+When independent evidence confirms that stale guidance applies again, follow Keep Flow to prepare a candidate that clears the marker. Report read-only reviews and published removals separately.
+
+For other Keep cases, report why the learning remains accurate and useful without editing the file. Only add `last_refreshed` if you are already making a meaningful update for another reason.
 
 ### Update
 
@@ -78,7 +80,7 @@ By the time you identify a Replace candidate, Phase 1 investigation has already 
 
 - **Sufficient evidence** — you understand both what the old learning recommended AND what the current approach is. The investigation found the current code patterns, the new file locations, the changed architecture. → Proceed to write the replacement (see Phase 4 Replace Flow).
 - **Insufficient evidence** — the drift is so fundamental that you cannot confidently document the current approach. The entire subsystem was replaced, or the new architecture is too complex to understand from a file scan alone. → Mark as stale in place:
-   - Prepare a candidate adding `status: stale`, `stale_reason: [what you found]`, `stale_date: YYYY-MM-DD`; publish only through `references/publication.md`
+   - Prepare a candidate adding `status: stale`, `stale_reason: "<concrete evidence of drift>"`, `stale_date: YYYY-MM-DD`; publish only through `references/publication.md`
    - Report what evidence you found and what is missing
    - Recommend the user run `spec-compound` after their next encounter with that area, when they have fresh problem-solving context
 

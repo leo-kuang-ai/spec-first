@@ -80,6 +80,47 @@ describe('spec-lfg PR watch state helper', () => {
     expect(current.quiet_seconds).toBe(0);
   });
 
+  test('有来源与次序的重跑只保留最新 run，其他失败仍可处理', () => {
+    const original = { key: 'ci/test', rerun_group: 'workflow/app/test/linux', run_attempt: 1,
+      run_id: 'old', status: 'COMPLETED', conclusion: 'FAILURE' };
+    const rerun = { ...original, run_attempt: 2, run_id: 'new', status: 'QUEUED', conclusion: null };
+    const independent = { key: 'ci/lint', status: 'COMPLETED', conclusion: 'FAILURE' };
+    let state = append(snapshot({ checks: [original, rerun, independent] }), run(['read', '--state-dir', stateDir]));
+    expect(state.events.ci).toEqual(['ci/lint']);
+    expect(run(['read', '--state-dir', stateDir]).state.pending_checks).toEqual(['ci/test']);
+    state = append(snapshot({ checks: [{ ...rerun, status: 'COMPLETED', conclusion: 'SUCCESS' }, original] }), state);
+    expect(state.events.ci).toEqual([]);
+    state = append(snapshot({ checks: [original, { ...rerun, status: 'COMPLETED', conclusion: 'FAILURE' }] }), state);
+    expect(state.events.ci).toEqual(['ci/test']);
+  });
+
+  test('被拒观察中断静默期，恢复写入冲突后依旧重新计时', () => {
+    const at = (seconds, overrides = {}) => snapshot({
+      observed_at: new Date(Date.parse(snapshot().observed_at) + seconds * 1000).toISOString(), ...overrides,
+    });
+    let state = run(['read', '--state-dir', stateDir]);
+    for (let seconds = 0; seconds <= 270; seconds += 30) state = append(at(seconds), state);
+    const staleCas = state;
+    const invoke = (value, cas) => spawnSync(process.execPath, [helper, 'snapshot', '--input',
+      writeInput(root, 'interruption.json', value), '--state-dir', stateDir, '--expected-generation',
+      String(cas.generation), '--expected-sha256', cas.snapshot_sha256], { encoding: 'utf8' });
+    const sameName = snapshot().checks[0];
+    const rejected = invoke(at(300, { checks: [sameName, sameName] }), state);
+    expect(rejected.status).toBe(1);
+    expect(JSON.parse(rejected.stdout).reason_code).toBe('snapshot-invalid');
+    expect(run(['read', '--state-dir', stateDir]).generation).toBe(state.generation);
+    state = append(at(270), state);
+    const recovery = at(330, { observation_interrupted: true });
+    const conflict = invoke(recovery, staleCas);
+    expect(JSON.parse(conflict.stdout).reason_code).toBe('pr-watch-state-conflict');
+    state = append(recovery, run(['read', '--state-dir', stateDir]));
+    expect(state).toMatchObject({ terminal: 'watching', quiet_seconds: 0,
+      quiet_window_reset_reason: 'observation-interrupted' });
+    for (let seconds = 390; seconds <= 630; seconds += 60) state = append(at(seconds), state);
+    expect(state).toMatchObject({ terminal: 'looks-ready', quiet_seconds: 300 });
+    expect(run(['read', '--state-dir', stateDir]).state.first_observed_at).toBe(at(0).observed_at);
+  });
+
   test('legacy journals reset once and the 60-second maximum gap remains usable', () => {
     append(snapshot(), run(['read', '--state-dir', stateDir]));
     const file = path.join(stateDir, '000001.json');

@@ -8,8 +8,10 @@ deletion. Keep prior content until the entire dependent action is verified.
 
 ## Keep Flow
 
-No file edit. Report why the learning remains useful and accurate, including
+Use the publication steps below when the review supports restoring stale guidance. Other Keep cases are read-only. Report why the learning remains useful and accurate, including
 any verification gap or independently supported rule the implementation violates.
+
+When independent current evidence confirms that stale guidance applies again, prepare a candidate that removes all three marker fields. Verify the target digest and publish through `references/publication.md`. Preserve the marker and reason when evidence is insufficient.
 
 ## Update Flow
 

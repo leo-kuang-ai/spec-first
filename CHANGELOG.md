@@ -1,4 +1,6 @@
 # Changelog
+- v1.16.0 2026-12-02 codex: fix(skills): 校正知识引用的路径与行号判断，补齐无人值守清标、PR 监看待决退出和浏览器回归建议。 (user-visible)
+- v1.16.0 2026-12-02 codex: fix(skills): 同步 Compound Engineering 的检查重跑、Git 路径和知识验证改进，补齐调试待决交接与浏览器覆盖核对，统一此次同步的 Skill 说明为英文。 (user-visible)
 - v1.16.0 2026-12-02 12:19:12 codex: test(agy): 补齐安装包冒烟、工作区图谱投射及宿主枚举断言，登记 MCP 复验测试，安装包清理验收改读 doctor 的结构化结果。 (internal)
 - v1.16.0 2026-12-02 codex: fix(agy): 使用同项目的负例对照复验 MCP，失败时更新逐服务状态，保护并发配置编辑和清理归属，同步诊断与宿主治理说明。 (user-visible)
 - v1.15.3 2026-12-02 codex: docs(plan): 对齐核心 Skill 交接计划的浏览器清理回放、方向选择、自然文审和减读试验验收，区分早停、投送未知与实验放行。 (internal)

@@ -54,9 +54,7 @@ Definition is one sentence — what the term means in this domain, what makes it
 
 When folded synonyms exist, list them as an aliases line directly under the definition: *Avoid: Booking, appointment*. Entities typically need more depth than value types; status concepts may need transition notes.
 
-## Relationships (optional)
-
-When relationships between entries carry load-bearing meaning (ownership, cardinality, lifecycle dependencies that span entries), capture them in a `## Relationships` section near the top of the file or its cluster. Skip when entries stand on their own without structural context — relationships are a lift for domains where structure is part of what makes terms meaningful, not a routine section.
+For new or materially revised terms, describe any important ownership, containment, dependency, or constraint in the definition or behavior paragraph and link the related entries. Use existing `## Relationships` sections as historical context. Remove a duplicate relationship only when the authorized refresh covers both entries and their text still captures the relationship.
 
 ## Organization
 

@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const SCHEMA_VERSION = 'spec-lfg-pr-watch-state/v1';
-const OBSERVATION_POLICY = 'cadence-30-max-gap-60/v1';
+const OBSERVATION_POLICY = 'cadence-30-max-gap-60/v2';
 const MAX_OBSERVATION_GAP_SECONDS = 60;
 const FAILING = new Set(['FAILURE', 'TIMED_OUT', 'CANCELLED', 'ACTION_REQUIRED', 'STARTUP_FAILURE', 'STALE']);
 
@@ -120,6 +120,47 @@ function ensureStateDirectory(stateDir, expectedParent) {
   inspectPrivateDirectory(stateDir, 'state-dir');
 }
 
+function normalizeChecks(checks) {
+  const byKey = new Map();
+  const identityText = value => typeof value === 'string' ? value.slice(0, 500) : null;
+  for (const check of checks) {
+    if (!check || typeof check !== 'object' || Array.isArray(check)) {
+      fail('snapshot-invalid', ['each check must be an object']);
+    }
+    const key = String(check.key || check.name || 'unknown').slice(0, 200);
+    const entry = {
+      key,
+      status: String(check.status || 'UNKNOWN').toUpperCase(),
+      conclusion: check.conclusion == null ? null : String(check.conclusion).toUpperCase(),
+      run_id: check.run_id == null ? null : String(check.run_id),
+      created_at: identityText(check.created_at),
+      started_at: identityText(check.started_at),
+      completed_at: identityText(check.completed_at),
+      details_url: normalizePrUrl(check.details_url),
+    };
+    if (!byKey.has(key)) byKey.set(key, []);
+    byKey.get(key).push({ entry, raw: check });
+  }
+  return [...byKey.values()].map(group => {
+    if (group.length === 1) return group[0].entry;
+    const { key, rerun_group: lineage } = group[0].raw;
+    const ids = new Set();
+    const attempts = new Set();
+    for (const { entry, raw } of group) {
+      const attempt = raw.run_attempt;
+      if (typeof lineage !== 'string' || !lineage.trim() || lineage.length > 500
+        || typeof key !== 'string' || !key.trim() || raw.key !== key || entry.key !== key
+        || raw.rerun_group !== lineage || !entry.run_id?.trim() || ids.has(entry.run_id)
+        || !Number.isSafeInteger(attempt) || attempt < 1 || attempts.has(attempt)) {
+        fail('snapshot-invalid', ['ambiguous duplicate source identity']);
+      }
+      ids.add(entry.run_id);
+      attempts.add(attempt);
+    }
+    return group.reduce((latest, item) => item.raw.run_attempt > latest.raw.run_attempt ? item : latest).entry;
+  }).sort((a, b) => a.key.localeCompare(b.key));
+}
+
 function normalize(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) fail('snapshot-invalid', ['snapshot must be an object']);
   for (const field of ['pr_number', 'head_sha', 'base_ref', 'base_oid', 'pr_state', 'mergeable', 'merge_state_status', 'observed_at']) {
@@ -136,16 +177,10 @@ function normalize(input) {
   }
   if (!Number.isFinite(Date.parse(input.observed_at))) fail('snapshot-invalid', ['observed_at must be an ISO timestamp']);
   const identityText = value => typeof value === 'string' ? value.slice(0, 500) : null;
-  const checks = (Array.isArray(input.checks) ? input.checks : []).map((check) => ({
-    key: String(check.key || check.name || 'unknown').slice(0, 200),
-    status: String(check.status || 'UNKNOWN').toUpperCase(),
-    conclusion: check.conclusion == null ? null : String(check.conclusion).toUpperCase(),
-    run_id: check.run_id == null ? null : String(check.run_id),
-    created_at: identityText(check.created_at),
-    started_at: identityText(check.started_at),
-    completed_at: identityText(check.completed_at),
-    details_url: normalizePrUrl(check.details_url),
-  })).sort((a, b) => a.key.localeCompare(b.key));
+  if ('observation_interrupted' in input && typeof input.observation_interrupted !== 'boolean') {
+    fail('snapshot-invalid', ['observation_interrupted must be a boolean']);
+  }
+  const checks = normalizeChecks(input.checks);
   // The review item's ID is a opaque source identity (REST numeric or GraphQL base64 node ID; the latter may contain)
   // '+'/'='), used only for equality comparison, deduplication, and output echoing; does not enter shell. Old version silently filters illegal IDs, filters illegal
   // Changing kind to comment will cause open review to silently exit observation (lane finding DR-003); currently
@@ -171,8 +206,7 @@ function normalize(input) {
       };
     })
     .sort((a, b) => a.id.localeCompare(b.id));
-  if (new Set(checks.map(check => check.key)).size !== checks.length
-    || new Set(reviewItems.map(sourceKey)).size !== reviewItems.length) {
+  if (new Set(reviewItems.map(sourceKey)).size !== reviewItems.length) {
     fail('snapshot-invalid', ['ambiguous duplicate source identity']);
   }
   return {
@@ -378,7 +412,7 @@ function readChain(stateDir) {
   return { generation, sha256: digest, state, warnings };
 }
 
-function derive(previous, current, budgetSeconds, decisions) {
+function derive(previous, current, budgetSeconds, decisions, interrupted) {
   const now = Date.parse(current.observed_at);
   const firstObservedAt = previous ? Date.parse(previous.first_observed_at) : now;
   const elapsedSeconds = Math.max(0, Math.floor((now - firstObservedAt) / 1000));
@@ -389,6 +423,7 @@ function derive(previous, current, budgetSeconds, decisions) {
     fail('snapshot-invalid', ['observation timestamps must not move backward']);
   }
   const resetReason = !previous ? 'first-observation'
+    : interrupted ? 'observation-interrupted'
     : previous.observation_policy !== OBSERVATION_POLICY ? 'legacy-observation-policy'
       : observationGapSeconds > MAX_OBSERVATION_GAP_SECONDS ? 'observation-gap'
         : changed ? 'observation-changed' : null;
@@ -479,7 +514,7 @@ function main() {
     fail('snapshot-invalid', ['state belongs to another PR']);
   }
   const decisionState = reconcileDecisions(chain.state, current, input);
-  const derived = derive(chain.state, current, args.budgetSeconds, decisionState.decisions);
+  const derived = derive(chain.state, current, args.budgetSeconds, decisionState.decisions, input.observation_interrupted);
   const generation = chain.generation + 1;
   const state = {
     schema_version: SCHEMA_VERSION,

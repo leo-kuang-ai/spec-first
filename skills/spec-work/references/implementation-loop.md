@@ -59,6 +59,8 @@ Do not implement or declare completion without the loop's scope and evidence che
 
    At this handoff, apply `references/feedback-and-tests.md` § Preserve proof through cleanup. Pass every evidence-bound test as `proof-test:<path>` with its unit/task, test-only seams, command/log refs and current byte identity. These are protection context, not wider scope. Consume the returned preservation comparison and missing/stale limitations; rerun the original symptom and proof tests after edits before final-tree closeout.
 
+   For fixes that share a root cause, record the evidence, edit ownership, and test case for each instance. Carry completed local fixes and unresolved decisions from Debug into final verification.
+
 6. **Figma Design Sync** (if applicable)
 
    For UI work with Figma designs:

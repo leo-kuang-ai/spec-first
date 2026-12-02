@@ -223,6 +223,30 @@ describe('spec-code-review mechanical floor', () => {
     } finally { fs.rmSync(root, { recursive: true, force: true }); }
   });
 
+  test('固定提交的非 UTF-8 Git 路径返回受控的范围未知', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'spec-first-review-git-bytes-'));
+    try {
+      git(root, ['init', '-q']);
+      const rawGit = (args, input) => {
+        const result = spawnSync('git', ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+          '-c', 'commit.gpgsign=false', ...args], { cwd: root, input, encoding: 'utf8' });
+        expect(result.status).toBe(0);
+        return result.stdout.trim();
+      };
+      const empty = rawGit(['mktree'], '');
+      const base = rawGit(['commit-tree', empty], 'base');
+      const blob = rawGit(['hash-object', '-w', '--stdin'], 'text');
+      const tree = rawGit(['mktree', '-z'], Buffer.concat([
+        Buffer.from(`100644 blob ${blob}\t`), Buffer.from([0xff]), Buffer.from('.js\0'),
+      ]));
+      const head = rawGit(['commit-tree', tree, '-p', base], 'head');
+      const result = runPython(reviewScope, ['--base', base, '--head', head], { cwd: root });
+      expect(result.status).toBe(0);
+      expect(JSON.parse(result.stdout)).toMatchObject({ status: 'unknown',
+        reason: 'Git path cannot be represented as UTF-8 for review', lite_eligible: false });
+    } finally { fs.rmSync(root, { recursive: true, force: true }); }
+  });
+
   test.each([0, 25, 50])('P0 confidence %s without evidence never enters primary', (confidence) => {
     const source = finding({ confidence });
     Object.assign(source.findings[0], { severity: 'P0' });
