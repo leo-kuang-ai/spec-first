@@ -633,7 +633,11 @@ function configureOrInspectHost(context, repoRoot, {
       repo_root: repoRoot,
       next_action: inspection.reason_code === 'host-config-conflict'
         ? hostConfigRepairCommand(context)
-        : null,
+        : inspection.reason_code === 'agy-mcp-user-entry-conflict'
+          ? '检查 .agents/mcp_config.json 中的用户自配置条目，处理同名冲突后重试。'
+          : inspection.reason_code === 'agy-mcp-control-recovery-required'
+            ? '在项目根目录重跑 node .agents/skills/spec-runtime-setup/scripts/verify-agy.cjs，以恢复此次复验的项目配置。'
+            : null,
       ...recoveryFields,
     });
   }
@@ -954,6 +958,7 @@ function runtimeStatePath(host, repoRoot) {
     qoder: '.qoder/spec-first/state.json',
     zcode: '.zcode/spec-first/state.json',
     pi: '.pi/spec-first/state.json',
+    agy: '.agents/spec-first/agy/state.json',
   };
   return roots[host] ? path.join(repoRoot, roots[host]) : null;
 }

@@ -3,9 +3,9 @@
 - 状态：`accepted`
 - 生效日期：`2026-04-16`
 - 作用范围：`T00 / T01 / T11 / T12 / T14`
-- 目标：为 Claude/Codex/Cursor/Kiro/Qoder/OpenCode/ZCode/Pi supported-host 产品面、治理枚举、filtered asset set 提供单一可引用 contract
+- 目标：为 Claude/Codex/Cursor/Kiro/Qoder/OpenCode/ZCode/Pi/Antigravity CLI supported-host 产品面、治理枚举、filtered asset set 提供单一可引用 contract
 
-> 兼容性说明：目录名仍为 `dual-host-governance`，这是历史 compatibility path。当前 machine-readable 语义已经泛化为 supported-host / 多宿主 skill delivery governance；不得把目录名解读为只支持 Claude/Codex。Accepted supported hosts 由 canonical adapter registry 枚举，当前为 `claude`、`codex`、`cursor`、`kiro`、`qoder`、`opencode`、`zcode`、`pi`。
+> 兼容性说明：目录名仍为 `dual-host-governance`，这是历史 compatibility path。当前 machine-readable 语义已经泛化为 supported-host / 多宿主 skill delivery governance；不得把目录名解读为只支持 Claude/Codex。Accepted supported hosts 由 canonical adapter registry 枚举，当前为 `claude`、`codex`、`cursor`、`kiro`、`qoder`、`opencode`、`zcode`、`pi`、`agy`。
 
 ## 1. 产品面最终决策
 
@@ -77,7 +77,7 @@
 定义：
 
 1. `dual_host`
-   - 所有 supported hosts 都需要交付对应能力；当前 supported hosts 为 `claude`、`codex`、`cursor`、`kiro`、`qoder`、`opencode`、`zcode`、`pi`
+   - 所有 supported hosts 都需要交付对应能力；当前 supported hosts 为 `claude`、`codex`、`cursor`、`kiro`、`qoder`、`opencode`、`zcode`、`pi`、`agy`
 2. `host_exclusive`
    - 只在单一宿主上交付给用户或运行时
 3. `target_host_maintenance`
@@ -93,11 +93,11 @@
    - 类型：`string | null`
    - 当 `entry_surface = workflow_command` 时必填
 2. `owner_host`
-   - 类型：`claude | codex | cursor | kiro | qoder | opencode | zcode | pi | null`
+   - 类型：`claude | codex | cursor | kiro | qoder | opencode | zcode | pi | agy | null`
    - 当 `host_scope = host_exclusive` 或 `target_host_maintenance` 时必填
 3. `host_delivery`
    - 类型：对象
-   - 字段：canonical adapter registry 中的每个宿主；当前为 `claude`、`codex`、`cursor`、`kiro`、`qoder`、`opencode`、`zcode`、`pi`
+   - 字段：canonical adapter registry 中的每个宿主；当前为 `claude`、`codex`、`cursor`、`kiro`、`qoder`、`opencode`、`zcode`、`pi`、`agy`
    - 允许值：`command`、`skill`、`internal`、`none`
 
 说明：
@@ -141,10 +141,14 @@
    - 与 Codex 共享 `.agents/skills/spec-*`，不新增 command layer；`supportsAgents=false`
    - ZCode 的 SessionStart 与 Pi 的 trust/discovery 不代表相同的工作流执行能力
 
+8. Antigravity CLI
+   - `host_delivery.agy = skill`
+   - 通过共享 `.agents/skills/spec-*` 和 `AGENTS.md` 交付，专属状态位于 `.agents/spec-first/agy/`
+
 这意味着：
 
 1. `workflow_command` 是源层事实
-2. Codex、Cursor、Kiro、ZCode 和 Pi 侧不再因为这个源层事实而额外生成 command 文件；Qoder 与 OpenCode 生成各自的 command layer
+2. Codex、Cursor、Kiro、ZCode、Pi 和 Antigravity CLI 侧不再因为这个源层事实而额外生成 command 文件；Qoder 与 OpenCode 生成各自的 command layer
 
 ### 2.5 Agent 模型选择 Contract
 
@@ -188,7 +192,7 @@ filtered asset set 的最小输入固定为：
 
 1. 由 `skills-governance.json` 的 workflow records 与 command template frontmatter 生成的 manifest command set
 2. 宿主治理真源文件
-3. 目标平台：canonical adapter registry 当前枚举的 `claude | codex | cursor | kiro | qoder | opencode | zcode | pi`
+3. 目标平台：canonical adapter registry 当前枚举的 `claude | codex | cursor | kiro | qoder | opencode | zcode | pi | agy`
 
 ### 3.2 输出
 

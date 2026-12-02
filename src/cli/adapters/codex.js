@@ -288,7 +288,7 @@ function addSharedSetupHostPin(content) {
   return content.replace(/## Workflow Modes\n/, [
     '## Shared Setup Host Pin',
     '',
-    'When this generated Skill invokes `skills/spec-runtime-setup/scripts/*`, set `MCP_SETUP_HOST` for the host session that runs it: `MCP_SETUP_HOST=codex` under Codex (user-level Codex config), or `MCP_SETUP_HOST=zcode` under ZCode (workspace `.zcode/config.json` under `mcp.servers`). Do not rely on automatic host detection from PATH, because multiple host CLIs can coexist on the same machine.',
+    'When this generated Skill invokes `skills/spec-runtime-setup/scripts/*`, set `MCP_SETUP_HOST` for the host session that runs it: `MCP_SETUP_HOST=codex` under Codex (user-level Codex config), or `MCP_SETUP_HOST=zcode` under ZCode (workspace `.zcode/config.json` under `mcp.servers`). For Google Antigravity CLI, use `MCP_SETUP_HOST=agy` after the user confirms Antigravity CLI is the current host. Do not infer a host from PATH or the shared skill directory.',
     '',
     '## Workflow Modes',
     '',

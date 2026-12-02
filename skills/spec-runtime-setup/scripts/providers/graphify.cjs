@@ -34,7 +34,7 @@ const GRAPHIFY_HOOK_MARKER = 'Installed by: graphify hook install';
 // Graphify 0.9.57: no zcode platform; zcode mapping provider for native agents platform; pi has native support
 // The platform, but it's written at .pi/agent/skills/ — not found in Pi's official project-level discovery paths (.pi/skills, .agents/skills)
 // Therefore, it also maps the agents platform writing to the shared .agents/skills/ projection root.
-const GRAPHIFY_PROJECT_PLATFORM_BY_HOST = Object.freeze({ zcode: 'agents', pi: 'agents' });
+const GRAPHIFY_PROJECT_PLATFORM_BY_HOST = Object.freeze({ zcode: 'agents', pi: 'agents', agy: 'agents' });
 // List of required surface items for integrating with host Python Provider projects
 // Shared by verify/configured/mutation-guard; must be consistent across all three when adding a host.
 const GRAPHIFY_PYTHON_HOST_SURFACES = Object.freeze({
@@ -46,6 +46,7 @@ const GRAPHIFY_PYTHON_HOST_SURFACES = Object.freeze({
   qoder: ['.qoder/rules/spec-first.md'],
   zcode: ['.agents/skills/graphify/SKILL.md'],
   pi: ['.agents/skills/graphify/SKILL.md'],
+  agy: ['.agents/skills/graphify/SKILL.md'],
 });
 const PYTHON_HOOK_MARKERS = {
   'post-commit': ['# graphify-hook-start', '# graphify-hook-end'],
@@ -2329,6 +2330,7 @@ function normalizePythonHostIntegration(repoRoot, host, runtimeContext) {
     kiro: ['.kiro/skills/graphify', '.kiro/steering/graphify.md'],
     zcode: ['.agents/skills/graphify'],
     pi: ['.agents/skills/graphify'],
+  agy: ['.agents/skills/graphify'],
   }[host] || [];
   for (const relativePath of providerOwnedSurfaces) {
     const surface = path.join(repoRoot, relativePath);

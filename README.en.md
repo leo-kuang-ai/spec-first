@@ -4,7 +4,7 @@
 
 **From an idea to a delivery you can review.**
 
-`spec-first` is an AI Coding Harness that lives in your repository. It turns AI coding sessions into trusted, project-owned changes. It works with Claude Code, Codex, Kiro, Qoder, Cursor, OpenCode, ZCode, and Pi, linking requirements, plans, execution, review, and evidence in one loop that the next session or reviewer can pick up directly. Its position is an AI-enhanced SDLC / SDD workflow harness, not a full AI-DLC platform.
+`spec-first` is an AI Coding Harness that lives in your repository. It turns AI coding sessions into trusted, project-owned changes. It works with Claude Code, Codex, Kiro, Qoder, Cursor, OpenCode, ZCode, Pi, and Antigravity CLI, linking requirements, plans, execution, review, and evidence in one loop that the next session or reviewer can pick up directly. Its position is an AI-enhanced SDLC / SDD workflow harness, not a full AI-DLC platform.
 
 [![npm version](https://img.shields.io/npm/v/spec-first.svg)](https://www.npmjs.com/package/spec-first)
 [![npm monthly downloads](https://img.shields.io/npm/dm/spec-first.svg)](https://www.npmjs.com/package/spec-first)
@@ -220,6 +220,7 @@ See the [project role contract](docs/methodology/结构化项目角色契约.md)
 | OpenCode | `generated_runtime_preview` | `--opencode` |
 | ZCode | Opt-in preview; some capabilities live-verified | `--zcode` |
 | Pi | Opt-in preview; some capabilities live-verified | `--pi` |
+| Google Antigravity CLI (`agy`) | [Opt-in preview](docs/user-guide/01-快速开始.md#agy) | `spec-first init --agy` |
 
 Generated runtime, host discovery, and real workflow verification are separate claims. Run `spec-first doctor` for an overview or `spec-first doctor --verbose` for full project facts; use `--json` in scripts. See the [Runtime Capability Catalog](docs/catalog/runtime-capabilities.md) for detailed status.
 

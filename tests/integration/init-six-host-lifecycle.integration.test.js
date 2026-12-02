@@ -993,3 +993,36 @@ describe('six-host init lifecycle', () => {
     expect(`${secondInit.stdout}\n${secondInit.stderr}`).toContain('current runtime drift detected');
   }, 120000);
 });
+
+test('agy clean removes exact owned MCP entries and leaves the shared Codex projection usable', () => {
+  const sandbox = tempSandbox('agy-owned-mcp');
+  const { projectRoot } = sandbox;
+  expect(runSpecFirst(['init', '--agy', '--codex', '-y', '-u', 'lifecycle-test', '--lang', 'en'], sandbox).status).toBe(0);
+  const { detectInstalledRuntimePlatforms } = require('../../src/cli/commands/update');
+  expect(detectInstalledRuntimePlatforms(projectRoot)).toEqual(['codex', 'agy']);
+  const { CONFIG, MANAGED, recordOwnership } = require('../../skills/spec-runtime-setup/scripts/lib/agy-project.cjs');
+  const configPath = path.join(projectRoot, CONFIG);
+  const command = { command: 'node', args: [] };
+  const custom = { command: 'node', args: ['--version'] };
+  fs.writeFileSync(configPath, JSON.stringify({ mcpServers: {
+    context7: command,
+    'sequential-thinking': custom,
+    'user-owned': command,
+  } }));
+  recordOwnership(projectRoot, 'context7', command);
+  recordOwnership(projectRoot, 'sequential-thinking', command);
+  const dryRun = runSpecFirst(['clean', '--agy', '--dry-run'], sandbox);
+  expect(dryRun.status).toBe(0);
+  expect(dryRun.stdout).toContain(`${CONFIG} · context7`);
+  expect(JSON.parse(fs.readFileSync(configPath, 'utf8')).mcpServers).toHaveProperty('context7');
+
+  const cleaned = runSpecFirst(['clean', '--agy'], sandbox);
+  expect(cleaned.status).toBe(0);
+  expect(JSON.parse(fs.readFileSync(configPath, 'utf8')).mcpServers).toEqual({
+    'sequential-thinking': custom,
+    'user-owned': command,
+  });
+  expect(fs.existsSync(path.join(projectRoot, MANAGED))).toBe(false);
+  expect(fs.existsSync(path.join(projectRoot, '.agents/skills/spec-runtime-setup/SKILL.md'))).toBe(true);
+  expect(fs.existsSync(path.join(projectRoot, '.codex/spec-first/state.json'))).toBe(true);
+});

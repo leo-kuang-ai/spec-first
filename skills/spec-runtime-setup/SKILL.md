@@ -1,6 +1,6 @@
 ---
 name: spec-runtime-setup
-description: Install, configure, verify, and refresh required harness runtime readiness facts for spec-first workflows on Claude Code, Codex, Cursor, Kiro, Qoder, OpenCode, ZCode, or Pi.
+description: Install, configure, verify, and refresh required harness runtime readiness facts for spec-first workflows on Claude Code, Codex, Cursor, Kiro, Qoder, OpenCode, ZCode, Pi, or Google Antigravity CLI.
 argument-hint: "[bare baseline converge] [--installation-only] [--check|--verify-only|--plan|--project-config] [--only codegraph,graphify] [--workspace-graph|--workspace-graph-status|--workspace-graph-clean] [--repos <a,b>] [--json] [--repair-host-config] [--refresh] [--repo <git-root>|--folder <project-folder>] [--requirement-workspace <target-relative-path>]"
 ---
 
@@ -47,7 +47,7 @@ Parse `SKILL_DIR` from the current directory where `spec-runtime-setup/SKILL.md`
 node "$SKILL_DIR/scripts/setup.cjs" <mode-and-target-arguments>
 ```
 
-It is absolutely not allowed to resolve this command from the project cwd or source checkout path. The Generated command surface uses its companion support root as `SKILL_DIR`. Before entering mutation-enabled mode, pass `MCP_SETUP_HOST=<host>` via the tool's per-call environment overlay (see the canonical `MCP_SETUP_HOST` definition below for valid host enumerations); read-only diagnostics can report advisory host candidates, but cannot convert them into write authority.
+Use the loaded skill root as `SKILL_DIR`; generated commands use their support root. Before mutation, set `MCP_SETUP_HOST=<host>` per call. Shared roots require explicit host selection; a user selecting the current `agy` session authorizes the `agy` pin. Never infer it from `.agents/skills`. For an `agy` call check, run `node "$SKILL_DIR/scripts/verify-agy.cjs"` explicitly from the target project.
 
 `scripts/check-health` is a compatibility shim with a Node shebang, delegating to `setup.cjs --check`. Windows directly calls `node <loaded-skill-root>/scripts/setup.cjs --check`, with no platform-specific companion entry.
 
@@ -138,7 +138,7 @@ If setup later reports project convention facts, they must be deterministic exis
 
 ## Host Authority And Write Safety
 
-The only currently public entry point is `spec-runtime-setup` (Claude/Qoder/OpenCode command name: `runtime-setup`, projected as `spec-runtime-setup.md`, public invocation: `/spec-runtime-setup`); no `spec-mcp-setup` or `mcp-setup` alias compatibility is provided. The host runtime surface invoked by it is the authoritative host evidence. The generated host-specific runtime surface must set `MCP_SETUP_HOST=<host>` via the per-call environment prior to invoking a Node mode that supports mutation. When the explicit canonical `MCP_SETUP_HOST=claude|codex|cursor|kiro|opencode|qoder|zcode|pi` is missing, `setup.cjs` must fail closed; mutation target inference based on `PATH`, generated runtime directory, old `.spec-first/config/*` facts, or host config files from other platforms is not permitted. Read-only diagnosis can display advisory host candidates, but these candidates do not have write authority.
+The only currently public entry point is `spec-runtime-setup` (Claude/Qoder/OpenCode command name: `runtime-setup`, projected as `spec-runtime-setup.md`, public invocation: `/spec-runtime-setup`); no `spec-mcp-setup` or `mcp-setup` alias compatibility is provided. The host runtime surface invoked by it is the authoritative host evidence. The generated host-specific runtime surface must set `MCP_SETUP_HOST=<host>` via the per-call environment prior to invoking a Node mode that supports mutation. When the explicit canonical `MCP_SETUP_HOST=claude|codex|cursor|kiro|opencode|qoder|zcode|pi|agy` is missing, `setup.cjs` must fail closed; mutation target inference based on `PATH`, generated runtime directory, old `.spec-first/config/*` facts, or host config files from other platforms is not permitted. Read-only diagnosis can display advisory host candidates, but these candidates do not have write authority.
 
 Before writing any host config or refreshing setup-owned facts, the workflow must allow `setup.cjs` to resolve the host authority and effective registry target from an explicitly specified entrypoint host pin. Old setup facts can serve only as evidence for drift comparison: if they differ from the current entrypoint host, a host-marker drift must be reported, and the setup-owned facts for the current host must be refreshed; the old host must not be considered the current host. Never select `.kiro/settings/mcp.json`, `.qoder/settings.local.json`, `.cursor/mcp.json`, Codex TOML, or Claude managed/user config from prose alone.
 

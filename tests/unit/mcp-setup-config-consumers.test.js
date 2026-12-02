@@ -221,7 +221,7 @@ describe('spec-runtime-setup active Node consumers', () => {
     const loaded = resolveLoadedHostSurface(sharedSkillRoot);
     expect(loaded).toMatchObject({
       surface_id: '.agents/skills',
-      hosts: ['codex', 'zcode', 'pi'],
+      hosts: ['codex', 'zcode', 'pi', 'agy'],
     });
 
     // receipt schema 的 host enum 必须与 CANONICAL_HOSTS 同步
@@ -257,7 +257,7 @@ describe('spec-runtime-setup active Node consumers', () => {
         continue;
       }
       const installSkill = plan.actions.find((entry) => entry.kind === 'install-project-skill');
-      const expectedPlatform = host === 'zcode' || host === 'pi' ? 'agents' : host;
+      const expectedPlatform = ['zcode', 'pi', 'agy'].includes(host) ? 'agents' : host;
       expect(installSkill).toMatchObject({
         command: 'graphify',
         args: ['install', '--project', '--platform', expectedPlatform],
@@ -274,7 +274,7 @@ describe('spec-runtime-setup active Node consumers', () => {
       host: 'pi',
       loadedSurface: {
         host: 'codex',
-        hosts: ['codex', 'zcode', 'pi'],
+        hosts: ['codex', 'zcode', 'pi', 'agy'],
         surface_id: '.agents/skills',
         skill_root: '/tmp/.agents/skills/spec-runtime-setup',
       },
@@ -285,7 +285,7 @@ describe('spec-runtime-setup active Node consumers', () => {
       now: new Date('2026-09-21T10:00:00Z'),
     });
     expect(validate(receipt)).toBe(true);
-    expect(receipt.surface_hosts).toEqual(['codex', 'zcode', 'pi']);
+    expect(receipt.surface_hosts).toEqual(['codex', 'zcode', 'pi', 'agy']);
     const duplicate = { ...receipt, surface_hosts: ['codex', 'pi', 'pi'] };
     expect(validate(duplicate)).toBe(false);
   });

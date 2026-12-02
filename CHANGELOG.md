@@ -1,4 +1,8 @@
 # Changelog
+- v1.16.0 2026-12-02 12:19:12 codex: test(agy): 补齐安装包冒烟、工作区图谱投射及宿主枚举断言，登记 MCP 复验测试，安装包清理验收改读 doctor 的结构化结果。 (internal)
+- v1.16.0 2026-12-02 codex: fix(agy): 使用同项目的负例对照复验 MCP，失败时更新逐服务状态，保护并发配置编辑和清理归属，同步诊断与宿主治理说明。 (user-visible)
+- v1.16.0 2026-12-02 codex: feat(agy): 预览支持 Google Antigravity CLI，提供项目级安装、MCP 配置与实机复验、诊断和按归属清理。同步 README、用户手册与能力目录。 (user-visible)
+- v1.16.0 2026-12-02 codex: docs(plan): 将 agy 首版需求深化为实施计划，补齐宿主生命周期、项目级 MCP 配置和调用证据、诊断及文档验证。 (internal)
 - v1.15.3 2026-12-02 codex: docs(plan): 将三份 README、用户手册、能力目录及发布说明纳入 `agy` 首版交付范围，补充从文档入口复现实机操作的验收用例。 (internal)
 - v1.15.3 2026-12-02 codex: docs(plan): 补齐 Compound Engineering 同步计划中轻量模式的源码版本验收，以及 LFG 在计划完成标记前后发现待决事项的两条收尾路径。 (internal)
 - v1.15.3 2026-12-02 codex: docs(plan): 补齐 `agy` 需求中的多宿主 Setup 写入、项目调用证据失效和 MCP 卸载归属验收。 (internal)

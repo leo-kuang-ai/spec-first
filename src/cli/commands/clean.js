@@ -104,7 +104,25 @@ function runClean(argv, deps = {}) {
   const messages = CLEAN_MESSAGES[
     (deps.resolveLang || resolveUserLanguage)() === 'en' ? 'en' : 'zh'
   ];
-  const projectRoot = process.cwd();
+  const projectRoot = platform === 'agy' ? fs.realpathSync(process.cwd()) : process.cwd();
+  if (platform === 'agy' && !parsed.dryRun) {
+    const { withAgyConfigLock } = require('../../../skills/spec-runtime-setup/scripts/lib/host-config.cjs');
+    try {
+      return withAgyConfigLock(projectRoot, (apply) => {
+        if (apply) return cleanPlatform(projectRoot, adapter, parsed, messages, apply);
+        console.log(messages.noAssets);
+        return 0;
+      });
+    } catch (error) {
+      console.error(`agy 清理未完成。${error.message}`);
+      return 1;
+    }
+  }
+  return cleanPlatform(projectRoot, adapter, parsed, messages);
+}
+
+function cleanPlatform(projectRoot, adapter, parsed, messages, applyAgyConfig) {
+  const platform = adapter.id;
   let state;
   try {
     state = readState(projectRoot, adapter);
@@ -150,6 +168,7 @@ function runClean(argv, deps = {}) {
   }
 
   const cleanPlan = buildCleanPlan(projectRoot, state, adapter);
+  if (platform === 'agy' && !cleanAgyMcp(projectRoot, parsed.dryRun, applyAgyConfig)) return 1;
   if (parsed.dryRun) {
     printCleanSummary(platform, cleanPlan, { mode: 'dry-run', messages });
     return 0;
@@ -162,6 +181,36 @@ function runClean(argv, deps = {}) {
   console.log(messages.removed(getPlatformDisplayName(platform)));
   console.log('Custom assets outside the spec-first managed set were left untouched.');
   return 0;
+}
+
+function cleanAgyMcp(root, dryRun, applyHostConfig) {
+  const { CONFIG, CONTROL_BACKUP, currentServers, hasControlBackup, hasOwnership } = require('../../../skills/spec-runtime-setup/scripts/lib/agy-project.cjs');
+  try {
+    if (hasControlBackup(root)) throw new Error(`请先复验以恢复项目配置，备份位于 ${CONTROL_BACKUP}`);
+    const servers = currentServers(root);
+    for (const [key, server] of Object.entries(servers)) {
+      if (!server || !hasOwnership(root, key, server)) continue;
+      console.log(`${dryRun ? '将清理' : '清理'} ${CONFIG} · ${key}`);
+      if (dryRun) continue;
+      const configPath = path.join(root, CONFIG);
+      const project = { config_path: configPath, config_format: 'json', scope: 'project' };
+      const result = applyHostConfig({
+        operation: 'remove',
+        target: {
+          ...project, ok: true, authority_confirmed: true, host: 'agy',
+          key, server, containment_root: root, canonical_root: root,
+          resolved_targets: { project },
+        },
+      });
+      if (!result.ok && result.reason_code !== 'host-config-uninstall-conflict') {
+        throw new Error(result.reason_code);
+      }
+    }
+    return true;
+  } catch (error) {
+    console.error(`agy MCP 清理未完成。${error.message}。检查 ${CONFIG} 后重试 spec-first clean --agy。`);
+    return false;
+  }
 }
 
 function tryReadRawManagedState(projectRoot, adapter) {
@@ -618,6 +667,11 @@ function buildRuntimeCleanupPreview(projectRoot, adapter) {
           'managed_claude_hook_matcher_cleanup',
         ),
     );
+  }
+  if (adapter.id === 'agy') {
+    const { projectReceiptPaths } = require('../../../skills/spec-runtime-setup/scripts/lib/agy-project.cjs');
+    operations.push(...projectReceiptPaths(fs.realpathSync(projectRoot)).map((relativePath) =>
+      buildRelativeOperation('remove_file', relativePath, 'agy_mcp_project_receipt')));
   }
   operations.push(...adapter.planRuntimeFilesRemoval(projectRoot).operations);
 

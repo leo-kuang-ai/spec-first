@@ -235,6 +235,20 @@ const PLATFORM_REGISTRY = {
       },
     },
   },
+  agy: {
+    detection: 'state-file',
+    displayName: 'Google Antigravity CLI',
+    runtimeRoot: '.agents',
+    surfaces: {
+      managedRoot: { kind: 'dir', path: '.agents/spec-first/agy/', ownership: 'generated-runtime' },
+      skillsRoot: { kind: 'dir', path: '.agents/skills/', ownership: 'generated-runtime', crossRuntimeRoot: true },
+      workflowsRoot: { kind: 'dir', path: '.agents/skills/', ownership: 'generated-runtime', crossRuntimeRoot: true },
+      mcpConfig: { kind: 'file', path: '.agents/mcp_config.json', ownership: 'host-user-owned', rewriteExclude: true },
+    },
+    capabilities: {
+      hooks: { shellCommand: { status: 'not-supported', reasonCode: 'spec-first-scope' } },
+    },
+  },
 };
 
 function widenDelta(platform, fixture, candidatePath, reasonCode, ownership = 'generated-runtime') {

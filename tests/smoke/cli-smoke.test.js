@@ -282,6 +282,7 @@ describe('CLI smoke checks', () => {
       ],
       zcode: ['.zcode/spec-first/state.json', 'AGENTS.md workflow entry guidance', '.agents/skills'],
       pi: ['.pi/spec-first/state.json', 'AGENTS.md workflow entry guidance', '.agents/skills'],
+      agy: ['.agents/spec-first/agy/state.json', 'AGENTS.md workflow entry guidance', '.agents/skills'],
     };
     expect(Object.keys(requiredDoctorChecks).sort()).toEqual(getSupportedPlatforms().sort());
     const registrySource = fs.readFileSync(

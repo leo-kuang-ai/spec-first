@@ -964,7 +964,7 @@ function printConsolidatedNextSteps(platforms, lang = 'zh', { target = process.c
 
 function printSingleHostNextSteps(platform, lang = 'zh', { target = process.cwd() } = {}) {
   const host = hostDisplayName(platform);
-  const preview = ['cursor', 'opencode', 'zcode', 'pi'].includes(platform);
+  const preview = ['cursor', 'opencode', 'zcode', 'pi', 'agy'].includes(platform);
   console.log(lang === 'en' ? `Target: ${target}` : `目标目录：${target}`);
   const activation = platform === 'pi'
     ? (lang === 'en' ? 'open Pi and complete project trust; without trust, project skills are not loaded'
@@ -1048,6 +1048,7 @@ function printHelp() {
     '  Qoder: restart Qoder or run /commands reload, /skills reload, and /agents reload. Run spec-runtime-setup only when a required capability is missing.',
     '  OpenCode: restart OpenCode so it reloads generated commands and skills. Support remains generated-runtime preview until version-matched loader evidence is recorded.',
     '  ZCode: restart ZCode so it re-discovers skills from the shared .agents/skills projection. Support remains preview (skills discovery live-verified) until hook/MCP activation evidence is recorded.',
+    '  Google Antigravity CLI: opt in with --agy, then run agy in the project and invoke /spec-runtime-setup for project MCP.',
     '  Pi: run `pi` in this project and complete the project trust step (confirm the trust prompt, or trust once with `pi -a`) — without trust, project-level .agents/skills stays silent. Skills then load from the shared projection via /skill:name. Support remains preview (skills discovery and the trust gate live-verified on 0.85.0; /skill: invocation pending live evidence).',
     '',
     '🔗 Repository:',

@@ -605,6 +605,56 @@
           }
         }
       }
+    },
+    "agy": {
+      "id": "agy",
+      "defaults": {
+        "tool": {
+          "host_config": {
+            "scope": "project",
+            "json_container_path": [
+              "mcpServers"
+            ],
+            "targets": {
+              "project": {
+                "config_path": ".agents/mcp_config.json",
+                "config_format": "json",
+                "precedence": 50,
+                "writable_check": "parent-or-file"
+              }
+            },
+            "fallback_order": [
+              "project"
+            ],
+            "uninstall_targets": [
+              "project"
+            ]
+          }
+        },
+        "helper": {},
+        "provider": {
+          "host_config": {
+            "scope": "project",
+            "json_container_path": [
+              "mcpServers"
+            ],
+            "targets": {
+              "project": {
+                "config_path": ".agents/mcp_config.json",
+                "config_format": "json",
+                "precedence": 50,
+                "writable_check": "parent-or-file"
+              }
+            },
+            "fallback_order": [
+              "project"
+            ],
+            "uninstall_targets": [
+              "project"
+            ]
+          }
+        }
+      }
     }
   },
   "tools": [
@@ -697,6 +747,15 @@
           }
         },
         "pi": {
+          "host_config": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+            ]
+          }
+        },
+        "agy": {
           "host_config": {
             "command": "npx",
             "args": [
@@ -845,6 +904,15 @@
           }
         },
         "pi": {
+          "host_config": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@upstash/context7-mcp@4.7.3"
+            ]
+          }
+        },
+        "agy": {
           "host_config": {
             "command": "npx",
             "args": [
@@ -1063,6 +1131,15 @@
           }
         },
         "pi": {
+          "host_config": {
+            "command": "codegraph",
+            "args": [
+              "serve",
+              "--mcp"
+            ]
+          }
+        },
+        "agy": {
           "host_config": {
             "command": "codegraph",
             "args": [
@@ -1921,6 +1998,15 @@
           }
         },
         "pi": {
+          "host_config": {
+            "command": "codegraph",
+            "args": [
+              "serve",
+              "--mcp"
+            ]
+          }
+        },
+        "agy": {
           "host_config": {
             "command": "codegraph",
             "args": [

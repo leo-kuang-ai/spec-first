@@ -4,7 +4,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const CANONICAL_HOSTS = Object.freeze(['claude', 'codex', 'cursor', 'kiro', 'opencode', 'qoder', 'zcode', 'pi']);
+const CANONICAL_HOSTS = Object.freeze(['claude', 'codex', 'cursor', 'kiro', 'opencode', 'qoder', 'zcode', 'pi', 'agy']);
 const CANONICAL_HOST_SET = new Set(CANONICAL_HOSTS);
 // Each host registers all generated projected roots of spec-runtime-setup (relative paths under the repo root, separated by forward slashes).
 // Claude projects the workflow_command to the root of managed workflows; the roots of other host workflows are accordingly.
@@ -24,6 +24,7 @@ const HOST_SKILL_SURFACES = Object.freeze({
   // Pi's official project-level skills discovery also includes shared .agents/skills (current working directory and ancestor directories).
   // Therefore, pi pin is verified similarly to codex/zcode through shared root confirmation.
   pi: Object.freeze(['.agents/skills']),
+  agy: Object.freeze(['.agents/skills']),
 });
 
 function resolveHostAuthority({

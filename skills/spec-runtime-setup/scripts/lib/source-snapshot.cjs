@@ -108,7 +108,7 @@ const GENERATED_SOURCE_ROOTS = [
   '.git', '.spec-first/cache', '.spec-first/audits', '.spec-first/governance',
   '.spec-first/config/tool-facts.json', '.spec-first/config/runtime-capabilities.json',
   '.spec-first/workspace/scenario-fingerprint-setup.json',
-  'graphify-out', '.graphify', '.codegraph', '.agents/skills',
+  'graphify-out', '.graphify', '.codegraph', '.agents/skills', '.agents/spec-first/agy',
   ...['claude', 'codex', 'cursor', 'kiro', 'qoder', 'opencode', 'zcode', 'pi']
     .flatMap((host) => [`.${host}/spec-first`, `.${host}/skills`]),
 ];

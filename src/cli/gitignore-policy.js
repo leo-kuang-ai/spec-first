@@ -10,6 +10,9 @@ const SPEC_FIRST_GITIGNORE_SECTIONS = [
       '.claude/tasks/',
       '.claude/worktrees/',
       '.qoder/settings.local.json',
+      '.agents/spec-first/agy/mcp-owner-*.json',
+      '.agents/spec-first/agy/mcp-calls.json',
+      '.agents/spec-first/agy/mcp-control.original',
     ],
   },
   {

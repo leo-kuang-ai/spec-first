@@ -4,7 +4,7 @@
 
 **从一句想法，到可复核交付。**
 
-`spec-first` 是留在仓库里的 AI Coding Harness，把 AI coding 会话变成可信、由项目拥有的变更。它面向 Claude Code、Codex、Kiro、Qoder、Cursor、OpenCode、ZCode 与 Pi，把需求、计划、执行、评审和证据连成一条闭环，下一次会话、评审者和同事可以直接接上。当前定位是 AI-enhanced SDLC / SDD workflow harness，不是完整的 AI-DLC 平台。
+`spec-first` 是留在仓库里的 AI Coding Harness，把 AI coding 会话变成可信、由项目拥有的变更。它把需求、计划、执行、评审和证据连成一条闭环，下一次会话、评审者和同事可以直接接上。当前定位是 AI-enhanced SDLC / SDD workflow harness，不是完整的 AI-DLC 平台。
 
 [![npm version](https://img.shields.io/npm/v/spec-first.svg)](https://www.npmjs.com/package/spec-first)
 [![npm monthly downloads](https://img.shields.io/npm/dm/spec-first.svg)](https://www.npmjs.com/package/spec-first)
@@ -220,6 +220,7 @@ docs/
 | OpenCode | `generated_runtime_preview` | `--opencode` |
 | ZCode | opt-in preview，部分能力已有实机验证 | `--zcode` |
 | Pi | opt-in preview，部分能力已有实机验证 | `--pi` |
+| Google Antigravity CLI (`agy`) | [预览](docs/user-guide/01-快速开始.md#agy) | `spec-first init --agy` |
 
 生成 runtime、宿主发现入口和真实 workflow 验证是不同层次。运行 `spec-first doctor` 查看总览，运行 `spec-first doctor --verbose` 查看当前项目完整事实；脚本消费者使用 `--json`。详细状态以[Runtime Capability Catalog](docs/catalog/runtime-capabilities.md)为准。
 

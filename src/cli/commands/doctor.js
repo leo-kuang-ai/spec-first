@@ -62,7 +62,7 @@ function runDoctor(argv) {
     printDoctorHumanReport(report, { verbose: parsed.verbose, target: projectRoot });
     console.log('');
     console.log('未检测到宿主。');
-    console.log('运行 `spec-first init`，并在交互提示中选择 Claude Code、Codex、Cursor、Kiro、Qoder、OpenCode、ZCode 和/或 Pi 进行初始化。');
+    console.log(`运行 \`spec-first init\`，并在交互提示中选择要初始化的宿主（${getSupportedPlatforms().map(getPlatformDisplayName).join('、')}）。`);
     return getDoctorExitCode(report);
   }
 
@@ -137,6 +137,14 @@ function formatDoctorHumanReport(report, { verbose = false, target } = {}) {
           hostSupport: hostSupport[platform] || {},
         },
       )}`);
+      if (platform === 'agy') {
+        const support = hostSupport.agy || {};
+        const versions = support.tested_versions?.join('、') || '无';
+        lines.push(`    本机版本 ${support.detected_version || '未检测到'}，已有实机记录 ${versions}`);
+        for (const check of (platformChecks.agy || []).filter((item) => item.name.startsWith('agy MCP '))) {
+          lines.push(`    ${check.name} ${check.message}`);
+        }
+      }
     }
   }
 
@@ -1235,7 +1243,7 @@ function buildDoctorReport({ projectRoot, platforms, selectionMode = 'auto' }) {
     const platformCliCheck = checkPlatformCli(platform, { selectionMode });
     const runtimeFileChecks = inspectRuntimeFilesSafely(projectRoot, adapter, platform);
     const commandChecks = adapter.hasCommands ? [checkGeneratedCommands(adapter, assetInspection)] : [];
-    const hostSpecificChecks = buildHostSpecificChecks(projectRoot, adapter);
+    const hostSpecificChecks = buildHostSpecificChecks(projectRoot, adapter, platformCliCheck);
     const coreRuntimeChecks = [
       checkManagedState(projectRoot, adapter),
       checkInstructionBootstrap(projectRoot, adapter),
@@ -1827,7 +1835,21 @@ function checkInstructionBootstrap(projectRoot, adapter) {
   };
 }
 
-function buildHostSpecificChecks(projectRoot, adapter) {
+function buildHostSpecificChecks(projectRoot, adapter, platformCliCheck) {
+  if (adapter.id === 'agy') {
+    const { inspectCalls } = require('../../../skills/spec-runtime-setup/scripts/verify-agy.cjs');
+    return inspectCalls(projectRoot, platformCliCheck.detectedVersion).map(({ key, status, session, tool }) => ({
+      level: status === 'verified' ? 'PASS' : 'WARNING',
+      name: `agy MCP ${key}`,
+      message: status,
+      ...(status === 'verified' ? { session, tool } : {
+        fix: status === 'control-recovery-required'
+          ? '在项目根目录重跑 node .agents/skills/spec-runtime-setup/scripts/verify-agy.cjs 以恢复配置。若配置已被编辑，按提示核对备份。'
+          : '在 agy 会话运行 /spec-runtime-setup，然后在项目根目录运行 node .agents/skills/spec-runtime-setup/scripts/verify-agy.cjs',
+      }),
+    }));
+  }
+
   if (adapter.id === 'codex') {
     return buildCodexGlobalHookPollutionChecks();
   }

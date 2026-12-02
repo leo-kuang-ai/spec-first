@@ -38,7 +38,7 @@
 
 ## 3. 公开 workflow 命令（`entry_surface: workflow_command`）
 
-宿主侧统一写作 `spec-*`。Claude / Qoder / OpenCode 投射 command 与对应 Skill；Codex / Cursor / Kiro / ZCode / Pi 通过 Skill discovery。具体调用形式与能力限制以宿主版本和当前投射为准。
+宿主侧统一写作 `spec-*`。Claude / Qoder / OpenCode 投射 command 与对应 Skill；Codex / Cursor / Kiro / ZCode / Pi / Google Antigravity CLI 通过 Skill discovery。`agy` 使用 `/<skill-name>`。具体调用形式与能力限制以宿主版本和当前投射为准。
 
 | 入口 | 一句话用途 | 何时用 / 不用 |
 | --- | --- | --- |

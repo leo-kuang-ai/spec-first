@@ -36,6 +36,7 @@ describe('run-test-suite active inventory', () => {
       .map((fileName) => `tests/unit/${fileName}`);
     const expectedPaths = [
       ...prefixedPaths,
+      'tests/unit/agy-mcp-verification.test.js',
       'tests/unit/host-runtime-projection-contracts.test.js',
       'tests/unit/plugin-modules.test.js',
     ].sort();

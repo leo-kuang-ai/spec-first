@@ -52,7 +52,8 @@
         "opencode",
         "qoder",
         "zcode",
-        "pi"
+        "pi",
+        "agy"
       ],
       "properties": {
         "claude": {
@@ -77,6 +78,9 @@
           "$ref": "#/$defs/hostDefinition"
         },
         "pi": {
+          "$ref": "#/$defs/hostDefinition"
+        },
+        "agy": {
           "$ref": "#/$defs/hostDefinition"
         }
       }
@@ -586,6 +590,9 @@
           "$ref": "#/$defs/hostOverride"
         },
         "pi": {
+          "$ref": "#/$defs/hostOverride"
+        },
+        "agy": {
           "$ref": "#/$defs/hostOverride"
         }
       }

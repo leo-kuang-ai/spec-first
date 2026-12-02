@@ -11,16 +11,16 @@ const { getSupportedPlatforms } = require('../../src/cli/adapters');
 const SUPPORTED_STYLES = ['each', 'pipe', 'paren', 'slash', 'plain', 'slashpipe'];
 
 // 锁定当前宿主集合：新增宿主应通过 adapters registry 声明，并有意更新此断言。
-const CURRENT_PLATFORMS = ['claude', 'codex', 'cursor', 'kiro', 'qoder', 'opencode', 'zcode', 'pi'];
+const CURRENT_PLATFORMS = ['claude', 'codex', 'cursor', 'kiro', 'qoder', 'opencode', 'zcode', 'pi', 'agy'];
 
 // 当前集合下每个 style 的完整用户可见渲染串（usage/help 文案的实际输出面）。
 const CURRENT_RENDERINGS = {
-  each: '[--claude] [--codex] [--cursor] [--kiro] [--qoder] [--opencode] [--zcode] [--pi]',
-  pipe: '[--claude|--codex|--cursor|--kiro|--qoder|--opencode|--zcode|--pi]',
-  paren: '(--claude|--codex|--cursor|--kiro|--qoder|--opencode|--zcode|--pi)',
-  slash: '`--claude` / `--codex` / `--cursor` / `--kiro` / `--qoder` / `--opencode` / `--zcode` / `--pi`',
-  plain: '--claude --codex --cursor --kiro --qoder --opencode --zcode --pi',
-  slashpipe: '--claude/--codex/--cursor/--kiro/--qoder/--opencode/--zcode/--pi',
+  each: '[--claude] [--codex] [--cursor] [--kiro] [--qoder] [--opencode] [--zcode] [--pi] [--agy]',
+  pipe: '[--claude|--codex|--cursor|--kiro|--qoder|--opencode|--zcode|--pi|--agy]',
+  paren: '(--claude|--codex|--cursor|--kiro|--qoder|--opencode|--zcode|--pi|--agy)',
+  slash: '`--claude` / `--codex` / `--cursor` / `--kiro` / `--qoder` / `--opencode` / `--zcode` / `--pi` / `--agy`',
+  plain: '--claude --codex --cursor --kiro --qoder --opencode --zcode --pi --agy',
+  slashpipe: '--claude/--codex/--cursor/--kiro/--qoder/--opencode/--zcode/--pi/--agy',
 };
 
 describe('formatSupportedHostFlags', () => {
