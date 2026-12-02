@@ -142,7 +142,7 @@ flowchart LR
 **Test scenarios**
 
 - 临时仓库包含中文、空白、制表符和换行名称，同时含 rename、binary 与删除。核对路径、计数和 raw patch hash。
-- POSIX 上构造非 UTF-8 文件与仓库根路径，核对字节往返。宿主无法构造时保留该宿主覆盖限制，并在可构造的宿主测试。
+- 固定提交模式用 `git mktree -z` 构造含非 UTF-8 文件名的树，通过 `--base`、`--head` 验证路径身份。工作树模式在支持此类名称的文件系统创建文件与仓库根路径，核对字节往返。两种结果分别记录。
 - 固定远端提交范围排除本地未跟踪文件。工作树范围只纳入明确授权的本地路径。snapshot 写后篡改、非法 numstat 和不唯一 merge-base 均能接受正确失败分支。
 
 **Verification**　本地和固定提交两种入口保持正常路径的既有合同，特殊路径能往返或得到现有明确未知结果。
@@ -153,15 +153,15 @@ flowchart LR
 
 **Requirements**　R4，KTD3、KTD4。**Dependencies**　无。可参考 U2 的字节边界验证。
 
-**Files**　两包 `skills/spec-compound{,-refresh}/scripts/validate-doc-claims.py`，`skills/spec-compound/references/{assembly,lightweight,grounding-validation}.md`、`skills/spec-compound-refresh/references/publication.md`。验证 `tests/unit/compound-candidate-claims.test.js`、`tests/unit/spec-compound-reference-contracts.test.js`、`tests/unit/compound-promotion-contracts.test.js`、`tests/unit/spec-compound-refresh-reference-contracts.test.js`、`tests/unit/remaining-script-defenses.test.js`、`tests/unit/skill-script-mirror-parity.test.js`。
+**Files**　两包 `skills/spec-compound{,-refresh}/scripts/validate-doc-claims.py`，`skills/spec-compound/references/{research,assembly,lightweight,grounding-validation}.md`、`skills/spec-compound-refresh/references/{investigate,publication}.md`。验证 `tests/unit/compound-candidate-claims.test.js`、`tests/unit/spec-compound-reference-contracts.test.js`、`tests/unit/compound-promotion-contracts.test.js`、`tests/unit/spec-compound-refresh-reference-contracts.test.js`、`tests/unit/remaining-script-defenses.test.js`、`tests/unit/skill-script-mirror-parity.test.js`。
 
 **Approach**　沿用 `--repo-root`、`--target-path` 与默认工作树调用。增加可选代码树参数，入口解析后固定到完整 commit。选定树中的普通文件 blob 用于路径与行号判定。链接仍按候选的最终发布位置及相关发布树验证。限定根目录与对象类型，同一文件多条引用复用读取，确认空文件和无尾换行的行数约定。新引用优先写符号及路径，历史行号保留原证据树。未提交的混合内容无法还原时，记录对应断言的证据缺口。
 
-新建知识时，完整模式在 `assembly.md` 选择源码，轻量模式在 `lightweight.md` 的机械校验步骤采用同一选择规则。两处都在执行校验命令前确定版本。对已确定的提交传入完整对象 ID。若行为依据是本次未提交且归属清楚的工作树，沿用工作树调用，并核对相关文件在机械检查与语义复核期间的内容摘要。Refresh 由 `publication.md` 在候选验证前固定本次要复核的版本，依据明确时使用已解析的默认分支提交，并传入同一对象 ID。完整模式与 Refresh 用所选源码复核语义。轻量模式由当前执行者在发布判断时核对同一份源码，即使机械校验没有告警也要核对。若对象缺失、归属不清或工作树内容漂移，留待复核对应断言。远端合并与发布事实依现有独立证据核对。
+新建知识时，完整模式在 `research.md` 生成第一条行为声明前选定源码，把完整提交 ID 或工作树文件摘要随草稿交给 `assembly.md`。后者沿用该版本执行校验，轻量模式在 `lightweight.md` 首次提取行为声明时采用同一选择规则，随后将版本传入机械校验和发布判断。两处都在执行校验命令前确定版本。对已确定的提交传入完整对象 ID。若行为依据是本次未提交且归属清楚的工作树，沿用工作树调用，并核对从研究取证、机械检查到语义复核各阶段引用文件的内容摘要。Refresh 在 `investigate.md` 记录调查所查版本，由 `publication.md` 在候选验证前复核同一版本，依据明确时使用已解析的默认分支提交，并传入同一对象 ID。完整模式与 Refresh 用所选源码复核语义。轻量模式由当前执行者在发布判断时核对同一份源码，即使机械校验没有告警也要核对。若对象缺失、归属不清或工作树内容漂移，留待复核对应断言。远端合并与发布事实依现有独立证据核对。
 
-**Test scenarios**　同一仓库的两个提交含同名文件，行数和行为不同。设工作树为其中一个版本，从完整模式、轻量模式和 Refresh 的正常入口分别选择另一个固定提交，核对实际参数、行号结果及发布判断引用的内容。轻量模式另选两个版本都存在的行号，使机械检查均无告警，仅选定提交的行为支持候选声明。验收时读回实际传入的完整提交 ID 和执行者引用的源码，任一处用了工作树版本即判失败。对工作树模式模拟两次读取之间发生改动，验证对应断言留待复核。另覆盖边界和越界行、空文件、无尾换行、临时草稿位置、相对发布链接、缺失 ref、symlink 和目录。两份脚本的默认调用及既有退出约定同时回归。
+**Test scenarios**　同一仓库的两个提交在同一路径定义同一个符号，其行数和行为不同。完整模式先读回研究草稿，核对草稿引用的路径、定义符号及行为与所选版本一致。设工作树为其中一个版本，从完整模式、轻量模式和 Refresh 的正常入口分别选择另一个固定提交，核对实际参数、行号结果及发布判断引用的内容。轻量模式另选两个版本都存在的行号，使机械检查均无告警，仅选定提交的行为支持候选声明。验收时读回实际传入的完整提交 ID 和执行者引用的源码，任一处用了工作树版本即判失败。对工作树模式模拟两次读取之间发生改动，验证对应断言留待复核。另覆盖边界和越界行、空文件、无尾换行、临时草稿位置、相对发布链接、缺失 ref、symlink 和目录。两份脚本的默认调用及既有退出约定同时回归。
 
-**Verification**　完整模式、轻量模式、Refresh 各自提供实际调用及发布判断的证据。固定提交的机械检查和语义复核指向同一个对象，工作树路径的两处证据具有一致的字节身份。
+**Verification**　完整模式、轻量模式、Refresh 各自提供实际调用及发布判断的证据。固定提交的机械检查和语义复核指向同一个对象，完整模式的研究草稿也须指向该对象。对工作树模式，核对各阶段引用文件的摘要一致。
 
 ### U4. 过时知识写入、查询与清除
 
@@ -169,13 +169,13 @@ flowchart LR
 
 **Requirements**　R4，KTD1、KTD4。**Dependencies**　U3。
 
-**Files**　两包 `references/schema.yaml`、`references/yaml-schema.md`、`scripts/validate-frontmatter.py`。Refresh 的 `references/{classify,investigate,per-action-flows,publication,report}.md`。`skills/spec-code-review/references/personas/learnings-researcher.md` 和 `skills/spec-{ideate,optimize,plan}/references/agents/learnings-researcher.md`。仅在实际同类推荐消费者证据成立时扩展路径并记录原因。验证 `tests/unit/spec-compound-frontmatter-validation.test.js`、`tests/unit/spec-compound-refresh-reference-contracts.test.js`、`tests/unit/compound-promotion-contracts.test.js`、`tests/unit/agent-persona-template-drift.test.js`。
+**Files**　直接修改 Compound 和 Refresh 两包的 `references/schema.yaml`、`scripts/validate-frontmatter.py`，以及共享说明源 `skills/_shared/references/yaml-schema.md`。使用 `npm run sync:shared-references` 生成两包的 `references/yaml-schema.md`。Refresh 的 `references/{classify,investigate,per-action-flows,publication,report}.md`。`skills/spec-code-review/references/personas/learnings-researcher.md` 和 `skills/spec-{ideate,optimize,plan}/references/agents/learnings-researcher.md`。仅在实际同类推荐消费者证据成立时扩展路径并记录原因。验证 `tests/unit/spec-compound-frontmatter-validation.test.js`、`tests/unit/spec-compound-refresh-reference-contracts.test.js`、`tests/unit/compound-promotion-contracts.test.js`、`tests/unit/agent-persona-template-drift.test.js`。
 
-**Approach**　新写或改写 stale 标记时严格校验 `status: stale`、非空 `stale_reason` 和合法 `stale_date` 的组合，维持旧文可读。检索允许观察和引用历史线索，显示原因与日期，缺字段据实报告。作为当前建议应补独立源码或合同证据。已证实的 Keep 清除三字段走候选发布。Update 及有效后继同样经过重新验证。证据不足保留历史元数据。迁移两份可分发资产及真实消费者，保留 promotion 的 `source_refs` 与 `invalidation_condition` 验证。
+**Approach**　两包的机器 schema 均声明 `title`、`category` 为可选字符串。逐包读取 `assets/resolution-template.md`，核对标题和知识目录与共享说明中的字段含义一致。新写或改写 stale 标记时严格校验 `status: stale`、非空 `stale_reason` 和合法 `stale_date` 的组合，维持旧文可读。检索允许观察和引用历史线索，显示原因与日期，缺字段据实报告。作为当前建议应补独立源码或合同证据。已证实的 Keep 清除三字段走候选发布。Update 及有效后继同样经过重新验证。证据不足保留历史元数据。迁移两份可分发资产及真实消费者，保留 promotion 的 `source_refs` 与 `invalidation_condition` 验证。
 
-**Test scenarios**　旧无标志或不完整标志仍可读取。新写半组字段及非法日期受控拒绝。未有当前依据的 stale 结果只作线索。Keep 经独立核实后可清除。模拟候选构成、目标 hash 漂移与写入失败，验证旧文可恢复且未报发布成功。
+**Test scenarios**　两包各取一份按现有模板生成的候选，核对模板产出的字段在相应 schema 中有声明。再用缺少 `title` 和 `category` 的历史文档确认仍能读取。旧无标志或不完整标志仍可读取。新写半组字段及非法日期受控拒绝。未有当前依据的 stale 结果只作线索。Keep 经独立核实后可清除。模拟候选构成、目标 hash 漂移与写入失败，验证旧文可恢复且未报发布成功。
 
-**Verification**　从候选到发布再到检索复演一次 stale 标记与确认恢复。前期回退可保留既发文档的三字段并继续保守使用，避免批量重写历史。
+**Verification**　同步后核对两份说明均包含可选字段和过时标记规则，再运行 `npm run sync:shared-references -- --check` 确认副本与共享源一致。从候选到发布再到检索复演一次 stale 标记与确认恢复。前期回退可保留既发文档的三字段并继续保守使用，避免批量重写历史。
 
 ### U5. 术语关系进入条目
 
@@ -230,12 +230,13 @@ flowchart LR
 
 **Requirements**　R6，KTD6。**Dependencies**　无。术语关系沿 U5 的现行候选合同。
 
-**Files**　候选写集为 `skills/spec-commit/SKILL.md`、`skills/spec-commit-push-pr/references/commit-and-push.md`、`skills/spec-resolve-pr-feedback/references/full-mode.md`、`skills/spec-brainstorm/references/{dialogue,phase-0}.md`、`skills/spec-explain/references/orchestration.md`、`skills/spec-write-skill/references/evaluation-design.md`。验证 `tests/unit/spec-commit-scope-regression.test.js`、`tests/unit/spec-commit-push-pr-context-contracts.test.js`、`tests/unit/spec-resolve-pr-feedback-contracts.test.js`、`tests/unit/spec-brainstorm-contracts.test.js`、`tests/unit/specialized-skill-calibration-contracts.test.js`、`tests/unit/spec-write-skill-contracts.test.js`。
+**Files**　候选写集为 `skills/spec-commit/SKILL.md`、`skills/spec-commit-push-pr/references/commit-and-push.md`、`skills/spec-resolve-pr-feedback/references/full-mode.md`、`skills/spec-brainstorm/references/{dialogue,phase-0}.md`、`skills/spec-write-skill/references/evaluation-design.md`。解释问答先定位 Direct Lane 的 `skills/using-spec-first/references/public-route-map.md`、Explain 的 `skills/spec-explain/references/intake.md` 与完整流程的 `skills/spec-explain/references/orchestration.md`，回放后只将实际命中且有差额的指导文件纳入写集。验证 `tests/unit/spec-commit-scope-regression.test.js`、`tests/unit/spec-commit-push-pr-context-contracts.test.js`、`tests/unit/spec-resolve-pr-feedback-contracts.test.js`、`tests/unit/spec-brainstorm-contracts.test.js`、`tests/unit/specialized-skill-calibration-contracts.test.js`、`tests/unit/spec-write-skill-contracts.test.js`。
 
 **Approach**
 
 - 发现固定消息文件复用时改用独占 UTF-8 文件。实际执行器具备结构化 stdin 且兼容现有钩子及索引保护时可采用 `git commit -F -`。核对调用生成的父提交、树和正文。结果不明先读回 Git 事实。
-- 术语可改变需求决定且有可核实来源时，优先放进现有对话参考，用户已用精确词时直接沿用。只有本地 why/how 缺明确取证建议时，补 why 的引入历史及 how 的完整调用链。延续 Direct Lane 与可留存解释路线。
+- 术语可改变需求决定且有可核实来源时，优先放进现有对话参考，用户已用精确词时直接沿用。
+- 用同一个项目问题分别发起普通 why/how 问答和显式 Explain 请求，记录实际读取的指导、回答引用的历史或调用链，以及是否按请求直接回答或产出解释。两条路径都有充分依据时关闭该候选。只有回放暴露证据缺口时，才在该路径实际读取的指导中补充取证规则，并从原入口重放。
 - 若现有 fresh-reader 设计缺可执行复述步骤，将其放进既有按需参考。用同案复述找误解，通过当前源码的行为回放验证实际边界。
 
 **Test scenarios**　适用时在临时仓交错两次提交准备，覆盖中文、多行、特殊 shell 字符和无关预暂存项。术语对照包含口语、准确词、误配与不可打开的来源。解释对照包含缺失历史理由及跨入口行为。复述对照检查理解结果能否发现授权误读，行为证据另验实际动作。
@@ -253,10 +254,10 @@ flowchart LR
 | 范围 | 命令或证据 | 可证明的边界 |
 | --- | --- | --- |
 | U1–U8 的本地合同 | 每单元列出的测试用 `npx --no-install jest --runInBand --runTestsByPath <该单元列出的测试文件>`。实际修改引用、脚本副本或投射路径时，搜索静态引用它们的合同测试并补跑。 | 证明已有断言与指定 fixture。真实 provider 的 rollup 形状、宿主行为和模型理解需要对应证据。 |
-| U1–U4 的确定性反例 | U1 以私有 state dir 回放 `node skills/spec-lfg/scripts/pr-watch-state.cjs snapshot` 及 `read`。U2 在临时 Git 仓执行 `python3` 调用 `review-scope.py` 与 `--snapshot-out`、`--verify-snapshot`。U3–U4 按两个包的实际入口调用 `validate-doc-claims.py`、`validate-frontmatter.py`，用临时树和候选模拟漂移。按现有调用合同补齐参数。 | 证明所测输入和失败路径。真实 PR 发布及实际知识语义由对应消费者验收。 |
-| U5 及入口治理 | `npm run sync:shared-references -- --check`、`npm run lint:skill-entrypoints`。变更入口读集时运行 `npm run lint:workflow-entry-budget` 并核对当前工作树相应实现。 | 证明登记、源副本和已声明的加载预算。实际模型读量与交接理解另验。 |
+| U1–U4 的确定性反例 | U1 以私有 state dir 回放 `node skills/spec-lfg/scripts/pr-watch-state.cjs snapshot` 及 `read`。U2 在临时 Git 仓执行 `python3` 调用 `review-scope.py` 与 `--snapshot-out`、`--verify-snapshot`。U3–U4 按两个包的实际入口调用 `validate-doc-claims.py`、`validate-frontmatter.py`，完整模式从研究草稿追到发布判断，以同路径同符号的两个版本核对证据。U4 按两份 schema 对照模板和缺字段旧文。按现有调用合同补齐参数。 | 证明所测输入和失败路径。真实 PR 发布及实际知识语义由对应消费者验收。 |
+| U4、U5 的共享说明及入口治理 | `npm run sync:shared-references -- --check`、`npm run lint:skill-entrypoints`。变更入口读集时运行 `npm run lint:workflow-entry-budget` 并核对当前工作树相应实现。 | 证明登记、源副本和已声明的加载预算。实际模型读量与交接理解另验。 |
 | 写集与投射 | `git diff --check` 并检查新文件。涉及分发文件或路径时运行 `npm run build`，按支持宿主的当前投射合同检查隔离生成结果。 | 证明差异格式、包内容与所测投射。实际宿主缓存和会话使用须另外确认。 |
-| U6–U8 语义及现场行为 | 用 fresh-source、隔离仓库或当前本地真实入口执行各单元指定的同案反例。真实浏览器动作由 wrapper 实际结果和清理收据佐证。 | 证明选定宿主、当前源码与测试场景的行为。真实收益、广泛模型或宿主效果须另有数据。 |
+| U6–U8 语义及现场行为 | 用 fresh-source、隔离仓库或当前本地真实入口执行各单元指定的同案反例。真实浏览器动作由 wrapper 实际结果和清理收据佐证。U8 用普通问答和显式 Explain 的实际读取记录及回答判定是否需要修改。 | 证明选定宿主、当前源码与测试场景的行为。真实收益、广泛模型或宿主效果须另有数据。 |
 
 如果现有 Jest 用例没有覆盖新增反例，优先用临时输入捕获复现。若需要长留回归，沿目标仓库既有用例添加最小的本地断言并在写集中说明。关键证据不可得时列出失败条件与影响的 U-ID。
 
@@ -280,8 +281,4 @@ flowchart LR
 
 `review_source: producer-self-review`。`review_status: degraded`。`reason_code: dispatch_authorization_missing`。`independent_review: not_run`。目的是核对需求、写集、反例和交接是否自洽。独立审查能力及其覆盖数未知。
 
-作者复核发现一处实施条件需要收紧。原技术方案描述了归一化之后的状态选择，本地 `normalize` 已在更前面拒绝重复 key。U1 因此先验证采集事实与逻辑身份，再进入状态选择，并保留歧义的受控失败。`fixes_applied: 1` 计入计划中的这项修订。其余运行证据留给实施。
-
-2026-12-02 文审后按用户指示修订三项 P1。U1 纳入观测被拒后重新计时的回放，U3 将版本选择接入新建和刷新入口，U6 采用现有 `blocked` 结果交接缺少远端来源的本地待决事项。该轮修订交付的是计划，新增回放与收尾断言由各实施单元执行。
-
-复审后的两项 P1 已补入 U3 与 U6 的实施范围和验收用例，分别覆盖轻量模式无告警时的版本绑定，以及计划状态更新前后发现待决事项的不同结果。
+历轮审查发现的方案问题已归入对应实施单元。U1 验收观测中断与恢复，U2 区分 Git 对象和工作树路径，U3 跟踪从首次源码取证到发布的版本，U4 复核共享说明、两份机器 schema 和旧文兼容性，U6 核对两个发现时点的收尾结果，U8 按实际问答路径决定是否调整指导。逐文件裁决、实施前已复现的行为和宿主覆盖限制见[同步技术方案的检查记录](../reviews/2026-12-02-ce-2346bcd-sync-design-review.md#交付检查记录)。实现结果由各单元在交付树上验证。
