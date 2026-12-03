@@ -1,0 +1,26 @@
+{
+  "schema_version": "spec-optimize-measurement-admission/v2",
+  "baseline_identity": "sha256:fc9fbc9ae4da18d8729dcc56671e7bac0fd4510a3d0c5712994213a38af98b79",
+  "candidate_identity": "sha256:68778c91069a5c7bf54c8404b332964d99df1fc53d9e6dc798a417705d0b003a",
+  "task_or_corpus_identity": "sha256:ac505ee8c620486cec03459543e79727d9cb4a3f61ae5b606764ef525de18022",
+  "harness_identity": "sha256:7c95eb1cba59c35a6e67d5a1ebee5b71d56b4169aade0155ff35aa54105410a6",
+  "environment_identity": "sha256:a8190300f9c6340555d42be3b5633dd9a5acfce99a5a7744222466dff4c9fbe5",
+  "sample_seed": 120202,
+  "metric": {
+    "name": "实际呈给读者的评审指导字节，含追加读取",
+    "direction": "minimize",
+    "aggregation": "median"
+  },
+  "aa_repetitions": 2,
+  "noise_rule": "range-v1",
+  "preregistered_acceptance_threshold": 1024,
+  "noise_ceiling": 1536,
+  "broken_run_policy": {
+    "max_retries": 0,
+    "synthetic_scores": false
+  },
+  "stop_budget": {
+    "max_attempts": 2,
+    "timeout_seconds": 150
+  }
+}

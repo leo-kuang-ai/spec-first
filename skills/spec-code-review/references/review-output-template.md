@@ -161,7 +161,7 @@ Three-state verification results are displayed with counts and reasons in `finis
 
 When `mode:agent` is active, **do not** emit the markdown table report above. Emit **one parseable JSON object** as the primary response and, when the concrete `REVIEW_ARTIFACT_DIR` is writable, write the same payload to `{review_artifact_dir}/review.json`. The JSON `artifact_path` is that exact absolute directory or `null`; consumers never reconstruct it from `run_id`.
 
-The contract is defined in `references/finish-review.md` under **`### JSON output format (`mode:agent` only)`**. Minimum fields: `status`, `verdict`, `mutation_policy`, `commit_authorization`, `scope`, `intent`, `reviewers`, `findings`, `actionable_findings`, `coverage`, `artifact_path`, `artifact_write_status`, `run_id`.
+The contract is defined in `references/agent-output.md` under **`### JSON output format (`mode:agent` only)`**. Minimum fields: `status`, `verdict`, `mutation_policy`, `commit_authorization`, `scope`, `intent`, `reviewers`, `findings`, `actionable_findings`, `coverage`, `artifact_path`, `artifact_write_status`, `run_id`.
 
 Key differences from the interactive markdown format:
 

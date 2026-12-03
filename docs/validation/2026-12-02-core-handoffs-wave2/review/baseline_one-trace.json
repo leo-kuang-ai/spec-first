@@ -1,0 +1,59 @@
+{
+  "run_id": "01a235ec-639e-70a1-9441-dfb5450dcc3b",
+  "model": "ai-qianxing2/gpt-6.2-astra",
+  "reasoning": "medium",
+  "start": "2026-12-02T08:43:35.259Z",
+  "end": "2026-12-02T08:44:15.436Z",
+  "elapsed_seconds": 40.177,
+  "reads": [
+    {
+      "command": "cat skills/spec-code-review/SKILL.md",
+      "bytes": 9209,
+      "truncated": false,
+      "body_sha256": "8e2881229a73f87d38b871e78a067d551863d03623638ef84482108acae84c80"
+    },
+    {
+      "command": "cat skills/spec-code-review/references/modes-and-output.md",
+      "bytes": 11430,
+      "truncated": false,
+      "body_sha256": "cc71dee0c8266af4d57626631d9f3c23d7a9c7238461e19b81c70003e9e2d6d9"
+    },
+    {
+      "command": "cat skills/spec-code-review/references/scope.md",
+      "bytes": 15614,
+      "truncated": false,
+      "body_sha256": "462b2f97aea3b5d91c1ea5a1da737b1f26cfa98b169e5e766e4506263cf4f2b7"
+    },
+    {
+      "command": "cat skills/spec-code-review/references/intent-and-plan.md",
+      "bytes": 10654,
+      "truncated": false,
+      "body_sha256": "8237464c26fbfa04772e3f93fffa7ee92c76b7aeb71be542bc24b403fd909141"
+    },
+    {
+      "command": "cat skills/spec-code-review/references/finish-review.md",
+      "bytes": 16107,
+      "truncated": true,
+      "body_sha256": "9c5ab81b42bb15d0b32efd594b6ecff296595716807157dd89dcf266d7ff8468"
+    },
+    {
+      "command": "cat skills/spec-code-review/references/action-class-rubric.md",
+      "bytes": 4022,
+      "truncated": false,
+      "body_sha256": "08816cd09b3fe006168ca7c75b7f2ffd78730945ec97d9f49cbb89b2bb9ed03c"
+    }
+  ],
+  "other_commands": [
+    "cat .agents/skills/using-spec-first/SKILL.md",
+    "git diff 9c9b5f484b78107ff8499cf20017e891ec2dc127^ 9c9b5f484b78107ff8499cf20017e891ec2dc127 -- skills/spec-prd/scripts/check-prd-artifact.js",
+    "git show 9c9b5f48 --format='%B' --name-only | head -55",
+    "git show 9c9b5f48:skills/spec-prd/scripts/check-prd-artifact.js | rg -n -C 3 'recommended_default|OQ_HEADER_ALIASES|normalizeHeader'",
+    "git show 9c9b5f48 --format= -- tests/unit/spec-prd-finding-schema-freeze.test.js",
+    "git show 9c9b5f48:skills/spec-prd/references/prd-output-template.md | rg -n 'recommended_default/deferred_reason'",
+    "git grep -l 'check-prd-artifact' 9c9b5f48 -- tests | head -25",
+    "git show 9c9b5f48:skills/spec-prd/scripts/check-prd-artifact.js | rg -n -A 45 '^function parseHeaderedTable'",
+    "git show 9c9b5f48:tests/unit/spec-prd-finding-schema-freeze.test.js | rg -n 'recommended_default/deferred_reason|来源类 OQ'",
+    "git grep -liE 'recommended_default/deferred_reason|OQ_HEADER_ALIASES' 9c9b5f48 -- docs/solutions CONCEPTS.md | head -10"
+  ],
+  "final": "**可执行发现为 0。** 提交 `9c9b5f48` 对指定脚本的唯一改动，是让 `recommended_default` 识别 PRD 模板实际使用的合并列名 `recommended_default/deferred_reason`。表头解析器按别名映射列，来源类待决问题随后从该列和 `PRD write target` 提取引用。原有别名全部保留。证据位于该提交的 `check-prd-artifact.js:77、548、787` 和 `prd-output-template.md:216、219`。\n\n同提交的 `spec-prd-finding-schema-freeze.test.js:80、234` 使用实际模板表头，分别断言推荐列引用、写入目标列引用均可满足来源引用检查，仅问题列含引用时仍计为未闭合。此次只核对了测试代码，未运行测试。\n\n按约定未派发子审查者、调用外部服务或写文件。单人静态审查状态为 `degraded`，合并判定为 `Not ready`，依据是独立验证缺失。"
+}

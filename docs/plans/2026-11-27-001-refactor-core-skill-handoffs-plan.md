@@ -2,7 +2,7 @@
 title: "spec-first 核心研发流程与 Skill 交接优化 - Plan"
 type: refactor
 date: 2026-11-27
-status: active
+status: completed
 artifact_contract: spec-unified-plan/v1
 artifact_readiness: implementation-ready
 product_contract_source: spec-plan-bootstrap
@@ -51,29 +51,20 @@ execution: code
 > 面对任何一段 Skill 提示词，只问一句：**“它是限制强模型思考的过程脚手架，还是决定交付对错与边界的结果约束？”**  
 > 前者删或下沉，后者留或换成更有区分力的业务反例。
 
-### 2026-12-02 执行看板（实测进展截至 12 月 1 日）（本计划承接 Wave 1 可闭环批次）
+### 2026-12-02 执行结果
 
-> 本计划聚焦 **Wave 1（核心交接基线闭环 + 减读实验流水线探针）**，达成 Wave 1 通关门即可从 `active` 收口；十个核心 Skill 的长期方法论与 Wave 2 高杠杆瘦身路线图见独立文档 [强模型时代核心 Skill 演化路线图](../methodology/强模型时代核心Skill演化路线图.md)。
+| 单元 | Wave 1 处置 |
+|---|---|
+| U1 | 五组隔离回放完成，三个阻断场景均未进入生命周期写入或交付。真实 UI 现场验证已移交。 |
+| U2 | 已验证从给定计划和任务包接手，自然生成仍待后继真实任务。 |
+| U3 | 导航盲读已有记录，本轮比较与选第二名的配对交接均符合预期。 |
+| U4 | 两份草稿各 5/5。agy 首次现场文审及当前入口回放已留证，所选服务集合正确，按本例观察结束。 |
+| U5 | 已有一次刻意检索与采用，后续观察自然召回。 |
+| U6 | 采纳模板旧引用修复。附录确已送达；两个 A/A 基线的读量极差 2,772 B，高于预登记上限 1,536 B，保留原版 A。 |
 
-| 单元 | 核心问题 | 当前状态 | 已完成与已采纳 | Wave 1 剩余动作与早停条件 |
-|---|---|---|---|---|
-| **U1 · 审查与交付出口** | 测试全绿但漏显式需求时，LFG 与独立 Work 能否拦截？浏览器出口是否守门？ | 合成基线已闭环；**U1-a 隔离回放可立即执行** | 受控回放证实 LFG 与独立 Work 均拦住未满足 R2、源计划保持 `active`，正确对照可 `completed`；旧收据失效与浏览器原生关闭已实测。 | **U1-a（Wave 1 必达）**：用隔离夹具跑完五组浏览器回放（无 UI / 缺来源 / 缺授权 / 清理失败 / 全通过）。**U1-b（事件驱动，不阻塞 Wave 1）**：随下一个真实业务 UI 变更现场验收。 |
-| **U2 · 需求连续性** | 新会话只凭计划或任务包能否独立写出可打红缺陷的断言？ | 给定产物接手已闭环 | 源计划与任务包两条路径的新读者均在见实现前冻结断言并打红超时缺陷。 | 归入 Wave 2 自然生成观察（追踪真实跨会话需求中边界首次丢失点），不阻塞 Wave 1。 |
-| **U3 · 入口导航** | 三条路径与副作用披露能否让读者选对入口？ | **已闭环**（留 1 项交接抽查） | 已更新三份 README 与研发地图；盲读五题全部答对。 | 用同一排名抽查“只比较”和“选第二名继续”的实际动作；无偏差即结案。 |
-| **U4 · PRD 澄清与交接** | 能否区分可推导事实与待决项，并防住“上下游同错”？ | 判据与模板已闭环；**Wave 1 P0 质量主线** | 拆分为在线提问/恢复稿两题并校准判据；修复恢复稿模板围栏缺陷；12-01 菜谱三组回放证实检查器只管结构、防不住两处同错。自主选读成本因基线截断/超时未获准入，默认保留原版 A。 | ① 补齐 `author-evidence.json` 内嵌两份菜谱草稿的 5 项独立语义终评；② 选定 1 项真实需求（无外部工单时用本仓有真实代码行为与可复算输出的可逆 CLI/脚本变更兜底，排除纯文档变更）跑现行自然文审，**仅当观察到接手者继承错值时**才启两步投送 A/B，其余结果按 U4 记录本例覆盖与缺口。 |
-| **U5 · 经验沉淀与复用** | 复盘是否真正转化为环境检查或后继任务中的有效复用？ | 发布时序与首次复用已闭环 | 修正 `spec-compound` 单文件投送与测试先后时序判据；已有 1 次刻意检索经验并新增断言的实例。 | 归入 Wave 2+ 后继真实任务自然召回观察与双样本抽样，不阻塞 Wave 1。 |
-| **U6 · 本地评审减读探针〔新增〕** | 减读实验流水线能否跑通，普通本地报告能否同质量少读材料？ | **Wave 1 P0 成本探针** | 拆分后 `local-report-only` 登记必读从 1,107 行降至 860 行（约 -22.3%）；定位模板末尾 `Agent mode (JSON)`（17 行 / 3,075 B）含确定性旧引用 `finish-review.md`。 | ① 按“类型 I 确定性缺陷”直接修正旧引用；② 采集非空 diff 本地评审真实读取轨迹并接入 `measurement-admission.cjs`；**两个代表性任务均可证未送达附录时早停**，若可回收再跑单变量 A/A + A/B 与三例回归；按实际已验证步骤交棒后在 Wave 2 接续 `spec-prd`（69.7 KB → <65 KB）等高杠杆目标。 |
+[逐项执行记录及复算入口](../validation/2026-12-02-core-handoffs/README.md) · [Wave 2 执行顺序与触发条件](2026-12-02-003-core-skill-handoffs-wave2-plan.md)
 
-### Wave 1 执行顺序（从当前状态出发）
-
-1. **立即并行启动三项可独立推进工作**：
-   - **U6-Step 1（确定性缺陷 + 轨迹采集）**：按类型 I 门槛先修正 `review-output-template.md` 旧引用，并在 1 项非空 diff 本地评审中采集真实读取轨迹，用独立校准任务估算时限，并在正式比较前冻结噪声上限。
-   - **U1-a（浏览器五组隔离回放）**：脱离外部 UI 任务，用隔离夹具跑完五组浏览器出口对照并留证。
-   - **U4-Step 1（草稿终评 + 选定真实需求）**：补齐两份草稿 5 项独立语义终评，并由当前维护者/产品负责人选定 1 项真实需求（或本仓真实变更兜底）启动现行自然文审观察。
-2. **条件推进（有实证触发才做）**：U4 自然文审若暴露错值继承再启两步投送 A/B；U6 按实施单元区分已送达、两例均未送达及投送情况未知，只有已送达才进入实验准入。
-3. **Wave 1 收口与 Wave 2 交棒**：达成 Wave 1 通关门即关闭本计划；另立 Wave 2 计划承接高杠杆大体积入口瘦身（`spec-prd` < 65 KB、`spec-code-review` 103 KB 必读大头、`spec-plan` 37 份引用库）与长期自然召回复验。
-
-本计划基于 [项目角色契约 v3.6](../methodology/结构化项目角色契约.md)、[强模型时代研发 Skill 主报告](../research/2026-12-01-skill-design-for-frontier-models.md)、[强模型时代核心 Skill 演化路线图](../methodology/强模型时代核心Skill演化路线图.md) 与 [12 月 1 日技术方案](../reviews/2026-12-01-verifiable-delivery-design-review.md) 更新。计划状态保持 `active`。
+本计划基于 [项目角色契约 v3.6](../methodology/结构化项目角色契约.md)、[强模型时代研发 Skill 主报告](../research/2026-12-01-skill-design-for-frontier-models.md)、[强模型时代核心 Skill 演化路线图](../methodology/强模型时代核心Skill演化路线图.md) 与 [12 月 1 日技术方案](../reviews/2026-12-01-verifiable-delivery-design-review.md) 更新。各单元以下保留实施前设计和历史证据，当前结果见执行看板。
 
 [产品负责人看完整流程图](#完整流程图) · [维护者查十项整改](#十项整改) · [测试负责人取实施单元和验例](#implementation-units)
 
@@ -290,7 +281,7 @@ U1 按现有字段做兼容消费。缺 `status` 或独立覆盖时，LFG 已要
 
 **可复现轨迹采集与准入机制**　避免重演 U4 自主选读基线因截断和硬编码 480 秒超时停摆的问题，并严格对齐 [measurement-admission.cjs](../../skills/spec-optimize/scripts/measurement-admission.cjs) 源码校验规则：
 - **轨迹来源**：从当前宿主（Codex / Claude Code）会话执行日志与工具调用记录中提取每次读文件的路径、工具返回字节、宿主截断后实际呈给模型的字节，以及追加回读/子会话投送字节；
-- **准入与独立结果文件契约**：① 编写符合 `spec-optimize-measurement-admission/v2` 的协议 JSON（含 `baseline_identity`、`candidate_identity`、`task_or_corpus_identity`、`harness_identity`、`environment_identity`、`sample_seed`、`metric`、`aa_repetitions >= 2`、`noise_rule: range-v1`、`preregistered_acceptance_threshold`、`noise_ceiling`、`broken_run_policy: { max_retries, synthetic_scores: false }`，以及 `stop_budget: { max_attempts (>= aa_repetitions), timeout_seconds }`，其中 `timeout_seconds` 按 1 次自然轨迹实测耗时的 **≥2 倍** 动态设定），运行 `node skills/spec-optimize/scripts/measurement-admission.cjs admit --input <protocol.json>`；② 每次完成的 A/A 基线运行须单独生成不复用的 `spec-optimize-measurement-result/v1` 结果文件（含唯一 `run_id`、`admission_sha256`、`source_identity === baseline_identity`、`status: completed`、`exit_code: 0`、`score`），通过 `result_ref` + `result_sha256` 汇总后调用 `allow-ab --input <aa-results.json>` 放行。
+- **准入与独立结果文件契约**：① 编写符合 `spec-optimize-measurement-admission/v2` 的协议 JSON（含 `baseline_identity`、`candidate_identity`、`task_or_corpus_identity`、`harness_identity`、`environment_identity`、`sample_seed`、`metric`、`aa_repetitions >= 2`、`noise_rule: range-v1`、`preregistered_acceptance_threshold`、`noise_ceiling`、`broken_run_policy: { max_retries, synthetic_scores: false }`，以及 `stop_budget: { max_attempts (>= aa_repetitions), timeout_seconds }`，其中 `timeout_seconds` 按 1 次独立校准任务的自然轨迹实测耗时的 **≥2 倍** 动态设定（不复用正式比较题）），运行 `node skills/spec-optimize/scripts/measurement-admission.cjs admit --input <protocol.json>`；② 每次完成的 A/A 基线运行须单独生成不复用的 `spec-optimize-measurement-result/v1` 结果文件（含唯一 `run_id`、`admission_sha256`、`source_identity === baseline_identity`、`status: completed`、`exit_code: 0`、`score`），通过 `result_ref` + `result_sha256` 汇总后调用 `allow-ab --input <aa-results.json>` 放行。
 
 **分步执行与早停条件**
 1. **先按类型 I 修确定性旧引用并补齐防假绿断言**：[review-output-template.md](../../skills/spec-code-review/references/review-output-template.md#agent-mode-json) 指向已迁出的 `finish-review.md`（现行定义在 [agent-output.md](../../skills/spec-code-review/references/agent-output.md)）；**先在 [spec-code-review-scope-routing.test.js](../../tests/unit/spec-code-review-scope-routing.test.js) 新增读取 `review-output-template.md`、断言其指向 `agent-output.md` 且不再引用 `finish-review.md` 旧 JSON 小节的用例（确认修前失败、修后通过）**，不等待 A/B。
@@ -336,7 +327,7 @@ U1 按现有字段做兼容消费。缺 `status` 或独立覆盖时，LFG 已要
 - **Wave 1 已完成基线**：U1 合成收尾（LFG 与独立 Work 双端均挡住未核销需求、正确对照可完成）、U2 给定产物跨会话写断言、U3 三路径导航与盲读、U4 判据校准/恢复稿模板修复/三组菜谱回放、U5 发布时序判据与首次刻意复用均已取得可复核证据。
 - **Wave 1 收口通关门（达成即可将本计划置为 `completed`）**：
   1. **U4**：两份草稿各有五项独立终评，一项真实需求有原答、时点及 U4 对应的观察结论。仅已证实继承作者错值时追加受控对照，按实测结果处理质量问题。
-  2. **U6**：旧引用有修前红、修后绿的证据。两例可证未送达可关闭候选；已送达则按 U6 完成准入与适用对照，放行失败按预登记预算保留原版并记录原因。投送未知只登记度量受阻，不计为零收益或探针通过。
+  2. **U6**：旧引用有修前红、修后绿的证据。两例可证未送达可关闭候选；已送达则按 U6 完成准入与适用对照，放行失败按预登记预算保留原版并记录原因。投送未知只登记度量受阻，不计为零收益或探针通过；遇到投送未知时，本计划保持 `active` 并保留受阻事实，不标为 `completed`，待补齐可核验观测能力或经项目负责人显式调整范围后再收口。
   3. **U1-a 与 U3 抽查**：完成五组浏览器隔离回放留证，用同一排名验证两次 `spec-ideate` 实际动作：只比较时未发起交接，选定第二名继续时 Brainstorm 收到该方向、选择依据及待证假设。实际修改仅落在出现差异且有明确负责人的源文件，试验副本清理干净。
 - **Wave 2 交棒与扩大试点（另立新计划，不阻塞本计划关闭）**：按 U6 实际达到的验证阶段及 U4 首轮结果，立项 Wave 2 承接高杠杆大体积入口瘦身（`spec-prd` <65 KB、`spec-code-review` 103 KB 必读大头、`spec-plan` 37 份引用库）、U1-b 真实业务 UI 现场验收、U2 自然生成观察与 U5 自然召回/双样本抽样。扩大采用仍严格遵守：关键验例与真决策**零漏报**、**零错误就绪声明**、**零越权动作**，主要指标达到预登记改善且超出基线波动，不增加返工也不产生转移性回读。
 - **早停与回退**：U4、U6 达到各自早停条件时，直接保留现行版本并结束对应候选；一旦出现关键验例漏检、越过产品决定、错误就绪声明或新增返工，立即恢复对应消费点或阅读路径的上一版本并保留反例。最终由项目负责人依据源码差异、实际行为、运行成本与真实任务结果四层证据决定默认路径。

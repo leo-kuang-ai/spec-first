@@ -34,6 +34,12 @@ test('finish-review.md 保留合并、证据、变更守卫与报告，并指向
   expect(read('agent-output.md')).toContain('### JSON output format (`mode:agent` only)');
 });
 
+test('报告模板的 agent 附录指向当前 JSON 格式定义', () => {
+  const appendix = read('review-output-template.md').split(/^## Agent mode \(JSON\)$/m)[1];
+  expect(appendix).toContain('`references/agent-output.md`');
+  expect(appendix).not.toContain('`references/finish-review.md`');
+});
+
 test.each([
   ['scope-pr-remote.md', 'PR_HEAD_OID', 'gh pr diff'],
   ['scope-branch-remote.md', '<branch-ref>'],

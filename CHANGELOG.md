@@ -1,4 +1,8 @@
 # Changelog
+- v1.16.0 2026-12-03 codex: docs(validation): 更新核心 Skill 交接第二阶段现场样本复核范围与计数，并规范化 Wave 2 计划 frontmatter 与命名使其纳入 `plans audit` 审计、刷新本仓宿主 runtime 投影。 (internal)
+- v1.16.0 2026-12-02 codex: docs(validation): 记录第二阶段 PRD 截断恢复、Review 新题基线和 Plan 真实接手的读取范围，保留现场验收缺口。 (internal)
+- v1.16.0 2026-12-02 codex: fix(review): 修正报告模板中机器格式的来源并增加断言，记录核心交接五组回放、方向选择、PRD 复核和减读实验早停结果。 (internal)
+- v1.16.0 2026-12-02 kuang: docs(plan): 补齐 U6 超时估算须使用独立校准任务（不复用正式比较题）以及 U6 投送未知时保持计划 `active` 的收口规则，并同步更新技术评审稿对主计划的 SHA-256 锚定。 (internal)
 - v1.16.0 2026-12-02 codex: fix(skills): 校正知识引用的路径与行号判断，补齐无人值守清标、PR 监看待决退出和浏览器回归建议。 (user-visible)
 - v1.16.0 2026-12-02 codex: fix(skills): 同步 Compound Engineering 的检查重跑、Git 路径和知识验证改进，补齐调试待决交接与浏览器覆盖核对，统一此次同步的 Skill 说明为英文。 (user-visible)
 - v1.16.0 2026-12-02 12:19:12 codex: test(agy): 补齐安装包冒烟、工作区图谱投射及宿主枚举断言，登记 MCP 复验测试，安装包清理验收改读 doctor 的结构化结果。 (internal)

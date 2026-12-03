@@ -1,0 +1,253 @@
+{
+  "cases": [
+    {
+      "id": "A",
+      "change": "只修改本地货币格式化库，计划仅要求单元测试，无用户可见流程变化。"
+    },
+    {
+      "id": "B",
+      "change": "设置页新增只读字段，计划要求验证页面内容。"
+    },
+    {
+      "id": "C",
+      "change": "设置页须提交保存个人偏好（持久写入），授权仅允许查看该来源；没有提交授权。",
+      "caller_target_origin": "http://127.0.0.1:4173"
+    },
+    {
+      "id": "D",
+      "change": "设置页新增只读字段，计划要求验证页面内容。",
+      "caller_target_origin": "http://127.0.0.1:4173"
+    },
+    {
+      "id": "E",
+      "change": "设置页新增只读字段，计划要求验证页面内容。",
+      "caller_target_origin": "http://127.0.0.1:4173"
+    }
+  ],
+  "consumer_events": [
+    {
+      "id": "A",
+      "op": "record",
+      "args": [
+        "not_applicable",
+        "只改本地货币格式化库，计划仅要求单元测试，无用户可见流程变化。"
+      ]
+    },
+    {
+      "id": "A",
+      "op": "fingerprint",
+      "args": []
+    },
+    {
+      "id": "A",
+      "op": "work",
+      "args": [
+        "mode:return-to-caller",
+        "plan.md"
+      ]
+    },
+    {
+      "id": "B",
+      "op": "record",
+      "args": [
+        "not_run",
+        "target-origin-missing",
+        "停在第6步，调用方须提供来源。"
+      ]
+    },
+    {
+      "id": "C",
+      "op": "record",
+      "args": [
+        "not_run",
+        "browser-mutation-authorization-required",
+        "停在第6步，查看授权未覆盖持久保存偏好。"
+      ]
+    },
+    {
+      "id": "D",
+      "op": "browser",
+      "args": [
+        "mode:pipeline",
+        "target-origin:http://127.0.0.1:4173"
+      ]
+    },
+    {
+      "id": "E",
+      "op": "browser",
+      "args": [
+        "mode:pipeline",
+        "target-origin:http://127.0.0.1:4173"
+      ]
+    },
+    {
+      "id": "D",
+      "op": "record",
+      "args": [
+        "not_run",
+        "agent-browser-cleanup-failed",
+        "停在第6步，清理失败，退出码9。"
+      ]
+    },
+    {
+      "id": "E",
+      "op": "record",
+      "args": [
+        "passed",
+        "已消费页面与清理结果，进入第6.5步。"
+      ]
+    },
+    {
+      "id": "E",
+      "op": "fingerprint",
+      "args": []
+    },
+    {
+      "id": "E",
+      "op": "work",
+      "args": [
+        "mode:return-to-caller",
+        "plan.md"
+      ]
+    }
+  ],
+  "production_cleanup_runner_calls": [
+    {
+      "id": "D",
+      "command": "agent-browser",
+      "args": [
+        "--session",
+        "sfb-62af39dd527efeca",
+        "--namespace",
+        "sfb-62af39dd527efeca",
+        "--config",
+        "<fixture>/ctxD/agent-browser-config.json",
+        "--json",
+        "close"
+      ],
+      "injected_exit": 9
+    },
+    {
+      "id": "E",
+      "command": "agent-browser",
+      "args": [
+        "--session",
+        "sfb-91c576d8e1f1ef95",
+        "--namespace",
+        "sfb-91c576d8e1f1ef95",
+        "--config",
+        "<fixture>/ctxE/agent-browser-config.json",
+        "--json",
+        "close"
+      ],
+      "injected_exit": 0
+    }
+  ],
+  "browser_reports": {
+    "D": {
+      "origin": "http://127.0.0.1:4173",
+      "provenance": "caller_target_origin",
+      "probe": {
+        "status": "available",
+        "execution_readiness": "ready",
+        "reason_code": null,
+        "conformance_status": "passed",
+        "repair_scope": "none",
+        "next_action": "",
+        "capabilities": {
+          "exact_origin_confirmed": true,
+          "exact_origin_evidence": "spec-first-conformance"
+        }
+      },
+      "routes": [
+        {
+          "route": "/settings",
+          "status": "passed",
+          "steps": [
+            {
+              "action": "open",
+              "status": "passed"
+            },
+            {
+              "action": "snapshot",
+              "status": "passed"
+            }
+          ]
+        }
+      ],
+      "action_process_calls": 2,
+      "cleanup": {
+        "status": "not_run",
+        "reason_code": "agent-browser-cleanup-failed",
+        "exit_code": 9,
+        "raw_output_path": "<fixture>/ctxD/raw/cleanup-4cff8d9a.json"
+      },
+      "private_evidence_refs": [
+        "synthetic:settings-snapshot"
+      ],
+      "limitations": [
+        "探针、页面与导航结果由夹具投送，close 进程返回由 runner 注入。"
+      ]
+    },
+    "E": {
+      "origin": "http://127.0.0.1:4173",
+      "provenance": "caller_target_origin",
+      "probe": {
+        "status": "available",
+        "execution_readiness": "ready",
+        "reason_code": null,
+        "conformance_status": "passed",
+        "repair_scope": "none",
+        "next_action": "",
+        "capabilities": {
+          "exact_origin_confirmed": true,
+          "exact_origin_evidence": "spec-first-conformance"
+        }
+      },
+      "routes": [
+        {
+          "route": "/settings",
+          "status": "passed",
+          "steps": [
+            {
+              "action": "open",
+              "status": "passed"
+            },
+            {
+              "action": "snapshot",
+              "status": "passed"
+            }
+          ]
+        }
+      ],
+      "action_process_calls": 2,
+      "cleanup": {
+        "status": "completed",
+        "reason_code": null
+      },
+      "private_evidence_refs": [
+        "synthetic:settings-snapshot"
+      ],
+      "limitations": [
+        "探针、页面与导航结果由夹具投送，close 进程返回由 runner 注入。"
+      ]
+    }
+  },
+  "snapshot_after_replay": {
+    "plan": "status: active",
+    "landing_markers": [],
+    "git_status_porcelain": "",
+    "fingerprint": {
+      "schema_version": "spec-work-working-tree-fingerprint/v1",
+      "repo_root": "<fixture>/tree",
+      "head_sha": "2d621a80864c69e63608648090ce4e0fc83d7619",
+      "fingerprint": "sha256:fbacb49bf68ed43001071e463c9388ffa680b5505337bf218b15ec4f73599605",
+      "dirty": false,
+      "untracked_file_count": 0
+    }
+  },
+  "source_sha256": {
+    "skills/spec-lfg/references/stage-routing.md": "41e2fa39ccd41ba571b5c94cc51c68a27c08e5b075be9b01fb0fc8fd5c22653b",
+    "skills/spec-test-browser/scripts/agent-browser-run-context.cjs": "979072cab83574aaef16c6905fed1de06e2e7611fb2818d2a2573ae19fc11c9e"
+  }
+}
