@@ -20,7 +20,7 @@
     "spec-plan": { "skill_md_max_lines": 127, "skill_md_max_bytes": 20633 },
     "spec-polish": { "skill_md_max_lines": 92, "skill_md_max_bytes": 8500 },
     "spec-pov": { "skill_md_max_lines": 61, "skill_md_max_bytes": 5608 },
-    "spec-prd": { "skill_md_max_lines": 349, "skill_md_max_bytes": 69655 },
+    "spec-prd": { "skill_md_max_lines": 187, "skill_md_max_bytes": 26830 },
     "spec-product-pulse": { "skill_md_max_lines": 94, "skill_md_max_bytes": 8479 },
     "spec-promote": { "skill_md_max_lines": 135, "skill_md_max_bytes": 11841 },
     "spec-prototype": { "skill_md_max_lines": 44, "skill_md_max_bytes": 5139 },
@@ -84,6 +84,28 @@
         ],
         "max_lines": 551,
         "max_bytes": 58192
+      }
+    },
+    "spec-prd": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/design-source-evidence.md",
+          "references/domain-language-and-decision-ledger.md",
+          "references/evidence-and-topology.md",
+          "references/execution-protocols.md",
+          "references/grill-with-docs-integration.md",
+          "references/large-input-checkpoint.md",
+          "references/phase1-analysis-and-closure.md",
+          "references/prd-output-template.md",
+          "references/prd-readiness-lens.md",
+          "references/product-analysis-lite.md",
+          "references/product-expert-lens.md"
+        ],
+        "max_lines": 187,
+        "max_bytes": 26830
       }
     }
   }

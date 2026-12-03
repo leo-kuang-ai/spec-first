@@ -1,4 +1,6 @@
 # Changelog
+- v1.16.0 2026-12-03 kuang: refactor(spec-prd): 完成 `skills/spec-prd/SKILL.md` 入口瘦身（`349` 行 / `69,655 B` -> `187` 行 / `26,830 B`，带行号单读 `28,139 B`），抽离一跳引用 `references/phase1-analysis-and-closure.md` 与 `references/execution-protocols.md`，新增 `spec-prd-entry-routing.test.js`，收紧 `workflow-entry-budget.json` 并登记 `spec-prd` 路由，刷新 8 宿主运行时投影并记录验证报告（待独立新会话自然入口实测闭环）。 (user-visible)
+- v1.16.0 2026-12-03 kuang: docs(plan): 新建 `spec-prd` 入口瘦身与一跳引用重构计划（`docs/plans/2026-12-03-001-refactor-spec-prd-entry-slim-plan.md`），规划将 `SKILL.md` 从 69.7 KB 压至 <=36 KB 截断线以下并守护既有消费者测试。 (internal)
 - v1.16.0 2026-12-03 codex: docs(validation): 更新核心 Skill 交接第二阶段现场样本复核范围与计数，并规范化 Wave 2 计划 frontmatter 与命名使其纳入 `plans audit` 审计、刷新本仓宿主 runtime 投影。 (internal)
 - v1.16.0 2026-12-02 codex: docs(validation): 记录第二阶段 PRD 截断恢复、Review 新题基线和 Plan 真实接手的读取范围，保留现场验收缺口。 (internal)
 - v1.16.0 2026-12-02 codex: fix(review): 修正报告模板中机器格式的来源并增加断言，记录核心交接五组回放、方向选择、PRD 复核和减读实验早停结果。 (internal)

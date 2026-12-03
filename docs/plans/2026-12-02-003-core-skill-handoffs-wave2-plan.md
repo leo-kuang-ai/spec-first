@@ -33,3 +33,7 @@ execution: code
 ## 12 月 3 日现场复核
 
 核对本地全部 Git 引用、唯一工作树及该仓库上次盘点后的 Codex 会话。最新提交仍为 `930c5692a`，工作树中的变更属于本试点；会话增量只见试点收尾与本次核查。四个现场项目均无新增合格样本。当前计数为真实业务 UI 验收 0 次、自然跨会话 Plan → Tasks 完整样本 0 份、后继任务自然采用经验 0 次、退回与一次通过配对 0 组（已有退回 1 份）。取样范围限于本地可见记录。
+
+## 12 月 3 日 `spec-prd` 入口瘦身落地（U1–U3 已完成，待独立自然入口复验）
+
+基于 12 月 2 日 PRD 截断取证，单开实施计划 [2026-12-03-001-refactor-spec-prd-entry-slim-plan.md](./2026-12-03-001-refactor-spec-prd-entry-slim-plan.md) 将 `skills/spec-prd/SKILL.md` 从 `349` 行 / `69,655` 字节重构为 `187` 行 / `26,830` 字节（带行号单次读取 `28,139` 字节，低于 `40,108` 字节实测截断线），抽离 `references/phase1-analysis-and-closure.md` 与 `references/execution-protocols.md`，收紧 `workflow-entry-budget.json` 并刷新本仓 8 宿主投影。18 组测试与入口 lint 全绿；独立新会话自然入口实测待执行，详见 [验证记录](../validation/2026-12-03-spec-prd-entry-slim/README.md)。
