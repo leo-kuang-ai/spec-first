@@ -88,10 +88,4 @@ describe('短路检测集成验证 — SUP-19', () => {
 
     expect(true).toBe(true);
   });
-
-  test.skip('集成测试需要完整 fixture（已由现有测试覆盖）', () => {
-    // 完整的集成测试需要构造符合所有合同约束的 fixture。
-    // 核心短路检测逻辑已在 parseSegmentsWithSeparators 测试中验证。
-    // 完整的 end-to-end 行为由 spec-work-outcome-judges.test.js 覆盖。
-  });
 });

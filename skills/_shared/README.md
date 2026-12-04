@@ -5,6 +5,7 @@ Edit shared wording in `skills/_shared/references/`. Each listed package ships a
 | Shared source | Packages receiving a copy | When the package reads it |
 |---|---|---|
 | `html-rendering.md` | `spec-plan`, `spec-ideate`, `spec-brainstorm` | Present the selected artifact as a single HTML document; its producer's section contract supplies the content. |
+| `html-rendering-visuals-and-style.md` | `spec-plan`, `spec-ideate`, `spec-brainstorm` | On-demand companion for custom style precedence (`DESIGN.md`), inline SVG diagrams, requirements wireframes, and HTML affordance idioms. |
 | `markdown-rendering.md` | `spec-plan`, `spec-ideate`, `spec-brainstorm` | Present the selected artifact in Markdown, preserving producer-owned headings, metadata and IDs. |
 | `concepts-vocabulary.md` | `spec-compound`, `spec-compound-refresh` | Capture or maintain project terms in `CONCEPTS.md`; lightweight capture can update but not seed a glossary. |
 | `settled-decisions.md` | `spec-plan`, `spec-brainstorm` | Carry examined user choices into their owning technical or product decision without asking again or inventing assent. |

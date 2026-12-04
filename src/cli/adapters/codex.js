@@ -9,7 +9,7 @@ const {
 const { rewriteSourceSkillRuntimePaths } = require('../skill-path-rewrite-markers');
 const { listBundledAgentNames, listBundledSkills } = require('../plugin');
 const { isCodexHomeProjectRoot, effectiveCodexHome } = require('../helpers/global-config-dir');
-const { isRuntimeSetupSurface } = require('../runtime-setup-identity');
+const { isRuntimeSetupSurface, injectRuntimeSetupHostPin } = require('../runtime-setup-identity');
 const SESSION_START_TEMPLATE_PATH = path.join(__dirname, '..', '..', '..', 'templates', 'codex', 'hooks', 'session-start');
 const SESSION_START_CMD_TEMPLATE_PATH = path.join(__dirname, '..', '..', '..', 'templates', 'codex', 'hooks', 'session-start.cmd');
 const HOOKS_JSON_TEMPLATE_PATH = path.join(__dirname, '..', '..', '..', 'templates', 'codex', 'hooks', 'hooks.json');
@@ -281,18 +281,11 @@ function isSkillEntrypointContext(context = {}) {
 }
 
 function addSharedSetupHostPin(content) {
-  if (content.includes('## Shared Setup Host Pin')) {
-    return content;
-  }
-
-  return content.replace(/## Workflow Modes\n/, [
-    '## Shared Setup Host Pin',
-    '',
-    'When this generated Skill invokes `skills/spec-runtime-setup/scripts/*`, set `MCP_SETUP_HOST` for the host session that runs it: `MCP_SETUP_HOST=codex` under Codex (user-level Codex config), or `MCP_SETUP_HOST=zcode` under ZCode (workspace `.zcode/config.json` under `mcp.servers`). For Google Antigravity CLI, use `MCP_SETUP_HOST=agy` after the user confirms Antigravity CLI is the current host. Do not infer a host from PATH or the shared skill directory.',
-    '',
-    '## Workflow Modes',
-    '',
-  ].join('\n'));
+  return injectRuntimeSetupHostPin(content, {
+    hostLabel: 'codex/zcode/pi/agy',
+    heading: '## Shared Setup Host Pin',
+    body: 'When this generated Skill invokes `skills/spec-runtime-setup/scripts/*`, set `MCP_SETUP_HOST` for the host session that runs it: `MCP_SETUP_HOST=codex` under Codex (user-level Codex config), or `MCP_SETUP_HOST=zcode` under ZCode (workspace `.zcode/config.json` under `mcp.servers`). For Google Antigravity CLI, use `MCP_SETUP_HOST=agy` after the user confirms Antigravity CLI is the current host. Do not infer a host from PATH or the shared skill directory.',
+  });
 }
 
 function preserveUsingSpecFirstHostInstallNotes(content) {

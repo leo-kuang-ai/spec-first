@@ -94,7 +94,11 @@ const deploymentVerificationActivationCases = JSON.parse(fs.readFileSync(
 
 describe('spec-code-review current contracts', () => {
   test('示例中的每个展示编号只指向一个位置，行动表沿用主表编号', () => {
-    const example = outputTemplate.split('```markdown\n')[1].split('\n```')[0];
+    const exampleDoc = fs.readFileSync(
+      path.join(repoRoot, 'skills/spec-code-review/references/review-output-examples.md'),
+      'utf8',
+    );
+    const example = exampleDoc.split('```markdown\n')[1].split('\n```')[0];
     const byId = new Map();
     const locationRows = section => [...section.matchAll(/^\| (H?\d+) \| `([^`]+)`/gm)];
     for (const [, id, location] of locationRows(example)) {

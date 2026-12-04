@@ -92,12 +92,13 @@
           "references/diff-scope.md",
           "references/dispatch-reviewers.md",
           "references/persona-catalog.md",
+          "references/review-output-examples.md",
           "references/select-and-route.md",
           "references/subagent-template.md",
           "references/validator-template.md"
         ],
-        "max_lines": 860,
-        "max_bytes": 103638
+        "max_lines": 741,
+        "max_bytes": 98318
       }
     },
     "spec-compound": {
@@ -192,6 +193,7 @@
           "references/agents/web-researcher.md",
           "references/decomposition.md",
           "references/elsewhere-and-optional-grounding.md",
+          "references/html-rendering-visuals-and-style.md",
           "references/ideation-visual-guidance.md",
           "references/issue-intelligence.md",
           "references/markdown-rendering.md",
@@ -200,8 +202,8 @@
           "references/user-research-artifacts.md",
           "references/web-research-cache.md"
         ],
-        "max_lines": 1401,
-        "max_bytes": 121442
+        "max_lines": 1131,
+        "max_bytes": 107133
       }
     },
     "spec-prd": {
@@ -313,6 +315,109 @@
         ],
         "max_lines": 153,
         "max_bytes": 20989
+      }
+    },
+    "spec-optimize": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/loop.md",
+          "references/measurement-only-calibration.md",
+          "references/measurement.md",
+          "references/persistence.md",
+          "references/spec.md",
+          "references/usage-guide.md",
+          "references/wrap-up.md"
+        ],
+        "max_lines": 180,
+        "max_bytes": 16498
+      }
+    },
+    "spec-compound-refresh": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/classify.md",
+          "references/commit.md",
+          "references/concepts-vocabulary.md",
+          "references/discoverability.md",
+          "references/investigate.md",
+          "references/modes.md",
+          "references/per-action-flows.md",
+          "references/publication.md",
+          "references/report.md",
+          "references/scope.md",
+          "references/vocabulary-refresh.md",
+          "references/worth-audit.md"
+        ],
+        "max_lines": 166,
+        "max_bytes": 15340
+      }
+    },
+    "spec-sweep": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/interview.md",
+          "references/run.md",
+          "references/state-schema.md"
+        ],
+        "max_lines": 127,
+        "max_bytes": 14429
+      }
+    },
+    "spec-write-tasks": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/execution-handoff-contract.md",
+          "references/task-pack-schema.md",
+          "references/task-quality-guide.md"
+        ],
+        "max_lines": 143,
+        "max_bytes": 11295
+      }
+    },
+    "spec-lfg": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/plan-brief.md",
+          "references/pr-watch-loop.md",
+          "references/review-followup.md",
+          "references/shipping-tail.md",
+          "references/stage-routing.md",
+          "references/task-visibility.md",
+          "references/work-return.md"
+        ],
+        "max_lines": 81,
+        "max_bytes": 9458
+      }
+    },
+    "spec-resolve-pr-feedback": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/evaluation-rubric.md",
+          "references/full-mode.md",
+          "references/pipeline-mode.md",
+          "references/pipeline-return.md",
+          "references/targeted-mode.md"
+        ],
+        "max_lines": 126,
+        "max_bytes": 10083
       }
     }
   }

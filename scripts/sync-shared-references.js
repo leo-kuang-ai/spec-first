@@ -28,6 +28,11 @@ const SYNC_MAP = {
     'skills/spec-ideate/references/html-rendering.md',
     'skills/spec-brainstorm/references/html-rendering.md',
   ],
+  'html-rendering-visuals-and-style.md': [
+    'skills/spec-plan/references/html-rendering-visuals-and-style.md',
+    'skills/spec-ideate/references/html-rendering-visuals-and-style.md',
+    'skills/spec-brainstorm/references/html-rendering-visuals-and-style.md',
+  ],
   'markdown-rendering.md': [
     'skills/spec-plan/references/markdown-rendering.md',
     'skills/spec-ideate/references/markdown-rendering.md',
