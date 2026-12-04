@@ -119,53 +119,7 @@ unrelated units only when a section you are already reading cites them.
 
 ## Decide whether a plan doc is warranted at all
 
-Not every invocation of `spec-plan` should produce a plan document. For
-genuinely atomic work, the doc is ceremony — the implementer (whether
-`spec-work` or a human) can act directly without IDed units, KTDs, or
-Requirements as a checklist.
-
-**Bias toward producing a plan.** The risk asymmetry favors writing one:
-a thin plan doc for small work is mild ceremony, but skipping a plan when
-one was warranted costs the implementer real time (reinvented decisions,
-lost unit boundaries, no IDed requirements to verify against). When unsure,
-write the plan.
-
-**Skip implementation-ready plan creation only when ALL of these hold:**
-
-- The work is **atomic** — fits in one commit, no meaningful unit boundaries
-  to break out independently.
-- There are **no design choices that constrain implementation** — no
-  Key Technical Decisions worth recording. If the work needs the implementer
-  to make a choice between two approaches, those approaches are KTDs and
-  a plan is warranted.
-- There are **no scope boundaries worth pinning** in writing — the work
-  scope is self-evident from the user's request.
-- **No upstream artifact** (a brainstorm with R-IDs, an incident report,
-  a deferred-follow-up item from a prior plan) needs traceability through
-  this plan.
-
-**Stress test the "looks atomic" case.** Many requests look atomic at first
-glance but hide design decisions:
-
-- *"Add caching to this endpoint"* — sounds atomic, but TTL, invalidation,
-  cache key shape, and backend selection are all KTDs. Write the plan.
-- *"Migrate from package A to package B"* — sounds mechanical, but
-  semantic differences between the packages create migration KTDs. Write
-  the plan.
-- *"Add rate limiting"* — sounds small, but algorithm, scope, and
-  configurability are all KTDs. Write the plan.
-
-vs. genuine skip cases:
-
-- *"Fix typo in README line 47"* — atomic, no KTDs, skip the plan.
-- *"Rename `oldFn` to `newFn` across the repo"* — mechanical, no design
-  choices, skip the plan.
-- *"Bump dependency X to v2.3.1"* — mechanical, skip the plan (unless the
-  bump introduces breaking changes that warrant unit-by-unit migration).
-
-When skipping the plan doc, the work proceeds directly to `spec-work` or to
-implementation, and any decisions made along the way land in the commit
-message or `docs/solutions/` if they're worth carrying forward.
+Bias toward producing a plan when unsure; skip formal plan creation only when the work is truly atomic (one commit, no KTDs, self-evident scope, no upstream R-IDs). For stress-test examples and skip criteria, load `references/plan-sections-optional.md`.
 
 ## Implementation-ready hard floor
 
@@ -250,138 +204,11 @@ In the existing Goal Capsule, use reader-verifiable behavioral statements to spe
 
 ## Include when material
 
-These sections are present when they carry information that isn't covered
-elsewhere. The test is not "is this a substantial plan?" — it is
-*"does this specific plan have content this section would surface?"* Filling
-a section with placeholder prose is worse than omitting it.
+Include optional sections only when they carry material content (omit empty placeholders). For the full optional-sections catalog (High-Level Technical Design, Scope Boundaries, Open Questions, Risks & Dependencies, Acceptance Examples, Documentation/Operational Notes, Sources/Research), agent agency rules, and prose-economy checklist, load `references/plan-sections-optional.md`. Always apply these three high-risk boundary rules when triggered:
 
-- **High-Level Technical Design** — include when the technical approach has
-  shape that prose alone doesn't carry well: architecture across components,
-  sequencing across processes, state machines, branching gates.
-  Visualizations (component topology, sequence, swim lane, flowchart,
-  data-flow) typically live here. Skip when the approach is a one-paragraph
-  pattern application that the prose itself conveys.
-
-- **Scope Boundaries** — include when scope is contested, when there are
-  tempting non-goals worth naming explicitly, or when "deferred for later"
-  needs distinguishing from "outside the product's identity." Skip when scope
-  is obvious from Requirements alone.
-
-- **Open Questions** — include when there are genuinely unresolved items that
-  block planning or implementation. Skip when the plan is complete; an empty
-  "Open Questions: none" section signals false uncertainty.
-
-- **System-Wide Impact** — include when the change affects cross-cutting
-  concerns (data lifecycles, auth boundaries, performance posture, cardinal
-  rules, shared infrastructure, agent/tool parity, prompt context, shared
-  workspaces). For multi-surface work, enumerate only materially-considered
-  client, service/backend, API/schema/event contract, data,
-  operational/rollout, verification/test, and agent/tool surfaces; mark each
-  `in-scope`, `out-of-scope: <reason>`, or
-  `deferred: <owner/trigger>`. Omit irrelevant surfaces rather than filling
-  a closed matrix with `not-applicable`. Skip for changes localized to one
-  component where the impact is self-evident.
-
-- **Risks & Dependencies** — include when there are real risks worth flagging
-  (external service changes, version pins under churn, behavioral assumptions
-  worth highlighting) or material upstream dependencies. Skip for low-risk
-  localized work.
-
-- **Acceptance Examples** — include when any requirement has a state-dependent
-  or conditional shape ("When X, Y") where the prose alone leaves ambiguity
-  about edge cases. Skip when all requirements are unconditional and
-  unambiguous.
-
-- **Documentation / Operational Notes** — include when documentation,
-  monitoring, runbooks, or rollout steps need explicit notes. Skip when the
-  work is purely internal and uses existing operational scaffolding without
-  modification.
-
-- **Sources / Research** — surface the research that orients the implementer
-  or justifies load-bearing choices. The test: *"if I were the implementer
-  reading this cold, would this breadcrumb help me make better choices?"*
-  Yes → surface (code locations like `services/convex/reports.ts:174-176`,
-  external docs, RFCs, constraints, prior plans — the category is inclusive,
-  not enumerated). Process exhaust (reading the user's prompt, glancing at
-  obvious entry points, restating prose) → omit. Surface inline next to the
-  KTD or unit it justifies, or as a dedicated section — both shapes work.
-
-- **Evidence & Limitations** — include when provider output, historical
-  learnings, cross-repo reads, dirty-worktree state, or external research
-  materially shapes a decision. Record direct refs, provenance/freshness,
-  limitations, and plan impact. Omit when no such evidence is load-bearing.
-
-- **Existing Capability / Composition / Source Ownership** — include as a KTD
-  or unit field when a plan proposes a new abstraction, adapter or orchestrator,
-  integration seam, or durable source surface. Record the architecture posture
-  as `reuse / extend / compose / new`, the existing capabilities and owners
-  inspected, and the chosen source-of-truth or extension point. For
-  `compose / thin-glue`, state the narrow glue responsibility, participating
-  authorities, failure propagation, and observability/evidence boundary. For
-  `new`, state the rejected owner or composition shape and boundary reason.
-  Do not create a long matrix for ordinary changes, and do not turn this into a
-  mandatory artifact schema.
-
-## Agent agency
-
-The catalog is a floor, not a ceiling. When the plan's content doesn't fit
-any catalog section, introduce a new one — don't force the content into a
-section it doesn't belong in. Content drives section choices, not vice
-versa.
-
-The agent also picks per artifact:
-
-- Whether Problem Frame merges into Summary for legacy/non-unified artifacts only; unified artifacts retain distinct sections, and upstream Product Contract bytes remain unchanged
-- Sub-groupings (Requirements by capability, KTDs by component, Units phased
-  into milestones)
-- How much detail each section carries
-- Whether HTD has one diagram, several, or none — and whether visualizations
-  live in HTD or embedded in other sections
-
-## Prose economy
-
-"Include when material" sizes *which* sections appear; this sizes *how the kept
-prose reads*. A section can be material and still be written loosely — the
-failure mode is a material section padded into a wall of text where
-contradictions hide and the implementing agent loses the thread. A deep plan
-earns length through coverage (more units, more traced requirements, real
-risks), never through wordiness around that coverage.
-
-Hold every kept section to these:
-
-- **Lead with the decision or outcome.** Put the conclusion first, then the
-  reason, then background; keep one claim plus its support per paragraph. Don't
-  bury a Key Technical Decision, the chosen scope, an open blocker, or a unit
-  goal beneath its rationale. This does not override section roles — Summary
-  stays proposal-only, Problem Frame stays motivation-only and never restates
-  the remedy.
-- **One idea per sentence.** A Summary is a handful of sentences, not one
-  sentence with five semicolons and four parentheticals. A KTD's rationale is
-  the load-bearing reason, not every reason.
-- **A requirement or unit is one sentence of intent plus at most one
-  qualifier.** When it would specify two outcomes ("either A or B, the
-  implementer decides"), state the intent and send the fork to Open Questions —
-  don't write both arms in full inside the item.
-- **Cut hedges and intensifiers.** "Critically", "deliberately", "explicitly",
-  "genuinely", "actually", "simply" carry nothing the implementer acts on.
-- **Prefer the verb to the nominalization.** "Demote the grid", not "the
-  demotion of the grid is the deliberate change in this plan".
-
-Precision is not padding: keep file paths, IDs, dates, domain terms,
-conditionals, and exact thresholds verbatim; when a concrete anchor is knowable
-from the work already done, use it instead of a vague abstraction. Economy
-targets the connective tissue around precision, never the precision itself.
-
-**Resolve in place; don't stratify.** When deepening, a doc-review pass, or a
-later decision supersedes earlier text, rewrite or remove the original — don't
-leave it standing as strikethrough or stack a separate "resolutions" layer on
-top of it. Version control holds the history. Stacked strata double the reading
-surface and hide which text is live.
-
-**Named test, run before the plan is declared written:** could the implementer
-find a contradiction in each section in one pass? A sentence carrying more than
-one parenthetical, or an item specifying two outcomes, fails the test — split it
-or defer it.
+- **System-Wide Impact** — for multi-surface work, enumerate only materially-considered client, service/backend, API/schema/event contract, data, operational/rollout, verification/test, and agent/tool surfaces; mark each `in-scope`, `out-of-scope: <reason>`, or `deferred: <owner/trigger>`. Omit irrelevant surfaces rather than filling a closed matrix with `not-applicable`.
+- **Evidence & Limitations** — include when provider output, historical learnings, cross-repo reads, dirty-worktree state, or external research materially shapes a decision; record direct refs, provenance/freshness, limitations, and plan impact.
+- **Existing Capability / Composition / Source Ownership** — when proposing a new abstraction, adapter/orchestrator, integration seam, or durable source surface, record posture as `reuse / extend / compose / new`, inspected capabilities/owners, and source-of-truth/extension point. For `compose / thin-glue`, state narrow glue responsibility, participating authorities, failure propagation, and observability/evidence boundary; for `new`, state the rejected owner/composition shape and boundary reason.
 
 ## Plan metadata fields
 

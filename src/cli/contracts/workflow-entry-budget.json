@@ -134,18 +134,21 @@
           "references/agents/web-researcher.md",
           "references/approach-altitude.md",
           "references/deepening-workflow.md",
+          "references/external-research.md",
           "references/frontend-engineering-lens.md",
           "references/high-risk-plan-lens.md",
           "references/html-rendering.md",
           "references/interface-and-evolution-lens.md",
+          "references/issue-creation.md",
           "references/output-contracts.md",
+          "references/plan-sections-optional.md",
           "references/resume.md",
           "references/synthesis-summary.md",
           "references/technical-design-review.md",
           "references/universal-planning.md"
         ],
-        "max_lines": 1887,
-        "max_bytes": 206530
+        "max_lines": 1643,
+        "max_bytes": 188306
       }
     },
     "spec-work": {
