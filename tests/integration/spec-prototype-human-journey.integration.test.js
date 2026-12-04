@@ -57,7 +57,10 @@ describe('spec-prototype preview lifecycle', () => {
     try {
       const info = JSON.parse(run(['start', '--root', root], root));
       expect(info.status).toBe('started');
-      const page = await get(info.url);
+      const redirect = await get(info.url);
+      expect(redirect.status).toBe(302);
+      expect(redirect.headers.location).toBe('/density-question/index.html');
+      const page = await get(`${info.url}${redirect.headers.location}`);
       expect(page.status).toBe(200);
       expect(page.body).toContain('question build');
       const direct = await get(`${info.url}/density-question/index.html`);

@@ -8,11 +8,7 @@ Apply SKILL.md Model Tiers and `references/scope-gates.md`'s resolved mode/scali
 
 Before generating ideas, gather grounding. The dispatch set depends on the mode chosen in Phase 0.3. Web research runs only with `external_research_authorization: authorized`. When the user supplied a research artifact, the user-supplied research handling below still runs in all modes because the user named that input directly. Learnings runs in repo mode and elsewhere-software, and is **skipped by default in elsewhere-non-software** — the CWD repo's `docs/solutions/` almost always contains engineering patterns that do not transfer to naming, narrative, personal, or non-digital business topics.
 
-**Surprise-me grounding depth.** When Phase 0.2 routed to surprise-me mode, Phase 1 must produce richer material than specified mode — Phase 2 sub-agents will discover their own subjects from what Phase 1 returns, so texture matters:
-
-- **Repo mode surprise-me:** the codebase-scan sub-agent samples a few representative files per top-level area (not just reads the top-level layout + AGENTS.md), surfaces recent PR/commit activity as signal about what's actively being worked on, and — when issue intelligence runs — passes issue themes as first-class input rather than footnote. Keep the scan bounded: representative, not exhaustive.
-- **Elsewhere mode surprise-me:** user-context synthesis extracts themes, recurring language, tensions, and omissions from whatever the user supplied, rather than just restating it. Web research broadens beyond narrow prior-art for a single subject toward the domain's landscape.
-- Specified mode keeps the current shallower scan — the user's named subject anchors what's relevant, so broader exploration is unnecessary.
+**Non-default grounding legs (on-demand):** When running in **Surprise-me** mode, **Elsewhere** mode, with `external_research_authorization: authorized` (**Web Research**), with **user-supplied research artifacts**, or with opt-in **Slack context**, load `references/elsewhere-and-optional-grounding.md` before dispatching Phase 1. (Web research also uses `references/web-research-cache.md` on dispatch; user-supplied research artifacts also use `references/user-research-artifacts.md`.)
 
 Generate a `<run-id>` once at the start of Phase 1 (8 hex chars). Reuse it for the V15 cache file (this phase) and the V17 checkpoints (Phases 2 and 4) so they share one per-run scratch directory.
 
@@ -73,33 +69,7 @@ External research, issue-tracker access, and provider calls are opt-in evidence 
 
 4. **Issue intelligence** (conditional) — only when Phase 0.2 identified tracker intent and `external_research_authorization: authorized`, read `references/issue-intelligence.md` before starting. Run SCAN alongside the other authorized grounding roles; inspect unavailable/insufficient-signal outcomes before any scoping question; resolve scope; then run CLUSTER against the same saved scan and await its result. Carry coverage accounting into the summary. Without research authority, record `external_research_authorization_missing` and do not access the tracker. Worker dispatch remains separately gated.
 
-**Elsewhere mode dispatch (skip the codebase scan; user-supplied context is the primary grounding):**
-
-1. **User-context synthesis** — dispatch a general-purpose sub-agent (cheapest capable model) to read the user-supplied context from Phase 0.4 intake plus any rich-prompt material, and return a structured grounding summary that mirrors the codebase-context shape (project shape → topic shape; notable patterns → stated constraints; pain points → user-named pain points; leverage points → opportunity hooks the context implies). This keeps Phase 2 sub-agents agnostic to grounding source.
-
-2. **Learnings search** *(elsewhere-software only; skipped by default in elsewhere-non-software)* — read `references/agents/learnings-researcher.md` and dispatch a generic subagent seeded with that local prompt plus the topic summary in case relevant institutional knowledge exists (skill-design patterns, prior solutions in similar shape). Skip for elsewhere-non-software: the CWD's `docs/solutions/` is unlikely to be topically relevant for non-digital topics, and running it risks polluting generation with unrelated engineering patterns.
-
-3. **Web research** — same as repo mode (see subsection below).
-
-Issue intelligence does not apply in elsewhere mode. Slack research is opt-in for both modes (see "Slack context" below).
-
-#### Web Research (V5, V15)
-
-Opt-in for both modes. Run only when `external_research_authorization: authorized`; otherwise omit the `web-researcher` local prompt and record `external_research_authorization_missing` in the consolidated grounding summary. Explicit skip phrases keep the fact missing and must never be overridden by mode, depth, cache availability, or provider readiness.
-
-Reuse prior web research within a session via a sidecar cache — see `references/web-research-cache.md` for the cache file shape, reuse check, append behavior, and platform-degradation rules. Read it the first time the `web-researcher` local prompt would be dispatched in this run (and on every subsequent dispatch where the cache might apply).
-
-When dispatching web research, read `references/agents/web-researcher.md` and seed a generic worker with that prompt. Pass the focus hint, a brief planning context summary (one or two sentences), and the mode. Do not pass codebase content — the prompt operates externally. Request the balanced mid-tier only when `worker_model_override: supported`; otherwise omit the override and inherit.
-
-#### User-Supplied Research Artifacts
-
-Applies in all modes whenever the prompt or intake names a file of *gathered evidence* — a social-listening or search-research report, survey export, analytics dump, interview notes — at any path, inside or outside the repo.
-
-**Routing test (directive vs evidence).** A named file is *directive* when ideas that ignore or contradict it would be wrong (a spec, a TODO list, feedback the user wants addressed) — in repo mode that is the User-named references path, and it rides in `<constraints>` at dispatch. A file is *evidence* when it is signal about the world that ideas may draw on and cite. Research artifacts are evidence: they enter the evidence layer, never `<constraints>` — engagement-ranked chatter must inform ideas, not veto them.
-
-**Repo-mode coordination.** Apply this routing test *before* dispatching the Phase 1 quick context scan: when a research artifact is a root-level `*.md` the focus hint names, list it on the scan prompt's research-artifacts line so the scan gists it under `Additional context` instead of fully reading it into `User-named references`. Each file takes exactly one path — distillation here, never both.
-
-After classifying files, read `references/user-research-artifacts.md` before the grounding batch. That reference owns small-artifact inclusion, distiller payloads, dossiers, and provenance. Await every selected distiller before consolidation.
+**Elsewhere mode, Web Research (V5/V15), User-Supplied Research Artifacts, and opt-in Slack context:** load `references/elsewhere-and-optional-grounding.md` when any of those legs apply (elsewhere mode skips the codebase scan; web research runs only with `external_research_authorization: authorized` and uses `references/web-research-cache.md`; evidence files are classified directive-vs-evidence before batching and distilled via `references/user-research-artifacts.md`; Slack is opt-in only).
 
 #### Consolidated Grounding Summary
 
@@ -114,9 +84,7 @@ Consolidate all dispatched results into a short grounding summary using these se
 - **User-supplied research** *(when the user provided research artifacts)* — dossier gists with paths, or inline content for small artifacts; kept distinct from External context so source provenance stays visible
 - **Slack context** *(when present)* — organizational context
 
-**Failure handling.** Grounding subagent failures follow "warn and proceed" — never block on grounding failure. If the web-research local prompt fails (network, tool unavailable), log a warning ("External research unavailable: {reason}. Proceeding with internal grounding only.") and continue. If elsewhere-mode intake produced no usable context, note in the grounding summary that context is thin so Phase 2 subagents can compensate with broader generation.
-
-**Slack context** (opt-in, both modes) — never auto-dispatch. When the user asks for Slack context and Slack tools are available, read `references/agents/slack-researcher.md` and dispatch a generic subagent seeded with that local prompt plus the focus hint in parallel with other Phase 1 subagents. When tools are present but the user did not ask, mention availability in the grounding summary so they can opt in. When the user asked but no Slack tools are reachable, surface the install hint instead.
+**Failure handling.** Grounding subagent failures follow "warn and proceed" — never block on grounding failure. If the web-research local prompt fails (network, tool unavailable), log a warning ("External research unavailable: {reason}. Proceeding with internal grounding only.") and continue. If elsewhere-mode intake produced no usable context, note in the grounding summary that context is thin so Phase 2 subagents can compensate with broader generation. (For opt-in Slack context, see `references/elsewhere-and-optional-grounding.md`.)
 
 ## Focus and coverage
 

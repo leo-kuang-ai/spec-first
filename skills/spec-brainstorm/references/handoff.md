@@ -127,41 +127,4 @@ Do not print the closing summary first.
 
 **If user selects "Open in browser":** Display the absolute path to the `.html` unified plan so the user can open it locally. Where the platform exposes a browser-opening primitive (e.g., `open` on macOS, `xdg-open` on Linux, `start` on Windows), the agent may invoke it directly; otherwise print the absolute path and let the user open it. After the path is displayed (or the browser is opened), return to the Phase 4 options so the user can pick a follow-up action.
 
-**If the user indicates they're finished** (says "done"/"that's all", or dismisses the menu without picking an option): display the closing summary (see 4.3) and end the turn.
-
-#### 4.3 Closing Summary
-
-Use the closing summary only when this run of the workflow is ending or handing off, not when returning to the Phase 4 options.
-
-In both templates below, substitute `<absolute path to unified plan>` with the
-actual file path written this run — `.md` for `OUTPUT_FORMAT=md`, `.html` for
-`OUTPUT_FORMAT=html`. Do not emit a hardcoded `.md` path when the artifact is
-HTML, or the closing summary will point users at a file that was never written.
-
-When complete and ready for planning, display:
-
-```text
-Requirements are ready for planning. This handoff does not authorize implementation.
-
-Plan artifact: <absolute path to unified plan>  # omit line if no artifact was created
-
-Key decisions:
-- [Decision 1]
-- [Decision 2]
-
-Recommended next step: `spec-plan <actual artifact path or concise confirmed scope>`
-```
-
-If the user pauses with `Resolve Before Planning` still populated, display:
-
-```text
-Brainstorm paused.
-
-Plan artifact: <absolute path to unified plan>  # omit line if no artifact was created
-
-Planning is blocked by:
-- [Blocking question 1]
-- [Blocking question 2]
-
-Resume with `spec-brainstorm` when ready to resolve these before planning.
-```
+**If the user indicates they're finished** (says "done"/"that's all", or dismisses the menu without picking an option), or pauses with `Resolve Before Planning` populated: load `references/handoff-closing-summary.md` to emit the format-accurate closing summary (with the actual `.md` or `.html` absolute path) and end the turn.

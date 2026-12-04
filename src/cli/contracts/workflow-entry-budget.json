@@ -57,6 +57,8 @@
         "on_demand": [
           "references/agents/slack-researcher.md",
           "references/blindspot-pass.md",
+          "references/brainstorm-authoring-craft.md",
+          "references/handoff-closing-summary.md",
           "references/html-rendering.md",
           "references/model-tiers.md",
           "references/product-pressure-test.md",
@@ -64,8 +66,8 @@
           "references/universal-brainstorming.md",
           "references/verdict-routing.md"
         ],
-        "max_lines": 1193,
-        "max_bytes": 104833
+        "max_lines": 1033,
+        "max_bytes": 97862
       }
     },
     "spec-code-review": {
@@ -189,14 +191,17 @@
           "references/agents/slack-researcher.md",
           "references/agents/web-researcher.md",
           "references/decomposition.md",
+          "references/elsewhere-and-optional-grounding.md",
+          "references/ideation-visual-guidance.md",
           "references/issue-intelligence.md",
           "references/markdown-rendering.md",
+          "references/post-ideation-refine-and-finish.md",
           "references/universal-ideation.md",
           "references/user-research-artifacts.md",
           "references/web-research-cache.md"
         ],
-        "max_lines": 1527,
-        "max_bytes": 133567
+        "max_lines": 1401,
+        "max_bytes": 121442
       }
     },
     "spec-prd": {

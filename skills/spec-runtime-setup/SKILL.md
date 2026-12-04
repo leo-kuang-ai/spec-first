@@ -72,7 +72,7 @@ Active `.spec-first/config.local.yaml` consumers are: `verification_profile_path
 
 `plan_output`, `brainstorm_output`, and `ideate_output` are all active local rendering preferences. The consumer reads only the uncomments and valid `md` / `html` values; missing, invalid, or still commented values are respectively fallback to `spec-plan=md`, `spec-brainstorm=md`, `spec-ideate=html`. Pipeline override is still decided independently by each consumer. Runtime Setup exposes and protects only these keys, does not invoke the corresponding workflow, and does not elevate local rendering preferences to runtime authority. Missing local config is not a blocker.
 
-## Setup Posture And Responsibility Triage
+## Workflow Modes
 
 Select responsibility and mode from the current user request before running any command:
 
