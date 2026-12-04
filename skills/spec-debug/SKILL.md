@@ -88,13 +88,7 @@ Read `references/investigate.md` now for issue provenance, the dirty-tree compar
 
 **Repository and source boundary:** Resolve the current Git root before repo-dependent investigation. In a parent workspace, bounded read-only orientation may compare likely child repos, but require a single `target_repo` or explicit per-fix repo scope before any behavior-bearing test, instrumentation write, or fix. Do not let cwd or broad discovery choose a sibling repo. Canonical checked-in source is the fix owner; generated runtime mirrors under `.claude/`, `.codex/`, `.agents/skills/`, `.cursor/`, `.kiro/`, or `.qoder/` are not source. If runtime drift is causal, repair source/generation first and regenerate only with explicit authorization.
 
-**If the input references an issue tracker**, fetch it:
-- GitHub (`#123`, `org/repo#123`, github.com URL): Parse the issue reference from `<bug_description>` and fetch with `gh issue view <number> --json title,body,comments,labels`, adding `--repo <org/repo>` whenever the reference or URL names a different repository — a bare `<number>` resolves against the current repo and would fetch the wrong issue. For URLs, pass the URL directly to `gh`.
-- Other trackers (Linear URL/ID, Jira URL/key, any tracker URL): Attempt to fetch using available MCP tools or by fetching the URL content. If the fetch fails — auth, missing tool, non-public page — ask the user to paste the relevant issue content. Ensure the fetch includes the full comment thread, not just the opening description.
-
-Read the full conversation — the original description AND every comment, with particular attention to the latest ones. Comments frequently contain updated reproduction steps, narrowed scope, prior failed attempts, additional stack traces, or a pivot to a different suspected root cause; treating the opening post as the whole picture often sends the investigation in the wrong direction. Extract reported symptoms, expected behavior, reproduction steps, and environment details from the combined thread. Then proceed to Phase 1.
-
-**Everything else** (stack traces, test paths, error messages, descriptions of broken behavior): the problem statement is the input itself.
+**If the input references an issue tracker** (GitHub `#123`/URL, Linear, Jira), load `references/triage-and-escalation-details.md` and fetch the full conversation including all comments before proceeding to Phase 1. **Everything else** (stack traces, test paths, error messages, descriptions of broken behavior): the problem statement is the input itself.
 
 **Trivial-bug fast-path:** When current source directly confirms the cause (such as a missing import or one-line boundary error) and focused verification is sufficient, explain the cause and repair scope. With explicit repair authorization, perform Phase 3's **Workspace and branch check**, apply the fix, run focused verification, and deliver Phase 4's results. For diagnosis only, deliver and finish. The fast path preserves source, dirty-work preservation, and verification requirements; keep investigating when the cause is uncertain.
 
@@ -127,37 +121,14 @@ Confirm the bug exists and understand its behavior. Run the test, trigger the er
 
 #### 1.2 Verify environment sanity
 
-Before deep code tracing, confirm the environment is what you think it is:
-
-- Correct branch checked out; no unintended uncommitted changes
-- Dependencies installed and up to date (`bun install`, `npm install`, `bundle install`, etc.) — stale `node_modules`/`vendor` is a frequent false lead
-- Expected interpreter or runtime version (check `.tool-versions`, `.nvmrc`, `Gemfile`, etc. against what's actually active)
-- Required env vars present and non-empty
-- No stale build artifacts (`dist/`, `.next/`, compiled binaries from an earlier branch)
-- Dependent local services (database, cache, queue) running at expected versions *when the bug plausibly involves them*
+Confirm branch, clean/expected dependencies, runtime versions, env vars, build artifacts, and relevant local services (see `references/triage-and-escalation-details.md` for the full checklist).
 
 #### 1.3 Trace the code path
 
-Trace data flow backward from the symptom to where valid state first became invalid. Read code-shape to form a hypothesis, then verify with observed values — do not theorize from code alone.
-
-Concrete recipe:
-
-1. Use the runtime stack frame format to locate the exception throw site, then traverse the call stack to inspect the source code of relevant frames. Do not infer the root cause by guessing based on top or bottom output; a thrown point merely indicates the starting position for tracking data.
-2. Identify the first frame where the input data is already invalid — that's the upper bound on where to look.
-3. Instrument the boundaries around that frame: targeted log/print statements, debugger breakpoints, or test assertions that capture *actual* values at function entry/exit. Assumed values lie; observed values don't.
-4. Walk the boundaries until valid input becomes invalid output. That transition is the root cause site.
-
-Do not stop at the first function that looks wrong — the root cause is where bad state originates, not where it is first observed.
-
-As you trace:
-- Check recent changes in files you are reading: `git log --oneline -10 -- [file]`
-- If the bug looks like a regression ("it worked before"), use `git bisect` (see `references/investigation-techniques.md`)
-- Check the project's observability tools for additional evidence:
-  - Error trackers (Sentry, AppSignal, Datadog, BetterStack, Bugsnag)
-  - Application logs
-  - Browser console output
-  - Database state
-- Each project has different systems available; use whatever gives a more complete picture
+Trace data flow backward from the symptom to where valid state first became invalid — verify with observed values, never theorize from code alone:
+1. Use the runtime stack frame format to locate the exception throw site, then traverse the call stack to inspect relevant frames (a throw site is only the starting position for tracing data).
+2. Identify the first frame where input data is already invalid, instrument boundaries around that frame to observe actual values, and walk backward until valid input becomes invalid output (the root cause site).
+3. Check recent changes (`git log --oneline -10 -- [file]`), `git bisect` for regressions (`references/investigation-techniques.md`), and available observability tools (`references/triage-and-escalation-details.md`).
 
 #### 1.4 Check prior work
 
@@ -205,30 +176,9 @@ Offer these options only when repair intent remains unresolved:
 
 Bug materials do not independently authorize repairs; explicit repair requests from the current user still apply. Test recommendations are part of the diagnosis and do not replace actual verification.
 
-**When to suggest brainstorm:** Only when investigation reveals the bug cannot be properly fixed within the current design — the design itself needs to change. Concrete signals observable during debugging:
-
-- **The root cause is a wrong responsibility or interface**, not wrong logic. The module should not be doing this at all, or the boundary between components is in the wrong place. (Observable: the fix requires moving responsibility between modules, not correcting code within one.)
-- **The requirements are wrong or incomplete.** The system behaves as designed, but the design does not match what users actually need. The "bug" is really a product gap. (Observable: the code is doing exactly what it was written to do — the spec is the problem.)
-- **Every fix is a workaround.** You can patch the symptom, but cannot articulate a clean fix because the surrounding code was built on an assumption that no longer holds. (Observable: you keep wanting to add special cases or flags rather than a direct correction.)
-
-Do not suggest brainstorm for bugs that are large but have a clear fix — size alone does not make something a design problem.
-
-#### Smart escalation
-
-If 2-3 hypotheses are exhausted without confirmation, diagnose why:
-
-| Pattern | Diagnosis | Next move |
-|---------|-----------|-----------|
-| Hypotheses point to different subsystems | Architecture/design problem, not a localized bug | Present findings, suggest `spec-brainstorm` |
-| Evidence contradicts itself | Wrong mental model of the code | Step back, re-read the code path without assumptions |
-| Works locally, fails in CI/prod | Environment problem | Focus on env differences, config, dependencies, timing |
-| Fix works but prediction was wrong | Symptom fix, not root cause | The real cause is still active — keep investigating |
+**When to suggest brainstorm & Smart escalation:** Suggest `spec-brainstorm` only when the bug cannot be fixed within the current design (wrong module responsibility, wrong/incomplete spec, or every fix is a workaround — never for size alone). If 2–3 hypotheses are exhausted without confirmation, load `references/triage-and-escalation-details.md` for the Smart Escalation diagnosis matrix and probe retry rules, and present the diagnosis before proceeding.
 
 **Parallel investigation option:** When hypotheses are evidence-bottlenecked across clearly independent subsystems, record `worker_dispatch_authorization`, `capability_probe`, `worker_dispatch_capability`, `worker_context_isolation`, `worker_model_override`, and `worker_bounded_parallelism`, then normalize the path as `worker_dispatch_outcome`. Permission settings govern tool execution; they are not dispatch authorization. Missing authorization forbids discovery and fixes `not_applicable + unknown`, records `dispatch_authorization_missing`, and runs the probes in ranked-likelihood sequential order inline. Only after explicit current-user/upstream authorization may the current-session registry/schema be inspected as `provider_untrusted` evidence: confirmed absence records `subagent_capability_missing`; unavailable/incomplete/ambiguous discovery records `worker_capability_unproven`. Only `available` plus live bounded-parallelism facts permits parallel read-only probes, each with an explicit hypothesis and structured evidence return; otherwise serialize. Unknown isolation is irrelevant for read-only probes but never licenses mutation. No code edits by probe workers, and skip parallelism when hypotheses depend on each other's outcomes.
-
-Present the diagnosis to the user before proceeding.
-
-For an authorized probe dispatch, correct a pre-launch argument rejection once without changing the hypothesis, read-only scope, or required capabilities. Capacity-limited work stays queued until a slot frees; repeated zero capacity uses the bounded sequential path. Other launch failures run the same probes sequentially. Once a probe launches, collect its outcome before retrying; inline probes do not provide independent context evidence.
 
 ---
 
@@ -282,51 +232,10 @@ exits and any durable handoff.
 
 #### Post-fix polish/review tail (before commit or PR)
 
-Run this tail after Phase 3 ran and before the branch-based commit/PR handoff. The goal is to leave the fix PR-ready, not merely locally green.
-
-**Contextual overrides first.** Look at the user's original prompt, loaded memories, and the project's active instructions already in your context for preferences that conflict with automatic post-fix polish or review — for example, "minimal hotfix only", "do not run review", "always ask before cleanup", or "ship the smallest possible diff." A signal must be explicit or clearly applicable. Honor it and state what was skipped.
-
-**Skip the tail only with a reason.** Skip dedicated simplify/review when the fix is purely mechanical or trivial: typo/import-only, formatting/lint-only, dependency/version-only, generated artifacts, docs-only, or roughly under 10 changed lines with no sensitive surface. Still keep the Phase 3 tests and self-review. If skipping, carry the skip reason into the handoff summary.
-
-**Simplify before review when useful.** Invoke `spec-simplify-code` before code review when the current fix diff is non-mechanical and large enough to benefit (default: >=30 changed lines), touches multiple implementation files, introduces a new helper/abstraction, or affects shared/risky surfaces such as auth/authz, public contracts, persistence, concurrency, background jobs, or external services. Use the branch diff only when the branch is skill-owned or clearly contains only this fix. On a pre-existing branch, scope simplification to fix-owned files only when those files were clean before Phase 3. If a fix-owned file already had pre-existing user edits, skip `spec-simplify-code` for that file and record `Simplify: skipped for overlapping pre-existing edits`; file-level simplification could rewrite unrelated hunks the user did not authorize. Do not let simplification widen into unrelated user work.
-
-Pass the original reproducer and regression/characterization test paths to Simplify as `proof-test:<path>`, together with their test-only seams, observed command/log refs and tool-captured current byte identity. Protect these from cleanup edits; equivalent production refactors remain allowed. If a named proof is missing or stale, record the limitation and reconcile it before a verified fix claim. Unknown ownership protects all tests added/changed for the fix. Preserve the same context in a pipeline return for the caller's cleanup pass.
-
-**Review the final fix scope.** After simplification (or after the skip decision), review every non-mechanical fix unless review tooling is unavailable. Use `spec-code-review mode:agent base:<pre-fix-HEAD>` only when the resolved diff is fix-only (the pre-fix tree was clean or an equivalent bounded scope exists); it remains report-only and this debug caller decides which eligible fixes to apply. On a dirty branch with unrelated committed work or overlapping pre-existing edits, do not let review/apply widen into those changes. Use a file-scoped native reviewer when available, otherwise perform an explicit targeted manual review of fix-owned files and record `Code review: targeted manual due to unrelated branch work`. If dedicated review dispatch is unauthorized/unavailable, accept its honest inline degraded result or do the targeted manual scan; never claim independent coverage that did not run.
-
-**Handle residual findings before shipping.** Inspect the review's Actionable Findings and continue in-scope repairs under existing authorization, then rerun affected checks. Ask only about new decisions that change product/design, acceptance, scope, permissions, or material consequences. Do not auto-open a PR with unresolved P0/P1 findings or accept failed required verification. Missing dependencies remain pending, not accepted. For lower-severity residuals covered by explicit risk acceptance, preserve the decision before any outward handoff: if a PR is authorized, pass "Known Residuals" to `spec-commit-push-pr`; otherwise use `docs/residual-review-findings/<branch-or-head-sha>.md` with the accepted findings and source review context, stage it only when committing is authorized, and mention its path. Recording residuals does not itself authorize risk acceptance or landing.
-
-**Re-verify after tail edits.** If simplification or review changed code, rerun the bug's regression test and any targeted checks the tail identified. Never proceed to commit or PR with a red tree.
-
-#### Structured verification closeout
-
-After every fix-owned mutation has stopped, create one fresh safe `run-id` and use the repo-local `.spec-first/workflows/spec-debug/<workspace-slug>/<run-id>/` root. The final check set must distinguish the original reproducer, the regression test, and broader checks; include only commands that actually ran, plus honest `not-run` entries for a selected check that could not run. Write each executed command's bounded, secret-stripped output under `logs/` and keep every `log_path` repo-relative.
-
-- Dry-run or merely schedulable commands are `not-run` with `reason_code: schedulable`.
-- Missing tools are `not-run` with `reason_code: missing_dependency` and populated `missing_tools`.
-- A failed original reproducer after the fix or a failed regression/broader check remains `failed`; do not soften it into confidence prose.
-
-Record the final facts with the debug workflow scope:
-
-```bash
-spec-first internal verification-run-summary record \
-  --workflow spec-debug \
-  --input <verification-run-summary-input.json> \
-  --run-id <run-id> \
-  --target-repo <repo-root> \
-  --json
-```
-
-Then build structured validation claims from `verification-run-summary:<check-id>` refs, add only target-repo-contained regular-file refs for impact/review claims, and run:
-
-```bash
-spec-first internal honest-closeout validate \
-  --input <honest-closeout-claims.json> \
-  --target-repo <repo-root> \
-  --json
-```
-
-Carry the returned `run_summary_ref`, `overall`, `overall_reason_code`, and unsupported/degraded claim reasons into both Debug Summary and Post-Fix Quality. Required reproducer/regression evidence that is failed or not-run blocks a verified fix claim. This workflow owns diagnosis/fix evidence only: it does not create a spec-work durable run artifact; a later `spec-work` caller may consume the repo-relative debug summary ref without changing ownership.
+When Phase 3 modified code, load `references/post-fix-closeout.md` for full contextual overrides, Simplify (`spec-simplify-code`, `proof-test:<path>`), Review (`spec-code-review mode:agent base:<pre-fix-HEAD>` or `Code review: targeted manual due to unrelated branch work`), structured verification closeout commands (`verification-run-summary record --workflow spec-debug` + `honest-closeout validate`), and learning-capture (`spec-compound`) criteria. Core invariants kept inline:
+- Honor explicit user overrides and skip dedicated simplify/review only for mechanical/trivial fixes with a stated reason.
+- **Handle residual findings before shipping.** Inspect Actionable Findings and continue in-scope repairs under existing authorization, then rerun affected checks; Ask only about new decisions that change product/design, acceptance, scope, permissions, or material consequences. **Re-verify after tail edits.** Never proceed to commit or PR with unresolved P0/P1 findings or a red tree.
+- After all fix-owned mutations stop, record `.spec-first/workflows/spec-debug/<workspace-slug>/<run-id>/` verification facts (`schedulable` / `missing_dependency` / `failed`) and validate structured claims via `honest-closeout validate`; failed or not-run required reproducer/regression evidence blocks a verified fix claim.
 
 **Post-fix quality summary.** After the tail, append this block below the Debug Summary before the commit/PR decision:
 
@@ -354,19 +263,6 @@ Resolve two independent facts from the current user request or a visible upstrea
 
 - Without commit authorization, return a verified uncommitted fix with the Debug Summary, Post-Fix Quality, changed files, checks, residuals, and a coherent commit candidate.
 - With commit authorization but without landing authorization, commit only fix-owned verified files; do not push and do not open a PR.
-- With landing authorization, run only the requested landing action after review/residual/re-verification gates close. When the entry came from an issue tracker, include the appropriate auto-close syntax only in the explicitly authorized commit/PR surface.
-- Never stage unrelated pre-existing dirty paths. If safe file ownership cannot be isolated, leave the fix uncommitted and report the blocker even when general commit authorization exists.
+- With landing authorization, run only the requested landing action after review/residual/re-verification gates close. Never stage unrelated pre-existing dirty paths.
 
-#### At the completion checkpoint: consider offering learning capture
-
-Offer when the unit of work completes — not at a PR event: a PR can open early, so a trigger pegged to PR creation is already past by the time the work finishes. The deadline is only that the learning can still be committed to the PR that produced it (not open yet, draft, or under review); capture at the checkpoint rather than deferring to that deadline.
-
-Before offering capture, ask whether the useful insight would be lost if the note were omitted: code, proof tests, types and necessary comments may already preserve it. Repetition count or a one-sentence summary alone does not make durable knowledge valuable. Keep only verified reusable insight with applicability and an invalidation condition, under the existing knowledge-write authority.
-
-Most bugs are localized mechanical fixes (typo, missed null check, missing import) where the only "lesson" is the bug itself. Compounding those clutters `docs/solutions/` without adding value. Decide which path applies:
-
-- **Skip silently** when the fix is mechanical and there's no generalizable insight. Default to this when in doubt.
-- **Offer neutrally** when the lesson can be stated in one sentence — e.g., "X.foo() returns T | undefined when Y, not just T", or "the diagnostic path was non-obvious and worth recording." If you cannot articulate the lesson, skip rather than offer.
-- **Lean into the offer** when the pattern appears in 3+ locations OR the root cause reveals a wrong assumption about a shared dependency, framework, or convention that other code is likely to repeat.
-
-Apply the learning-capture criteria above as the gate: only offer when the fix qualifies (skip silently when it does not). When offering, use an available blocking question tool, or ask in chat if none exists. If the user accepts, run `spec-compound`, then commit and push only the artifacts it actually wrote or updated; if it writes nothing, end without a documentation commit, and only when the same commit and landing authorization still covers that additional durable artifact — otherwise leave it as a verified local follow-up and say so.
+At the completion checkpoint, apply the learning-capture criteria in `references/post-fix-closeout.md` (skip silently for mechanical fixes; offer `spec-compound` only for verified reusable insights).
