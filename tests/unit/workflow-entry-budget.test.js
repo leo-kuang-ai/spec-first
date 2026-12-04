@@ -11,6 +11,9 @@ test('仓库里每个技能的入口文件和已登记的必读路线都在预�
   const routesOf = (skill) => result.rows.find((row) => row.skill === skill).routes;
   expect(routesOf('spec-code-review')['local-report-only'].lines).toBeGreaterThan(0);
   expect(routesOf('spec-debug')['local-diagnose-and-repair'].lines).toBeGreaterThan(0);
+  expect(routesOf('spec-prd')['default-entry'].lines).toBeGreaterThan(0);
+  expect(routesOf('spec-plan')['default-plan'].lines).toBeGreaterThan(0);
+  expect(routesOf('spec-work')['default-implement'].lines).toBeGreaterThan(0);
 });
 
 describe('workflow entry budget lint', () => {
