@@ -1,4 +1,5 @@
 # Changelog
+- v1.16.0 2026-12-04 kuang: refactor(spec-runtime-setup): 完成 `skills/spec-runtime-setup/SKILL.md` 入口瘦身（`390` 行 / `64,860 B` -> `153` 行 / `20,989 B`，带行号单读 `22,060 B`），抽离一跳引用 `workspace-graph-multi-repo.md`、`provider-and-host-modes.md` 与 `output-and-boundaries.md`，新增 `spec-runtime-setup-entry-routing.test.js`，收紧 `workflow-entry-budget.json` 并登记 `spec-runtime-setup` 路由，刷新 8 宿主运行时投影并完成独立只读 Codex 新会话正负例实测与计划收口。 (user-visible)
 - v1.16.0 2026-12-04 kuang: chore(contracts): 提交 `spec-plan` 与 `spec-work` 默认必读路线预算合同及单测断言（承接上方 `zcode` 预算登记变更）。 (internal)
 - v1.16.0 2026-12-04 06:14:06 zcode: feat(skills): 入口体量合同新增规划与实施两条默认路线，必读集合分别为 1887 行和 1097 行，登记为预算上限；加上已有的评审、调试和需求路线，核心链路的入口成本现在都有可见的数字。 (internal)
 - v1.16.0 2026-12-03 kuang: docs(validation): 完成 `spec-prd` 入口瘦身 U4 独立只读 Codex 新会话正负例自然入口实测（均 0 截断、0 恢复读，负例 0 读取重型引用），回填验证记录并将实施计划状态关闭为 `completed`。 (internal)

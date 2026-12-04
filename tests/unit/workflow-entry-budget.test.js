@@ -14,6 +14,7 @@ test('仓库里每个技能的入口文件和已登记的必读路线都在预�
   expect(routesOf('spec-prd')['default-entry'].lines).toBeGreaterThan(0);
   expect(routesOf('spec-plan')['default-plan'].lines).toBeGreaterThan(0);
   expect(routesOf('spec-work')['default-implement'].lines).toBeGreaterThan(0);
+  expect(routesOf('spec-runtime-setup')['default-entry'].lines).toBeGreaterThan(0);
 });
 
 describe('workflow entry budget lint', () => {
