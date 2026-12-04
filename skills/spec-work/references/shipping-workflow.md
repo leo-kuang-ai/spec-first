@@ -59,13 +59,7 @@ Save the reconciliation conclusion or missing-intent list in Completion Response
 
 2. **Simplify** (conditional — separate from code review)
 
-   Before code review, invoke **`spec-simplify-code`** when the diff is non-mechanical and large enough to benefit (default: **>=30 changed lines**; this final pass counts all changed lines, whereas the phase-boundary threshold in `implementation-loop.md` counts substantive human-authored lines only — both defaults coexist on purpose). Skip when the diff is purely mechanical (formatting, dependency bumps, lint-only fixes, generated artifacts).
-
-   This step refines reuse, quality, and efficiency on the **current diff** so any later review sees cleaner code. It is not a substitute for code review.
-
-   Pass `plan:<path>` or a scope hint when the plan or user narrowed what changed. If the skill is unavailable on the harness, skip or perform a brief manual review for obvious duplicate/dead code — proceed with the corresponding review according to risk rules in Step 3.
-
-   At this handoff, apply `references/feedback-and-tests.md` § Preserve proof through cleanup. Pass every evidence-bound test as `proof-test:<path>` with its unit/task, test-only seams, command/log refs and current byte identity. These are protection context, not wider scope. Consume the returned preservation comparison and missing/stale limitations; rerun the original symptom and proof tests after edits before final-tree closeout.
+   Before code review, invoke **`spec-simplify-code`** when the diff is non-mechanical and `>=30` changed lines (skip mechanical formatting/lint/generated diffs). Preserve proof tests per `references/feedback-and-tests.md` and load `references/pr-checklist-and-ops-validation.md` for full Simplify handoff and rerun rules.
 
 3. **Code Review**
 
@@ -205,14 +199,7 @@ Save the reconciliation conclusion or missing-intent list in Completion Response
    For an applicable candidate, invoke `spec-first internal plan-status complete --target-repo <root> --plan <repo-relative-source-plan> --json`. `active → completed` and `plan-status-already-completed` are successful closeouts. Duplicate, malformed, invalid, unsafe-path, read, or write failures on an applicable lifecycle-managed plan keep it unchanged and block the lifecycle closeout claim. Missing status on a unified lifecycle-managed Markdown plan is also a contract failure; legacy missing/closed status follows the explicit degraded branch above rather than forcing migration. The helper re-reads current disk content and uses the shared temp-file + rename writer: POSIX replacement is atomic, Windows replacement is best effort with retry, and neither path is a cross-process CAS. The shipping-tail single-writer rule remains a loud convention.
 
 6. **Prepare Operational Validation Plan** (REQUIRED)
-   - Add a `## Post-Deploy Monitoring & Validation` section to the PR description for every change. On exits with no authorized PR (inline completion or commit-only), carry the same section in the verified handoff summary returned to the caller instead of dropping it.
-   - Include concrete:
-     - Log queries/search terms
-     - Metrics or dashboards to watch
-     - Expected healthy signals
-     - Failure signals and rollback/mitigation trigger
-     - Validation window and owner
-   - If there is truly no production/runtime impact, still include the section with: `No additional operational monitoring required` and a one-line reason.
+   Add `## Post-Deploy Monitoring & Validation` to the PR description (or carry it in the verified handoff summary when no PR is authorized). Load `references/pr-checklist-and-ops-validation.md` for required fields or the `No additional operational monitoring required` one-line format.
 
 ## Phase 4: Ship It
 
@@ -250,22 +237,7 @@ Save the reconciliation conclusion or missing-intent list in Completion Response
 
 ## Quality Checklist
 
-Before creating PR, verify:
-
-- [ ] All clarifying questions asked and answered
-- [ ] All tasks marked completed
-- [ ] Testing addressed -- tests pass AND new/changed behavior has corresponding test coverage (or an explicit justification for why tests are not needed)
-- [ ] Linting passes (use linting-agent)
-- [ ] Code follows existing patterns
-- [ ] Figma designs match implementation (if applicable)
-- [ ] Validation/evidence context preserved in the verified handoff and passed to a PR workflow only when landing was authorized
-- [ ] `commit_authorization` checked before staging/commit; unrelated dirty files excluded
-- [ ] `landing_authorization` checked before push/PR; no outward action inferred from skill invocation
-- [ ] Commit messages follow conventional format when commits were authorized
-- [ ] PR description includes Post-Deploy Monitoring & Validation section (or explicit no-impact rationale) when a PR was authorized
-- [ ] Simplify: `spec-simplify-code` when diff >=30 lines (or skipped with reason)
-- [ ] Code review: Record specialized review, low-risk targeted review, or mechanical/unavailable reason as per Step 3; Residual Work Gate has resolved all actual findings.
-- [ ] Authorized PR description includes summary, testing notes, evidence when captured, and accurate attribution
+Before creating an authorized PR, verify the full pre-PR checklist in `references/pr-checklist-and-ops-validation.md` (including `commit_authorization`, `landing_authorization`, Simplify, Code Review, and verified handoff obligations).
 
 ## Code Review
 

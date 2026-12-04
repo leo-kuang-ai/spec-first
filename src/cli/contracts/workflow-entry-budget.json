@@ -169,12 +169,15 @@
           "references/execution-engines.md",
           "references/implementation-quality.md",
           "references/non-code-execution.md",
+          "references/parallel-and-recovery-details.md",
+          "references/pr-checklist-and-ops-validation.md",
           "references/review-findings-followup.md",
+          "references/test-design-and-proof-catalog.md",
           "references/tracker-defer.md",
           "references/work-intake-and-task-pack.md"
         ],
-        "max_lines": 1097,
-        "max_bytes": 141508
+        "max_lines": 1000,
+        "max_bytes": 128299
       }
     },
     "spec-runtime-setup": {
