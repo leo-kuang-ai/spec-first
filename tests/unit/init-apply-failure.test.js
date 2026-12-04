@@ -654,7 +654,7 @@ describe('init cancellation writes nothing', () => {
     return files;
   }
 
-  async function runCancelledInitInSandbox(promptOverrides) {
+  async function runCancelledInitInSandbox(promptOverrides, argv = ['--claude']) {
     jest.resetModules();
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'spec-first-cancel-'));
     const projectRoot = path.join(home, 'repo');
@@ -679,7 +679,7 @@ describe('init cancellation writes nothing', () => {
     let exitCode;
     try {
       process.chdir(projectRoot);
-      exitCode = await initCommand.runInit(['--claude'], {
+      exitCode = await initCommand.runInit(argv, {
         checkbox: async () => ['claude'],
         select: async () => 'zh',
         textInput: async () => 'cancel-tester',
@@ -709,7 +709,10 @@ describe('init cancellation writes nothing', () => {
       checkbox: async () => {
         throw new PromptCancelled('checkbox cancelled');
       },
-    });
+      confirm: async () => {
+        throw new Error('confirm should not be reached after checkbox cancel');
+      },
+    }, []);
 
     expect(exitCode).toBe(0);
     expect(logs.join('\n')).toContain(getInitMessages('zh').cancelled);

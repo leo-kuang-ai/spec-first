@@ -14,7 +14,7 @@ let context;
 let runner;
 let onQuery;
 const now = new Date('2026-09-11T12:00:00Z');
-const plan = { mutation: true, dependency_version: '1.6.0', actions: [] };
+const plan = { mutation: true, dependency_version: '1.6.4', actions: [] };
 beforeEach(() => {
   root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'codegraph-evidence-')));
   fs.writeFileSync(path.join(root, 'source.js'), 'module.exports = 1;');
@@ -23,14 +23,14 @@ beforeEach(() => {
   const platformRoot = path.join(root, 'node_modules', '@colbymchenry', 'codegraph-win32-x64');
   fs.mkdirSync(packageRoot, { recursive: true });
   fs.mkdirSync(path.join(platformRoot, 'lib', 'dist', 'bin'), { recursive: true });
-  fs.writeFileSync(path.join(packageRoot, 'package.json'), JSON.stringify({ name: '@colbymchenry/codegraph', version: '1.6.0', optionalDependencies: { '@colbymchenry/codegraph-win32-x64': '1.6.0' } }));
+  fs.writeFileSync(path.join(packageRoot, 'package.json'), JSON.stringify({ name: '@colbymchenry/codegraph', version: '1.6.4', optionalDependencies: { '@colbymchenry/codegraph-win32-x64': '1.6.4' } }));
   fs.writeFileSync(path.join(packageRoot, 'npm-shim.js'), 'throw new Error("not executable");');
-  fs.writeFileSync(path.join(platformRoot, 'package.json'), JSON.stringify({ name: '@colbymchenry/codegraph-win32-x64', version: '1.6.0' }));
+  fs.writeFileSync(path.join(platformRoot, 'package.json'), JSON.stringify({ name: '@colbymchenry/codegraph-win32-x64', version: '1.6.4' }));
   fs.writeFileSync(path.join(platformRoot, 'node.exe'), 'fixture');
   fs.writeFileSync(path.join(platformRoot, 'lib', 'dist', 'bin', 'codegraph.js'), 'fixture');
   onQuery = () => {};
   runner = jest.fn((_command, args) => {
-    if (args.includes('--version')) return { exit_code: 0, stdout: 'codegraph 1.6.0' };
+    if (args.includes('--version')) return { exit_code: 0, stdout: 'codegraph 1.6.4' };
     if (args[0] === 'init') {
       fs.mkdirSync(path.join(root, '.codegraph'), { recursive: true });
       fs.writeFileSync(path.join(root, '.codegraph', 'codegraph.db'), 'database');
@@ -39,7 +39,7 @@ beforeEach(() => {
     if (args[0] === 'query') onQuery();
     return { exit_code: 0, stdout: '[]' };
   });
-  context = { repoRoot: root, host: 'codex', homeDir: root, env: { PATH: root, PATHEXT: '.CMD;.EXE' }, platform: 'windows', arch: 'x64', configured: true, runner, dependency: { version: '1.6.0' }, now };
+  context = { repoRoot: root, host: 'codex', homeDir: root, env: { PATH: root, PATHEXT: '.CMD;.EXE' }, platform: 'windows', arch: 'x64', configured: true, runner, dependency: { version: '1.6.4' }, now };
 });
 afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
 

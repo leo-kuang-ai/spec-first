@@ -12,7 +12,7 @@ python3 - --promotion "$doc" >/dev/null <<'PROMOTION_VALIDATOR'
 
 Usage:
     python3 validate-frontmatter.py <doc-path>
-    python3 validate-frontmatter.py --promotion <doc-path>
+    python3 validate-frontmatter.py [--promotion] [--stale-write] <doc-path>
 
 Exit codes:
     0 — frontmatter passes all checks
@@ -30,7 +30,8 @@ a general schema or semantic validator:
 The script does not judge whether a reference is trustworthy or whether an
 invalidation condition is semantically sufficient. Those remain LLM/human
 judgments above this deterministic floor. Default mode stays parser-safety
-only so untouched legacy docs remain compatible.
+only so untouched legacy docs remain compatible. Stale-write mode validates
+new or rewritten stale metadata as a group.
 
 Default checks (regex-based, no YAML parser dependency):
     1. File starts and ends frontmatter with `---` lines (matched as full
@@ -50,6 +51,7 @@ Pure-stdlib (no PyYAML or other third-party deps). Runs in <50ms typical.
 Designed to produce concrete, actionable error messages so the calling
 agent can fix and retry without ambiguity.
 """
+from datetime import date
 import json
 import os
 import re
@@ -84,17 +86,13 @@ def usage_fail(msg: str) -> "NoReturn":
     sys.exit(2)
 
 
-def parse_args(argv: list[str]) -> tuple[bool, str]:
+def parse_args(argv: list[str]) -> tuple[bool, bool, str]:
     args = argv[1:]
-    promotion = False
-    if args and args[0] == "--promotion":
-        promotion = True
-        args = args[1:]
-    if len(args) != 1 or args[0].startswith("-"):
-        usage_fail(
-            f"usage: {os.path.basename(argv[0])} [--promotion] <doc-path>"
-        )
-    return promotion, args[0]
+    modes = set(args[:-1])
+    if (not args or args[-1].startswith("-") or len(modes) != len(args) - 1
+            or modes - {"--promotion", "--stale-write"}):
+        usage_fail(f"usage: {os.path.basename(argv[0])} [--promotion] [--stale-write] <doc-path>")
+    return "--promotion" in modes, "--stale-write" in modes, args[-1]
 
 
 def strip_yaml_comment(value: str) -> str:
@@ -260,7 +258,7 @@ def valid_source_refs(fm_lines: list[str], occurrences: list[tuple[int, str]]) -
     return bool(items)
 
 
-def valid_invalidation_condition(
+def valid_non_empty_string_field(
     fm_lines: list[str], occurrences: list[tuple[int, str]]
 ) -> bool:
     if len(occurrences) != 1:
@@ -281,15 +279,39 @@ def promotion_issues(fm_lines: list[str]) -> list[str]:
     issues: list[str] = []
     if not valid_source_refs(fm_lines, fields.get("source_refs", [])):
         issues.append(PROMOTION_SOURCE_REFS_ERROR)
-    if not valid_invalidation_condition(
+    if not valid_non_empty_string_field(
         fm_lines, fields.get("invalidation_condition", [])
     ):
         issues.append(PROMOTION_INVALIDATION_ERROR)
     return issues
 
 
+def stale_issues(fm_lines: list[str]) -> list[str]:
+    fields = collect_top_level_fields(fm_lines)
+    names = ("status", "stale_reason", "stale_date")
+    values = [fields.get(name, []) for name in names]
+    if not any(values):
+        return []
+    error = ["stale metadata requires status: stale, a non-empty stale_reason and a valid YYYY-MM-DD stale_date"]
+    if any(len(value) != 1 for value in values):
+        return error
+    status = strip_yaml_comment(values[0][0][1]).strip()
+    marked = strip_yaml_comment(values[2][0][1]).strip()
+    if status not in ("stale", "'stale'", '"stale"') or not valid_non_empty_string_field(fm_lines, values[1]):
+        return error
+    if len(marked) >= 2 and marked[0] == marked[-1] and marked[0] in "\"'":
+        marked = marked[1:-1]
+    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", marked):
+        return error
+    try:
+        date.fromisoformat(marked)
+    except ValueError:
+        return error
+    return []
+
+
 def main(argv: list[str]) -> int:
-    promotion, doc_path = parse_args(argv)
+    promotion, stale_write, doc_path = parse_args(argv)
     if not os.path.isfile(doc_path):
         usage_fail(f"file not found: {doc_path}")
 
@@ -367,6 +389,9 @@ def main(argv: list[str]) -> int:
 
     if promotion:
         issues.extend(promotion_issues(fm_lines))
+
+    if stale_write:
+        issues.extend(stale_issues(fm_lines))
 
     if issues:
         sys.stderr.write(f"FAIL: {doc_path}\n")
