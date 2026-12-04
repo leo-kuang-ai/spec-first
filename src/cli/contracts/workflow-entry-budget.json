@@ -39,6 +39,35 @@
     "using-spec-first": { "skill_md_max_lines": 49, "skill_md_max_bytes": 5347 }
   },
   "routes": {
+    "spec-brainstorm": {
+      "default-brainstorm": {
+        "must_read": [
+          "SKILL.md",
+          "references/output-mode.md",
+          "references/phase-0.md",
+          "references/interaction-rules.md",
+          "references/dialogue.md",
+          "references/approaches.md",
+          "references/plan-write.md",
+          "references/brainstorm-sections.md",
+          "references/markdown-rendering.md",
+          "references/settled-decisions.md",
+          "references/handoff.md"
+        ],
+        "on_demand": [
+          "references/agents/slack-researcher.md",
+          "references/blindspot-pass.md",
+          "references/html-rendering.md",
+          "references/model-tiers.md",
+          "references/product-pressure-test.md",
+          "references/synthesis-summary.md",
+          "references/universal-brainstorming.md",
+          "references/verdict-routing.md"
+        ],
+        "max_lines": 1193,
+        "max_bytes": 104833
+      }
+    },
     "spec-code-review": {
       "local-report-only": {
         "must_read": [
@@ -69,6 +98,29 @@
         "max_bytes": 103638
       }
     },
+    "spec-compound": {
+      "default-capture": {
+        "must_read": [
+          "SKILL.md",
+          "references/modes.md",
+          "references/research.md",
+          "references/assembly.md",
+          "references/yaml-schema.md",
+          "references/promotion.md",
+          "references/report.md"
+        ],
+        "on_demand": [
+          "references/concepts-vocabulary.md",
+          "references/enhancement.md",
+          "references/grounding-validation.md",
+          "references/lightweight.md",
+          "references/refresh-and-discoverability.md",
+          "references/session-history.md"
+        ],
+        "max_lines": 609,
+        "max_bytes": 62815
+      }
+    },
     "spec-debug": {
       "local-diagnose-and-repair": {
         "must_read": [
@@ -86,6 +138,65 @@
         ],
         "max_lines": 447,
         "max_bytes": 46280
+      }
+    },
+    "spec-doc-review": {
+      "default-report-only": {
+        "must_read": [
+          "SKILL.md",
+          "references/modes.md",
+          "references/document-intake.md",
+          "references/persona-selection.md",
+          "references/dispatch.md",
+          "references/synthesis-and-presentation.md",
+          "references/rendering-floor.md",
+          "references/review-output-template.md"
+        ],
+        "on_demand": [
+          "references/bulk-preview.md",
+          "references/cross-model-review.md",
+          "references/document-classification-signals.md",
+          "references/open-questions-defer.md",
+          "references/persona-activation-matrix.md",
+          "references/personas/whole-doc-reviewer.md",
+          "references/subagent-template.md",
+          "references/synthesis-chain-linking.md",
+          "references/synthesis-contradictions.md",
+          "references/synthesis-multi-round.md",
+          "references/synthesis-premise-collapse.md",
+          "references/synthesis-restatement-suppression.md",
+          "references/task-pack-review-lens.md",
+          "references/walkthrough.md"
+        ],
+        "max_lines": 784,
+        "max_bytes": 76198
+      }
+    },
+    "spec-ideate": {
+      "default-ideate": {
+        "must_read": [
+          "SKILL.md",
+          "references/output-mode.md",
+          "references/scope-gates.md",
+          "references/grounding.md",
+          "references/divergent-ideation.md",
+          "references/post-ideation-workflow.md",
+          "references/ideation-sections.md",
+          "references/html-rendering.md"
+        ],
+        "on_demand": [
+          "references/agents/learnings-researcher.md",
+          "references/agents/slack-researcher.md",
+          "references/agents/web-researcher.md",
+          "references/decomposition.md",
+          "references/issue-intelligence.md",
+          "references/markdown-rendering.md",
+          "references/universal-ideation.md",
+          "references/user-research-artifacts.md",
+          "references/web-research-cache.md"
+        ],
+        "max_lines": 1527,
+        "max_bytes": 133567
       }
     },
     "spec-prd": {
