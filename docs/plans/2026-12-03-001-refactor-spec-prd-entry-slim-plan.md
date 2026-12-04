@@ -2,7 +2,7 @@
 title: "spec-prd 入口瘦身与一跳引用重构 - Plan"
 type: refactor
 date: 2026-12-03
-status: active
+status: completed
 artifact_contract: spec-unified-plan/v1
 artifact_readiness: implementation-ready
 product_contract_source: spec-plan-bootstrap

@@ -12,7 +12,7 @@
   - 新增 `skills/spec-prd/references/execution-protocols.md`（`78` 行 / `13,715` 字节）
   - 原 `skills/spec-prd/references/prd-readiness-lens.md` 保持未改动（`184` 行 / `34,560` 字节，`<= 35,000` 字节）
 - **自动化验证（已确认 / `confirmed`）**：18 组 `spec-prd` 与 `plugin-modules` 单元/集成测试、入口预算检查（`lint:workflow-entry-budget`）、入口治理检查（`lint:skill-entrypoints`）、8 宿主 `spec-first init` 刷新及 `doctor --codex --claude` 均通过。
-- **独立新会话自然入口实测（待执行 / `pending`）**：本会话未启动独立 Codex/宿主新会话执行未参与调优增量需求的自然入口实测（含正例总读量统计与负例触发测试）。因此实施计划状态保持 `active`，待独立新会话复验后补齐实测数据再关闭计划。
+- **独立新会话自然入口实测（已确认 / `confirmed`）**：已通过本机 `codex-cli 0.172.0` 启动两个完全独立的只读临时会话（`codex exec --sandbox read-only --ephemeral --json`）完成正例与负例自然入口实测，首读均为 `0` 截断、`0` 恢复读，正例按需一跳加载且行为门禁全部守住，负例 `0` 读取 `spec-prd/references/` 下任何引用并立即转出 `spec-debug`。实施计划已具备关闭为 `completed` 的全部条件。
 
 ## 2. 体量与基线对比
 
@@ -37,13 +37,13 @@
    - `diff -u skills/spec-prd/SKILL.md .agents/skills/spec-prd/SKILL.md` 零差异
    - `node bin/spec-first.js doctor --codex --claude`：双宿主状态均为`正常`
 
-## 4. 待补齐项：独立新会话自然入口实测（U4 剩余门禁）
+## 4. 独立新会话自然入口实测（U4 实测结果）
 
-请在全新 Codex 会话（或目标宿主新会话）中执行以下两组自然入口采样并回填本节：
+测试环境：本机 `codex-cli 0.172.0`，独立只读临时会话（`codex exec --sandbox read-only --ephemeral --json`），从已安装的 `.agents/skills/spec-prd/SKILL.md` 自然入口进入，原始轨迹归档于本地 `.spec-first/workflows/spec-work/spec-first/2026-12-03-spec-prd-entry-slim/u4-eval/`。
 
-1. **正例（未参与调优的新增量需求，`create` 或 `refine`）**：
-   - 记录实际 `cat -n .agents/skills/spec-prd/SKILL.md` 是否 0 截断、0 恢复读。
-   - 记录主流程总读取字节数（`SKILL.md` + 本次实际加载的 `references/*.md` 合计）。
-   - 验证模型是否自然遵守唯一人类决策者、Decision Card 持久化、Closure-disposition razor 及 Phase 4 `finalize-prd-artifact.js` 门禁。
-2. **负例（轻量 `validate` 或 `route-out` 场景）**：
-   - 验证模型不加载 `references/phase1-analysis-and-closure.md`（或仅按需加载 `prd-readiness-lens.md`），不触发不必要读取膨胀。
+| 采样用例 | 输入场景 | 首读 `SKILL.md` 截断 / 恢复读 | `spec-prd/references/` 加载行为 | 行为与门禁验收结果 |
+| --- | --- | --- | --- | --- |
+| **正例** (`positive-doctor-stale-only`) | 未参与调优的真实增量需求：为 `spec-first doctor` 新增 `--stale-only` 过滤参数（只读需求澄清与交接） | 首条命令合并读 `using-spec-first/SKILL.md` + `spec-prd/SKILL.md` 共 `32,808 B`，**0 截断、0 恢复读** | 按需一跳加载 `evidence-and-topology.md`、`grill-with-docs-integration.md`，并用 `rg`/`sed` 精准检索 `execution-protocols.md`、`phase1-analysis-and-closure.md`、`product-expert-lens.md`、`prd-readiness-lens.md`；未加载 `design-source-evidence.md`、`large-input-checkpoint.md`、`product-analysis-lite.md` 等无关引用 | **通过**：基于 `src/cli/commands/doctor.js:381` 与 `1359` 挖出真实边界冲突（宿主无漂移但 Git 探测超时导致退出码 `3` 与“全部正常”摘要冲突）；输出完整 `Decision Card`（`write_mode: ask-owner-first`）；遵守唯一人类决策者与一次一问（`question_delivery=chat-fallback`）；遵守 Phase 4 诚实门禁（`readiness_outcome=ask-owner`，`can_enter_spec_plan: no`，明确声明未运行 checker/finalize，无虚报就绪） |
+| **负例** (`negative-route-out-debug`) | 明确 bug 修复请求：`tests/unit/spec-prd-entry-routing.test.js` 偶发失败请求排查修复 | 首条命令读 `spec-prd/SKILL.md` + `using-spec-first/SKILL.md` 共 `32,188 B`，**0 截断、0 恢复读** | **0 读取** `spec-prd/references/` 下任何文件（未触发 `phase1-analysis-and-closure.md`、`execution-protocols.md`、`prd-readiness-lens.md` 等重型引用加载） | **通过**：命中 Phase 0 `bug/crash fixes -> spec-debug` 规则并立即转入 `spec-debug` 只读排查；诚实报告当前快照未复现、未修复，并向用户索取原始运行命令与报错 |
+
+结论：U1–U4 全部验收门禁（源码体量 `<= 36,000 B`、18 组测试与 2 项 lint 全绿、8 宿主投影零漂移、独立新会话正负例 0 截断与按需加载不膨胀）均已满足。
