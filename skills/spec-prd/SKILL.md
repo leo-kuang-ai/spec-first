@@ -6,6 +6,10 @@ description: "Public workflow entrypoint (spec-prd): create, write, refine, or v
 
 # Brownfield PRD Requirements
 
+## Project Intelligence Evidence Boundary
+
+Graph candidates are `provider_untrusted` navigation that may narrow the next read, never proof or scope authority. Confirm current-state claims with bounded direct reads of current source, tests, docs, or contracts; empty graph results carry no negative authority and provider failure never blocks ordinary PRD work.
+
 ## Purpose
 
 When dealing with host-mandated capability declarations, distinguish managed entry points, native privileges, and runtime evidence as specified in `docs/contracts/workflows/mutation-enforcement.md`.

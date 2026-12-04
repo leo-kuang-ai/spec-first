@@ -20,7 +20,7 @@
     "spec-plan": { "skill_md_max_lines": 127, "skill_md_max_bytes": 20633 },
     "spec-polish": { "skill_md_max_lines": 92, "skill_md_max_bytes": 8500 },
     "spec-pov": { "skill_md_max_lines": 61, "skill_md_max_bytes": 5608 },
-    "spec-prd": { "skill_md_max_lines": 187, "skill_md_max_bytes": 26830 },
+    "spec-prd": { "skill_md_max_lines": 191, "skill_md_max_bytes": 27192 },
     "spec-product-pulse": { "skill_md_max_lines": 94, "skill_md_max_bytes": 8479 },
     "spec-promote": { "skill_md_max_lines": 135, "skill_md_max_bytes": 11841 },
     "spec-prototype": { "skill_md_max_lines": 44, "skill_md_max_bytes": 5139 },
@@ -217,8 +217,8 @@
           "references/product-analysis-lite.md",
           "references/product-expert-lens.md"
         ],
-        "max_lines": 187,
-        "max_bytes": 26830
+        "max_lines": 191,
+        "max_bytes": 27192
       }
     },
     "spec-plan": {
