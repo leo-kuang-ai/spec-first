@@ -115,22 +115,16 @@ describe('brand presentation contract', () => {
 
   test('update opens with the full logo and reports the installed version', async () => {
     jest.resetModules();
-    const { home } = makeRepo();
-    // readInstalledVersion 从注入的 cliPath 推 package 根并读 manifest；
-    // fixture 提供真实文件，npm 调用全部被 deps mock 绕开。
-    const globalPkgRoot = path.join(home, 'global', 'node_modules', 'spec-first');
-    fs.mkdirSync(path.join(globalPkgRoot, 'bin'), { recursive: true });
-    fs.writeFileSync(path.join(globalPkgRoot, 'package.json'), '{"version":"9.9.9"}');
-    fs.writeFileSync(path.join(globalPkgRoot, 'bin', 'spec-first.js'), '#!/usr/bin/env node\n');
     const capture = withCapturedLogs();
     try {
       const update = require('../../src/cli/commands/update');
       const exitCode = await update.runUpdate([], {
         detectInstallOrigin: () => ({ origin: 'npm-global', reason_code: 'fixture' }),
+        lookupTargetVersion: () => '9.9.9',
         runInstall: () => ({ status: 0, errorCode: null }),
         runRuntimeRefresh: () => ({ status: 0, errorCode: null }),
         resolveRuntimeRefreshCommand: () => ({ args: ['init', '-y'], cwd: process.cwd(), reason_code: 'test' }),
-        resolveInstalledCliPath: () => ({ ok: true, cliPath: path.join(globalPkgRoot, 'bin', 'spec-first.js') }),
+        resolveInstalledCliPath: () => ({ ok: true, cliPath: '/global/spec-first/bin/spec-first.js', version: '9.9.9' }),
         clearVersionReminderCooldown: () => {},
         resolveLang: () => 'zh',
       });

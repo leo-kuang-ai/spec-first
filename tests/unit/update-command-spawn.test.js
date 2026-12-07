@@ -5,6 +5,8 @@ const os = require('node:os');
 const path = require('node:path');
 
 const repoRoot = path.resolve(__dirname, '..', '..');
+const { version: currentVersion } = require('../../package.json');
+const targetVersion = '9.9.9';
 
 describe('来源不足时禁止安装及刷新', () => {
   test.each(['claude-plugin', 'local', 'unknown'])('%s 不创建全局副本且不自动刷新', async (origin) => {
@@ -83,10 +85,11 @@ describe('spec-first update spawns without .cmd shims', () => {
     const { calls, update } = loadUpdateWithSpawnSpy();
 
     await update.runUpdate([], {
-        detectInstallOrigin: () => ({ origin: 'npm-global', reason_code: 'fixture' }),
+      detectInstallOrigin: () => ({ origin: 'npm-global', reason_code: 'fixture' }),
+      lookupTargetVersion: () => targetVersion,
       runRuntimeRefresh: () => ({ status: 0, errorCode: null }),
       resolveRuntimeRefreshCommand: () => ({ args: ['init', '-y'], cwd: repoRoot, reason_code: 'test' }),
-      resolveInstalledCliPath: () => ({ ok: true, cliPath: '/global/spec-first/bin/spec-first.js' }),
+      resolveInstalledCliPath: () => ({ ok: true, version: targetVersion, cliPath: '/global/spec-first/bin/spec-first.js' }),
       clearVersionReminderCooldown: () => {},
     });
 
@@ -94,7 +97,7 @@ describe('spec-first update spawns without .cmd shims', () => {
     const [installCall] = calls;
     expect(installCall.command).toBe(process.execPath);
     expect(path.basename(installCall.args[0])).toBe('npm-cli.js');
-    expect(installCall.args.slice(1)).toEqual(['install', '-g', 'spec-first@latest', '--prefer-online']);
+    expect(installCall.args.slice(1)).toEqual(['install', '-g', 'spec-first@9.9.9', '--prefer-online']);
     expect(calls.some((call) => String(call.command).endsWith('.cmd'))).toBe(false);
   });
 
@@ -103,7 +106,8 @@ describe('spec-first update spawns without .cmd shims', () => {
     const globalCliPath = path.join(os.tmpdir(), 'global-node_modules', 'spec-first', 'bin', 'spec-first.js');
 
     await update.runUpdate([], {
-        detectInstallOrigin: () => ({ origin: 'npm-global', reason_code: 'fixture' }),
+      detectInstallOrigin: () => ({ origin: 'npm-global', reason_code: 'fixture' }),
+      lookupTargetVersion: () => targetVersion,
       resolveRuntimeRefreshCommand: () => ({
         args: ['init', '--claude', '-y'],
         cwd: repoRoot,
@@ -112,6 +116,7 @@ describe('spec-first update spawns without .cmd shims', () => {
       resolveInstalledCliPath: () => ({
         ok: true,
         cliPath: globalCliPath,
+        version: targetVersion,
         reason_code: 'global-package-cli-resolved',
       }),
       clearVersionReminderCooldown: () => {},
@@ -136,6 +141,7 @@ describe('spec-first update spawns without .cmd shims', () => {
     try {
       const exitCode = await update.runUpdate([], {
         detectInstallOrigin: () => ({ origin: 'npm-global', reason_code: 'fixture' }),
+        lookupTargetVersion: () => targetVersion,
         runInstall: () => ({ status: 0, errorCode: null }),
         runRuntimeRefresh,
         resolveRuntimeRefreshCommand: () => ({ args: ['init', '-y'], cwd: repoRoot, reason_code: 'test' }),
@@ -420,8 +426,9 @@ describe('spec-first update exits 0 and spawns no init when there is nothing to 
     try {
       exitCode = await update.runUpdate([], {
         detectInstallOrigin: () => ({ origin: 'npm-global', reason_code: 'fixture' }),
+        lookupTargetVersion: () => currentVersion,
         runInstall: () => ({ status: 0, errorCode: null }),
-        resolveInstalledCliPath: () => ({ ok: true, cliPath: '/global/spec-first/bin/spec-first.js' }),
+        resolveInstalledCliPath: () => ({ ok: true, version: currentVersion, cliPath: '/global/spec-first/bin/spec-first.js' }),
         resolveRuntimeRefreshCommand: () => ({
           args: null,
           cwd: '/workspace/app',
@@ -451,8 +458,9 @@ describe('spec-first update exits 0 and spawns no init when there is nothing to 
     try {
       await update.runUpdate([], {
         detectInstallOrigin: () => ({ origin: 'npm-global', reason_code: 'fixture' }),
+        lookupTargetVersion: () => currentVersion,
         runInstall: () => ({ status: 0, errorCode: null }),
-        resolveInstalledCliPath: () => ({ ok: true, cliPath: '/global/spec-first/bin/spec-first.js' }),
+        resolveInstalledCliPath: () => ({ ok: true, version: currentVersion, cliPath: '/global/spec-first/bin/spec-first.js' }),
         resolveRuntimeRefreshCommand: () => ({
           args: null,
           cwd: '/workspace/app',
@@ -479,8 +487,9 @@ describe('spec-first update exits 0 and spawns no init when there is nothing to 
     try {
       await update.runUpdate([], {
         detectInstallOrigin: () => ({ origin: 'npm-global', reason_code: 'fixture' }),
+        lookupTargetVersion: () => currentVersion,
         runInstall: () => ({ status: 0, errorCode: null }),
-        resolveInstalledCliPath: () => ({ ok: true, cliPath: '/global/spec-first/bin/spec-first.js' }),
+        resolveInstalledCliPath: () => ({ ok: true, version: currentVersion, cliPath: '/global/spec-first/bin/spec-first.js' }),
         resolveRuntimeRefreshCommand: () => ({
           args: null,
           cwd: '/somewhere',
@@ -504,10 +513,10 @@ describe('spec-first update exits 0 and spawns no init when there is nothing to 
     let exitCode;
     try {
       exitCode = await update.runUpdate(argv, {
-        lookupTargetVersion: () => '1.0.0',
         detectInstallOrigin: () => ({ origin: 'npm-global', reason_code: 'fixture' }),
+        lookupTargetVersion: () => currentVersion,
         runInstall: () => ({ status: 0, errorCode: null }),
-        resolveInstalledCliPath: () => ({ ok: true, cliPath: '/global/spec-first/bin/spec-first.js' }),
+        resolveInstalledCliPath: () => ({ ok: true, version: currentVersion, cliPath: '/global/spec-first/bin/spec-first.js' }),
         resolveRuntimeRefreshCommand: () => ({
           args: null,
           cwd: '/workspace',
@@ -531,7 +540,7 @@ describe('spec-first update exits 0 and spawns no init when there is nothing to 
     expect(stderr).not.toContain('--all-repos');
   });
 
-  test('warns honestly when npm install leaves version unchanged despite newer upstream version', async () => {
+  test('fails and skips runtime refresh when npm leaves an older version installed', async () => {
     const { update } = loadUpdateWithSpawnSpy();
     const pkgVersion = require('../../package.json').version;
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'update-stalled-'));
@@ -542,27 +551,57 @@ describe('spec-first update exits 0 and spawns no init when there is nothing to 
     fs.writeFileSync(cliPath, '');
 
     const logs = [];
-    const warns = [];
+    const errors = [];
+    const runRuntimeRefresh = jest.fn(() => ({ status: 0 }));
     const logSpy = jest.spyOn(console, 'log').mockImplementation((m = '') => logs.push(String(m)));
-    const warnSpy = jest.spyOn(console, 'warn').mockImplementation((m = '') => warns.push(String(m)));
+    const warnSpy = jest.spyOn(console, 'error').mockImplementation((m = '') => errors.push(String(m)));
     try {
       const code = await update.runUpdate([], {
         detectInstallOrigin: () => ({ origin: 'npm-global', reason_code: 'fixture' }),
         runInstall: () => ({ status: 0, errorCode: null }),
         lookupTargetVersion: () => '9.9.9',
-        resolveInstalledCliPath: () => ({ ok: true, cliPath }),
-        resolveRuntimeRefreshCommand: () => ({ args: null, cwd: tmpDir, reason_code: 'installed-runtime-absent' }),
+        resolveInstalledCliPath: () => ({ ok: true, cliPath, version: pkgVersion }),
+        resolveRuntimeRefreshCommand: () => ({ args: ['init', '--codex', '-y'], cwd: tmpDir }),
+        runRuntimeRefresh,
         clearVersionReminderCooldown: () => {},
         resolveLang: () => 'zh',
       });
-      expect(code).toBe(0);
-      expect(warns.join('\n')).toContain(`仍停留在 v${pkgVersion}`);
-      expect(warns.join('\n')).toContain('npm install -g spec-first@9.9.9 --prefer-online');
+      expect(code).toBe(1);
+      expect(runRuntimeRefresh).not.toHaveBeenCalled();
+      expect(errors.join('\n')).toContain(`v${pkgVersion}`);
+      expect(errors.join('\n')).toContain('npm install -g spec-first@9.9.9 --prefer-online');
       expect(logs.join('\n')).not.toContain('已升级到');
     } finally {
       logSpy.mockRestore();
       warnSpy.mockRestore();
       fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  test.each([
+    ['', 1, '无法确认全局 npm 渠道的目标版本'],
+    ['0.0.1', 0, '高于全局 npm 渠道'],
+  ])('does not install or refresh when the registry target is %p', async (target, exitCode, message) => {
+    const { update } = loadUpdateWithSpawnSpy();
+    const runInstall = jest.fn();
+    const runRuntimeRefresh = jest.fn();
+    const resolveInstalledCliPath = jest.fn();
+    const output = captureOutput();
+    try {
+      expect(await update.runUpdate([], {
+        detectInstallOrigin: () => ({ origin: 'npm-global' }),
+        lookupTargetVersion: () => target,
+        runInstall,
+        resolveInstalledCliPath,
+        runRuntimeRefresh,
+        resolveLang: () => 'zh',
+      })).toBe(exitCode);
+      expect(runInstall).not.toHaveBeenCalled();
+      expect(resolveInstalledCliPath).not.toHaveBeenCalled();
+      expect(runRuntimeRefresh).not.toHaveBeenCalled();
+      expect([...output.stdout, ...output.stderr].join('\n')).toContain(message);
+    } finally {
+      output.restore();
     }
   });
 
@@ -583,13 +622,13 @@ describe('spec-first update exits 0 and spawns no init when there is nothing to 
         detectInstallOrigin: () => ({ origin: 'npm-global', reason_code: 'fixture' }),
         runInstall: () => ({ status: 0, errorCode: null }),
         lookupTargetVersion: () => pkgVersion,
-        resolveInstalledCliPath: () => ({ ok: true, cliPath }),
+        resolveInstalledCliPath: () => ({ ok: true, cliPath, version: pkgVersion }),
         resolveRuntimeRefreshCommand: () => ({ args: null, cwd: tmpDir, reason_code: 'installed-runtime-absent' }),
         clearVersionReminderCooldown: () => {},
         resolveLang: () => 'zh',
       });
       expect(code).toBe(0);
-      expect(logs.join('\n')).toContain(`已是最新版本 v${pkgVersion}`);
+      expect(logs.join('\n')).toContain(`已符合全局 npm 渠道的最新版本 v${pkgVersion}`);
       expect(logs.join('\n')).not.toContain('已升级到');
     } finally {
       logSpy.mockRestore();

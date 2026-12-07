@@ -1,4 +1,5 @@
 # Changelog
+- v1.16.3 2026-12-07 11:32:26 codex: fix(update): 通过全局 npm 渠道查询并锁定精确版本，验证同一全局入口达到目标版本后才刷新已有宿主。查询或验证失败时明确退出，跳过重装已达标版本并防止自动降级，补充真实 npm 缓存升级回归。 (user-visible)
 - v1.16.2 2026-12-07 11:22:00 kuang: docs(methodology,contracts): 经 Project owner 授权将 `docs/methodology/结构化项目角色契约.md` 升级至 `v3.7`（补齐 fail-loud 跨宿主投射、入口体量预算 Recall×Precision 验收、可复现执行/缓存穿透底座与 Fresh-Context 只读独立验证）；修复 4 处关联文档漂移：更新 `强模型时代核心Skill演化路线图.md` 改以 `workflow-entry-budget.json` 为唯一动态真相源、补全 `docs/contracts/ai-coding-harness.md` 合同映射、在 `CLAUDE.md`/`AGENTS.md` 补齐 `agy` 第 9 宿主与 `.agents/spec-first/agy/` 边界，并将 5 份未登记/旧代方法论文档归档至 `docs/methodology/history/`，在 `project-role-contract.test.js` 增加防孤儿索引断言。 (internal)
 - v1.16.1 2026-12-07 11:10:54 codex: docs(research): 归档 PStack 长任务执行体系融合候选方案，记录 39 项待核对能力、融合边界、实施阶段与验收要求。 (internal)
 - v1.16.2 2026-12-07 11:12:00 kuang: chore(release): 发布 `spec-first@1.16.2` 至 npm，包含 `spec-first update` 缓存穿透（`--prefer-online`）与版本未变时的诚实告警修复。 (user-visible)

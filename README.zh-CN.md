@@ -249,7 +249,7 @@ spec-first quickstart  # 检查前置条件并进入 init
 spec-first doctor      # 检查环境和 runtime 健康状态
 spec-first init        # 生成所选宿主的 runtime assets
 spec-first update --dry-run  # 按全局 npm 配置查询目标版本，预览宿主刷新范围；跳过刷新时列出后续命令，不修改项目
-spec-first update      # 升级 CLI 并刷新 runtime assets
+spec-first update      # 按全局 npm 配置锁定目标版本，验证全局安装后刷新已有宿主
 spec-first clean       # 移除所选 generated runtime assets
 spec-first plans audit --status completed --json
 ```

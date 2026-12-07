@@ -239,7 +239,7 @@ spec-first quickstart  # check prerequisites and enter init
 spec-first doctor      # inspect environment and runtime health
 spec-first init        # generate runtime assets for selected hosts
 spec-first update --dry-run  # query the target version, preview the host refresh scope, and list follow-up commands when skipping; the project is not changed
-spec-first update      # upgrade the CLI and refresh runtime assets
+spec-first update      # install the exact version resolved via global npm config, then verify it before refreshing runtime
 spec-first clean       # remove managed generated assets
 spec-first plans audit --status completed --json
 ```
