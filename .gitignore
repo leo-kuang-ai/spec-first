@@ -118,6 +118,7 @@ __pycache__/
 /.opencode/agents/spec-*
 /.opencode/spec-first/
 /.pi/spec-first/
+/.agents/spec-first/
 /.agents/skills/autoresearch/
 /.claude/skills/autoresearch/
 /.codex/skills/autoresearch/

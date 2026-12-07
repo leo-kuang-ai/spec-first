@@ -2,7 +2,7 @@
 artifact_contract: spec-unified-plan/v1
 artifact_readiness: implemented
 product_contract_source: spec-plan
-status: active
+status: completed
 execution: code
 ---
 
