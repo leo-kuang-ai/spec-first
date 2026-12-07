@@ -1,4 +1,5 @@
 # Changelog
+- v1.16.2 2026-12-07 11:12:00 kuang: chore(release): 发布 `spec-first@1.16.2` 至 npm，包含 `spec-first update` 缓存穿透（`--prefer-online`）与版本未变时的诚实告警修复。 (user-visible)
 - v1.16.1 2026-12-07 11:09:00 kuang: fix(update): 修复 `spec-first update` 命中本地 npm 缓存导致原地重装旧版且误报「已升级到」的缺陷：为 `npm install -g spec-first@latest` 增加 `--prefer-online` 穿透缓存，并在安装前后版本未变时区分「已是最新版本」与「仍停留在旧版（附指定版本重试命令）」告警，补充 2 条回归单测。 (user-visible)
 - v1.16.1 2026-12-07 10:55:00 kuang: chore(release): 发布 `spec-first@1.16.1` 至 npm，包含核心 Skill 入口与 16 条必读路线瘦身、共享 HTML 渲染拆层、6 宿主 Host Pin fail-loud 守卫、`plugin-sync.js` 巡检加固、`doctor.js` 模块拆分与依赖漏洞清零。 (user-visible)
 - v1.16.0 2026-12-06 15:01:00 kuang: refactor(cli,docs): 从 `src/cli/commands/doctor.js` 抽离纯模块 `doctor-workspace-graph.js`（`doctor.js` 降至 `1,797` 行）；在 `.gitignore` 托管区外补充 `/.agents/spec-first/` 消除工作区未跟踪噪音；盘点 `docs/plans/` 存量 `active` 计划并基于实证更新 3 份历史计划状态（`2026-08-29-002` -> `completed`，`2026-07-06-001` 与 `2026-09-24-001` -> `superseded`）；完成 `spec-ideate`、`spec-brainstorm`、`spec-code-review` 独立只读 Codex 新会话实测与发布前全量总检。 (internal)
