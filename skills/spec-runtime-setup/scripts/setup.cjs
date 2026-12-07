@@ -143,7 +143,8 @@ function runSetup(input = {}) {
     };
   }
 
-  const mutationNeedsHost = ['bare', 'verify', 'only', 'graphify-refresh', 'host-config-repair', 'workspace-graph-build'].includes(actionPlan.mode);
+  const parentDiagnostic = target.mode === 'workspace-all-repos' && ['bare', 'check'].includes(actionPlan.mode);
+  const mutationNeedsHost = !parentDiagnostic && ['bare', 'verify', 'only', 'graphify-refresh', 'host-config-repair', 'workspace-graph-build'].includes(actionPlan.mode);
   const runner = input.runner || runCommandSync;
   const candidates = advisoryHostCandidates({ env, runner });
   const internalWorkspaceRefresh = isInternalWorkspaceGraphRefreshInvocation({ actionPlan, env });
@@ -204,8 +205,8 @@ function runSetup(input = {}) {
     if (actionPlan.args.workspaceGraphStatus) {
       return runWorkspaceGraphStatusSetup(context);
     }
-    // 父目录 bare/check 仅诊断；不得因子仓缺投射阻断只读路径。
-    if (target.mode === 'workspace-all-repos' && ['bare', 'check'].includes(actionPlan.mode)) {
+    // Parent directory bare/check diagnoses only; no read-only path blocking shall occur due to missing projection in the factor repository.
+    if (parentDiagnostic) {
       return runParentWorkspaceDiagnostic(context);
     }
     const runtimeProjectionSelection = requiresRuntimeProjectionPreflight(actionPlan)
@@ -718,7 +719,7 @@ function buildInstallPreviewActions(context, repoRoot, providerPlans) {
   return actions;
 }
 
-// 单一实现抽取至 lib/host-config-repair-command.cjs(lane finding DR-015)。
+// Extract single implementation to lib/host-config-repair-command.cjs (lane finding DR-015).
 function hostConfigRepairCommand(context) {
   return require('./lib/host-config-repair-command.cjs').hostConfigRepairCommand(context);
 }
@@ -856,6 +857,13 @@ function main(argv = process.argv.slice(2)) {
     process.stderr.write('警告：setup 场景指纹生成失败；已保留主执行结果并继续。\n');
   }
   if (parsed.options.json || result.mode === 'plan' || ['blocked', 'failed'].includes(result.mode)) {
+    if (!parsed.options.json && result.mode === 'plan') {
+      for (const action of result.payload.planned_operations || []) {
+        if (action.blocked_reason === 'host-config-conflict') {
+          process.stderr.write(`宿主配置冲突：${action.config_key}（字段：${action.conflict_fields.join(', ') || '未报告'}）\n`);
+        }
+      }
+    }
     process.stdout.write(renderJson(result.payload));
   } else {
     process.stdout.write(result.human || renderJson(result.payload));

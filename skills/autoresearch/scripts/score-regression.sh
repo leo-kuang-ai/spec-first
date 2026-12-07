@@ -22,7 +22,7 @@ if [[ $# -lt 2 || "$1" != "verdict" ]]; then
   exit 2
 fi
 
-# 与 spec-riffrec run-python.sh 同型的解释器探测(orchestrate.sh 同)。
+# Interpreter detection (as in orchestrate.sh) of the same type as spec-riffrec run-python.sh.
 resolve_python() {
   local candidate
   for candidate in python3 python; do
@@ -125,6 +125,9 @@ for row in rows:
     dim = row["dimension"].strip()
     per_dim.setdefault(dim, []).append(row)
 
+assessed_hard = {row["dimension"] for row in rows if row["tier"] == "hard" and row["classification"] == "regression-eligible"}
+print("HARD assessed: " + (", ".join(sorted(assessed_hard)) or "none"))
+print("HARD not assessed: " + (", ".join(sorted(HARD_DIMS - assessed_hard)) or "none"))
 print("per-dim contributions:")
 present, unavailable = [], []
 for dim in WEIGHTS:

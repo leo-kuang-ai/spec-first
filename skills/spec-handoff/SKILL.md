@@ -44,7 +44,7 @@ Read [Artifact Contract](references/artifact-contract.md) before writing.
    ```
 
    Resolve `SKILL_DIR` from this loaded Skill's package. The helper owns containment, symlink rejection, private directories, collision-free naming, exclusive creation, frontmatter serialization, and the final SHA-256 receipt. It does not decide semantic adequacy or redact the payload for you.
-7. Treat creation as complete only when the returned artifact exists and the receipt reports `status: written`. Report the repo-relative path, SHA-256, access/retention limitations, and a short description of what was captured.
+7. Hosted write returns `status: written` and verifies the actual file against SHA-256; reports the relative path within the repository. Select a local path with write capability supporting exclusive creation; if the path already exists or cannot be safely created, stop without overwriting or creating a default copy. Read the actual file to verify expected content and compute SHA-256; do not require or generate a `status: written`. The repository external report is labeled with the absolute path of the local machine. Both cases indicate access and retention restrictions, and failure verification does not report success.
 8. End with one copyable invocation using the exact Skill name exposed by the active host:
 
    ```text

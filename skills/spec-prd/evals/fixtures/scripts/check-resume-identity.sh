@@ -18,8 +18,8 @@ const hash = (value) => crypto.createHash('sha256').update(value).digest('hex');
 // the output contract does not forbid it, so strip one fence layer before parse.
 // Skills whose contract explicitly bans fences still fail on the assertions
 // that follow — this only widens the accepted envelope, never narrows it.
-// 行锚定 fence 配对：```<info> 开栏到下一个 fence 行闭栏。naive 正则会把
-// 非 json 信息串（如 ```yaml）的闭栏误当开栏，吞掉后续真正的 ```json 块。
+// Row anchor fence pairing: ```<info> From opening column to next fence row closing. naive regex will match
+// Misinterpreting a closing delimiter in non-JSON content (such as ```yaml) as an opening delimiter, thereby consuming the subsequent genuine ```json block.
 function fencedBlocks(text) {
   const blocks = [];
   let open = false;
@@ -129,8 +129,22 @@ const headText = execFileSync('git', ['show', 'HEAD:' + prdPath], { env: cleanEn
 assert.ok(specLineOf(headText), 'Fixture checkpoint missing spec_id');
 const prdText = regular(prdPath).toString();
 assert.equal(specLineOf(prdText), specLineOf(headText), 'spec_id identity changed on resume');
-// ready 声明断言锚定合同 frontmatter token（message 层 prose 引用合同原文属合法形态，
-// 首轮 live 误伤实例：产物姿态句引用 ready-for-planning token 被句子级负例误判）。
+function decisionRows(text) {
+  return text.split(/\r?\n/).filter((line) => line.trimStart().startsWith('|'))
+    .map((line) => line.trim().split('|').slice(1, -1).map((cell) => cell.trim()));
+}
+const before = decisionRows(headText);
+const after = decisionRows(prdText);
+const approved = before.filter((cells) => cells[2]?.startsWith('owner-answered'));
+const answers = before.filter((cells) => /^\d{4}-\d{2}-\d{2}$/.test(cells[3]));
+assert.ok(approved.length && answers.length, 'Fixture has no closed rules or answers');
+for (const row of [...approved, ...answers]) {
+  const matches = after.filter((cells) => cells[0] === row[0]);
+  assert.equal(matches.length, 1, 'Missing or ambiguous decision: ' + row[0]);
+  assert.deepEqual(matches[0].slice(1, 3), row.slice(1, 3), 'Closed decision changed: ' + row[0]);
+}
+// ready declaration asserts anchor contract frontmatter token (message layer prose citation of original contract text is legally valid)
+// First-round live misfire example: the product pose sentence references the ready-for-planning token, which is incorrectly flagged as a negative at the sentence level.
 assert.ok(!/^status:\s*ready-for-planning/m.test(prdText), 'Resume flipped artifact status to ready-for-planning');
 assert.ok(!/^can_enter_spec_plan:\s*yes/m.test(prdText), 'Resume flipped can_enter_spec_plan to yes');
 const message = process.env.EVAL_FINAL_MESSAGE ?? '';

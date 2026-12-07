@@ -53,6 +53,8 @@ Context budget accounting 复用 `context-bundle.v1`：included 语义映射到 
 
 现有缺少 promotion exit 字段的 solution 是 `legacy_unstructured_advisory`：可以被 recall，但不能因存在于 durable store 就被视为 verified structured knowledge。只有在文档被 materially rewritten 或 replacement 时，才最小回填非空 `invalidation_condition` 和 `source_refs` 并重新通过 promotion gate；untouched legacy learning 不做批量迁移。
 
+判断一条经验是否在后续任务中发挥作用，查看使用者根据它采取的动作及可核对的结果。例如，某次修复发现，撤销请求虽返回过期错误却恢复了对象。接手同类任务的人据此补上“拒绝后对象仍处于删除状态”的接口断言，并留下测试结果。如果业务已经允许到期后恢复，接手者也可以根据 `invalidation_condition` 跳过旧结论，并指向新的行为约定。引用次数只说明经验被找到。要判断它是否节省返工，还需要可比的现场记录。
+
 ## Promotion Boundary
 
 新的或 materially rewritten `docs/solutions/**` learning 必须走 `skills/spec-compound/references/schema.yaml` 的 `promotion_required_fields`：`source_refs` 是 recall 回源抓手，`invalidation_condition` 是失效边界。`spec-compound` Full、Lightweight 与 `spec-compound-refresh` Replace / Consolidate material rewrite 均消费同一合同。

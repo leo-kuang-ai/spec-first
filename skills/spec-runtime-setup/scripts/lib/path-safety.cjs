@@ -114,6 +114,9 @@ function writeContainedFile(rootPath, filename, contents, options = {}) {
     if (initial ? (!current || current.dev !== initial.dev || current.ino !== initial.ino || current.mtimeMs !== initial.mtimeMs || current.size !== initial.size) : current) {
       throw reasonError(reasonCode, `Target changed before publication: ${absolute}`);
     }
+    if (options.expectedBytes && (!current || !fs.readFileSync(absolute).equals(options.expectedBytes))) {
+      throw reasonError(reasonCode, `Target content changed before publication: ${absolute}`);
+    }
     fs.renameSync(temporary, absolute);
     created = false;
   } finally {

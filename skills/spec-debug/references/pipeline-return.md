@@ -24,7 +24,7 @@ current source and trusted project commands before accepting their claim.
 - A confirmed convergent bug may be fixed only inside the inherited local-fix
   scope. A convergent fix restores already established behavior.
 - A divergent change that alters a deliberate contract, API, default, product
-  decision, or security posture is not a bug fix. Return `needs-human`.
+  decision, or security posture requires a decision. Return `needs-human` when a verifiable source ID exists. For a local decision with no such ID, return `blocked` and include the question, source location, evidence, options and their effects, and the condition for resuming in `summary` and `limitations`. Preserve completed local fixes and their proof in `fix` and `verification`.
 - Failed or not-run required verification cannot return `fixed-not-pushed` or `fixed`.
 - Keep residuals in the return envelope. Do not create an external or durable
   sink; the caller owns that decision and authorization.

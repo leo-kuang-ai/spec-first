@@ -7,7 +7,7 @@ Read this reference before any project-local config mutation. It carries the det
 Project-local setup has two separate surfaces:
 
 1. Setup-owned facts: `.spec-first/config/tool-facts.json`, `.spec-first/config/runtime-capabilities.json`, and when applicable `.spec-first/workspace/scenario-fingerprint-setup.json`.
-2. Local config bootstrap: `.spec-first/config.local.example.yaml`, local override state for `.spec-first/config.local.yaml`, and `.gitignore` coverage for `.spec-first/*.local.yaml`. Missing local override means `defaults-active`，不是“未处理的可选项”。
+2. Local config bootstrap: `.spec-first/config.local.example.yaml`, local override state for `.spec-first/config.local.yaml`, and `.gitignore` coverage for `.spec-first/*.local.yaml`. Missing local override means `defaults-active`, not "unhandled option".
 
 Local config bootstrap is project-local and local-only. It may refresh the example, create the local override, and ensure the ignore rule only through an explicitly authorized project-config action. It reports legacy project config signals for manual review, but never copies legacy files, translates old key names, or treats old defaults as spec-first truth.
 
@@ -22,11 +22,11 @@ Project-local config actions never install providers or edit host config. Host/p
 
 ## Active consumers and defaults
 
-The only active local rendering preferences are `verification_profile_path`, `feedback_sources` / `sweep_*`, `pulse_*`, `spec_promote_spiral_optout`, `plan_skip_scoping_confirm`, `plan_output`, `brainstorm_output`, and `ideate_output`. The latter three are read by `spec-plan`, `spec-brainstorm`, and `spec-ideate`; invalid or commented values fall back to `spec-plan=md`, `spec-brainstorm=md`, and `spec-ideate=html`. Pipeline override remains owned by each consumer. Runtime Setup does not call those workflows or promote local preferences to runtime authority.
+The local config includes verification profiles, feedback sources and sweep permissions, product pulse settings, and workflow preferences. Only `plan_output`, `brainstorm_output`, and `ideate_output` choose document formats. Their defaults are `spec-plan=md`, `spec-brainstorm=md`, and `spec-ideate=html`. Each consumer owns its pipeline overrides; Runtime Setup does not run those workflows or grant their permissions.
 
 ## Verification and handoff
 
-After an authorized project-config action, re-run `setup.cjs --verify-only` and report:
+After an authorized project-config action, use `setup.cjs --check` for a read-only status check. Use `--verify-only` only when refreshing setup-owned facts is also authorized. Report the following from the project-config result and status:
 
 - example config freshness;
 - local override state (`created`, `present`, or `defaults-active`);

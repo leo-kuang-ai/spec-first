@@ -10,14 +10,13 @@
 
 ## 1. 怎么选入口
 
-不要背全表。先描述你在哪，再进**一个**最匹配入口：
+先说清希望拿到什么。`using-spec-first` 据此选一个入口，后续交接由正在工作的 Skill 负责。
 
-1. 用户已明确点名安全的公开 workflow → 进那个
-2. 环境/MCP/helper 未就绪、失败/回归、文档评审、skill 包治理 → 对应 on-ramp
-3. 主链路：WHAT 未定 → 计划 HOW → 实现 → 审查 → 沉淀
-4. 其余：直接回答、有界读取或小范围低风险编辑（Direct Lane）
+- **只要方案**，目标已清楚时选 `spec-plan`，交付可评审的计划即结束。若只想知道已有文档的问题，选 `spec-doc-review`。
+- **要可验证的本地变更**，明确的小工作项可直接进 `spec-work`。需求规则还没定时先澄清。跨会话开发以源计划接手，只有复杂依赖或分工需要时才用 `spec-write-tasks` 拆包。
+- **要整线交付到 PR**，明确点名 `spec-lfg`，或选择已说明提交、推送、创建或更新 PR、监看 CI 和一次委派独立审查的整线选项。单说“推送一下”时，需要先确认是否接受这组动作。[整线入口](../../skills/spec-lfg/SKILL.md)
 
-路由治理入口：`using-spec-first`（standalone，不产生 workflow 产物；只选入口并移交控制权）。
+已有报错或回归时走 `spec-debug`，环境或依赖未就绪时走 `spec-runtime-setup`。轻量问答、单一低风险编辑可走 Direct Lane。各入口的触发与交付边界见[公开路由](../../skills/using-spec-first/references/public-route-map.md)。
 
 ## 2. 主链路（定义 WHAT → 交付 → 沉淀）
 
@@ -30,15 +29,16 @@
 | 结果清楚，HOW 未定 | `spec-plan` | `docs/plans/*-plan.md` |
 | 大计划需要可执行 task pack（可选） | `spec-write-tasks` | `docs/tasks/*-tasks.md` |
 | 计划 / brief / 具体工作可执行 | `spec-work` | 代码变更 + 可选 `.spec-first/workflows/spec-work/...` |
-| diff / 分支 / PR 需要质量判断 | `spec-code-review` | PR/会话结论；临时 handoff 在 OS temp |
-| 已验证解法值得保留 | `spec-compound` | `docs/solutions/**` 或 `CONCEPTS.md` |
+| diff / 分支 / PR 需要质量判断 | `spec-code-review` | 对照原需求的结论、工程风险及证据缺口 |
+| 选择从计划到 PR 的整线交付 | `spec-lfg`（详见第 4 节） | 按实际结果交回本地状态、PR 与 CI 状态或待裁决事项 |
+| 已验证解法值得保留 | `spec-compound` | `docs/solutions/` 中新建或更新的经验，可附带本次调查涉及的 `CONCEPTS.md` 术语。无合格经验时说明原因 |
 | 刷新 / 合并 / 退役已有 learnings | `spec-compound-refresh` | 更新后的 `docs/solutions/**` |
 
-主链路不是强制状态机：只进当前最合适的一步；handoff 由活跃 workflow 拥有。
+从想法到**首次经验沉淀**有 9 个分段入口，加上可选整线编排 `spec-lfg`，共 10 个。刷新已有经验另由 `spec-compound-refresh` 负责。要检查每步向谁交付、哪里返修，可以顺着[完整流程图](../plans/2026-11-27-001-refactor-core-skill-handoffs-plan.md#完整流程图)读。
 
 ## 3. 公开 workflow 命令（`entry_surface: workflow_command`）
 
-宿主侧统一写作 `spec-*`。Claude / Qoder / OpenCode 投射 command 与对应 Skill；Codex / Cursor / Kiro / ZCode / Pi 通过 Skill discovery。具体调用形式与能力限制以宿主版本和当前投射为准。
+宿主侧统一写作 `spec-*`。Claude / Qoder / OpenCode 投射 command 与对应 Skill；Codex / Cursor / Kiro / ZCode / Pi / Google Antigravity CLI 通过 Skill discovery。`agy` 使用 `/<skill-name>`。具体调用形式与能力限制以宿主版本和当前投射为准。
 
 | 入口 | 一句话用途 | 何时用 / 不用 |
 | --- | --- | --- |
@@ -57,7 +57,6 @@
 | `spec-optimize` | 指标驱动的迭代优化环 | 有可测目标的实验；不是普通 feature 实现 |
 | `spec-dogfood` | 面向当前分支/PR 的 hands-off 浏览器 QA | 变更流的自主 dogfood；协作式 UI polish 用 `spec-polish` |
 | `spec-polish` | 起 dev server、在浏览器里打磨 UI | 用户明确要 polish 时；默认 user-invoked |
-| `spec-app-consistency-audit` | 移动 App PRD/Figma/源码静态一致性审查 | 进模拟器/真机/打包前；不是普通 code review 或 PRD 写作 |
 | `spec-write-skill` | 创建 / 修改 / 迁移项目拥有的 Agent Skill package，或只读 readiness 校验 | skill 包治理；一次性问答、纯第三方安装、手改 generated runtime 不要走这里 |
 
 
@@ -75,8 +74,6 @@
 | `spec-pov` | 对外部输入给出**项目语境下的**采纳 / 否决 verdict |
 | `spec-strategy` | 创建或更新 `STRATEGY.md` |
 | `spec-simplify-code` | 在行为不变前提下简化近期改动 |
-| `spec-rule-miner` | 从代码证据挖掘项目约定，写入 `docs/ai/project-rules.md` 等 |
-| `spec-project-rules` | 建立/refresh/增量回写多端 monorepo 架构知识库，写入 `docs/architecture.md`（含 AGENTS.md/CLAUDE.md 内嵌块） |
 | `spec-product-pulse` | 按时间窗从配置信号生成产品 pulse 报告 |
 | `spec-sweep` | 扫配置的反馈源（如 Slack、GitHub Issues） |
 | `spec-riffrec-feedback-analysis` | 分析 Riffrec / 音视频反馈采集 |

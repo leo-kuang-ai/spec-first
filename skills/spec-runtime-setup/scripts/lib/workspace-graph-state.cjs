@@ -143,7 +143,7 @@ function writeWorkspaceGraphState({
       try {
         fs.rmSync(tempPath, { force: true });
       } catch (_error) {
-        // 主写入结果已经携带可操作的失败原因。
+        // The main write result already carries actionable failure reasons.
       }
     }
   }
@@ -187,9 +187,28 @@ function readWorkspaceGraphState(workspaceRoot) {
   }
 }
 
+// 状态成员是上一次构建留下的记录，不是用户这次的声明：目录已删除的成员
+// 不能被当成"声明了却找不到"的仓，否则其余成员的状态、清理和刷新都会被拒绝。
+function splitStateRepoIds(stateResult, workspaceRoot = stateWorkspaceRoot(stateResult)) {
+  const repoIds = stateResult && stateResult.status === 'ready'
+    ? stateResult.state.repos.map((repo) => repo.repo_id).filter(Boolean)
+    : [];
+  const present = [];
+  const gone = [];
+  for (const repoId of repoIds) {
+    if (workspaceRoot && !fs.existsSync(path.join(workspaceRoot, repoId))) gone.push(repoId);
+    else present.push(repoId);
+  }
+  return { present, gone };
+}
+
+function stateWorkspaceRoot(stateResult) {
+  const statePath = stateResult && stateResult.path;
+  return typeof statePath === 'string' && statePath ? path.dirname(path.dirname(statePath)) : null;
+}
+
 function resolveStateRepoIds(stateResult) {
-  if (!stateResult || stateResult.status !== 'ready') return [];
-  return stateResult.state.repos.map((repo) => repo.repo_id).filter(Boolean);
+  return splitStateRepoIds(stateResult).present;
 }
 
 function inspectMergedArtifact(workspaceRoot, mergedPath, receipt = null) {
@@ -233,6 +252,7 @@ module.exports = {
   inspectRepoSnapshot,
   readWorkspaceGraphState,
   resolveStateRepoIds,
+  splitStateRepoIds,
   workspaceGraphStatePath,
   writeWorkspaceGraphState,
 };

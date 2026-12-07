@@ -21,6 +21,8 @@ The orchestrating agent (main conversation) performs these steps:
 
    The reason to update rather than create: two docs describing the same problem and solution will inevitably drift apart. Freshness alone does not make new context more trustworthy. Preserve independently supported guidance, unique measurements, failed alternatives and applicability caveats. If the existing corpus already covers the lesson and there is no verified addition, write nothing and report the covering source. If consolidation would require multiple tracked documents or removal of distinct knowledge, recommend scoped Refresh instead of widening capture.
 
+   If the candidate adds or edits a stale marker, pass `--stale-write` when validating the candidate to check all three fields and the date. When evidence confirms that the guidance applies again, remove all three fields together and follow the existing publication checks.
+
    When materially rewriting an existing doc, preserve its file path and unrelated metadata, re-evaluate all classification fields under Classification Contract v2 against current evidence, and add `source_refs` and `invalidation_condition` when absent. Update the solution, code examples, prevention tips, and any stale references. Add a `last_updated: YYYY-MM-DD` field to the frontmatter. Do not change the title unless the problem framing has materially shifted.
 
 3. **Incorporate session history findings** (if available). When the internal session-history flow returned relevant prior-session context:
@@ -60,7 +62,7 @@ When creating a new doc, preserve the section order from `assets/resolution-temp
 
 Then, applying those criteria, scan the learning candidate **and** the surrounding conversation for qualifying domain terms. Prepare any resulting `CONCEPTS.md` change as `<private-scratch-dir>/concepts-candidate.md`; do not modify the durable file before Phase 2.47. If `CONCEPTS.md` exists at repo root, base the candidate on its current contents and record its SHA-256; if it does not exist and at least one qualifying term surfaced, prepare a new candidate.
 
-**Verify behavior assertions against source before writing them.** When an entry asserts how code behaves (states, transitions, limits, semantics), Read the defining source at the current tree first — an entry drafted from a session-level summary is exactly how wrong semantics enter the glossary. Phase 2.45 re-checks these entries, but the cheap fix is to not write the error.
+**Verify behavior assertions against source before writing them.** When an entry asserts how code behaves (states, transitions, limits, semantics), Read the defining source in the bound evidence tree first — an entry drafted from a session-level summary is exactly how wrong semantics enter the glossary. Phase 2.45 re-checks these entries, but the cheap fix is to not write the error.
 
 **Seed the learning's area at creation — don't write a lone term.** When `CONCEPTS.md` does not yet exist, alongside the surfaced term also seed the core domain nouns of the area this learning touched, following the **Seed goal** and **Scope of a seed** rules in `references/concepts-vocabulary.md`. The seed is scoped to the learning's area (the modules and domain the fix touched) and defines only terms investigated here — it does not reach for repo-wide nouns. This anchors the surfaced term so it does not dangle against undefined siblings. A repo-wide concept map is `spec-compound-refresh`'s bootstrap path, not this one.
 
@@ -77,6 +79,8 @@ Report "Vocabulary capture: scanned, no qualifying terms" only when the vocabula
 **Prepare the vocabulary candidate silently in every mode — no user prompt in interactive, lightweight, or headless.** Vocabulary capture is a declared side effect of compounding, not a separate decision per run; the durable write still waits for the shared promotion decision and target-hash recheck. Lightweight mode reaches this through its own single-pass step (see Lightweight Mode), and runs an **update-only** version — it refines an existing `CONCEPTS.md` but defers creation/seeding to a Full run.
 
 ### Phase 2.45: Grounding Validation
+
+Use the source version recorded in the research draft. For a fixed commit, add `--source-ref <full-commit-id>` to the command below and read definitions from that commit. For the working tree, check the recorded SHA-256 digests of cited files during mechanical and semantic validation. Leave affected claims unresolved if the version is unavailable, ownership is unclear, or the digests have changed.
 
 The candidate (and any `CONCEPTS.md` candidate entries from Phase 2.4) may become permanent, trusted knowledge. Validate its claims against the tree before it compounds. **Read `references/grounding-validation.md` now** — it holds the adjudication rules and the validator prompt; the steps below are only the trigger.
 

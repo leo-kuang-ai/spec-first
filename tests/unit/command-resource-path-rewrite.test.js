@@ -53,7 +53,23 @@ function unresolvedPhysicalCommandResources(projectRoot, runtimeRoot, content) {
   return candidates
     .map((candidate) => candidate.replace(/[.:]+$/, ''))
     .filter((candidate) => !/[<*>]/.test(candidate))
-    .filter((candidate) => !fs.existsSync(path.join(projectRoot, candidate)));
+    .filter((candidate) => !resourceResolves(projectRoot, candidate));
+}
+
+// 带 #锚点 的链接先拆出文件再查存在性，锚点还必须对应目标文件里真实存在的标题。
+// 只有落在临时项目目录内的路径才会被读取；越出目录的路径按未解析处理。
+function resourceResolves(projectRoot, candidate) {
+  const [file, anchor] = candidate.split('#');
+  const root = path.resolve(projectRoot);
+  const target = path.resolve(root, file);
+  if (target !== root && !target.startsWith(root + path.sep)) return false;
+  if (!fs.existsSync(target)) return false;
+  if (!anchor) return true;
+  const slug = (heading) => heading.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').trim().replace(/\s+/g, '-');
+  return fs.readFileSync(target, 'utf8').split(/\r?\n/).some((line) => {
+    const heading = /^ {0,3}#{1,6}\s+(.+?)\s*#*\s*$/.exec(line);
+    return heading && slug(heading[1]) === anchor;
+  });
 }
 
 describe('command companion resource paths', () => {
@@ -92,16 +108,6 @@ describe('command companion resource paths', () => {
         'assets',
         'templates',
         '00-generic.md',
-      ))).toBe(true);
-
-      const auditRoot = `${adapter.workflowsRoot}/spec-app-consistency-audit`;
-      const audit = readRuntimeCommand(projectRoot, adapter, 'spec-app-consistency-audit');
-      expect(audit).toContain(`\`${auditRoot}/scripts/run-audit.js\``);
-      expect(fs.existsSync(path.join(
-        projectRoot,
-        auditRoot,
-        'scripts',
-        'run-audit.js',
       ))).toBe(true);
 
       const writeSkillRoot = `${adapter.workflowsRoot}/spec-write-skill`;

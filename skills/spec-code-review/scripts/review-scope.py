@@ -76,9 +76,9 @@ def unique_merge_base(base: str, head: str) -> str | None:
 
 def repo_root() -> Path:
     """Resolve the current Git root, falling back to the current directory."""
-    result = git("rev-parse", "--show-toplevel")
-    if result.returncode == 0 and result.stdout.strip():
-        return Path(result.stdout.strip()).resolve()
+    result = git_bytes("rev-parse", "--show-toplevel")
+    if result.returncode == 0 and result.stdout.endswith(b"\n") and result.stdout[:-1]:
+        return Path(os.fsdecode(result.stdout[:-1])).resolve()
     return Path.cwd().resolve()
 
 
@@ -148,7 +148,7 @@ def capture_owned_files(paths: list[str]) -> dict[str, object]:
                 raise ValueError("included path changed file type")
             digest = hashlib.sha256(handle.read()).hexdigest()
             after = os.fstat(handle.fileno())
-        # 检查打开对象和当前路径，避免把读取中的变化当成稳定快照。
+        # Check the opened object and current path to avoid treating changes during reading as stable snapshots.
         signature = lambda s: (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns, s.st_mode)
         if not (signature(before) == signature(opened) == signature(after) == signature(target.lstat())):
             raise ValueError("included file changed during capture")
@@ -167,15 +167,25 @@ def compute_scope(base: str, head: str | None, included_paths: list[str] | None 
     except (OSError, ValueError) as error:
         return None, f"included file capture failed: {error}"
 
-    names = git("diff", "--name-only", "-z", *diff_args)
-    numstat = git("diff", "--numstat", "-z", *diff_args)
-    deletions = git("diff", "--name-only", "--diff-filter=D", "-z", *diff_args)
+    names = git_bytes("diff", "--name-only", "-z", *diff_args)
+    numstat = git_bytes("diff", "--numstat", "-z", *diff_args)
+    deletions = git_bytes("diff", "--name-only", "--diff-filter=D", "-z", *diff_args)
     patch = git_bytes("diff", "--binary", "--full-index", *diff_args)
     if any(result.returncode != 0 for result in (names, numstat, deletions, patch)):
         return None, "git diff failed"
 
-    files = sorted(set(name for name in names.stdout.split("\0") if name)
-                   | {p for p, fact in included.items() if fact["kind"] == "file"})
+    try:
+        counts = numstat_entries(numstat.stdout)
+        files = sorted({os.fsdecode(name) for name in names.stdout.split(b"\0") if name}
+                       | {p for p, fact in included.items() if fact["kind"] == "file"})
+        deleted = sorted(os.fsdecode(name) for name in deletions.stdout.split(b"\0") if name)
+        # Review consumers pass Unicode paths and cannot safely open paths containing surrogate escapes.
+        for name in set(files) | set(deleted) | counts.keys():
+            name.encode("utf-8")
+    except UnicodeEncodeError:
+        return None, "Git path cannot be represented as UTF-8 for review"
+    except (ValueError, StopIteration):
+        return None, "invalid numstat output"
     digest_bytes = patch.stdout
     if included:
         digest_bytes += b"\0" + json.dumps(included, sort_keys=True).encode("utf-8")
@@ -184,9 +194,9 @@ def compute_scope(base: str, head: str | None, included_paths: list[str] | None 
         "head": diff_args[1] if len(diff_args) == 2 else None,
         "diff_args": diff_args,
         "changed_files": files,
-        "deleted_files": sorted(name for name in deletions.stdout.split("\0") if name),
+        "deleted_files": deleted,
         "files_changed": len(files),
-        "numstat": numstat.stdout,
+        "numstat": counts,
         "diff_sha256": "sha256:" + hashlib.sha256(digest_bytes).hexdigest(),
         "included_untracked": included,
     }, None
@@ -302,20 +312,24 @@ def verify_snapshot(path_value: str) -> dict[str, object]:
     }
 
 
-def numstat_entries(output: str) -> dict[str, tuple[str, str]]:
+def numstat_entries(output: bytes) -> dict[str, tuple[str, str]]:
     entries = {}
-    parts = iter(output.split("\0"))
+    parts = iter(output.split(b"\0"))
     for entry in parts:
         if not entry:
             continue
-        added, deleted, name = entry.split("\t", 2)
+        added, deleted, name = entry.split(b"\t", 2)
         if not name:
-            # -z 的 rename 记录以空路径后接旧、新路径，不解析展示用的花括号语法。
-            next(parts)
+            # -z's rename record uses an empty path followed by the old and new paths, without parsing the bracketed syntax used for display.
+            if not next(parts):
+                raise ValueError("missing numstat rename source")
             name = next(parts)
-        if not name or name in entries:
+        path = os.fsdecode(name)
+        if not name or path in entries:
             raise ValueError("invalid or duplicate numstat path")
-        entries[name] = (added, deleted)
+        if (added, deleted) != (b"-", b"-") and not (added.isdigit() and deleted.isdigit()):
+            raise ValueError("invalid numstat counts")
+        entries[path] = (added.decode("ascii"), deleted.decode("ascii"))
     return entries
 
 
@@ -342,11 +356,7 @@ def main() -> int:
         return 0
 
     files = scope["changed_files"]
-    try:
-        counts = numstat_entries(str(scope["numstat"]))
-    except (ValueError, StopIteration):
-        print(json.dumps(fail_closed("invalid numstat output", learnings_corpus), sort_keys=True))
-        return 0
+    counts = scope["numstat"]
     executable_lines = 0
     uncounted = 0
     for file in files:

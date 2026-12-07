@@ -35,6 +35,7 @@ const GENERATED_RUNTIME_PREFIXES = Object.freeze([
   '.opencode/spec-first/',
   '.zcode/spec-first/',
   '.pi/spec-first/',
+  '.agents/spec-first/agy/',
 ]);
 const GENERATED_RUNTIME_ROOTS = Object.freeze([
   '.claude',
@@ -69,6 +70,8 @@ const GENERATED_RUNTIME_ROOTS = Object.freeze([
   '.zcode/hooks/session-start',
   '.zcode/config.json',
   '.pi/spec-first',
+  '.agents/spec-first/agy',
+  '.agents/mcp_config.json',
 ]);
 
 function resolveTargetRepoRoot(targetRepo) {

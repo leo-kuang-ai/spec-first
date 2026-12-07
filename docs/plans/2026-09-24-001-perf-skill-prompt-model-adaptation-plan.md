@@ -2,7 +2,7 @@
 title: "spec-first 下一阶段 Skill Prompt 长度与模型能力适配方案 - Plan"
 type: perf
 date: 2026-09-24
-status: active
+status: superseded
 artifact_contract: spec-unified-plan/v1
 artifact_readiness: implementation-ready
 product_contract_source: spec-plan-bootstrap

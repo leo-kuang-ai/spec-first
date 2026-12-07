@@ -71,6 +71,7 @@ This reference owns the local verification stages, not cross-harness model routi
      post-fix tree;
    - the returned `verified_worktree_fingerprint.fingerprint` exactly equals
      `pre_final_verification_fingerprint.fingerprint`;
+   - Read the new summary and confirm that `checked_worktree_fingerprint` also matches the aforementioned fingerprint; old summaries that are not bound or only verify historical records cannot grant access to the current worktree.
    - a second helper invocation immediately after the return produces the same
      fingerprint. Any mutation during verification, stale evidence reuse,
      helper failure, missing field, or mismatch is `final-verification-stale`

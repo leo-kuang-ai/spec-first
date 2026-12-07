@@ -3,11 +3,7 @@
 Read this before interpreting any `pulse_*` value.
 
 
-**Read config.** Resolve `<repo-root>` at runtime by running
-`git rev-parse --show-toplevel` with the shell tool. Then read
-`<repo-root>/.spec-first/config.local.yaml` with the native file-read tool. If
-the root cannot be resolved or the file does not exist, treat this as a first
-run. Otherwise extract the `pulse_*` keys listed below. Reports remain owned by
+Read configuration. Run `git rev-parse --show-toplevel`. When unable to resolve the target repository, only request the target path without initiating interviews or inferring configuration location based on cwd. On success, read `<repo-root>/.spec-first/config.local.yaml`; only proceed to the first interview if the file does not exist or the product name is not configured. Otherwise, read the following `pulse_*` keys. Reports remain owned by
 the fixed `docs/pulse-reports/` contract; this Skill does not introduce a
 global configurable artifact root.
 

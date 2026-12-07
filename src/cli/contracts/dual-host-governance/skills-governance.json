@@ -16,7 +16,8 @@
         "qoder": "skill",
         "opencode": "skill",
         "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -33,7 +34,8 @@
         "qoder": "skill",
         "opencode": "skill",
         "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -50,7 +52,8 @@
         "qoder": "internal",
         "opencode": "internal",
         "zcode": "internal",
-        "pi": "internal"
+        "pi": "internal",
+        "agy": "internal"
       }
     },
     {
@@ -67,7 +70,8 @@
         "qoder": "internal",
         "opencode": "internal",
         "zcode": "internal",
-        "pi": "internal"
+        "pi": "internal",
+        "agy": "internal"
       }
     },
     {
@@ -84,7 +88,8 @@
         "qoder": "internal",
         "opencode": "internal",
         "zcode": "internal",
-        "pi": "internal"
+        "pi": "internal",
+        "agy": "internal"
       }
     },
     {
@@ -101,24 +106,8 @@
         "qoder": "skill",
         "opencode": "skill",
         "zcode": "skill",
-        "pi": "skill"
-      }
-    },
-    {
-      "skill_name": "spec-app-consistency-audit",
-      "entry_surface": "workflow_command",
-      "command_name": "app-consistency-audit",
-      "host_scope": "dual_host",
-      "owner_host": null,
-      "host_delivery": {
-        "claude": "command",
-        "codex": "skill",
-        "cursor": "skill",
-        "kiro": "skill",
-        "qoder": "command",
-        "opencode": "command",
-        "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -135,7 +124,8 @@
         "qoder": "command",
         "opencode": "command",
         "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -152,7 +142,8 @@
         "qoder": "command",
         "opencode": "command",
         "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -169,7 +160,8 @@
         "qoder": "command",
         "opencode": "command",
         "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -186,7 +178,8 @@
         "qoder": "command",
         "opencode": "command",
         "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -203,7 +196,8 @@
         "qoder": "command",
         "opencode": "command",
         "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -220,7 +214,8 @@
         "qoder": "command",
         "opencode": "command",
         "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -237,7 +232,8 @@
         "qoder": "command",
         "opencode": "command",
         "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -254,7 +250,8 @@
         "qoder": "skill",
         "opencode": "skill",
         "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -271,7 +268,8 @@
         "qoder": "skill",
         "opencode": "skill",
         "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -288,7 +286,8 @@
         "qoder": "skill",
         "opencode": "skill",
         "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -305,7 +304,8 @@
         "qoder": "command",
         "opencode": "command",
         "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -322,7 +322,8 @@
         "qoder": "command",
         "opencode": "command",
         "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -339,7 +340,8 @@
         "qoder": "command",
         "opencode": "command",
         "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -356,7 +358,8 @@
         "qoder": "command",
         "opencode": "command",
         "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -373,7 +376,8 @@
         "qoder": "command",
         "opencode": "command",
         "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -390,7 +394,8 @@
         "qoder": "skill",
         "opencode": "skill",
         "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -407,7 +412,8 @@
         "qoder": "command",
         "opencode": "command",
         "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -424,7 +430,8 @@
         "qoder": "skill",
         "opencode": "skill",
         "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -441,24 +448,8 @@
         "qoder": "skill",
         "opencode": "skill",
         "zcode": "skill",
-        "pi": "skill"
-      }
-    },
-    {
-      "skill_name": "spec-project-rules",
-      "entry_surface": "standalone_skill",
-      "command_name": null,
-      "host_scope": "dual_host",
-      "owner_host": null,
-      "host_delivery": {
-        "claude": "skill",
-        "codex": "skill",
-        "cursor": "skill",
-        "kiro": "skill",
-        "qoder": "skill",
-        "opencode": "skill",
-        "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -475,24 +466,8 @@
         "qoder": "skill",
         "opencode": "skill",
         "zcode": "skill",
-        "pi": "skill"
-      }
-    },
-    {
-      "skill_name": "spec-rule-miner",
-      "entry_surface": "standalone_skill",
-      "command_name": null,
-      "host_scope": "dual_host",
-      "owner_host": null,
-      "host_delivery": {
-        "claude": "skill",
-        "codex": "skill",
-        "cursor": "skill",
-        "kiro": "skill",
-        "qoder": "skill",
-        "opencode": "skill",
-        "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -509,7 +484,8 @@
         "qoder": "skill",
         "opencode": "skill",
         "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -526,7 +502,8 @@
         "qoder": "skill",
         "opencode": "skill",
         "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -543,7 +520,8 @@
         "qoder": "skill",
         "opencode": "skill",
         "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -560,7 +538,8 @@
         "qoder": "command",
         "opencode": "command",
         "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -577,7 +556,8 @@
         "qoder": "command",
         "opencode": "command",
         "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -594,7 +574,8 @@
         "qoder": "command",
         "opencode": "command",
         "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -611,7 +592,8 @@
         "qoder": "internal",
         "opencode": "internal",
         "zcode": "internal",
-        "pi": "internal"
+        "pi": "internal",
+        "agy": "internal"
       }
     },
     {
@@ -628,7 +610,8 @@
         "qoder": "skill",
         "opencode": "skill",
         "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     },
     {
@@ -645,7 +628,8 @@
         "qoder": "skill",
         "opencode": "skill",
         "zcode": "skill",
-        "pi": "skill"
+        "pi": "skill",
+        "agy": "skill"
       }
     }
   ]

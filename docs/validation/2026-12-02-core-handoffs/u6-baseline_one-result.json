@@ -1,0 +1,9 @@
+{
+  "run_id": "01a23578-f0dd-7943-82c7-28c58e865116",
+  "admission_sha256": "sha256:f0767c7321eb8c9e7b133a2005162e3ab9f56ec65c347cfd5ca0ca1acab9a73f",
+  "status": "completed",
+  "schema_version": "spec-optimize-measurement-result/v1",
+  "source_identity": "sha256:1e4ec512d3ef6b29bd197577798b0fd04a473570bdf73fec87df0f83e060f861",
+  "exit_code": 0,
+  "score": 89228
+}

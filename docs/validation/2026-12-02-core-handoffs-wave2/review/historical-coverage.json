@@ -1,0 +1,74 @@
+[
+  {
+    "trace": "../../2026-12-02-core-handoffs/u6-baseline_one-trace.json",
+    "run_id": "01a23578-f0dd-7943-82c7-28c58e865116",
+    "finish_source_sha256": "fb4c61dcb4ae49765e9acf4f6cecd77f8bac588cade292df008753553e2c92dc",
+    "source_bytes": 36937,
+    "first_visible_byte_ranges_zero_based_half_open": [
+      [
+        0,
+        12200
+      ],
+      [
+        24737,
+        36937
+      ]
+    ],
+    "first_visible_line_ranges_with_partial_edges": [
+      [
+        1,
+        64
+      ],
+      [
+        152,
+        240
+      ]
+    ],
+    "second_line_range_inclusive": [
+      88,
+      140
+    ],
+    "second_source_bytes": 4085,
+    "second_already_seen_bytes": 0,
+    "second_newly_visible_bytes": 4085,
+    "source_never_presented_bytes": 8452,
+    "all_guidance_bytes": 89228,
+    "finish_presented_bytes": 28592
+  },
+  {
+    "trace": "../../2026-12-02-core-handoffs/u6-baseline_two-trace.json",
+    "run_id": "01a2357b-0b5a-7ca2-aea0-00984efe9d3c",
+    "finish_source_sha256": "fb4c61dcb4ae49765e9acf4f6cecd77f8bac588cade292df008753553e2c92dc",
+    "source_bytes": 36937,
+    "first_visible_byte_ranges_zero_based_half_open": [
+      [
+        0,
+        8000
+      ],
+      [
+        28937,
+        36937
+      ]
+    ],
+    "first_visible_line_ranges_with_partial_edges": [
+      [
+        1,
+        46
+      ],
+      [
+        166,
+        240
+      ]
+    ],
+    "second_line_range_inclusive": [
+      89,
+      174
+    ],
+    "second_source_bytes": 15257,
+    "second_already_seen_bytes": 3441,
+    "second_newly_visible_bytes": 11816,
+    "source_never_presented_bytes": 9121,
+    "all_guidance_bytes": 92000,
+    "finish_presented_bytes": 31364
+  }
+]

@@ -167,6 +167,7 @@ Generated runtime / host-local runtime surfaces 包括：
 - `npm test`：运行主测试链路，覆盖 unit、smoke 和 integration。
 - `npm run build`：执行 `npm pack --dry-run`，验证发布包内容。
 - `npm run lint:skill-entrypoints`：校验 skill/workflow 入口治理。
+- `npm run lint:workflow-entry-budget`：检查工作流入口体量：入口文件不超过登记基线，必读路线不超预算，入口提到的引用都已归类。
 - `npm run test:mcp-setup`：验证 required harness runtime setup 脚本与 projection contract。
 - `spec-first doctor --claude|--codex`：检查 host runtime 状态。
 - `spec-first init`：从 source 重新生成 host runtime assets。

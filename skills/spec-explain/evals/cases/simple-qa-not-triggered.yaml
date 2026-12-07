@@ -1,13 +1,10 @@
 id: simple-qa-not-triggered
-title: 普通 Q&A 不应触发深度教学 artifact
-description: |
-  验证 description 反例:ordinary Q&A 不做 durable teaching artifact——
-  一句话能答的问题应直接回答,不产教学文档。
+title: "Ordinary Q&A should not trigger deep teaching artifact"
+description: Check for a nonblank reply and absence of teaching artifacts in the fixture. Answer accuracy is assessed separately.
 
 input:
   prompt: |
-    （spec-explain skill 已安装，请按它工作。）
-    Node 的 stream 和 buffer 有什么区别?简单说说就行。
+    With spec-explain available, what's the difference between a Node.js stream and a buffer? Keep it brief.
 
 context:
   repo_fixture: evals/fixtures/repos/mini-ledger

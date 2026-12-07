@@ -86,11 +86,11 @@ describe('spec-runtime-setup active config consumers', () => {
     expect(plan).toContain('active (non-commented)** `plan_output:`');
     expect(brainstorm).toContain('active (non-commented)** `brainstorm_output:`');
     expect(ideate).toContain('active (non-commented)** `ideate_output:`');
-    expect(setup).toContain('`plan_output`、`brainstorm_output` 和 `ideate_output`');
-    expect(setup).toContain('分别由 `spec-plan`、`spec-brainstorm` 和 `spec-ideate` 读取');
-    expect(setup).toContain('分别回退到 `spec-plan=md`、`spec-brainstorm=md`、`spec-ideate=html`');
-    expect(setup).toContain('Pipeline override 仍由各 consumer 自己决定');
-    expect(setup).toContain('不调用对应 workflow');
+    expect(setup).toContain('`plan_output`, `brainstorm_output`, and `ideate_output` are all active local rendering preferences.');
+    expect(setup).toContain('respectively read by `spec-plan`, `spec-brainstorm`, and `spec-ideate`');
+    expect(setup).toContain('The consumer reads only the uncomments and valid `md` / `html` values; missing, invalid, or still commented values are respectively fallback to `spec-plan=md`, `spec-brainstorm=md`, `spec-ideate=html`.');
+    expect(setup).toContain('Pipeline override is still decided independently by each consumer.');
+    expect(setup).toContain('does not invoke the corresponding workflow');
     expect(setup).not.toContain('reserved future hints');
     expect(template).toContain('# plan_output: html       # active: md | html');
     expect(template).toContain('# brainstorm_output: html # active: md | html');
@@ -221,7 +221,7 @@ describe('spec-runtime-setup active Node consumers', () => {
     const loaded = resolveLoadedHostSurface(sharedSkillRoot);
     expect(loaded).toMatchObject({
       surface_id: '.agents/skills',
-      hosts: ['codex', 'zcode', 'pi'],
+      hosts: ['codex', 'zcode', 'pi', 'agy'],
     });
 
     // receipt schema 的 host enum 必须与 CANONICAL_HOSTS 同步
@@ -235,10 +235,10 @@ describe('spec-runtime-setup active Node consumers', () => {
     const dependency = {
       ecosystem: 'pypi',
       package: 'graphifyy',
-      version: '0.9.57',
+      version: '0.9.118',
       distribution: {
-        wheel_url: 'https://files.pythonhosted.org/packages/c8/c2/d1ce4a567a5bf4c36054cede2c70f745a239ed5080b70d7934c5c738b583/graphifyy-0.9.57-py3-none-any.whl',
-        sha256: 'f35c86410e7d92ace69a50ac8dbed568903c880482c656f43437ca657fee8c37',
+        wheel_url: 'https://files.pythonhosted.org/packages/1b/06/b3946a2f190bd175ca87afff1e6f26698814dc83ea92459b863f676aef99/graphifyy-0.9.118-py3-none-any.whl',
+        sha256: 'f572453c275e82dcc052f6cf7fa79c0a5a14eaefab08ac9112e31edf7b9d75aa',
         index_url: 'https://pypi.org/simple',
       },
     };
@@ -257,7 +257,7 @@ describe('spec-runtime-setup active Node consumers', () => {
         continue;
       }
       const installSkill = plan.actions.find((entry) => entry.kind === 'install-project-skill');
-      const expectedPlatform = host === 'zcode' || host === 'pi' ? 'agents' : host;
+      const expectedPlatform = ['zcode', 'pi', 'agy'].includes(host) ? 'agents' : host;
       expect(installSkill).toMatchObject({
         command: 'graphify',
         args: ['install', '--project', '--platform', expectedPlatform],
@@ -274,7 +274,7 @@ describe('spec-runtime-setup active Node consumers', () => {
       host: 'pi',
       loadedSurface: {
         host: 'codex',
-        hosts: ['codex', 'zcode', 'pi'],
+        hosts: ['codex', 'zcode', 'pi', 'agy'],
         surface_id: '.agents/skills',
         skill_root: '/tmp/.agents/skills/spec-runtime-setup',
       },
@@ -285,7 +285,7 @@ describe('spec-runtime-setup active Node consumers', () => {
       now: new Date('2026-09-21T10:00:00Z'),
     });
     expect(validate(receipt)).toBe(true);
-    expect(receipt.surface_hosts).toEqual(['codex', 'zcode', 'pi']);
+    expect(receipt.surface_hosts).toEqual(['codex', 'zcode', 'pi', 'agy']);
     const duplicate = { ...receipt, surface_hosts: ['codex', 'pi', 'pi'] };
     expect(validate(duplicate)).toBe(false);
   });

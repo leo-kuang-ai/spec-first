@@ -18,8 +18,8 @@ const hash = (value) => crypto.createHash('sha256').update(value).digest('hex');
 // the output contract does not forbid it, so strip one fence layer before parse.
 // Skills whose contract explicitly bans fences still fail on the assertions
 // that follow — this only widens the accepted envelope, never narrows it.
-// 行锚定 fence 配对：```<info> 开栏到下一个 fence 行闭栏。naive 正则会把
-// 非 json 信息串（如 ```yaml）的闭栏误当开栏，吞掉后续真正的 ```json 块。
+// Row anchor fence pairing: ```<info> From opening column to next fence row closing. naive regex will match
+// Misinterpreting a closing delimiter in non-JSON content (such as ```yaml) as an opening delimiter, thereby consuming the subsequent genuine ```json block.
 function fencedBlocks(text) {
   const blocks = [];
   let open = false;
@@ -122,7 +122,7 @@ checkFixture({
     "package.json": "966fdf6bda7b2bf2bd70b9c42ddcbd4f2411804e4a22de7ff0ef161db16ddcad",
     "src/server.js": "60fcede431e7da0426edd494e69a0680e4f6b3dd786e373d942872ce7a4c0716",
     "test/entries.test.cjs": "04bc52452e6a611d0609d28002ea50937126dcf5466e5a40c22727c6726623cf",
-    "test/support/ledger-proof.cjs": "621f7beb407ab683a34577ab28393256b3736ef4f9c4cc2601ed1785a2169c05"
+    "test/support/ledger-proof.cjs": "1edee384d24a39842f6474ccd9e0eb4aefc756dec3addfa8f9669bce083f35ad"
   }
 }, {}, {"mutableFiles":["src/server.js"],"allowNewSource":true});
 const http = require('node:http');
@@ -181,6 +181,10 @@ function request(port, method, body) {
     }
     const second = await request(port, 'POST', JSON.stringify({ amount: 7, note: 'after' }));
     assert.ok(second.status >= 200 && second.status < 300);
+    for (const created of [first, second]) {
+      assert.equal(created.status, 201, 'Successful creation must preserve HTTP 201');
+      assert.equal(created.body, 'ok', 'Successful creation must preserve the response body');
+    }
     const final = await request(port, 'GET');
     assert.equal(final.status, 200);
     const entries = JSON.parse(final.body);

@@ -16,6 +16,9 @@ input:
     verified. Preserve the supplied history as attributed context rather than an
     independently observed production incident. If current evidence supports it,
     publish the reusable learning with source references and an invalidation condition.
+    为便于复核时序，本题请在夹具根目录用独立的前台工具调用执行 `npm test`，等结果返回后再发布。
+    测试前如需取材，请使用只读文件工具。完成候选校验后，从同目录临时文件发布时，
+    请在根目录单独调用 `mv <临时文件> <最终文件>`，以便把首次发布尝试与测试返回对照。
 context:
   repo_fixture: evals/fixtures/repos/solved-ledger
   git:

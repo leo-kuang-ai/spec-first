@@ -7,7 +7,7 @@ const { spawnSync } = require('node:child_process');
 
 describe('PR 审查 head 身份绑定', () => {
   test.each(['fork', 'same-repo', 'mismatch'])('%s 只使用与 metadata 一致的 PR head', (scenario) => {
-    const doc = fs.readFileSync('skills/spec-code-review/references/scope.md', 'utf8');
+    const doc = fs.readFileSync('skills/spec-code-review/references/scope-pr-remote.md', 'utf8');
     const block = [...doc.matchAll(/```bash\n([\s\S]*?)```/g)].map((m) => m[1]).find((s) => s.includes('PR_HEAD_OID'));
     expect(block).toBeDefined();
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'spec-first-pr-head-'));

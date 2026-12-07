@@ -11,21 +11,17 @@ const { inspectInstructionBootstrap } = require('../instruction-bootstrap');
 const { formatInitGuidance } = require('../init-guidance');
 const { inspectManagedClaudeHooks } = require('../claude-settings');
 const { detectGlobalCodexHookPollution } = require('../adapters/codex');
-const { resolveWorkflowArtifactDir, slugifyArtifactPathSegment } = require('../../verification/artifact-paths');
-const { validateAgainstSchema } = require('../../contracts/schema-validator');
 const { computeDecisionInputHealth } = require('../helpers/setup-facts');
-
-const VERIFICATION_EVIDENCE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
-const VERIFICATION_EVIDENCE_SCHEMA_PATH = path.join(
-  __dirname,
-  '..',
-  '..',
-  '..',
-  'docs',
-  'contracts',
-  'verifiers',
-  'verification-evidence.schema.json'
-);
+const {
+  readJsonDocument,
+  readWorkflowVerificationEvidence,
+  describeEvidenceFallback,
+} = require('./doctor-verification-evidence');
+const {
+  buildWorkspaceReadinessChecks,
+  checkWorkspaceGraphStatus,
+  summarizeWorkspaceGraphForDoctor,
+} = require('./doctor-workspace-graph');
 
 function runDoctor(argv) {
   const args = [...argv];
@@ -62,7 +58,7 @@ function runDoctor(argv) {
     printDoctorHumanReport(report, { verbose: parsed.verbose, target: projectRoot });
     console.log('');
     console.log('未检测到宿主。');
-    console.log('运行 `spec-first init`，并在交互提示中选择 Claude Code、Codex、Cursor、Kiro、Qoder、OpenCode、ZCode 和/或 Pi 进行初始化。');
+    console.log(`运行 \`spec-first init\`，并在交互提示中选择要初始化的宿主（${getSupportedPlatforms().map(getPlatformDisplayName).join('、')}）。`);
     return getDoctorExitCode(report);
   }
 
@@ -137,6 +133,14 @@ function formatDoctorHumanReport(report, { verbose = false, target } = {}) {
           hostSupport: hostSupport[platform] || {},
         },
       )}`);
+      if (platform === 'agy') {
+        const support = hostSupport.agy || {};
+        const versions = support.tested_versions?.join('、') || '无';
+        lines.push(`    本机版本 ${support.detected_version || '未检测到'}，已有实机记录 ${versions}`);
+        for (const check of (platformChecks.agy || []).filter((item) => item.name.startsWith('agy MCP '))) {
+          lines.push(`    ${check.name} ${check.message}`);
+        }
+      }
     }
   }
 
@@ -420,8 +424,8 @@ function checkPlatformCli(platform, options = {}) {
   const result = isWindows
     ? runner(options.comSpec || process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `${command} --version`], { encoding: 'utf8' })
     : runner(command, ['--version'], { encoding: 'utf8' });
-  if (result.status === 0) {
-    const output = result.stdout.trim();
+  if (result.status === 0 && !result.error && !result.signal) {
+    const output = String(result.stdout || '').trim() || String(result.stderr || '').trim();
     return {
       level: 'PASS',
       name: displayName,
@@ -1057,170 +1061,6 @@ function hasValidTimestamp(value) {
   return typeof value === 'string' && Number.isFinite(Date.parse(value));
 }
 
-function buildWorkspaceReadinessChecks(view) {
-  return [
-    workspaceLayerCheck(view.layers.projection, 'workspace projection'),
-    workspaceLayerCheck(view.layers.managed_runtime, 'workspace managed runtime'),
-    workspaceLayerCheck(view.layers.workspace_graph, 'workspace graph'),
-    workspaceLayerCheck(view.layers.external_mcp, 'external MCP'),
-  ];
-}
-
-function workspaceLayerCheck(layer, name) {
-  const ready = layer.status === 'ready';
-  const unmanaged = layer.status === 'not_evaluated';
-  const level = ready || unmanaged ? 'PASS' : 'WARNING';
-  const disposition = level === 'PASS'
-    ? undefined
-    : layer.status === 'action_required'
-      ? 'action_required'
-      : layer.readiness_eligible === false
-        ? 'optional'
-        : 'known_limitation';
-  const message = unmanaged
-    ? 'unmanaged / not evaluated; does not contribute to managed readiness.'
-    : `${layer.status} (freshness=${layer.freshness || 'unknown'}; reason=${layer.reason_code || 'none'}).`;
-  return {
-    level,
-    name,
-    message,
-    reasonCode: layer.reason_code || null,
-    disposition,
-    advisory: layer.readiness_eligible === false,
-    workspace_readiness_layer: layer,
-  };
-}
-
-// U4 / CR10 — advisory workspace-graph surface for non-Git multi-repo requirement
-// parents. Never ERROR: absent graphs are a setup next-action, not a host-runtime
-// failure. Single-repo / git cwd projects skip this check (return null).
-function checkWorkspaceGraphStatus(projectRoot, deps = {}) {
-  let runStatus;
-  try {
-    runStatus = deps.runWorkspaceGraphStatus
-      || require('../../../skills/spec-runtime-setup/scripts/lib/workspace-graph-status.cjs').runWorkspaceGraphStatus;
-  } catch (_error) {
-    return {
-      level: 'WARNING',
-      name: 'workspace graph',
-      message: 'workspace-graph status module unavailable',
-      fix: 'Ensure skills/spec-runtime-setup is present in this package install.',
-      reasonCode: 'workspace-graph-status-unavailable',
-    };
-  }
-
-  let status;
-  try {
-    status = runStatus({ cwd: projectRoot, allowDiscovery: true });
-  } catch (error) {
-    return {
-      level: 'WARNING',
-      name: 'workspace graph',
-      message: `workspace-graph status failed: ${error instanceof Error ? error.message : String(error)}`,
-      fix: 'Inspect the requirement workspace root, then retry or run `spec-runtime-setup --only codegraph,graphify --workspace-graph-status`.',
-      reasonCode: 'workspace-graph-status-failed',
-    };
-  }
-
-  if (!status || status.status === 'skipped') {
-    // Not a requirement workspace — host doctor stays silent.
-    return null;
-  }
-
-  const childReady = Array.isArray(status.repos)
-    ? status.repos.filter((repo) => repo.codegraph_present).length
-    : 0;
-  const childTotal = Array.isArray(status.repos) ? status.repos.length : 0;
-  const merged = Boolean(status.workspace && status.workspace.merged_present);
-  const hasManagedWorkspaceState = Boolean(status.workspace && (
-    status.workspace.graphify_present
-    || status.workspace.merged_present
-    || (status.workspace.state_status && status.workspace.state_status !== 'missing')
-  ));
-  if (status.status === 'absent' && childTotal === 0 && !hasManagedWorkspaceState) {
-    return null;
-  }
-  const defaultPath = status.default_project_path
-    ? ` default projectPath=${status.default_project_path}`
-    : ' default projectPath unavailable';
-  const defaultNote = status.default_project_path && status.default_project_path_contained === false
-    ? ' (projectPath containment failed — advisory)'
-    : '';
-
-  if (status.status === 'ready') {
-    const size = status.workspace && status.workspace.merged_size_bytes != null
-      ? ` merged_size=${status.workspace.merged_size_bytes}B`
-      : '';
-    return {
-      level: 'PASS',
-      name: 'workspace graph',
-      message: `ready (${childReady}/${childTotal} child CodeGraph; merged Graphify present${size}).${defaultPath}${defaultNote}. Advisory only — confirm conclusions against child source. Do not cat merged-graph.json.`,
-      reasonCode: 'workspace-graph-ready',
-      advisory: true,
-      workspace_graph: summarizeWorkspaceGraphForDoctor(status),
-    };
-  }
-
-  if (status.status === 'needs-confirmation') {
-    return {
-      level: 'WARNING',
-      name: 'workspace graph',
-      message: `child repos need confirmation before build (${(status.pending_confirm || []).join(', ') || 'discovered'}).`,
-      fix: 'Pass `--repos a,b` or add `.spec-first/workspace.yaml`, then run `spec-runtime-setup --only codegraph,graphify --workspace-graph`.',
-      reasonCode: 'workspace-graph-needs-confirmation',
-      advisory: true,
-      workspace_graph: summarizeWorkspaceGraphForDoctor(status),
-    };
-  }
-
-  if (status.status === 'partial') {
-    return {
-      level: 'WARNING',
-      name: 'workspace graph',
-      message: `partial (${childReady}/${childTotal} child CodeGraph; merged=${merged}).${defaultPath}${defaultNote}. Empty/partial results have no negative authority.`,
-      fix: 'Re-run `spec-runtime-setup --only codegraph,graphify --workspace-graph` from this requirement folder; use `--workspace-graph-status` for details.',
-      reasonCode: 'workspace-graph-partial',
-      advisory: true,
-      workspace_graph: summarizeWorkspaceGraphForDoctor(status),
-    };
-  }
-
-  // absent or other non-ready statuses
-  return {
-    level: 'WARNING',
-    name: 'workspace graph',
-    message: `no managed two-layer graph yet (${status.status}).${defaultPath}${defaultNote}`,
-    fix: 'From this non-Git multi-repo requirement folder run `spec-runtime-setup --only codegraph,graphify --workspace-graph [--repos a,b]`. Clean with `spec-first clean --workspace-graph`.',
-    reasonCode: 'workspace-graph-absent',
-    advisory: true,
-    workspace_graph: summarizeWorkspaceGraphForDoctor(status),
-  };
-}
-
-function summarizeWorkspaceGraphForDoctor(status) {
-  return {
-    status: status.status,
-    workspace_root: status.workspace_root,
-    child_count: Array.isArray(status.repos) ? status.repos.length : 0,
-    children_with_codegraph: Array.isArray(status.repos)
-      ? status.repos.filter((repo) => repo.codegraph_present).length
-      : 0,
-    merged_present: Boolean(status.workspace && status.workspace.merged_present),
-    merged_size_bytes: status.workspace && status.workspace.merged_size_bytes != null
-      ? status.workspace.merged_size_bytes
-      : null,
-    workspace_freshness: status.workspace && status.workspace.freshness
-      ? status.workspace.freshness.freshness
-      : 'unknown',
-    workspace_state_status: status.workspace ? status.workspace.state_status || 'unknown' : 'unknown',
-    refresh_mode: status.workspace ? status.workspace.refresh_mode || 'unknown' : 'unknown',
-    default_project_path: status.default_project_path || null,
-    default_project_path_contained: Boolean(status.default_project_path_contained),
-    default_project_path_policy: status.default_project_path_policy || '',
-    server_root_default_note: status.server_root_default_note || '',
-  };
-}
-
 function buildDoctorReport({ projectRoot, platforms, selectionMode = 'auto' }) {
   const workspaceReadiness = buildWorkspaceReadinessView({ projectRoot, platforms });
   const commonChecks = buildDoctorCommonChecks(projectRoot, { platforms, workspaceReadiness });
@@ -1235,7 +1075,7 @@ function buildDoctorReport({ projectRoot, platforms, selectionMode = 'auto' }) {
     const platformCliCheck = checkPlatformCli(platform, { selectionMode });
     const runtimeFileChecks = inspectRuntimeFilesSafely(projectRoot, adapter, platform);
     const commandChecks = adapter.hasCommands ? [checkGeneratedCommands(adapter, assetInspection)] : [];
-    const hostSpecificChecks = buildHostSpecificChecks(projectRoot, adapter);
+    const hostSpecificChecks = buildHostSpecificChecks(projectRoot, adapter, platformCliCheck);
     const coreRuntimeChecks = [
       checkManagedState(projectRoot, adapter),
       checkInstructionBootstrap(projectRoot, adapter),
@@ -1546,169 +1386,6 @@ function formatDriftSummary(entries, key) {
     .join(', ');
 }
 
-function readWorkflowVerificationEvidence(projectRoot) {
-  const slug = slugifyArtifactPathSegment(path.basename(path.resolve(projectRoot)), 'workspace');
-  const artifactDir = resolveWorkflowArtifactDir(projectRoot, 'verification', slug);
-  const evidenceFilePath = path.join(artifactDir, 'verification-evidence.json');
-  const relativePath = path.relative(projectRoot, evidenceFilePath).replace(/\\/g, '/');
-  const rawDocument = readJsonDocument(evidenceFilePath);
-  const rawSchemaValidation = rawDocument.parsed
-    ? validateAgainstSchema(loadVerificationEvidenceSchema(), rawDocument.parsed)
-    : { valid: false, errors: rawDocument.exists ? ['verification evidence parse failure'] : ['verification evidence missing'] };
-
-  const evidenceItems = rawSchemaValidation.valid && rawDocument.parsed && Array.isArray(rawDocument.parsed.evidence_items)
-    ? rawDocument.parsed.evidence_items
-    : [];
-  const effectiveGateIds = unique(evidenceItems.flatMap((item) => Array.isArray(item.gate_ids) ? item.gate_ids : []));
-  const present = rawSchemaValidation.valid && evidenceItems.length > 0;
-  const freshness = determineEvidenceFreshness(evidenceItems);
-
-  return {
-    present,
-    path: relativePath,
-    source: rawDocument.parsed && typeof rawDocument.parsed.evidence_source === 'string'
-      ? rawDocument.parsed.evidence_source
-      : null,
-    schemaValid: rawSchemaValidation.valid,
-    freshness,
-    ageSummary: buildEvidenceAgeSummary(evidenceItems),
-    fallbackReason: determineEvidenceFallbackReason({
-      rawDocument,
-      schemaValid: rawSchemaValidation.valid,
-      effectiveGateIds,
-      present,
-      freshness,
-    }),
-  };
-}
-
-function unique(values) {
-  return [...new Set((values || []).filter(Boolean))];
-}
-
-let verificationEvidenceSchemaCache = null;
-
-function loadVerificationEvidenceSchema() {
-  if (!verificationEvidenceSchemaCache) {
-    verificationEvidenceSchemaCache = JSON.parse(fs.readFileSync(VERIFICATION_EVIDENCE_SCHEMA_PATH, 'utf8'));
-  }
-  return verificationEvidenceSchemaCache;
-}
-
-function readJsonDocument(filePath) {
-  if (!fs.existsSync(filePath)) {
-    return {
-      exists: false,
-      parsed: null,
-    };
-  }
-
-  try {
-    return {
-      exists: true,
-      parsed: JSON.parse(fs.readFileSync(filePath, 'utf8')),
-    };
-  } catch (_error) {
-    return {
-      exists: true,
-      parsed: null,
-    };
-  }
-}
-
-function determineEvidenceFreshness(evidenceItems = []) {
-  if (!Array.isArray(evidenceItems) || evidenceItems.length === 0) {
-    return 'missing';
-  }
-
-  const now = Date.now();
-  for (const item of evidenceItems) {
-    const capturedAt = item && item.captured_at;
-    const capturedMs = Date.parse(capturedAt);
-    if (!capturedAt || !Number.isFinite(capturedMs)) {
-      return 'unknown';
-    }
-    if ((now - capturedMs) > VERIFICATION_EVIDENCE_MAX_AGE_MS) {
-      return 'stale';
-    }
-  }
-
-  return 'fresh';
-}
-
-function buildEvidenceAgeSummary(evidenceItems = []) {
-  const parsedEvidence = Array.isArray(evidenceItems)
-    ? evidenceItems
-      .map((item) => {
-        const capturedAt = item && typeof item.captured_at === 'string' ? item.captured_at : null;
-        const capturedMs = capturedAt ? Date.parse(capturedAt) : Number.NaN;
-        if (!capturedAt || !Number.isFinite(capturedMs)) {
-          return null;
-        }
-
-        return { capturedAt, capturedMs };
-      })
-      .filter(Boolean)
-    : [];
-
-  if (parsedEvidence.length === 0) {
-    return {
-      oldest_captured_at: null,
-      oldest_age_ms: null,
-      newest_captured_at: null,
-      newest_age_ms: null,
-      max_age_ms: VERIFICATION_EVIDENCE_MAX_AGE_MS,
-    };
-  }
-
-  const now = Date.now();
-  let oldest = parsedEvidence[0];
-  let newest = parsedEvidence[0];
-
-  for (const evidence of parsedEvidence.slice(1)) {
-    if (evidence.capturedMs < oldest.capturedMs) {
-      oldest = evidence;
-    }
-    if (evidence.capturedMs > newest.capturedMs) {
-      newest = evidence;
-    }
-  }
-
-  return {
-    oldest_captured_at: oldest.capturedAt,
-    oldest_age_ms: now - oldest.capturedMs,
-    newest_captured_at: newest.capturedAt,
-    newest_age_ms: now - newest.capturedMs,
-    max_age_ms: VERIFICATION_EVIDENCE_MAX_AGE_MS,
-  };
-}
-
-function determineEvidenceFallbackReason({
-  rawDocument,
-  schemaValid,
-  effectiveGateIds,
-  present,
-  freshness,
-}) {
-  if (!rawDocument.exists) return 'verification_evidence_missing';
-  if (!schemaValid) return 'verification_evidence_schema_invalid';
-  if (!Array.isArray(effectiveGateIds) || effectiveGateIds.length === 0) return 'verification_gates_unresolved';
-  if (!present) return 'verification_evidence_not_relevant';
-  if (freshness === 'stale') return 'verification_evidence_stale';
-  if (freshness === 'unknown') return 'verification_evidence_freshness_unknown';
-  return null;
-}
-
-function describeEvidenceFallback(fallbackReason) {
-  if (fallbackReason === 'verification_evidence_missing') return 'no workflow verification evidence recorded';
-  if (fallbackReason === 'verification_evidence_schema_invalid') return 'workflow verification evidence is schema-invalid';
-  if (fallbackReason === 'verification_gates_unresolved') return 'effective verification gates are unresolved';
-  if (fallbackReason === 'verification_evidence_not_relevant') return 'workflow verification evidence does not satisfy current effective gates';
-  if (fallbackReason === 'verification_evidence_stale') return 'workflow verification evidence is stale';
-  if (fallbackReason === 'verification_evidence_freshness_unknown') return 'workflow verification evidence freshness is unknown';
-  return 'workflow verification evidence is incomplete';
-}
-
 function checkGlobalDeveloper(projectRoot) {
   const developerPath = getGlobalDeveloperPath();
   const displayName = '~/.spec-first/.developer';
@@ -1827,7 +1504,21 @@ function checkInstructionBootstrap(projectRoot, adapter) {
   };
 }
 
-function buildHostSpecificChecks(projectRoot, adapter) {
+function buildHostSpecificChecks(projectRoot, adapter, platformCliCheck) {
+  if (adapter.id === 'agy') {
+    const { inspectCalls } = require('../../../skills/spec-runtime-setup/scripts/verify-agy.cjs');
+    return inspectCalls(projectRoot, platformCliCheck.detectedVersion).map(({ key, status, session, tool }) => ({
+      level: status === 'verified' ? 'PASS' : 'WARNING',
+      name: `agy MCP ${key}`,
+      message: status,
+      ...(status === 'verified' ? { session, tool } : {
+        fix: status === 'control-recovery-required'
+          ? '在项目根目录重跑 node .agents/skills/spec-runtime-setup/scripts/verify-agy.cjs 以恢复配置。若配置已被编辑，按提示核对备份。'
+          : '在 agy 会话运行 /spec-runtime-setup，然后在项目根目录运行 node .agents/skills/spec-runtime-setup/scripts/verify-agy.cjs',
+      }),
+    }));
+  }
+
   if (adapter.id === 'codex') {
     return buildCodexGlobalHookPollutionChecks();
   }

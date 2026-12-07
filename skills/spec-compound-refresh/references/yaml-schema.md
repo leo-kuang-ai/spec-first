@@ -1,6 +1,6 @@
 # YAML Frontmatter Schema
 
-`schema.yaml` in this directory is the canonical contract for `docs/solutions/` frontmatter written by `spec-compound`.
+Use `references/schema.yaml` in the active `spec-compound` or `spec-compound-refresh` package for the canonical `docs/solutions/` frontmatter contract. In the source repository this shared directory owns the guide, not the schema. The package's `assets/resolution-template.md` owns the body: in its opening problem or context paragraph tell the reader what they will observe and which fix or practice applies, including a material limit. Do not add summary metadata.
 
 Use this file as the quick reference for:
 - required fields
@@ -58,9 +58,9 @@ Every **new or materially rewritten learning**, in either track, must include:
 - **source_refs**: A non-empty array of verifiable references that lets a later reader recover the evidence behind the learning. Prefer repo-relative source/test/doc paths, issue or PR identifiers, and other stable evidence references. Mechanical validation checks only that this is a non-empty array of non-empty strings; the author must judge whether the references are trustworthy and sufficient.
 - **invalidation_condition**: A non-empty scalar or block string naming the concrete condition that requires the learning to be re-checked, revised, or retired. Mechanical validation checks only that content exists; the author must judge semantic adequacy.
 
-若条件依赖外部 issue、版本或依赖行为，写明哪个外部变化会使建议失效，以及 refresh 如何只读核查。移除 workaround、升级依赖再跑 CI 等修改后验证步骤写在正文，不能冒充已满足的外部条件。沿用 `invalidation_condition`，不并列增加同义退役字段；未改写的 legacy 文档不作批量迁移。
+If the condition depends on external issues, versions, or behavioral dependencies, specify which external change would render the recommendation invalid, and describe how to perform a read-only verification of refresh. Remove workaround, upgrade dependencies, and rerun CI verification steps in the main body; do not pretend external conditions have been met. Retain `invalidation_condition`; do not add a synonymous retirement field in parallel; no batch migration of legacy documents that have not been modified.
 
-Run `scripts/validate-frontmatter.py --promotion <doc-path>` after writing a new learning, materially rewriting an existing learning, or writing a replacement successor. Default validator mode remains parser-safety-only so untouched legacy docs are not forced through a bulk migration.
+Use the package's `scripts/validate-frontmatter.py --promotion <doc-path>` on the candidate before publication. This adds checks for the two promotion fields to the default parser-safety checks; it does not validate all enums, prove the references support the claim or establish that the advice is still current. Check the remaining schema rules and evidence separately. Untouched legacy docs do not require bulk migration.
 
 ## Bug Track Fields
 
@@ -82,6 +82,8 @@ No additional track-specific required fields beyond the shared fields and the pr
 
 - **related_components**: Other components involved
 - **tags**: Search keywords, lowercase and hyphen-separated
+
+`title` is the learning title and `category` is the category directory used by the template. Both are optional. When reading historical stale markers, report any missing fields. When adding or updating a marker, write `status: stale`, a non-empty `stale_reason` string, and a valid `stale_date` in `YYYY-MM-DD` format together. Check current source or contracts independently before recommending the guidance. When evidence confirms it applies again, remove all three fields through candidate publication.
 
 ## Optional Fields (bug track only)
 

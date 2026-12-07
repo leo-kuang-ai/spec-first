@@ -6,7 +6,7 @@ const {
 const {
   commandSucceeded,
 } = require('./process-runner.cjs');
-const { providerDisplayFacts } = require('./provider-display.cjs');
+const { providerDisplayFacts, providerHeadline } = require('./provider-display.cjs');
 
 const RUNTIME_MARKERS = Object.freeze([
   ['codex', ['CODEX_CI', 'CODEX_MANAGED_BY_NPM', 'CODEX_THREAD_ID', 'CODEX_SANDBOX']],
@@ -50,6 +50,10 @@ function diagnosticNextActions(payload = {}, { liveBaselineFailures, requiredPro
   const actions = [];
   let blocking = false;
   const project = payload.project || {};
+  if (project.local_config_status === 'invalid') {
+    actions.push(project.local_config_next_action || '检查 .spec-first/config.local.yaml 的内容，修正后重新检查。');
+    blocking = true;
+  }
   if (project.inside_git_repo && (
     project.example_config_status !== 'ok'
     || project.local_config_gitignore_status === 'missing'
@@ -154,7 +158,7 @@ function renderDiagnosticHuman(payload, pluginVersion) {
   } else {
     for (const provider of payload.provider_readiness) {
       const display = providerDisplayFacts(provider);
-      lines.push(`- ${provider.provider || provider.id || 'unknown'}: ${display.currentness_status} (${display.reason_code})`);
+      lines.push(providerHeadline(provider, display));
       lines.push(`  readiness_scope: ${display.readiness_scope}; probe_status: ${display.probe_status}`);
     }
   }

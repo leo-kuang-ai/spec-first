@@ -31,7 +31,14 @@ function tempSandbox(platform) {
 function runSpecFirst(args, sandbox) {
   return spawnSync(process.execPath, [cliPath, ...args], {
     cwd: sandbox.projectRoot,
-    env: { ...process.env, HOME: sandbox.home },
+    env: {
+      ...process.env,
+      HOME: sandbox.home,
+      USERPROFILE: sandbox.home,
+      CODEX_HOME: path.join(sandbox.home, '.codex'),
+      CLAUDE_CONFIG_DIR: path.join(sandbox.home, '.claude'),
+      XDG_CONFIG_HOME: path.join(sandbox.home, '.config'),
+    },
     encoding: 'utf8',
     timeout: 120000,
   });
@@ -165,7 +172,7 @@ describe('six-host init lifecycle', () => {
         'SKILL.md',
       ), 'utf8');
       expect(runtimeSetupSkill).toContain('### Readiness Handoff');
-      expect(runtimeSetupSkill).toContain('请基于当前项目处理这个任务：<描述你的需求或问题>。');
+      expect(runtimeSetupSkill).toContain("Use at most three nonblank lines in the user's language");
       expect(runtimeSetupSkill).toContain('Please handle this task based on the current project: <describe your requirement or problem>.');
       const { resolveAgentBrowserProbePath } = require(runtimeSetupExecutor);
       expect(resolveAgentBrowserProbePath()).toBe(fs.realpathSync.native(path.join(
@@ -677,14 +684,14 @@ describe('six-host init lifecycle', () => {
         adapter.workflowsRoot,
         'spec-prd',
       );
-      const appAuditRoot = path.join(
+      const optimizeRoot = path.join(
         sandbox.projectRoot,
         adapter.workflowsRoot,
-        'spec-app-consistency-audit',
+        'spec-optimize',
       );
       fs.mkdirSync(path.join(prdRoot, 'evals'), { recursive: true });
       fs.writeFileSync(path.join(prdRoot, 'evals', 'stale.json'), '{}\n');
-      fs.writeFileSync(path.join(appAuditRoot, 'README.md'), '# stale runtime maintainer README\n');
+      fs.writeFileSync(path.join(optimizeRoot, 'README.md'), '# stale runtime maintainer README\n');
     }
 
     const secondInit = runSpecFirst(initArgs, sandbox);
@@ -701,7 +708,7 @@ describe('six-host init lifecycle', () => {
       expect(fs.existsSync(path.join(
         sandbox.projectRoot,
         adapter.workflowsRoot,
-        'spec-app-consistency-audit',
+        'spec-optimize',
         'README.md',
       ))).toBe(false);
 
@@ -713,7 +720,7 @@ describe('six-host init lifecycle', () => {
       if (platform === 'claude') {
         expect(report.checks.find((check) => check.name === '.claude/skills')).toMatchObject({
           level: 'PASS',
-          message: 'found 21 standalone/internal skill directory(ies) in .claude/skills and 17 workflow mirror directory(ies) in .claude/spec-first/workflows',
+          message: 'found 19 standalone/internal skill directory(ies) in .claude/skills and 16 workflow mirror directory(ies) in .claude/spec-first/workflows',
         });
       }
       if (platform === 'cursor') {
@@ -985,4 +992,37 @@ describe('six-host init lifecycle', () => {
     expect(secondInit.status).toBe(0);
     expect(`${secondInit.stdout}\n${secondInit.stderr}`).toContain('current runtime drift detected');
   }, 120000);
+});
+
+test('agy clean removes exact owned MCP entries and leaves the shared Codex projection usable', () => {
+  const sandbox = tempSandbox('agy-owned-mcp');
+  const { projectRoot } = sandbox;
+  expect(runSpecFirst(['init', '--agy', '--codex', '-y', '-u', 'lifecycle-test', '--lang', 'en'], sandbox).status).toBe(0);
+  const { detectInstalledRuntimePlatforms } = require('../../src/cli/commands/update');
+  expect(detectInstalledRuntimePlatforms(projectRoot)).toEqual(['codex', 'agy']);
+  const { CONFIG, MANAGED, recordOwnership } = require('../../skills/spec-runtime-setup/scripts/lib/agy-project.cjs');
+  const configPath = path.join(projectRoot, CONFIG);
+  const command = { command: 'node', args: [] };
+  const custom = { command: 'node', args: ['--version'] };
+  fs.writeFileSync(configPath, JSON.stringify({ mcpServers: {
+    context7: command,
+    'sequential-thinking': custom,
+    'user-owned': command,
+  } }));
+  recordOwnership(projectRoot, 'context7', command);
+  recordOwnership(projectRoot, 'sequential-thinking', command);
+  const dryRun = runSpecFirst(['clean', '--agy', '--dry-run'], sandbox);
+  expect(dryRun.status).toBe(0);
+  expect(dryRun.stdout).toContain(`${CONFIG} · context7`);
+  expect(JSON.parse(fs.readFileSync(configPath, 'utf8')).mcpServers).toHaveProperty('context7');
+
+  const cleaned = runSpecFirst(['clean', '--agy'], sandbox);
+  expect(cleaned.status).toBe(0);
+  expect(JSON.parse(fs.readFileSync(configPath, 'utf8')).mcpServers).toEqual({
+    'sequential-thinking': custom,
+    'user-owned': command,
+  });
+  expect(fs.existsSync(path.join(projectRoot, MANAGED))).toBe(false);
+  expect(fs.existsSync(path.join(projectRoot, '.agents/skills/spec-runtime-setup/SKILL.md'))).toBe(true);
+  expect(fs.existsSync(path.join(projectRoot, '.codex/spec-first/state.json'))).toBe(true);
 });

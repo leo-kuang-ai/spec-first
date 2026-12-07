@@ -145,3 +145,58 @@ test('an absolute citation outside the repo stays advisory', () => {
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('两包以固定提交的常规文件内容核对行号，链接仍从最终位置解析', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'compound-source-pin-'));
+  try {
+    function git(...args) {
+      const result = spawnSync('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', ...args], { cwd: root, encoding: 'utf8' });
+      expect(result.status).toBe(0);
+      return result.stdout.trim();
+    }
+    git('init');
+    fs.mkdirSync(path.join(root, 'src'));
+    const source = path.join(root, 'src', 'index.js');
+    fs.writeFileSync(source, 'module.exports = () => {\n  return 42;\n}');
+    fs.writeFileSync(path.join(root, 'src', 'empty.js'), '');
+    fs.writeFileSync(path.join(root, 'Makefile'), 'all:\n\ttrue');
+    fs.symlinkSync('index.js', path.join(root, 'src', 'alias.js'));
+    git('add', 'src', 'Makefile');
+    git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', '旧版本');
+    const pinned = git('rev-parse', 'HEAD');
+    fs.writeFileSync(source, 'module.exports = () => 0;\n');
+    git('add', 'src');
+    git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', '新版本');
+    fs.writeFileSync(path.join(root, 'README.md'), '# 发布链接');
+    const candidate = path.join(root, 'candidate.md');
+    for (const skill of ['spec-compound', 'spec-compound-refresh']) {
+      function check(ref, body) {
+        fs.writeFileSync(candidate, '[发布链接](../../README.md)\n' + body);
+        return spawnSync('python3', [path.resolve(`skills/${skill}/scripts/validate-doc-claims.py`), candidate,
+          '--repo-root', root, '--target-path', 'docs/solutions/example.md',
+          ...(ref ? ['--source-ref', ref] : []),
+        ], { encoding: 'utf8' });
+      }
+      const good = check(pinned, '`src/index.js:1-3`');
+      expect(good.status).toBe(0);
+      expect(good.stdout).toContain(pinned);
+      expect(check('HEAD', '`src/index.js:3`').stdout).toContain('FLAG line');
+      const bad = check(pinned, '`src/index.js:3` `src/index.js:4` `src/empty.js:1` `src/alias.js:1` `src:1`');
+      expect(bad.status).toBe(1);
+      expect(bad.stdout).toContain('4 flags');
+      for (const ref of [pinned, undefined]) {
+        expect(check(ref, '`api.example.com` `12:30` `Makefile:2` `./Makefile:1`').status).toBe(0);
+        expect(check(ref, '`./missing-file`').status).toBe(1);
+        const bounds = check(ref, '`Makefile` `Makefile:2` `Makefile:3` `Makefile:2-1` `src/empty.js:1`');
+        expect(bounds.status).toBe(1);
+        expect(bounds.stdout).toContain('3 flags');
+      }
+      const workingTree = check(undefined, '`src/index.js:1` `src/index.js:3`');
+      expect(workingTree.status).toBe(1);
+      expect(workingTree.stdout).toContain('1 flags');
+      expect(check('missing-ref', '`src/index.js:1`').status).toBe(2);
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

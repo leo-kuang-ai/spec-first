@@ -99,6 +99,22 @@ describe('report-only document integrity judges', () => {
 });
 
 describe('spec-doc-review current contracts', () => {
+  test('示例的摘要、覆盖行及具体条目相互一致', () => {
+    const template = fs.readFileSync(path.resolve(__dirname, '../../skills/spec-doc-review/references/review-output-template.md'), 'utf8');
+    const example = template.split('```markdown\n')[1].split('\n```')[0];
+    const coverage = [...example.matchAll(/^\| ([\w-]+) \| completed \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|$/gm)];
+    const totals = [0, 0, 0, 0];
+    for (const row of coverage) {
+      const [count, ...buckets] = row.slice(2, 7).map(Number);
+      expect(buckets.reduce((sum, value) => sum + value, 0)).toBe(count);
+      buckets.forEach((value, index) => { totals[index] += value; });
+    }
+    const [applied, proposed, decisions, fyi] = totals;
+    expect(example).toContain(`Applied ${applied} fixes. ${proposed + decisions} items need attention`);
+    expect(example).toContain(`${fyi} FYI observations.`);
+    expect((example.match(/\| gated_auto \|$/gm) || []).length).toBe(proposed);
+    expect((example.match(/\| manual \|$/gm) || []).length).toBe(decisions);
+  });
   // --- Existing assertions (preserved) ---
 
   test('asks for or discovers a document when none is supplied', () => {
@@ -193,7 +209,7 @@ describe('spec-doc-review current contracts', () => {
     expect(synthesis).toMatch(/output_mode.*json.*JSON object/is);
     expect(skill).toMatch(/output_mode: json[\s\S]*do not print this line[\s\S]*final JSON object/is);
     expect(skill).toMatch(/JSON mode's machine-readable single-object contract overrides the normal announcement requirement/i);
-    expect(synthesis).toMatch(/单对象合同覆盖[\s\S]*cost-shape[\s\S]*reviewer announcement[\s\S]*terminal_signal/is);
+    expect(synthesis).toMatch(/single-object contract covers the cost-shape.*reviewer announcement.*terminal_signal/is);
     expect(synthesis).toContain('"mutation_reason": "caller-requested-apply-fixes|default-review-report-only|caller-requested-report-only|task-pack-derived-artifact|html-artifact|format-conflict-or-ambiguous|write-unavailable"');
     expect(synthesis).toContain('"fixes_applied": 0');
     expect(synthesis).toContain('"applied_fixes": []');
@@ -201,8 +217,8 @@ describe('spec-doc-review current contracts', () => {
     expect(synthesis).toContain('"coverage": []');
     expect(synthesis).toContain('"limitations": []');
     expect(synthesis).toMatch(/coverage.*selected\/skipped personas.*cost shape.*isolation.*reviewer outcomes/is);
-    expect(synthesis).toMatch(/不得因 JSON 输出而获得 producer write authority/);
-    expect(synthesis).toMatch(/`markdown-write` \+ `output:json`.*实际 `N`.*对应明细/is);
+    expect(synthesis).toMatch(/no producer write authority is granted/);
+    expect(synthesis).toMatch(/`markdown-write` \+ `output:json`.*actual count `N`.*corresponding details/is);
     expect(synthesis).toMatch(/`report-only`.*`0`.*`\[\]`/is);
     expect(synthesis).toMatch(/output_mode: json[\s\S]*Return only the single JSON object/);
     expect(synthesis).toMatch(/terminal signal exclusively in `terminal_signal: "Review complete"`/);

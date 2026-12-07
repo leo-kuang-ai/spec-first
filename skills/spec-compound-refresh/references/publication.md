@@ -3,7 +3,7 @@
 Read before preparing mutations and again at the publication exit. This is the
 refresh-local consumer of the Knowledge Harness candidate -> review -> promote
 boundary. It covers learning edits, stale annotations, relocations, successors,
-citation/catalog repairs, and `CONCEPTS.md`; Keep has no write.
+citation/catalog repairs, and `CONCEPTS.md`. Keep is read-only when no stale marker needs to be cleared.
 
 ## Prepare Private Candidates
 
@@ -46,6 +46,7 @@ not a clean result. If the interpreter or validator is unavailable, report
    structured values and nested values are outside this check.
 3. In promotion mode, `source_refs` occurs exactly once as a non-empty top-level
    block or flow array of non-empty strings.
+   A block sequence item requires whitespace between `-` and its non-empty content. `-src/auth.js` is a scalar, not a list item.
 4. In promotion mode, `invalidation_condition` occurs exactly once as a non-empty
    top-level scalar or block string. For both promotion fields, quote tokens
    otherwise typed as null, boolean, number, sexagesimal, date, or timestamp.
@@ -54,11 +55,15 @@ The script checks parser safety and these two field shapes, not enum membership,
 source credibility, or semantic adequacy. The author checks other schema rules;
 manual fallback is disclosed and must not be reported as a script pass.
 
+When adding or updating a stale marker, pass `--stale-write` to verify that the candidate has exactly one of each required field. Use `status: stale`, a non-empty `stale_reason` string, and a valid `stale_date` in `YYYY-MM-DD` format. Check each field manually if the validator is unavailable. For an update or successor, verify the recommendations and their applicability against current evidence before deciding whether to clear an old marker. Allow legacy metadata on read when it was left untouched. When independent evidence supports restoring the guidance, remove all three fields together and use the candidate publication and target digest checks in this reference.
+
 Run the claims check for changed learning candidates at their final destination:
 
 ```bash
 bash "$SKILL_DIR/scripts/run-python.sh" "$SKILL_DIR/scripts/validate-doc-claims.py" <candidate-path> --repo-root <target-repo> --target-path <final-learning-path>
 ```
+
+Use the source version recorded during investigation. For a fixed commit, pass `--source-ref <full-commit-id>` and review the behavior against that same commit. For the working tree, verify the recorded file SHA-256 digests before mechanical and semantic checks. Keep the original entry and report the evidence gap if the version, contents, or ownership cannot be established.
 
 Exit 1 FLAGs require adjudication: repair, annotate historical references, or
 justify intentional references; always repair drafting scaffold. Read NOTE

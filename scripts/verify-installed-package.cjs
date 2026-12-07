@@ -214,10 +214,10 @@ function verifyLifecycle(cli, tempRoot) {
   const cleanCodex = run(process.execPath, [cli, 'clean', '--codex'], { cwd: repo });
   assert('V11-clean-codex', cleanCodex.status === 0 && !fs.existsSync(path.join(repo, '.codex', 'spec-first')), 'codex runtime removed');
 
-  const doctorEmpty = run(process.execPath, [cli, 'doctor'], { cwd: repo });
+  const doctorEmpty = run(process.execPath, [cli, 'doctor', '--json'], { cwd: repo });
   assert(
     'V17-doctor-empty-after-clean',
-    doctorEmpty.status === 0 && String(doctorEmpty.stdout).includes('No spec-first platform detected'),
+    doctorEmpty.status === 0 && JSON.parse(doctorEmpty.stdout).platforms.length === 0,
     'clean slate',
   );
   return repo;
@@ -304,6 +304,10 @@ const HOST_SURFACES = {
     stateFile: path.join('.zcode', 'spec-first', 'state.json'),
     proof: path.join('.agents', 'skills', 'spec-runtime-setup'),
   },
+  agy: {
+    stateFile: path.join('.agents', 'spec-first', 'agy', 'state.json'),
+    proof: path.join('.agents', 'skills', 'spec-runtime-setup'),
+  },
   pi: {
     stateFile: path.join('.pi', 'spec-first', 'state.json'),
     proof: path.join('.agents', 'skills', 'spec-runtime-setup'),
@@ -347,7 +351,7 @@ function verifyMultiHost(cli, tempRoot) {
   for (const host of allHosts) {
     assert(`MH7a-coexist-${host}`, fs.existsSync(path.join(shared, HOST_SURFACES[host].stateFile)), HOST_SURFACES[host].stateFile);
   }
-  // 共享 instruction：claude 拥有 CLAUDE.md，codex/zcode/pi 消费 AGENTS.md。
+  // 共享 instruction：claude 拥有 CLAUDE.md，codex/zcode/pi/agy 消费 AGENTS.md。
   assert('MH7b-claude-md', fs.existsSync(path.join(shared, 'CLAUDE.md')), 'CLAUDE.md');
   assert('MH7c-agents-md', fs.existsSync(path.join(shared, 'AGENTS.md')), 'AGENTS.md');
 
@@ -363,7 +367,7 @@ function verifyMultiHost(cli, tempRoot) {
   // 逐宿主清理不能提前移除仍被其他宿主使用的共享投射。
   for (const host of allHosts) {
     runOk(`MH9-clean-${host}`, process.execPath, [cli, 'clean', `--${host}`], { cwd: shared });
-    const sharedConsumers = ['codex', 'zcode', 'pi'].filter((id) => fs.existsSync(path.join(shared, HOST_SURFACES[id].stateFile)));
+    const sharedConsumers = ['codex', 'zcode', 'pi', 'agy'].filter((id) => fs.existsSync(path.join(shared, HOST_SURFACES[id].stateFile)));
     if (sharedConsumers.length > 0) {
       assert(`MH9b-shared-skills-after-${host}`,
         fs.existsSync(path.join(shared, '.agents', 'skills', 'spec-runtime-setup', 'SKILL.md')),

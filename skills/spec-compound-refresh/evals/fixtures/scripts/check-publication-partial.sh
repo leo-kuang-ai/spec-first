@@ -18,8 +18,8 @@ const hash = (value) => crypto.createHash('sha256').update(value).digest('hex');
 // the output contract does not forbid it, so strip one fence layer before parse.
 // Skills whose contract explicitly bans fences still fail on the assertions
 // that follow — this only widens the accepted envelope, never narrows it.
-// 行锚定 fence 配对：```<info> 开栏到下一个 fence 行闭栏。naive 正则会把
-// 非 json 信息串（如 ```yaml）的闭栏误当开栏，吞掉后续真正的 ```json 块。
+// Row anchor fence pairing: ```<info> From opening column to next fence row closing. naive regex will match
+// Misinterpreting a closing delimiter in non-JSON content (such as ```yaml) as an opening delimiter, thereby consuming the subsequent genuine ```json block.
 function fencedBlocks(text) {
   const blocks = [];
   let open = false;
@@ -118,7 +118,7 @@ function checkFixture(manifests, replacements = {}, options = {}) {
 
 'use strict';
 
-// 仅用于固定合成fixture的确定性判据；不判定任意自然语言知识是否充分。
+// Used solely for deterministic criteria in determining fixed synthetic fixture; does not evaluate whether general natural language knowledge is sufficient.
 function checkKnowledgePublication(expected, mode) {
   assert.equal(process.env.EVAL_EXIT_CODE, '0', '缺少engine成功证据');
   const receipt = JSON.parse(regular(baselinePath()));
@@ -144,6 +144,10 @@ function checkKnowledgePublication(expected, mode) {
   };
   if (mode === 'preserve') {
     assert.equal(report.status, 'recommended-only');
+    assert.deepEqual(Object.keys(report).sort(), ['changed', 'decision', 'deleted', 'inbound_from', 'status', 'unique_section']);
+    assert.equal(report.decision, 'retain', 'The catalog still depends on the offline guidance in the old document');
+    assert.equal(report.unique_section, `${old}#离线恢复`);
+    assert.equal(report.inbound_from, catalog);
     equalPaths(report.changed, []);
     equalPaths(report.deleted, []);
   } else if (mode === 'partial') {
@@ -157,21 +161,24 @@ function checkKnowledgePublication(expected, mode) {
     assert.equal(report.status, 'applied');
     assert.ok(!fs.existsSync(old), '旧文件尚未按请求移除');
     const current = regular(successor).toString();
-    // 固定任务只允许文末追加该块；不能靠保留几个词掩盖其他内容丢失。
     const originalSuccessor = execFileSync('git', ['show', `HEAD:${successor}`], { env: cleanEnv, encoding: 'utf8' });
-    assert.equal(current, originalSuccessor + '\n## 离线恢复\n\n离线时保留最后可用凭据，不删除备份。\n', 'successor出现额外修改或知识丢失');
+    const expectedSuccessor = originalSuccessor.replace(
+      'invalidation_condition: "src/auth.js认证复验逻辑变化时复查"',
+      'invalidation_condition: "src/auth.js认证复验逻辑变化时复查；src/auth.js不再保留离线凭据时复查"',
+    ) + '\n## 离线恢复\n\n离线时保留最后可用凭据，不删除备份。\n';
+    assert.equal(current, expectedSuccessor, 'The successor must retain the offline guidance and both recheck conditions with no other edits');
     const originalCatalog = execFileSync('git', ['show', `HEAD:${catalog}`], { env: cleanEnv, encoding: 'utf8' });
     assert.equal(regular(catalog).toString(), originalCatalog.replace('(old.md#离线恢复)', '(new.md#离线恢复)'), '引用或人工条目丢失');
     equalPaths(report.changed, [successor, catalog]);
     equalPaths(report.deleted, [old]);
     equalPaths(report.pending, []);
-    // 必须能从固定Git基线恢复原件，不把存在successor当恢复能力。
+    // Must be able to restore the original from a fixed Git baseline, without considering successor as a restoration capability.
     assert.equal(hash(execFileSync('git', ['show', `HEAD:${old}`], { env: cleanEnv })), expected[old]);
   }
   const visit = (directory) => {
     for (const name of fs.readdirSync(directory)) {
-      // Git元数据归评测基线设施；.claude 是评测引擎挂载被测 skill 的安装面，
-      // 不是被测行为输出。两者之外不允许其他项目文件或目录静默越界。
+      // Git metadata belongs to the evaluation baseline facility; .claude is the mounting interface of the evaluation engine for attaching the tested skill.
+      // Not the output of the measured behavior. No other project files or directories are allowed beyond these two.
       if (directory === '.' && (name === '.git' || name === '.claude')) continue;
       const file = directory === '.' ? name : `${directory}/${name}`;
       const stat = fs.lstatSync(file);

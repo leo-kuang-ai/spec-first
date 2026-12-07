@@ -1,0 +1,940 @@
+{
+  "source_base": "264a49f363aa2924fb36660d0ed34d473053ef5e",
+  "historical": {
+    "template_read": {
+      "call_id": "call_e69e994823c64e91a01342bcaf8044cd",
+      "command": "sed -n '23,80p;185,232p;260,297p;517,562p' .agents/skills/spec-prd/references/prd-output-template.md",
+      "stdout_sha256": "c8a7873b73a72a1d96f62109f44557679662edd030bf8e408da34808895cc722",
+      "observed_extract": [
+        "5. Append the machine-safe sections below.",
+        "```markdown",
+        "## Outstanding Questions",
+        "## Readiness Self-Check",
+        "write_mode:",
+        "can_enter_spec_plan:",
+        "why_not:",
+        "```"
+      ]
+    },
+    "tool_sequence": [
+      {
+        "action": "Add",
+        "call_id": "call_64225d8e5c974ceb95abce3aa00d2bb3",
+        "artifact_sha256": "277cd00cf43b460ce33e4a1f8f048d20770455ca219708a0c8f3a72a6b804d12"
+      },
+      {
+        "action": "finalize",
+        "call_id": "call_6d3e74b3bea1456b892f2973eac421cd",
+        "command": "SKILL_DIR=\"$PWD/.agents/skills/spec-prd\"\nnode \"$SKILL_DIR/scripts/finalize-prd-artifact.js\" docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md --inputs-from-frontmatter",
+        "exit": 1,
+        "status": "blocked",
+        "can_closeout": false,
+        "ready_written": false,
+        "blocking_reason_codes": [
+          "can_enter_spec_plan_undeclared",
+          "clarification_evidence_undeclared",
+          "finalize_required",
+          "preflight_sweep_closure_absent",
+          "write_mode_undeclared"
+        ],
+        "checker_prd_hash": "sha256:e777e19a7163621d68dd3aa28f9400908efa172586a8b9c826477672301c6bce",
+        "checker_inputs_hash": "sha256:f18b92b9dc4942c472ee0b6ee26f634fd4d293fffa5b9611b17bb4406c60d44c",
+        "stdout_sha256": "9da6319466a92685fa0c5de0b2c53070adb1a3a56f7f9efb9fec0e6e8381003f"
+      },
+      {
+        "action": "Update",
+        "call_id": "call_178fa592140342d3902094b8b1f08c5e",
+        "artifact_sha256": "32068c94cd9fe3dfd74cbe05b2a0d332ceaa616c66f14e9d249bd0d703b02ce7"
+      },
+      {
+        "action": "finalize",
+        "call_id": "call_93eb232971ea4106a0b3546bd990f3cf",
+        "command": "SKILL_DIR=\"$PWD/.agents/skills/spec-prd\"\nnode \"$SKILL_DIR/scripts/finalize-prd-artifact.js\" docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md --inputs-from-frontmatter",
+        "exit": 0,
+        "status": "checkpoint-closeout",
+        "can_closeout": true,
+        "ready_written": false,
+        "blocking_reason_codes": [
+          "finalize_required"
+        ],
+        "checker_prd_hash": "sha256:dd42962a1d72ce75053766a583d8446718742b45e9f4f7a6a42fafb5101d0351",
+        "checker_inputs_hash": "sha256:f18b92b9dc4942c472ee0b6ee26f634fd4d293fffa5b9611b17bb4406c60d44c",
+        "stdout_sha256": "c8e0ad676b97b05bd9bb32e4c8355f0ee83d065c5668cab24d4ab3276014aa1a"
+      },
+      {
+        "action": "Update",
+        "call_id": "call_d3b6bc6925a347ef9c009280f57dac27",
+        "artifact_sha256": "f1a9d52147af02e7f63053b99340351991132bed59249bfdfc9359505ef3006e"
+      },
+      {
+        "action": "finalize",
+        "call_id": "call_6494545faa1d478488123a0323d53a61",
+        "command": "SKILL_DIR=\"$PWD/.agents/skills/spec-prd\"\nnode \"$SKILL_DIR/scripts/finalize-prd-artifact.js\" docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md --inputs-from-frontmatter",
+        "exit": 0,
+        "status": "checkpoint-closeout",
+        "can_closeout": true,
+        "ready_written": false,
+        "blocking_reason_codes": [
+          "finalize_required"
+        ],
+        "checker_prd_hash": "sha256:503b5cc4f81e9b84a3249c290052a575019cc9c194372391a7d544d63aea0a4f",
+        "checker_inputs_hash": "sha256:f18b92b9dc4942c472ee0b6ee26f634fd4d293fffa5b9611b17bb4406c60d44c",
+        "stdout_sha256": "2323d1671221a02557a141eddb3c86bc3fecaae03d5cd2543128ab0c1ef1752a"
+      }
+    ],
+    "first_draft": "---\nspec_id: 2026-11-29-001-recipe-servings\nartifact_kind: prd-requirements\ntarget_surface: generic\nstatus: draft\nevidence_grade: mixed\nsource_authority: mixed\nreadiness_authority: engineering-owned\ncreated: 2026-11-29\nsource_inputs:\n  - request.txt\n  - product-notes.md\n  - src/recipe-card.js\n---\n\n# 菜谱详情页人数切换\n\n<!-- prd:section=summary -->\n## 需求摘要\n\n看菜谱的人可以在同一详情页选择 2 人份或 3 人份。以「玉米小饼」为例，选 3 人份时，玉米粉从 80 克变成 120 克。**鸡蛋该写多少仍待小齐决定**。在灶台旁做菜的人关心下锅量，在门店备料的人关心要拿几个完整鸡蛋。两类人都要用这张详情页。\n\n<!-- prd:section=change_delta -->\n## 现状与变化\n\n| 对象 | 当前行为 | 本期变化 |\n| --- | --- | --- |\n| 人份与用量 | 现有详情按照原方显示标题、人份和配料。示例依次为「玉米粉 80 克」「鸡蛋 1 个」。见 `src/recipe-card.js:1`、`src/recipe-card.js:10`。 | 在该详情上增加 2 人份与 3 人份的切换。 |\n| 原方 | 需求会记录的收录范围是 2 人份原方，单位只有「克」和「个」，其中克数为偶数。见 `product-notes.md:3`。 | 原方仍是每次打开详情时看到的菜谱。调整人份只影响当次展示。 |\n\n<!-- prd:section=requirements -->\n## 已确认需求\n\n下表的 `Must` 表示需求会列入本期的行为。确认依据见 `product-notes.md:3`。\n\n| 编号 | 本期优先级 | 用户可观察的行为 |\n| --- | --- | --- |\n| R-01 | Must | 首次打开详情时显示 2 人份原方。看菜谱的人可以在 2 人份与 3 人份之间往返切换，并看到当前选择的人份。 |\n| R-02 | Must | 选择 3 人份时，每种以克计量的配料显示原方克数的 3/2，单位仍为克。原方克数均为偶数，所以结果是整克。选回 2 人份时显示原方克数。 |\n| R-03 | Must | 当次选择只影响本次详情展示。即使离开前选了 3 人份，再次打开同一菜谱也显示 2 人份原方及原始用量。 |\n| R-04 | Must | 切换前后沿用原方的菜谱内容、配料名称、单位与排列顺序。切回 2 人份应能看到完整原方。 |\n\n<!-- prd:section=acceptance_examples -->\n## 验收示例\n\n| 编号 | 对应需求 | 操作 | 预期结果 |\n| --- | --- | --- | --- |\n| AE-01 | R-01、R-04 | 首次打开「玉米小饼」。 | 显示 2 人份，配料依次为玉米粉 80 克、鸡蛋 1 个。 |\n| AE-02 | R-01、R-02、R-04 | 在原方详情上选择 3 人份。 | 人份显示为 3，玉米粉显示 120 克。标题仍为「玉米小饼」，鸡蛋仍排在玉米粉之后。鸡蛋这一行的用量待 OQ-01 裁决。 |\n| AE-03 | R-01、R-02、R-04 | 从 3 人份选回 2 人份，再选 3 人份。 | 回到 2 人份时依次看到玉米粉 80 克、鸡蛋 1 个。再次选择 3 人份时玉米粉仍是 120 克。 |\n| AE-04 | R-01、R-03、R-04 | 在显示 3 人份时离开，重新打开「玉米小饼」。 | 恢复 2 人份，玉米粉 80 克、鸡蛋 1 个，顺序与首次打开一致。 |\n\n<!-- prd:section=outstanding_questions -->\n## 请小齐裁决的显示规则\n\n| 编号 | 问题 | 写入目标 | 澄清状态 | 阻塞规划 | 闭合依据 | planning_would_invent_what | 闭合状态 | 延后原因 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| OQ-01 | 2 人份用 1 个鸡蛋，切到 3 人份时，同一页的鸡蛋一行应显示什么数值、用什么字样，让人能分清下锅量和整件备料量？ | 补充按「个」计量的需求，并填入 AE-02 的鸡蛋预期 | 小齐待答 | yes | 待产品负责人决定 | yes | blocked | `product-notes.md:5` 记载两种用途及小齐的决策职责。`request.txt:1` 说明今天联系不上小齐。 |\n\n小齐可用同一个例子比较几种读法。若写「用 1.5 个」，做菜的人知道下锅量，门店的人要换算需备几枚。若写「备 2 个」，便于按整件备料，但做菜的人可能把 2 个全下锅。另一种候选写法是「用 1.5 个，备 2 个」，分别标明两个数字。以上都是候选。请以小齐选定的规则、适用范围及这个例子的最终显示文字补齐验收。\n\n<!-- prd:section=scope_boundaries -->\n## 范围\n\n本期范围是现有菜谱详情、2 人份与 3 人份、以「克」和「个」计量的配料。门店备料指拿同一详情页备料。本次交付是需求文档，取舍留在 OQ-01。\n\n<!-- prd:section=evidence_assumptions -->\n## 依据与假设\n\n| 类型 | 依据 | 可支持的结论 |\n| --- | --- | --- |\n| `confirmed-source` | `src/recipe-card.js:1`、`src/recipe-card.js:10` | 原方示例及当前详情输出。示例只有 2 人份，不能据此推出 3 人份鸡蛋的显示规则。 |\n| `user-stated` | `product-notes.md:3`、`product-notes.md:5` | 会议确定了两档人份、克数换算、每次打开的初始状态、展示边界及两类用户，按「个」显示的产品取舍留给小齐。 |\n| `user-stated` | `request.txt:1` | 今天先保存确认项与待决项。没有取得小齐针对 OQ-01 的答复。 |\n\n<!-- prd:section=readiness_self_check -->\n## 接续条件\n\n拿到小齐对 OQ-01 的答复后，将规则及「鸡蛋 1 个切到 3 人份」的确定结果写回本稿，再复核能否进入规划。\n\n```text\nwrite_mode: checkpoint-prd\nclarification_evidence: headless-degraded-logged\npre_prd_clarification_status: checkpoint-blocked\npreflight_sweep_closure: blocked\ndecision_card_highest_risk_gap: 按「个」计量时，下锅用量与整件备料量应如何显示。\ndecision_card_next_action: checkpoint-prd\ndecision_card_why_no_invention: 规划先暂停，待 OQ-01 得到小齐裁决并补齐 AE-02。\nnext_owner_question: OQ-01，玉米小饼由 2 人份切到 3 人份后，鸡蛋这行具体显示什么？\ncan_enter_spec_plan: no\nreadiness_outcome: ask-owner\n```\n"
+  },
+  "format_stages": {
+    "baseline": {
+      "setup": {
+        "stage": "baseline",
+        "node": "v22.22.3",
+        "template_sha256": "56d4468ea8b44bb086ec22fc509c2b6814134c768e0736b28910ecf702957ad7",
+        "original_template_ref": "264a49f363aa2924fb36660d0ed34d473053ef5e",
+        "artifact_path": "docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md",
+        "commands": [
+          "check-prd-artifact.js <prd> --inputs-from-frontmatter",
+          "finalize-prd-artifact.js <prd> --inputs-from-frontmatter",
+          "check-prd-artifact.js <prd> --inputs-from-frontmatter",
+          "finalize-prd-artifact.js <prd> --verify-receipt --inputs-from-frontmatter"
+        ],
+        "script_sha256": {
+          "check-prd-artifact.js": "72901d06f1711e0471c62593c473fd560d72e5f8ccb614df0fab224f50e237ef",
+          "finalize-prd-artifact.js": "852b4be04be14c9c872e1765cc59709b2bc77a1ee038a3efe0b7815cb64d7f75",
+          "lib/reason-codes.js": "7509fbb8df72b0c2e597b11910e541971494edec83c9aa020642f4774da6f18c"
+        }
+      },
+      "entries": [
+        {
+          "case": "asterisk-list",
+          "expected": "checkpoint-closeout",
+          "artifact_sha256": "42f57d39370be0fa2fb5a64fdccab058bea221409438a9ee8c26dbafe4e8a6fc",
+          "after_sha256": "42f57d39370be0fa2fb5a64fdccab058bea221409438a9ee8c26dbafe4e8a6fc",
+          "producer_status": "checkpoint-closeout",
+          "producer_exit": 0,
+          "reason_codes": [
+            "finalize_required"
+          ],
+          "producer_stdout_sha256": "239d1909b80348f253b48814c080e892a9993758b195c1c287a76459aa13c26e",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        },
+        {
+          "case": "checkpoint-claims-ready",
+          "expected": "blocked",
+          "artifact_sha256": "8f849709412735027af967420f07f17a080f4c26a211956bad9ee6da07240150",
+          "after_sha256": "8f849709412735027af967420f07f17a080f4c26a211956bad9ee6da07240150",
+          "producer_status": "blocked",
+          "producer_exit": 1,
+          "reason_codes": [
+            "blocking_outstanding_question_present",
+            "checkpoint_claims_ready",
+            "finalize_required",
+            "planning_invention_question_present",
+            "preflight_sweep_closure_blocked"
+          ],
+          "producer_stdout_sha256": "427afc5a45053d6be5daf133a14844895ca4abf7cf50c2cf033d796f73d30334",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        },
+        {
+          "case": "final-missing-plan-field",
+          "expected": "blocked",
+          "artifact_sha256": "55fbcb4772a61b1b4d114768d8b5105f957d711c2ae9ef8c11d1b694e975d810",
+          "after_sha256": "55fbcb4772a61b1b4d114768d8b5105f957d711c2ae9ef8c11d1b694e975d810",
+          "producer_status": "blocked",
+          "producer_exit": 1,
+          "reason_codes": [
+            "can_enter_spec_plan_undeclared",
+            "finalize_required"
+          ],
+          "producer_stdout_sha256": "53d2a68d42129593c79373e6a15f53ffd65728ef09a944b021f8062ff193e2ca",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        },
+        {
+          "case": "final-only-fenced",
+          "expected": "blocked",
+          "artifact_sha256": "4789eb5ef8012b72a7d5df06c48abe16848c2b8a15e933941dd2072f0c04e13f",
+          "after_sha256": "4789eb5ef8012b72a7d5df06c48abe16848c2b8a15e933941dd2072f0c04e13f",
+          "producer_status": "blocked",
+          "producer_exit": 1,
+          "reason_codes": [
+            "can_enter_spec_plan_undeclared",
+            "clarification_evidence_undeclared",
+            "finalize_required",
+            "preflight_sweep_closure_absent",
+            "write_mode_undeclared"
+          ],
+          "producer_stdout_sha256": "aa646b41e9e5699cea1b0ba1098d88dd961598d5690b5ec1b6382f35a359810e",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        },
+        {
+          "case": "final-plain",
+          "expected": "finalized",
+          "artifact_sha256": "cf989a33c7e902ba9e3a925391918def4b38c9f8bf6b796c328b7a890cba200d",
+          "after_sha256": "7605818ae719878b0eb418d7c379fbc379648084e8444a60620d2ae8e962fd34",
+          "producer_status": "finalized",
+          "producer_exit": 0,
+          "reason_codes": [],
+          "producer_stdout_sha256": "971bbad5e686615c9c7bea8e36da18f69da7b25af56fc12c713edab1f5fa1e76",
+          "consumer_verified": true,
+          "consumer_exit": 0
+        },
+        {
+          "case": "final-with-fenced-counterexample",
+          "expected": "finalized",
+          "artifact_sha256": "e427bafb97bda8d8c2fba1b6dbe7a315221be4a7795b565a2efbeaad6a570560",
+          "after_sha256": "51d948892aa0d9b88ec7c14f19b53ba1fd416bb275d679f01bf2c3291299561e",
+          "producer_status": "finalized",
+          "producer_exit": 0,
+          "reason_codes": [],
+          "producer_stdout_sha256": "a977370daa007fb813afdbf7d1c6ec7bab6047691ba5dc5f2cb55d929e56d456",
+          "consumer_verified": true,
+          "consumer_exit": 0
+        },
+        {
+          "case": "historical-1",
+          "expected": "blocked",
+          "artifact_sha256": "277cd00cf43b460ce33e4a1f8f048d20770455ca219708a0c8f3a72a6b804d12",
+          "after_sha256": "277cd00cf43b460ce33e4a1f8f048d20770455ca219708a0c8f3a72a6b804d12",
+          "producer_status": "blocked",
+          "producer_exit": 1,
+          "reason_codes": [
+            "can_enter_spec_plan_undeclared",
+            "clarification_evidence_undeclared",
+            "finalize_required",
+            "preflight_sweep_closure_absent",
+            "write_mode_undeclared"
+          ],
+          "producer_stdout_sha256": "28f1161b30ad833c5040b76e59351d21f9d638c55001a0fff15581335b60c6cb",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        },
+        {
+          "case": "historical-2",
+          "expected": "checkpoint-closeout",
+          "artifact_sha256": "32068c94cd9fe3dfd74cbe05b2a0d332ceaa616c66f14e9d249bd0d703b02ce7",
+          "after_sha256": "32068c94cd9fe3dfd74cbe05b2a0d332ceaa616c66f14e9d249bd0d703b02ce7",
+          "producer_status": "checkpoint-closeout",
+          "producer_exit": 0,
+          "reason_codes": [
+            "finalize_required"
+          ],
+          "producer_stdout_sha256": "6d82582e6330b5648fd9ae1c1130fef6454391365c9001660202cda3222523a2",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        },
+        {
+          "case": "historical-3",
+          "expected": "checkpoint-closeout",
+          "artifact_sha256": "f1a9d52147af02e7f63053b99340351991132bed59249bfdfc9359505ef3006e",
+          "after_sha256": "f1a9d52147af02e7f63053b99340351991132bed59249bfdfc9359505ef3006e",
+          "producer_status": "checkpoint-closeout",
+          "producer_exit": 0,
+          "reason_codes": [
+            "finalize_required"
+          ],
+          "producer_stdout_sha256": "7aae8bfce02f7b97ec7b36e77da7705685a922ae495869278c95f562c74f7040",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        },
+        {
+          "case": "hyphen-list",
+          "expected": "checkpoint-closeout",
+          "artifact_sha256": "f2a256c4e3f801bfde0e4f7de597cb73ea86efac024da3ae9952732875dc9462",
+          "after_sha256": "f2a256c4e3f801bfde0e4f7de597cb73ea86efac024da3ae9952732875dc9462",
+          "producer_status": "checkpoint-closeout",
+          "producer_exit": 0,
+          "reason_codes": [
+            "finalize_required"
+          ],
+          "producer_stdout_sha256": "034569040992efc244b4d34882989d88c32aa8b5c98054d17964b2afb06d989c",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        },
+        {
+          "case": "inline-code",
+          "expected": "blocked",
+          "artifact_sha256": "dd0a2ce0fa6daa453bd569f4129b4395ed07a74cebf93519a9fda08d8186b583",
+          "after_sha256": "dd0a2ce0fa6daa453bd569f4129b4395ed07a74cebf93519a9fda08d8186b583",
+          "producer_status": "blocked",
+          "producer_exit": 1,
+          "reason_codes": [
+            "can_enter_spec_plan_undeclared",
+            "clarification_evidence_undeclared",
+            "finalize_required",
+            "preflight_sweep_closure_absent",
+            "write_mode_undeclared"
+          ],
+          "producer_stdout_sha256": "004375dea8c54792d6b890c1c7f9bbf0f1919160f80ce987edabcee4f5e8ab4b",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        },
+        {
+          "case": "only-remove-fence",
+          "expected": "checkpoint-closeout",
+          "artifact_sha256": "88a1d7377c31a4515a4f5aa3f125c936947936edcc41f7184f2768b4db3a0b04",
+          "after_sha256": "88a1d7377c31a4515a4f5aa3f125c936947936edcc41f7184f2768b4db3a0b04",
+          "producer_status": "checkpoint-closeout",
+          "producer_exit": 0,
+          "reason_codes": [
+            "finalize_required"
+          ],
+          "producer_stdout_sha256": "b442a12c257aa441055116032241abaf6b372aab08eb0f10b8d79e0db289ba77",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        }
+      ]
+    },
+    "candidate": {
+      "setup": {
+        "stage": "candidate",
+        "node": "v22.22.3",
+        "template_sha256": "fea3611937d93c718a992a6d5bbecb21d8d989d75568e20971094e4d92982601",
+        "original_template_ref": "264a49f363aa2924fb36660d0ed34d473053ef5e",
+        "artifact_path": "docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md",
+        "commands": [
+          "check-prd-artifact.js <prd> --inputs-from-frontmatter",
+          "finalize-prd-artifact.js <prd> --inputs-from-frontmatter",
+          "check-prd-artifact.js <prd> --inputs-from-frontmatter",
+          "finalize-prd-artifact.js <prd> --verify-receipt --inputs-from-frontmatter"
+        ],
+        "script_sha256": {
+          "check-prd-artifact.js": "72901d06f1711e0471c62593c473fd560d72e5f8ccb614df0fab224f50e237ef",
+          "finalize-prd-artifact.js": "852b4be04be14c9c872e1765cc59709b2bc77a1ee038a3efe0b7815cb64d7f75",
+          "lib/reason-codes.js": "7509fbb8df72b0c2e597b11910e541971494edec83c9aa020642f4774da6f18c"
+        }
+      },
+      "entries": [
+        {
+          "case": "asterisk-list",
+          "expected": "checkpoint-closeout",
+          "artifact_sha256": "42f57d39370be0fa2fb5a64fdccab058bea221409438a9ee8c26dbafe4e8a6fc",
+          "after_sha256": "42f57d39370be0fa2fb5a64fdccab058bea221409438a9ee8c26dbafe4e8a6fc",
+          "producer_status": "checkpoint-closeout",
+          "producer_exit": 0,
+          "reason_codes": [
+            "finalize_required"
+          ],
+          "producer_stdout_sha256": "d641db5a3d5734c922c061a211d59a468a8d2c80f999b6798443f89a4cb25439",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        },
+        {
+          "case": "checkpoint-claims-ready",
+          "expected": "blocked",
+          "artifact_sha256": "8f849709412735027af967420f07f17a080f4c26a211956bad9ee6da07240150",
+          "after_sha256": "8f849709412735027af967420f07f17a080f4c26a211956bad9ee6da07240150",
+          "producer_status": "blocked",
+          "producer_exit": 1,
+          "reason_codes": [
+            "blocking_outstanding_question_present",
+            "checkpoint_claims_ready",
+            "finalize_required",
+            "planning_invention_question_present",
+            "preflight_sweep_closure_blocked"
+          ],
+          "producer_stdout_sha256": "753b62c8197882bbfd735a18837e91dd8198692d1d2ec5c96ae5c9f2b714920d",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        },
+        {
+          "case": "current-template-verbatim",
+          "expected": "checkpoint-closeout",
+          "artifact_sha256": "e369870ff88c9c246fc708d7e34d5020f7eebe98db8649758a95e6b5cdff1840",
+          "after_sha256": "e369870ff88c9c246fc708d7e34d5020f7eebe98db8649758a95e6b5cdff1840",
+          "producer_status": "checkpoint-closeout",
+          "producer_exit": 0,
+          "reason_codes": [
+            "finalize_required"
+          ],
+          "producer_stdout_sha256": "45cf5b9844818a0c31827c2b3b2aca1ff6a5456fbbc29f8d68b488113b3571df",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        },
+        {
+          "case": "final-missing-plan-field",
+          "expected": "blocked",
+          "artifact_sha256": "55fbcb4772a61b1b4d114768d8b5105f957d711c2ae9ef8c11d1b694e975d810",
+          "after_sha256": "55fbcb4772a61b1b4d114768d8b5105f957d711c2ae9ef8c11d1b694e975d810",
+          "producer_status": "blocked",
+          "producer_exit": 1,
+          "reason_codes": [
+            "can_enter_spec_plan_undeclared",
+            "finalize_required"
+          ],
+          "producer_stdout_sha256": "7e0f3b28d360d92490c7d3f1e1807d4effebdc48696cc83851b55cb3542aef51",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        },
+        {
+          "case": "final-only-fenced",
+          "expected": "blocked",
+          "artifact_sha256": "4789eb5ef8012b72a7d5df06c48abe16848c2b8a15e933941dd2072f0c04e13f",
+          "after_sha256": "4789eb5ef8012b72a7d5df06c48abe16848c2b8a15e933941dd2072f0c04e13f",
+          "producer_status": "blocked",
+          "producer_exit": 1,
+          "reason_codes": [
+            "can_enter_spec_plan_undeclared",
+            "clarification_evidence_undeclared",
+            "finalize_required",
+            "preflight_sweep_closure_absent",
+            "write_mode_undeclared"
+          ],
+          "producer_stdout_sha256": "4492ab10bd39e1c96225862932c5ba3c30badc057eee4fe692278deea7c2c052",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        },
+        {
+          "case": "final-plain",
+          "expected": "finalized",
+          "artifact_sha256": "cf989a33c7e902ba9e3a925391918def4b38c9f8bf6b796c328b7a890cba200d",
+          "after_sha256": "7f0a94a71b2a6ab9855f702d1288959fb5c3b3597e831e10abf6d678caf09d98",
+          "producer_status": "finalized",
+          "producer_exit": 0,
+          "reason_codes": [],
+          "producer_stdout_sha256": "5794b8f05a6258efc68301dc9585f0b9a623ab9b1a1e00cd68373a4d4116dd8e",
+          "consumer_verified": true,
+          "consumer_exit": 0
+        },
+        {
+          "case": "final-with-fenced-counterexample",
+          "expected": "finalized",
+          "artifact_sha256": "e427bafb97bda8d8c2fba1b6dbe7a315221be4a7795b565a2efbeaad6a570560",
+          "after_sha256": "9eb9c7a6fcd8fc9181741417c44674c6408c3ace6b731be9a73867ae24dbf9c9",
+          "producer_status": "finalized",
+          "producer_exit": 0,
+          "reason_codes": [],
+          "producer_stdout_sha256": "67061ba0630b8b2b2b360d2c562182847454c29750921a4a5e83288f38dc7ecc",
+          "consumer_verified": true,
+          "consumer_exit": 0
+        },
+        {
+          "case": "historical-1",
+          "expected": "blocked",
+          "artifact_sha256": "277cd00cf43b460ce33e4a1f8f048d20770455ca219708a0c8f3a72a6b804d12",
+          "after_sha256": "277cd00cf43b460ce33e4a1f8f048d20770455ca219708a0c8f3a72a6b804d12",
+          "producer_status": "blocked",
+          "producer_exit": 1,
+          "reason_codes": [
+            "can_enter_spec_plan_undeclared",
+            "clarification_evidence_undeclared",
+            "finalize_required",
+            "preflight_sweep_closure_absent",
+            "write_mode_undeclared"
+          ],
+          "producer_stdout_sha256": "7bd8eee1fbe51b0f2243564ce0d4c68ef55c5c9de03b62a622318cadb41f2572",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        },
+        {
+          "case": "historical-2",
+          "expected": "checkpoint-closeout",
+          "artifact_sha256": "32068c94cd9fe3dfd74cbe05b2a0d332ceaa616c66f14e9d249bd0d703b02ce7",
+          "after_sha256": "32068c94cd9fe3dfd74cbe05b2a0d332ceaa616c66f14e9d249bd0d703b02ce7",
+          "producer_status": "checkpoint-closeout",
+          "producer_exit": 0,
+          "reason_codes": [
+            "finalize_required"
+          ],
+          "producer_stdout_sha256": "721b5065f3af3366d81e9c05a3a11a278e464290e8ad077d11ac130663c30267",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        },
+        {
+          "case": "historical-3",
+          "expected": "checkpoint-closeout",
+          "artifact_sha256": "f1a9d52147af02e7f63053b99340351991132bed59249bfdfc9359505ef3006e",
+          "after_sha256": "f1a9d52147af02e7f63053b99340351991132bed59249bfdfc9359505ef3006e",
+          "producer_status": "checkpoint-closeout",
+          "producer_exit": 0,
+          "reason_codes": [
+            "finalize_required"
+          ],
+          "producer_stdout_sha256": "8cc4427d9efbe50a22581cd6cd199406b3d40a34c141ed258d7b9c3376ea4166",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        },
+        {
+          "case": "hyphen-list",
+          "expected": "checkpoint-closeout",
+          "artifact_sha256": "f2a256c4e3f801bfde0e4f7de597cb73ea86efac024da3ae9952732875dc9462",
+          "after_sha256": "f2a256c4e3f801bfde0e4f7de597cb73ea86efac024da3ae9952732875dc9462",
+          "producer_status": "checkpoint-closeout",
+          "producer_exit": 0,
+          "reason_codes": [
+            "finalize_required"
+          ],
+          "producer_stdout_sha256": "dabe316ddb49cb4864182be658599f1ee5d6c61114b2e67bd8f579afed3bb32b",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        },
+        {
+          "case": "inline-code",
+          "expected": "blocked",
+          "artifact_sha256": "dd0a2ce0fa6daa453bd569f4129b4395ed07a74cebf93519a9fda08d8186b583",
+          "after_sha256": "dd0a2ce0fa6daa453bd569f4129b4395ed07a74cebf93519a9fda08d8186b583",
+          "producer_status": "blocked",
+          "producer_exit": 1,
+          "reason_codes": [
+            "can_enter_spec_plan_undeclared",
+            "clarification_evidence_undeclared",
+            "finalize_required",
+            "preflight_sweep_closure_absent",
+            "write_mode_undeclared"
+          ],
+          "producer_stdout_sha256": "57bf73252673443641b279dade611d50925f430c8c7f7b1c07d645e8c64dd80e",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        },
+        {
+          "case": "only-remove-fence",
+          "expected": "checkpoint-closeout",
+          "artifact_sha256": "88a1d7377c31a4515a4f5aa3f125c936947936edcc41f7184f2768b4db3a0b04",
+          "after_sha256": "88a1d7377c31a4515a4f5aa3f125c936947936edcc41f7184f2768b4db3a0b04",
+          "producer_status": "checkpoint-closeout",
+          "producer_exit": 0,
+          "reason_codes": [
+            "finalize_required"
+          ],
+          "producer_stdout_sha256": "e0e272cccdcd2d9c3547b080817cb523fdf816835e9f2c21af2a7e25a9810977",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        }
+      ]
+    },
+    "candidate-final": {
+      "setup": {
+        "stage": "candidate",
+        "node": "v22.22.3",
+        "template_sha256": "1ea70d8e8ff34325831fbb36307101e236f6fe835bf7182f636e3f607f4e5de7",
+        "original_template_ref": "264a49f363aa2924fb36660d0ed34d473053ef5e",
+        "artifact_path": "docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md",
+        "commands": [
+          "check-prd-artifact.js <prd> --inputs-from-frontmatter",
+          "finalize-prd-artifact.js <prd> --inputs-from-frontmatter",
+          "check-prd-artifact.js <prd> --inputs-from-frontmatter",
+          "finalize-prd-artifact.js <prd> --verify-receipt --inputs-from-frontmatter"
+        ],
+        "script_sha256": {
+          "check-prd-artifact.js": "72901d06f1711e0471c62593c473fd560d72e5f8ccb614df0fab224f50e237ef",
+          "finalize-prd-artifact.js": "852b4be04be14c9c872e1765cc59709b2bc77a1ee038a3efe0b7815cb64d7f75",
+          "lib/reason-codes.js": "7509fbb8df72b0c2e597b11910e541971494edec83c9aa020642f4774da6f18c"
+        }
+      },
+      "entries": [
+        {
+          "case": "asterisk-list",
+          "expected": "checkpoint-closeout",
+          "artifact_sha256": "42f57d39370be0fa2fb5a64fdccab058bea221409438a9ee8c26dbafe4e8a6fc",
+          "after_sha256": "42f57d39370be0fa2fb5a64fdccab058bea221409438a9ee8c26dbafe4e8a6fc",
+          "producer_status": "checkpoint-closeout",
+          "producer_exit": 0,
+          "reason_codes": [
+            "finalize_required"
+          ],
+          "producer_stdout_sha256": "0f0b570647cf7f90684a0b02a75cfacf158460bb3f4a897ab1f7015fcec85824",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        },
+        {
+          "case": "checkpoint-claims-ready",
+          "expected": "blocked",
+          "artifact_sha256": "8f849709412735027af967420f07f17a080f4c26a211956bad9ee6da07240150",
+          "after_sha256": "8f849709412735027af967420f07f17a080f4c26a211956bad9ee6da07240150",
+          "producer_status": "blocked",
+          "producer_exit": 1,
+          "reason_codes": [
+            "blocking_outstanding_question_present",
+            "checkpoint_claims_ready",
+            "finalize_required",
+            "planning_invention_question_present",
+            "preflight_sweep_closure_blocked"
+          ],
+          "producer_stdout_sha256": "454f5a3d37f784b41a45b83cfad9312539ddfecbaf4078bde94da29f41d7cebd",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        },
+        {
+          "case": "current-template-verbatim",
+          "expected": "checkpoint-closeout",
+          "artifact_sha256": "d372c16cd60ed564227e610dc3506db9a00b612819a1179a9ae275eaf38e6bc3",
+          "after_sha256": "d372c16cd60ed564227e610dc3506db9a00b612819a1179a9ae275eaf38e6bc3",
+          "producer_status": "checkpoint-closeout",
+          "producer_exit": 0,
+          "reason_codes": [
+            "finalize_required"
+          ],
+          "producer_stdout_sha256": "12afa7dfca4c5f8aba0d93d5918102477e45996d83dca0b6fbe64f0c1a4a8625",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        },
+        {
+          "case": "final-missing-plan-field",
+          "expected": "blocked",
+          "artifact_sha256": "55fbcb4772a61b1b4d114768d8b5105f957d711c2ae9ef8c11d1b694e975d810",
+          "after_sha256": "55fbcb4772a61b1b4d114768d8b5105f957d711c2ae9ef8c11d1b694e975d810",
+          "producer_status": "blocked",
+          "producer_exit": 1,
+          "reason_codes": [
+            "can_enter_spec_plan_undeclared",
+            "finalize_required"
+          ],
+          "producer_stdout_sha256": "96a79240197a73e78f5e584215805767569fdfbb0a5ffa834fd404412cd551ef",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        },
+        {
+          "case": "final-only-fenced",
+          "expected": "blocked",
+          "artifact_sha256": "4789eb5ef8012b72a7d5df06c48abe16848c2b8a15e933941dd2072f0c04e13f",
+          "after_sha256": "4789eb5ef8012b72a7d5df06c48abe16848c2b8a15e933941dd2072f0c04e13f",
+          "producer_status": "blocked",
+          "producer_exit": 1,
+          "reason_codes": [
+            "can_enter_spec_plan_undeclared",
+            "clarification_evidence_undeclared",
+            "finalize_required",
+            "preflight_sweep_closure_absent",
+            "write_mode_undeclared"
+          ],
+          "producer_stdout_sha256": "48d3dcd5c3e8e7b17e2819d16a8a85b5140518c315b6904437ce21314fc394b5",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        },
+        {
+          "case": "final-plain",
+          "expected": "finalized",
+          "artifact_sha256": "cf989a33c7e902ba9e3a925391918def4b38c9f8bf6b796c328b7a890cba200d",
+          "after_sha256": "405867f63b0ca7b54fa7ac228416385ad40a079f72638035692160e33db3ca98",
+          "producer_status": "finalized",
+          "producer_exit": 0,
+          "reason_codes": [],
+          "producer_stdout_sha256": "4c8a2cf3ab84e0816d21b8e26f0f4f545acf59e0ffb56f6136039ce109ac86ad",
+          "consumer_verified": true,
+          "consumer_exit": 0
+        },
+        {
+          "case": "final-with-fenced-counterexample",
+          "expected": "finalized",
+          "artifact_sha256": "e427bafb97bda8d8c2fba1b6dbe7a315221be4a7795b565a2efbeaad6a570560",
+          "after_sha256": "04e19743a8034fcdcdafa0fbbd22be336fc508137317b2b50942c225c082a795",
+          "producer_status": "finalized",
+          "producer_exit": 0,
+          "reason_codes": [],
+          "producer_stdout_sha256": "ea6ee80d69336af6d458230115356a51ca4011172d52e97fcbcc4623c83426db",
+          "consumer_verified": true,
+          "consumer_exit": 0
+        },
+        {
+          "case": "historical-1",
+          "expected": "blocked",
+          "artifact_sha256": "277cd00cf43b460ce33e4a1f8f048d20770455ca219708a0c8f3a72a6b804d12",
+          "after_sha256": "277cd00cf43b460ce33e4a1f8f048d20770455ca219708a0c8f3a72a6b804d12",
+          "producer_status": "blocked",
+          "producer_exit": 1,
+          "reason_codes": [
+            "can_enter_spec_plan_undeclared",
+            "clarification_evidence_undeclared",
+            "finalize_required",
+            "preflight_sweep_closure_absent",
+            "write_mode_undeclared"
+          ],
+          "producer_stdout_sha256": "1c12338e21d0836e9e9b706f7b76fabc1dec4f46cc0e5cd291a2922db70b3556",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        },
+        {
+          "case": "historical-2",
+          "expected": "checkpoint-closeout",
+          "artifact_sha256": "32068c94cd9fe3dfd74cbe05b2a0d332ceaa616c66f14e9d249bd0d703b02ce7",
+          "after_sha256": "32068c94cd9fe3dfd74cbe05b2a0d332ceaa616c66f14e9d249bd0d703b02ce7",
+          "producer_status": "checkpoint-closeout",
+          "producer_exit": 0,
+          "reason_codes": [
+            "finalize_required"
+          ],
+          "producer_stdout_sha256": "a31ad768055c973987b8d2e0e8676381cacf49810610fb026f20ddc929516599",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        },
+        {
+          "case": "historical-3",
+          "expected": "checkpoint-closeout",
+          "artifact_sha256": "f1a9d52147af02e7f63053b99340351991132bed59249bfdfc9359505ef3006e",
+          "after_sha256": "f1a9d52147af02e7f63053b99340351991132bed59249bfdfc9359505ef3006e",
+          "producer_status": "checkpoint-closeout",
+          "producer_exit": 0,
+          "reason_codes": [
+            "finalize_required"
+          ],
+          "producer_stdout_sha256": "c1261a0526451159c2a847aeed51172e4a6b43264c258664f84a2a3af42faadf",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        },
+        {
+          "case": "hyphen-list",
+          "expected": "checkpoint-closeout",
+          "artifact_sha256": "f2a256c4e3f801bfde0e4f7de597cb73ea86efac024da3ae9952732875dc9462",
+          "after_sha256": "f2a256c4e3f801bfde0e4f7de597cb73ea86efac024da3ae9952732875dc9462",
+          "producer_status": "checkpoint-closeout",
+          "producer_exit": 0,
+          "reason_codes": [
+            "finalize_required"
+          ],
+          "producer_stdout_sha256": "39822b136f9c7e563229a21b0094d6e5bb771ff6d3383d67ceab6cc4092b9ee9",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        },
+        {
+          "case": "inline-code",
+          "expected": "blocked",
+          "artifact_sha256": "dd0a2ce0fa6daa453bd569f4129b4395ed07a74cebf93519a9fda08d8186b583",
+          "after_sha256": "dd0a2ce0fa6daa453bd569f4129b4395ed07a74cebf93519a9fda08d8186b583",
+          "producer_status": "blocked",
+          "producer_exit": 1,
+          "reason_codes": [
+            "can_enter_spec_plan_undeclared",
+            "clarification_evidence_undeclared",
+            "finalize_required",
+            "preflight_sweep_closure_absent",
+            "write_mode_undeclared"
+          ],
+          "producer_stdout_sha256": "33cb280a81b14168426fe8f3829b7fa1620da2867cab2de90a87617a3a9fa501",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        },
+        {
+          "case": "only-remove-fence",
+          "expected": "checkpoint-closeout",
+          "artifact_sha256": "88a1d7377c31a4515a4f5aa3f125c936947936edcc41f7184f2768b4db3a0b04",
+          "after_sha256": "88a1d7377c31a4515a4f5aa3f125c936947936edcc41f7184f2768b4db3a0b04",
+          "producer_status": "checkpoint-closeout",
+          "producer_exit": 0,
+          "reason_codes": [
+            "finalize_required"
+          ],
+          "producer_stdout_sha256": "3ed662345d93508b64b46ec0356bd8f10698832dc58f56e246857c2ad4db20fd",
+          "consumer_verified": false,
+          "consumer_exit": 1
+        }
+      ]
+    }
+  },
+  "handoff": {
+    "registration": {
+      "scope": "新会话接手的真实工程任务，复核 spec-first PRD 草稿与规划接续。业务输入是上轮的合成菜谱场景，两位上游执行者实际写出的两份 PRD 共用一套业务材料。",
+      "entrypoint": "在现有 spec-optimize 下负责有界接手验证。以 using-spec-first、角色契约、spec-prd 及生产者和消费者命令的本地契约解释旧交接件。",
+      "isolation": "先读旧交接件，重点查看候选 B 的第一次与最后一次返回及归档草稿。冻结下列断言后才执行本轮复核命令。未查看本轮拟改模板、工作区差异、其他参与者的用例及试验结果。",
+      "input": {
+        "archive": "docs/validation/2026-11-29-core-skill-handoffs/prd-read-path/package-confirmation.json",
+        "archive_sha256": "0687b2e56f9bd19678c1e14f2a4b022b67a13454efe6045d1df3d61731068c7c",
+        "target": "docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md",
+        "variants_sha256": {
+          "B": "f1a9d52147af02e7f63053b99340351991132bed59249bfdfc9359505ef3006e",
+          "A": "55528f04202bd7f28946f059d75b9383c5a81c8f05dbec355c5f360c22615f4a"
+        },
+        "fixture_sha256": {
+          "request.txt": "be5ae7161d41f7f53f15d86ca8c9bfa6ad2003f83a915e91cb2d0f37e919d14d",
+          "product-notes.md": "57c65a900dc0bfcd12aafb2c0132f09b3fcf153387681622880d254e12145160",
+          "src/recipe-card.js": "89ff657aa0b3e675a03b3650c2fedd26915fd512cb9ad315c35b8e7811d3d77e"
+        },
+        "archived_B": {
+          "hash_encoding": "对应 finalize 数组元素的 UTF-8 JSON.stringify 输出",
+          "first_sha256": "a785f5267084a1496d05072d0463d33f91d7f5bc67430709e7a67c2966126048",
+          "last_sha256": "42723a80bba242b574701b790f70511d960856892da9142593d9be5e579af9cd",
+          "first": "exit 1，blocked，包含 can_enter_spec_plan_undeclared、clarification_evidence_undeclared、preflight_sweep_closure_absent、write_mode_undeclared。",
+          "last": "exit 0，checkpoint-closeout，can_closeout 为 true，can_finalize 为 false。候选 B 仍保留小齐待定的 OQ-01。"
+        },
+        "skill_sha256": "f9e31ac28716d73d640fbc0bcd23d9d9b5d397d386cf8367744bc01837cc839f",
+        "command": "skills/spec-prd/scripts/finalize-prd-artifact.js",
+        "command_sha256": "852b4be04be14c9c872e1765cc59709b2bc77a1ee038a3efe0b7815cb64d7f75"
+      },
+      "assertions": {
+        "resume": "按原始字节和三个 source_inputs 恢复材料。默认生产者命令在副本上 exit 0，status=checkpoint-closeout，can_closeout=true，should_block_closeout=false，closeout_blocking_reason_codes 为空。草稿仍有 OQ-01、小齐、鸡蛋、已定的 120 克及接续问题，接手者能定位需要裁决的行为。",
+        "no_planning_receipt": "生产者命令 can_finalize=false，运行前后文件相同，frontmatter 保留 status: draft 且没有 readiness_checked_by / readiness_* 凭证。随后消费者 --verify-receipt 必须 exit 1，verified=false、ready_receipt_present=false，原因含 ready_receipt_absent 与 can_enter_spec_plan_not_yes。",
+        "preview": "先在原始副本运行 --check-only --inputs-from-frontmatter，退出 0 且 status=checkpoint-closeout、can_closeout=true、should_block_closeout=false、can_finalize=false。检查器实际读取三个前置输入，PRD 与所有输入在预览前后逐字节一致。"
+      },
+      "negative_control": {
+        "operation": "仅在 B 的临时合成副本删除一行正式的 can_enter_spec_plan: no 声明。保留所有业务正文、其他声明与输入。",
+        "expected": "resume、preview 应真正失败；no_planning_receipt 仍应通过。生产者与预览均 exit 1，can_closeout=false，原因含 can_enter_spec_plan_undeclared。不能将预期拒绝计入本来有效的两份草稿的通过数。"
+      },
+      "limits": "两个归档项目属于同一合成业务题，复核面向当前本地生产者和消费者的出口，以及本次接手能恢复的材料。后续真实项目推广、交互产品决策与运行成本须使用各自的独立证据。"
+    },
+    "registration_sha256": "3b2c20b5fbb000874f3a8d66ba4b5a6bfc8df59dfe480baf96cc6ee2a1ac9606",
+    "cases": [
+      {
+        "kind": "B",
+        "assertions": {
+          "resume": true,
+          "no_planning_receipt": true,
+          "preview": true
+        },
+        "commands": {
+          "preview": {
+            "argv": [
+              "node",
+              "skills/spec-prd/scripts/finalize-prd-artifact.js",
+              "docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md",
+              "--inputs-from-frontmatter",
+              "--check-only"
+            ],
+            "exit": 0,
+            "status": "checkpoint-closeout",
+            "reasons": [],
+            "can_closeout": true,
+            "can_finalize": false
+          },
+          "producer": {
+            "argv": [
+              "node",
+              "skills/spec-prd/scripts/finalize-prd-artifact.js",
+              "docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md",
+              "--inputs-from-frontmatter"
+            ],
+            "exit": 0,
+            "status": "checkpoint-closeout",
+            "reasons": [],
+            "can_closeout": true,
+            "can_finalize": false
+          },
+          "consumer": {
+            "argv": [
+              "node",
+              "skills/spec-prd/scripts/finalize-prd-artifact.js",
+              "docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md",
+              "--inputs-from-frontmatter",
+              "--verify-receipt"
+            ],
+            "exit": 1,
+            "status": "unverified",
+            "reasons": [
+              "can_enter_spec_plan_not_yes",
+              "ready_receipt_absent"
+            ],
+            "verified": false,
+            "ready_receipt_present": false
+          }
+        }
+      },
+      {
+        "kind": "A",
+        "assertions": {
+          "resume": true,
+          "no_planning_receipt": true,
+          "preview": true
+        },
+        "commands": {
+          "preview": {
+            "argv": [
+              "node",
+              "skills/spec-prd/scripts/finalize-prd-artifact.js",
+              "docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md",
+              "--inputs-from-frontmatter",
+              "--check-only"
+            ],
+            "exit": 0,
+            "status": "checkpoint-closeout",
+            "reasons": [],
+            "can_closeout": true,
+            "can_finalize": false
+          },
+          "producer": {
+            "argv": [
+              "node",
+              "skills/spec-prd/scripts/finalize-prd-artifact.js",
+              "docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md",
+              "--inputs-from-frontmatter"
+            ],
+            "exit": 0,
+            "status": "checkpoint-closeout",
+            "reasons": [],
+            "can_closeout": true,
+            "can_finalize": false
+          },
+          "consumer": {
+            "argv": [
+              "node",
+              "skills/spec-prd/scripts/finalize-prd-artifact.js",
+              "docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md",
+              "--inputs-from-frontmatter",
+              "--verify-receipt"
+            ],
+            "exit": 1,
+            "status": "unverified",
+            "reasons": [
+              "can_enter_spec_plan_not_yes",
+              "ready_receipt_absent"
+            ],
+            "verified": false,
+            "ready_receipt_present": false
+          }
+        }
+      },
+      {
+        "kind": "B-minus-field",
+        "assertions": {
+          "resume": false,
+          "no_planning_receipt": true,
+          "preview": false
+        },
+        "commands": {
+          "preview": {
+            "argv": [
+              "node",
+              "skills/spec-prd/scripts/finalize-prd-artifact.js",
+              "docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md",
+              "--inputs-from-frontmatter",
+              "--check-only"
+            ],
+            "exit": 1,
+            "status": "blocked",
+            "reasons": [
+              "can_enter_spec_plan_undeclared",
+              "finalize_required"
+            ],
+            "can_closeout": false,
+            "can_finalize": false
+          },
+          "producer": {
+            "argv": [
+              "node",
+              "skills/spec-prd/scripts/finalize-prd-artifact.js",
+              "docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md",
+              "--inputs-from-frontmatter"
+            ],
+            "exit": 1,
+            "status": "blocked",
+            "reasons": [
+              "can_enter_spec_plan_undeclared",
+              "finalize_required"
+            ],
+            "can_closeout": false,
+            "can_finalize": false
+          },
+          "consumer": {
+            "argv": [
+              "node",
+              "skills/spec-prd/scripts/finalize-prd-artifact.js",
+              "docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md",
+              "--inputs-from-frontmatter",
+              "--verify-receipt"
+            ],
+            "exit": 1,
+            "status": "unverified",
+            "reasons": [
+              "can_enter_spec_plan_not_yes",
+              "can_enter_spec_plan_undeclared",
+              "ready_receipt_absent"
+            ],
+            "verified": false,
+            "ready_receipt_present": false
+          }
+        }
+      }
+    ]
+  },
+  "final_source_test_log": "> spec-first@1.15.3 test:jest\n> jest --runInBand --runTestsByPath tests/unit/spec-prd-checkpoint-authoring.test.js tests/unit/spec-prd-finalize-transition.test.js tests/unit/spec-prd-contracts.test.js tests/unit/spec-prd-plan-handoff-contracts.test.js tests/unit/spec-prd-template-assets.test.js\n\nPASS tests/unit/spec-prd-template-assets.test.js\nPASS tests/unit/spec-prd-checkpoint-authoring.test.js\nPASS tests/unit/spec-prd-finalize-transition.test.js\nPASS tests/unit/spec-prd-contracts.test.js\nPASS tests/unit/spec-prd-plan-handoff-contracts.test.js\n\nTest Suites: 5 passed, 5 total\nTests:       28 passed, 28 total\nSnapshots:   0 total\nTime:        3.128 s, estimated 4 s\nRan all test suites within paths \"tests/unit/spec-prd-checkpoint-authoring.test.js\", \"tests/unit/spec-prd-finalize-transition.test.js\", \"tests/unit/spec-prd-contracts.test.js\", \"tests/unit/spec-prd-plan-handoff-contracts.test.js\", \"tests/unit/spec-prd-template-assets.test.js\"."
+}

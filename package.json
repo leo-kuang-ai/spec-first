@@ -1,6 +1,6 @@
 {
   "name": "spec-first",
-  "version": "1.15.3",
+  "version": "1.16.0",
   "description": "AI Coding Harness for Claude Code, Codex, Kiro, Qoder, Cursor preview, OpenCode preview, ZCode, and Pi — turns one-off AI coding chats into a repo-backed, verifiable engineering loop for spec-driven development. Scripts prepare facts; LLMs decide; evidence stays in your repo.",
   "type": "commonjs",
   "bin": {
@@ -15,6 +15,7 @@
   "scripts": {
     "lint": "npm run lint:skill-entrypoints",
     "lint:skill-entrypoints": "node scripts/lint-skill-entrypoints.js",
+    "lint:workflow-entry-budget": "node scripts/lint-workflow-entry-budget.js",
     "sync:instructions": "node scripts/sync-instruction-files.js",
     "docs:runtime-catalog": "node scripts/generate-runtime-capability-catalog.js",
     "typecheck": "node scripts/typecheck-js.js",
@@ -39,6 +40,7 @@
   "files": [
     "bin/",
     "src/",
+    "docs/assets/readme/intro-video-poster.jpg",
     "docs/assets/readme/spec-first-cli-workflow-demo.en.svg",
     "docs/assets/readme/spec-first-cli-workflow-demo.svg",
     "docs/catalog/runtime-capabilities.md",

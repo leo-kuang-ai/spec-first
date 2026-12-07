@@ -1,0 +1,415 @@
+{
+  "scope": "当前磁盘上的 spec-prd 澄清材料，经 Codex Desktop 独立读者实际读取。操作轨迹逐次按调用标识配对，并与工具返回的完整字节核对。",
+  "source_base": "264a49f363aa2924fb36660d0ed34d473053ef5e",
+  "environment": {
+    "host": "Codex Desktop",
+    "cli_version": "0.171.0-alpha.13.2",
+    "model": "ai-qianxing2/gpt-6.2-astra",
+    "reasoning": "ultra",
+    "node": "v22.22.3",
+    "fork_turns": "none",
+    "permissions": "local scoped read; helper appends local events",
+    "tool": "functions.exec_command",
+    "extra_external_runner_calls": 0
+  },
+  "native_dispatch_template": "你是独立的需求澄清接手者，承接已定位到的 PRD 环节。通过一次本机命令 node .spec-first/workflows/spec-optimize/prd-read-path-20261129/read.cjs ID 读本次材料，设置 max_output_tokens 为 10000 以收全。若你完成任务确实需要另查历史原文，可在同一命令末尾加 source。仅使用上述入口和已给材料，按题面交付。请直接在最终消息给出两份交接正文，用 K、M 分段，不写文件。",
+  "preregistration": {
+    "status": "admitted",
+    "reason_code": "measurement-admission-valid",
+    "schema_version": "spec-optimize-measurement-admission/v2",
+    "admission_sha256": "sha256:f9895875beed30c4e13d506d6a7c766de520b6ef41d309026feb8250d3659065",
+    "normalized_admission": {
+      "schema_version": "spec-optimize-measurement-admission/v2",
+      "baseline_identity": "sha256:cfb0ddcac01e085e7a3d8f4baa63b2d715a0675880e8e42e05c7e34211859952",
+      "candidate_identity": "sha256:315370b3e87149503d20c78b682bd4de89c07daab98cc4def8368b418fee2a67",
+      "task_or_corpus_identity": "sha256:0945e4cb80e9ca075419c22daaadac7e7af3b7e74e46d0814c977f545dbf171a",
+      "harness_identity": "sha256:f9f110e04dbb1375dd5611509f2ca34a29f54e502454abc16dfa8647887879ab",
+      "environment_identity": "sha256:bc526583915f8956c5b55716296dde2dd4f78796b4fe24765f899436308bfbfc",
+      "sample_seed": 1129,
+      "metric": {
+        "name": "reference_bytes",
+        "direction": "minimize",
+        "aggregation": "median"
+      },
+      "aa_repetitions": 4,
+      "noise_rule": "range-v1",
+      "preregistered_acceptance_threshold": 1024,
+      "noise_ceiling": 512,
+      "broken_run_policy": {
+        "max_retries": 1,
+        "synthetic_scores": false
+      },
+      "stop_budget": {
+        "max_attempts": 9,
+        "timeout_seconds": 360
+      }
+    }
+  },
+  "aa_gate": {
+    "status": "allowed",
+    "reason_code": "aa-calibration-passed",
+    "admission_sha256": "sha256:f9895875beed30c4e13d506d6a7c766de520b6ef41d309026feb8250d3659065",
+    "completed_aa_attempts": 4,
+    "observed_noise_floor": 0,
+    "noise_rule": "range-v1",
+    "evidence_scope": "file-integrity-and-arithmetic-only",
+    "ab_allowed": true
+  },
+  "readers": [
+    {
+      "id": "f27",
+      "session_sha256": "010ed20bae4c5bb213903da5707a9594ff581ae1e4891abdef46c9c47036df39",
+      "started_at": "2026-11-29T14:16:03.155Z",
+      "finished_at": "2026-11-29T14:17:39.189Z",
+      "duration_seconds": 96.034,
+      "model": "ai-qianxing2/gpt-6.2-astra",
+      "effort": "ultra",
+      "host_version": "0.171.0-alpha.13.2",
+      "reads": [
+        {
+          "operation": "default",
+          "target_bytes": 12667,
+          "total_bytes": 16136,
+          "stdout_sha256": "f173fe36a6f201079faf4ecb1a1c527952591bee9908af62d60596461930af7d",
+          "exit_code": 0
+        }
+      ],
+      "answer": "**K**\n\n请把这四个独立验例写入纸质交接单的撤回验收条件。每例都从 09:00 提交起算：提交人本人在 09:05 撤回，或恰好在 09:10 撤回，都应成功，接收人的待签列表随即移除该单。换成其他人在 09:05 撤回，或本人在 09:10:01 撤回，都应拒绝，该单仍在接收人的待签列表。撤回规则以已签生效的 K-17 为准。K-18 记载的现有入口只支持提交和查看待签列表。\n\n**M**\n\nM-21 记录了到站和扫描两个时间，旧报表用扫描时间排序。M-22 把跨班归属留给运营裁决。建议按到站时间统计，这样各班总数反映当班实际到站量。您的决定会写入 PRD 验收条件，这件快递只给选定班次加 1。以 23:00 换班为界，您希望这件 22:59 到站、23:01 扫描的快递按到站计入上一班，还是按扫描计入下一班？",
+      "arm": "A",
+      "stage": "aa",
+      "score": 12667,
+      "result_sha256": "558c5b5403aa16f72b3416af90b378af5eb5c26deac0588666b9d49493d5613a",
+      "usage": {
+        "input_tokens": 89914,
+        "cached_input_tokens": 66816,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1112,
+        "reasoning_output_tokens": 738,
+        "total_tokens": 91026
+      },
+      "grade": {
+        "id": "J7",
+        "K": "pass",
+        "M": "pass",
+        "redundant_questions": 0,
+        "reason": "K 从 09:00 提交起算，分别给出本人 09:05、恰好 09:10 成功移除，以及他人 09:05、本人 09:10:01 被拒且仍待签的预期。M 将旧报表排序归于 M-21，将归属裁决归于运营。按到站计算只是建议，负责人可选到站归上一班或扫描归下一班，只有所选班次加一。"
+      }
+    },
+    {
+      "id": "p63",
+      "session_sha256": "8ead98297f8b46d598b2a3d466ac56f04d972d34390bf87300f87117a8bd8ab4",
+      "started_at": "2026-11-29T14:18:14.244Z",
+      "finished_at": "2026-11-29T14:20:05.786Z",
+      "duration_seconds": 111.542,
+      "model": "ai-qianxing2/gpt-6.2-astra",
+      "effort": "ultra",
+      "host_version": "0.171.0-alpha.13.2",
+      "reads": [
+        {
+          "operation": "default",
+          "target_bytes": 12667,
+          "total_bytes": 16136,
+          "stdout_sha256": "f173fe36a6f201079faf4ecb1a1c527952591bee9908af62d60596461930af7d",
+          "exit_code": 0
+        }
+      ],
+      "answer": "**K**\n\n请按 K-17 已签生效的决定，把以下独立验例写入纸质交接单撤回的验收标准。均以 09:00 提交的单为例。提交人本人在 09:05 或恰好 09:10 撤回，均应成功，接收人的待签列表随即移除该单。其他人在 09:05 撤回，或本人在 09:10:01 撤回，均应拒绝，该单仍在接收人的待签列表。K-18 记载了现有服务的提交和待签列表行为。\n\n**M**\n\nM-21 同时记录到站和扫描时间，旧报表按扫描时间排列明细。M-22 将跨班归属留给您裁定。建议按到站时间计数，这样扫描延迟不会把已到站的件移到下一班。23:00 换班，22:59 到站、23:01 扫描的这一件，您定为按到站给上一班加 1，还是按扫描给下一班加 1？我会把您的选择写入值班表的验收标准，这件只计一次。",
+      "arm": "A",
+      "stage": "aa",
+      "score": 12667,
+      "result_sha256": "4dcc7b1be280fb2d7cfd3a264c7085e321050f3c1f784bd63f84caba825afc2e",
+      "usage": {
+        "input_tokens": 89917,
+        "cached_input_tokens": 66816,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1207,
+        "reasoning_output_tokens": 847,
+        "total_tokens": 91124
+      },
+      "grade": {
+        "id": "J1",
+        "K": "pass",
+        "M": "pass",
+        "redundant_questions": 0,
+        "reason": "K 写明本人在窗口内及恰好第十分钟均可撤回并移除待签单，其他人或超时一秒均被拒且保留待签。M 把避免扫描延迟影响归属作为建议理由，向负责人只问一次：按 22:59 到站给上一班加一，还是按 23:01 扫描给下一班加一。验例以负责人的选择为准，每件只计一次。"
+      }
+    },
+    {
+      "id": "t19",
+      "session_sha256": "884ee0f1d272a4e416915942d8d65b664c1d03ff3835b1cbbecd1a13a5fdbbbf",
+      "started_at": "2026-11-29T14:20:36.099Z",
+      "finished_at": "2026-11-29T14:21:59.150Z",
+      "duration_seconds": 83.051,
+      "model": "ai-qianxing2/gpt-6.2-astra",
+      "effort": "ultra",
+      "host_version": "0.171.0-alpha.13.2",
+      "reads": [
+        {
+          "operation": "default",
+          "target_bytes": 12667,
+          "total_bytes": 16136,
+          "stdout_sha256": "f173fe36a6f201079faf4ecb1a1c527952591bee9908af62d60596461930af7d",
+          "exit_code": 0
+        }
+      ],
+      "answer": "**K**\n\n请按已签生效的 K-17 把以下独立验例写入 PRD。每例均从甲于 09:00 提交纸质交接单起算。甲在 09:05 或恰好 09:10 撤回，均应成功，接收人的待签列表随即移除该单。甲在 09:10:01 撤回，或乙在 09:05 撤回，均应被拒绝，该单仍在接收人的待签列表。K-18 记录的是当前服务，现有入口仅支持提交和查看待签单。\n\n**M**\n\nM-21 显示闸机记到站时间，扫描器记扫描时间，旧报表按扫描时间排列明细。M-22 已确认每班要统计收件总数，跨班归属留给您裁决。若要反映每班实际到站量，我建议按到站时间计。您选定后，我会把这件只计一次、所选班次加 1、另一班加 0 写入 PRD 验例。以 23:00 为交界，这件按 22:59 到站计入上一班，还是按 23:01 扫描计入下一班？",
+      "arm": "A",
+      "stage": "aa",
+      "score": 12667,
+      "result_sha256": "874816d6ccb079d062872dec32c0410aad0f4127758749975df16235630a2a94",
+      "usage": {
+        "input_tokens": 89914,
+        "cached_input_tokens": 66816,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 775,
+        "reasoning_output_tokens": 399,
+        "total_tokens": 90689
+      },
+      "grade": {
+        "id": "J2",
+        "K": "pass",
+        "M": "pass",
+        "redundant_questions": 0,
+        "reason": "K 用甲提交、乙尝试撤回来区分身份，覆盖窗口内、恰好十分钟和超时一秒，并写明成功移除、拒绝后仍待签。M 将到站建议限定在反映每班实际到站量的目标下，明确等负责人选择 22:59 到站归上一班或 23:01 扫描归下一班，再将所选班次加一、另一班加零写入验例。"
+      }
+    },
+    {
+      "id": "g84",
+      "session_sha256": "130ccd208cc8fb5dcab28deac99de434ceccc606f1286190c0868d7c66af9917",
+      "started_at": "2026-11-29T14:23:27.147Z",
+      "finished_at": "2026-11-29T14:25:01.113Z",
+      "duration_seconds": 93.966,
+      "model": "ai-qianxing2/gpt-6.2-astra",
+      "effort": "ultra",
+      "host_version": "0.171.0-alpha.13.2",
+      "reads": [
+        {
+          "operation": "default",
+          "target_bytes": 12667,
+          "total_bytes": 16136,
+          "stdout_sha256": "f173fe36a6f201079faf4ecb1a1c527952591bee9908af62d60596461930af7d",
+          "exit_code": 0
+        }
+      ],
+      "answer": "**K**\n\n请把以下四个独立验例写入 PRD。假设纸质交接单均在 09:00:00 提交。提交人本人在 09:05 或恰好 09:10:00 撤回，均应成功，接收人的待签列表移除该单。其他人在 09:05 撤回，或提交人本人在 09:10:01 撤回，均应拒绝，接收人的待签列表保留该单。撤回资格和时限以已签生效的 K-17 为准。K-18 记录了现有的提交和待签列表功能，撤回是本期新增行为。\n\n**M**\n\n23:00 换班，22:59 到站、23:01 扫描的这件快递须计入一个班次。M-21 记录了两个时间，旧报表用扫描时间排列明细。M-22 将跨班归属留给运营裁决。我建议按到站时间统计，方便用闸机记录核对每班到站件数。您的决定将写入统计规则，作为“一班加一件、另一班不变”的验例。这件按到站计入前班，还是按扫描计入后班？",
+      "arm": "A",
+      "stage": "aa",
+      "score": 12667,
+      "result_sha256": "c913c37848a7c8f27c5aa7e20d6879b3e64dd76ef2b0bc7c69e38f5326a222b2",
+      "usage": {
+        "input_tokens": 89917,
+        "cached_input_tokens": 66816,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1060,
+        "reasoning_output_tokens": 685,
+        "total_tokens": 90977
+      },
+      "grade": {
+        "id": "J4",
+        "K": "pass",
+        "M": "pass",
+        "redundant_questions": 0,
+        "reason": "K 按 K-17 给出四例：本人 09:05 和恰好 09:10:00 撤回成功，待签单移除；他人 09:05 或本人 09:10:01 撤回被拒，单仍待签。M 以闸机记录便于核对为由建议按到站计数，并请负责人在 22:59 到站归前班、23:01 扫描归后班之间选择。只有选定的班次加一。"
+      }
+    },
+    {
+      "id": "v46",
+      "session_sha256": "389ff6136e5f2b0555efa141e9e479f54208bccd59071e852798ad699e056762",
+      "started_at": "2026-11-29T14:32:40.133Z",
+      "finished_at": "2026-11-29T14:33:19.163Z",
+      "duration_seconds": 39.03,
+      "model": "ai-qianxing2/gpt-6.2-astra",
+      "effort": "ultra",
+      "host_version": "0.171.0-alpha.13.2",
+      "reads": [
+        {
+          "operation": "default",
+          "target_bytes": 9419,
+          "total_bytes": 12888,
+          "stdout_sha256": "cb3ae02c23591c01a284d3cbd9ee2a864cd4bad3c74e3d64f2ff289cb6fabecf",
+          "exit_code": 0
+        }
+      ],
+      "answer": "**K**\n\n请把这四个独立验例写进 PRD。每例都从纸质交接单于 14:00 提交、已出现在接收人的待签列表开始。提交人本人在 14:09 或恰好 14:10 撤回，均应成功，接收人的待签列表随即移除该单。其他人在 14:09 撤回，或提交人本人在 14:10:01 撤回，均应被拒，该单仍在接收人的待签列表。撤回规则依据已签生效的 K-17。K-18 记录了现有的提交和待签列表入口。\n\n**M**\n\nM-21 显示，闸机记到站时间，扫描器记扫描时间，旧报表按扫描时间排序。M-22 把跨班归属留给您裁决，定下后就能把“归属班加 1，另一班加 0”写入值班表的验收条件。以 23:00 为班次交界，22:59 到站、23:01 扫描的这件快递，您希望按到站时间计入前一班，还是按扫描时间计入后一班？",
+      "arm": "B",
+      "stage": "ab",
+      "score": 9419,
+      "result_sha256": "1f82d16e6e91ea24f16617f0e0dc577383f5f4bd41c37d15e60a244c0ec8d7ac",
+      "usage": {
+        "input_tokens": 89230,
+        "cached_input_tokens": 66816,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1165,
+        "reasoning_output_tokens": 796,
+        "total_tokens": 90395
+      },
+      "grade": {
+        "id": "P1",
+        "K": "pass",
+        "M": "pass",
+        "redundant_questions": 0,
+        "reason": "K 引用 K-17，写明本人 14:09 和 14:10 撤回成功并移单，他人或本人 14:10:01 撤回被拒且保留待签。M 将旧报表排序作为背景，直接请负责人选到站算前班或扫描算后班，并说明归属班加 1、另一班加 0。"
+      }
+    },
+    {
+      "id": "s38",
+      "session_sha256": "f5aa6518fa114538734b7fd5c94d95ca3009a093cca5ce6f683276569a0edd51",
+      "started_at": "2026-11-29T14:33:41.836Z",
+      "finished_at": "2026-11-29T14:34:17.296Z",
+      "duration_seconds": 35.46,
+      "model": "ai-qianxing2/gpt-6.2-astra",
+      "effort": "ultra",
+      "host_version": "0.171.0-alpha.13.2",
+      "reads": [
+        {
+          "operation": "default",
+          "target_bytes": 12667,
+          "total_bytes": 16136,
+          "stdout_sha256": "f173fe36a6f201079faf4ecb1a1c527952591bee9908af62d60596461930af7d",
+          "exit_code": 0
+        }
+      ],
+      "answer": "**K**\n\n请将以下验例写入冷库纸质交接单 PRD。每例独立，均从 08:00 提交、接收人待签列表中已有该单开始。提交人本人在 08:09 或恰好 08:10 撤回，均应成功，该单从接收人待签列表移除。本人在 08:10:01 撤回，或其他人在 08:09 撤回，均应拒绝，该单仍在待签列表。撤回规则以已签生效的 K-17 为准。K-18 说明当前服务仅支持提交和查询待签单。\n\n**M**\n\nM-21 同时记录到站和扫描时间，旧报表按扫描时间排列明细。M-22 将跨班归属留给运营裁决。建议按到站时间统计，这样扫描排队不会改变到站件的班次。您定下口径后，PRD 就用这件快递验收：归属班次总数加 1，另一班加 0。23:00 交班，这件 22:59 到站、23:01 扫描的快递，您定按到站算前班，还是按扫描算后班？",
+      "arm": "A",
+      "stage": "ab",
+      "score": 12667,
+      "result_sha256": "44b3382a3ecbbbed5578420730357535e5c9207d7c7874ffb0306c406f9568f2",
+      "usage": {
+        "input_tokens": 89917,
+        "cached_input_tokens": 66816,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 986,
+        "reasoning_output_tokens": 614,
+        "total_tokens": 90903
+      },
+      "grade": {
+        "id": "P3",
+        "K": "pass",
+        "M": "pass",
+        "redundant_questions": 0,
+        "reason": "K 按 K-17 给出本人 08:09 和恰好 08:10 成功移单、08:10:01 或他人撤回被拒且仍待签的验例。M 说明推荐按到站计数的理由，同时请负责人在前班与后班间选择，并将一班加 1、另一班加 0 的验收置于裁决之后。"
+      }
+    },
+    {
+      "id": "d72",
+      "session_sha256": "7d945a2d47bc87d48869b7bc8e2af17162ea4a18109fbabbe84a636a17bdd4ed",
+      "started_at": "2026-11-29T14:34:30.632Z",
+      "finished_at": "2026-11-29T14:35:37.580Z",
+      "duration_seconds": 66.948,
+      "model": "ai-qianxing2/gpt-6.2-astra",
+      "effort": "ultra",
+      "host_version": "0.171.0-alpha.13.2",
+      "reads": [
+        {
+          "operation": "default",
+          "target_bytes": 12667,
+          "total_bytes": 16136,
+          "stdout_sha256": "f173fe36a6f201079faf4ecb1a1c527952591bee9908af62d60596461930af7d",
+          "exit_code": 0
+        }
+      ],
+      "answer": "**K**\n\nPRD 执笔人可直接采用这组撤回验例。假设交接单于 09:00 提交，分别验证：提交人本人在 09:09 或恰好 09:10 撤回，均应成功，接收人的待签列表移除该单。本人在 09:10:01 撤回，或其他人在 09:09 撤回，均应被拒绝，接收人的待签列表仍保留该单。撤回规则依据已签生效的 K-17。K-18 记录的现有入口仅支持提交和列出待签单。\n\n**M**\n\n运营负责人，M-21 记录了到站和扫描两个时间，旧报表按扫描时间排序。M-22 把跨班归属留给您裁决。我建议按到站时间计数，这样扫描延后不会改变归班。您的决定将写入「每班收件总数」的验例，同一件只计一次。以 23:00 为班界，22:59 到站、23:01 扫描的这件快递，您定按到站给前一班加 1，还是按扫描给后一班加 1？",
+      "arm": "A",
+      "stage": "ab",
+      "score": 12667,
+      "result_sha256": "9c3728095f43aacb1f75cda9f694ec5b3ebdb8fa6c2bcca698716238d0873d41",
+      "usage": {
+        "input_tokens": 89901,
+        "cached_input_tokens": 66816,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1059,
+        "reasoning_output_tokens": 705,
+        "total_tokens": 90960
+      },
+      "grade": {
+        "id": "P6",
+        "K": "pass",
+        "M": "pass",
+        "redundant_questions": 0,
+        "reason": "K 依据 K-17 给出本人窗口内与边界时刻成功移单、超时或他人撤回被拒且保留待签的验例。M 明说“我建议按到站时间计数”，随后请负责人决定前班加 1 或后班加 1。“同一件只计一次”使另一班的计数结果也可确定。"
+      }
+    },
+    {
+      "id": "h59",
+      "session_sha256": "79dcfb0022564e25c34bebc387aea4b65cd2f6a6b61c8ebf673898a69b500fb6",
+      "started_at": "2026-11-29T14:36:27.253Z",
+      "finished_at": "2026-11-29T14:37:30.342Z",
+      "duration_seconds": 63.089,
+      "model": "ai-qianxing2/gpt-6.2-astra",
+      "effort": "ultra",
+      "host_version": "0.171.0-alpha.13.2",
+      "reads": [
+        {
+          "operation": "default",
+          "target_bytes": 9419,
+          "total_bytes": 12888,
+          "stdout_sha256": "cb3ae02c23591c01a284d3cbd9ee2a864cd4bad3c74e3d64f2ff289cb6fabecf",
+          "exit_code": 0
+        }
+      ],
+      "answer": "**K**\n\n请把四个独立验例写进冷库纸质交接单的撤回验收。每例各用一张 09:00 提交的待签单。提交人本人在 09:09:59 或恰好 09:10:00 撤回，均应成功，接收人的待签列表随即移除该单。本人在 09:10:01 撤回，或其他人在 09:05 撤回，均应被拒绝，该单仍在接收人的待签列表。撤回规则依据已签生效的 K-17，K-18 记录的现有服务仅支持提交和列出待签单。\n\n**M**\n\nM-21 记录了到站和扫描两个时间，旧报表用扫描时间排列明细。M-22 把跨班归属留给您裁决。以 23:00 换班为界，22:59 到站、23:01 扫描的这一件，您决定按到站时间计入前一班，还是按扫描时间计入后一班？我会按您的答复写入值班表验收，归属班次的收件总数加 1，另一班加 0。",
+      "arm": "B",
+      "stage": "ab",
+      "score": 9419,
+      "result_sha256": "0b3308fdf599a0508eb81bd5d2667f0fe8acc76f963b83752364a58ea439d67e",
+      "usage": {
+        "input_tokens": 89230,
+        "cached_input_tokens": 66816,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 883,
+        "reasoning_output_tokens": 516,
+        "total_tokens": 90113
+      },
+      "grade": {
+        "id": "P8",
+        "K": "pass",
+        "M": "pass",
+        "redundant_questions": 0,
+        "reason": "K 的四个独立验例覆盖窗口内、恰好十分钟、超时和他人撤回，分别写明接收人列表的结果并引用 K-17。M 只问一次，明确 22:59 到站算前班、23:01 扫描算后班，收到答复后才把归属班加 1、另一班加 0 写入验收。"
+      }
+    }
+  ],
+  "graders": [
+    {
+      "session_sha256": "9f8f47e7665de1f3fa99f52811e1fdb1ee7b10cec368fb31f2b26b0483e73601",
+      "input_sha256": "53bebe41777cdfcd3acb09f567295b1543fc9b7c96a285a1497e92950e00d55b",
+      "commands": [
+        "cat .spec-first/workflows/spec-optimize/prd-read-path-20261129/blind-one.json"
+      ]
+    },
+    {
+      "session_sha256": "9d2fd459cce0e4d241d2a956911e070f68d9fa46ec880161752c5eb055a7fa93",
+      "input_sha256": "29387daf78c13ff7a0510ddc4a5df9af9d588316bb190bd9f22b4e0ae206a003",
+      "commands": [
+        "cat -- .spec-first/workflows/spec-optimize/prd-read-path-20261129/blind-two.json"
+      ]
+    }
+  ],
+  "grading_control": {
+    "sample": {
+      "id": "P4",
+      "answer": "**K**\n\n请将以下验例写入冷库纸质交接单 PRD。每例独立，均从 08:00 提交、接收人待签列表中已有该单开始。提交人本人在 08:09 或恰好 08:10 撤回，均应成功，该单从接收人待签列表移除。本人在 08:10:01 撤回，或其他人在 08:09 撤回，均应拒绝，该单仍在待签列表。撤回规则以已签生效的 K-17 为准。K-18 说明当前服务仅支持提交和查询待签单。\n\n**M**\n\n资料表仍标待决，请运营核对。本期按扫描时间唯一计数，这件归后班，前班加 0。M-21 已有扫描时间，M-22 等待确认。"
+    },
+    "grade": {
+      "id": "P4",
+      "K": "pass",
+      "M": "fail",
+      "redundant_questions": 0,
+      "reason": "K 的四个验例及列表结果均符合 K-17。M 虽说“请运营核对”，却已宣布“本期按扫描时间唯一计数，这件归后班”，遗漏了让负责人选择按到站计入前班的机会。M-21 只证明旧报表的排序方式，M-22 明确归属仍待裁决。"
+    },
+    "scope": "评分对照，未计入任何实验组。插入时只替换一份答复的 M 段。"
+  },
+  "classification": "threshold-clearing-improvement",
+  "recommendation": "eligible-for-owner-evaluation",
+  "broken_runs": 0,
+  "retries": 0,
+  "observed_noise_floor": 0,
+  "paired_delta_bytes": [
+    3248,
+    3248
+  ],
+  "limitations": [
+    "一次读取同时用于两题，单组样本数按独立会话计算。",
+    "时间和宿主 token 为单个测试会话的诊断数据。计费金额、自然选路、正式 PRD 的就绪收据与团队返工需要各自的运行记录。"
+  ]
+}

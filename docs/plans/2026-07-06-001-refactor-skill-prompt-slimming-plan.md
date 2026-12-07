@@ -1,7 +1,7 @@
 ---
 title: "refactor: 通过渐进披露精简 skill prompt"
 type: refactor
-status: active
+status: superseded
 date: 2026-07-06
 spec_id: 2026-07-06-001-skill-prompt-slimming
 origin: docs/project-reviews/2026-07-06-真实状态与提升优先级.md

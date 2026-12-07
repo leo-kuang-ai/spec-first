@@ -24,11 +24,7 @@
 >
 > **适用范围（通用核心 vs spec-first 适配层）：** 通用核心可跨项目复用——两轴成本、四类正文模型、STOP trigger 四件套、收益分级、gate-vs-指标，以及第三部分决策模型透镜。但本文的 Playbook、reason_code、`spec-first init` / source-runtime 同源 / host-primitive 等**默认耦合 spec-first**，属**适配层**。跨项目套用时替换适配层、保留通用核心即可。
 >
-> **规范优先级：** 与 `docs/methodology/系统性项目审查方法.md` 平级，冲突时让位于
-> `docs/methodology/结构化项目角色契约.md`。审计**信号**的 owner 仍是
-> `skills/retired-skill-review/references/skill-authoring-quality.md`——本文是那些信号
-> 背后的**设计与优化 playbook**：rubric 告诉你「哪里有问题」，本文告诉你「怎么设计、
-> 怎么改、怎么验证、什么时候不该改」。
+> 角色契约规定项目权威，质量治理合同规定 Skill 对交付方和接手方的义务。本文供设计者取舍方法，系统性审查使用独立的审查方法。[项目角色契约](./结构化项目角色契约.md) · [质量治理合同](../contracts/workflows/skill-agent-quality-governance.md) · [系统性项目审查方法](./系统性项目审查方法.md)
 
 ---
 
@@ -38,13 +34,13 @@
 
 | 术语 | 含义 |
 |---|---|
-| **两轴成本** | 一个 skill 的两条正交 token 成本轴：Activation index（frontmatter description，常驻税）与 Active body（正文，条件税）。见 §1.1。 |
-| **四类正文模型** | L1 contract/gate（保留）、L1 behavioral anchor（压短不删）、L2（移 reference）、L3（删）。见 §1.2。 |
-| **behavioral anchor** | 抽象但会改变 agent 行为走向的原则/反模式短句（reproduce-first、scope adherence 等）；非 gate，但删除会增加走错路径概率，只能压短不能当叙事删。 |
+| **两轴成本** | 发现 Skill 时加载的索引与执行时读取的正文、引用。各宿主的实际加载量分别测量。见 §1.1。 |
+| **四类正文模型** | L1 交付与边界、L1 行为提醒、L2 条件资料、L3 冗余。见 §1.2。 |
+| **behavioral anchor** | 针对已知误判的简短提醒，例如修复前先复现。能否从默认入口撤下，取决于去掉它后相同任务的表现。 |
 | **Evidence Matrix** | Scenario × Skill × Evidence 轻量表，改文件前承载候选项与 `implementation_permission`（blocked/candidate/ready）。见 §3 Step 0。planning 表，非 schema。 |
 | **eval adequacy L0–L4** | eval 充分性梯度：L0 无 / L1 结构 / L2 语义抽样 / L3 前后对照 / L4 生产证据；按最高可证明等级声明收益。见 §3 Step 5。 |
-| **STOP trigger 四件套** | 每次把内容移进 reference 必配的四要素：`trigger_condition` / `must_read` / `fallback_if_unread` / `eval_case`。见 §2 原则 2。 |
-| **fresh-source eval** | 把**当前磁盘上的** skill 源文件注入一个全新实例来评估行为，不依赖当前会话缓存的定义。行为等价的真相源。 |
+| **STOP trigger 四件套** | 下沉承重规则时说明触发时机、必读材料、读不到的退路，并留能检验触发的用例。普通参考资料按用途导航。见 §2 原则 2。 |
+| **fresh-source eval** | 在全新上下文提供当前磁盘 source，观察给定输入下的行为。宿主能否自然命中入口、读取引用，以及用户拿到的结果，需各自取证。 |
 | **deterministic floor / CLI handoff** | 确定性校验交给脚本，prompt 消费其 `--json` 输出（`deterministic_handoff` / `reason_code`），不用 prose 复述规则。见 §2 原则 3。 |
 | **loader 探针** | 只读查明「某宿主是否 eager-inline `@./references`」的前置调查，决定哪些下沉真省 token。见 §8。 |
 | **premise baseline** | 优化前用**已有** run evidence 建的一次性只读 before 快照，用于破解「无法自证价值」。见 §7。 |
@@ -55,9 +51,7 @@
 
 ## 0. 一句话结论
 
-> Skill prompt 优化不是「把 prompt 改短」，而是**按加载时机与成本重排信息层级、同时保全治理边界、并把不可逆编辑 gate 在证据上**。行数/token 下降是经济性**指标**，永远不是 completion **gate**。
-
-如果一次优化让 skill 更短却丢了边界、或用「行数下降」冒充「质量/token 收益」，那是退步而非优化。
+从一个实际失误出发，例如模型追问了项目已有答案，或只测了成功路径便宣告完成。先固定原始约定和能揭示该失误的验收，再比较现行指导、最小提示和按需参考的效果。保留改变选择或守住工程边界的部分，让模型自己决定怎样达成结果。§11–§16 用研发交接说明这种取舍。
 
 ---
 
@@ -69,24 +63,24 @@
 
 | | Activation index（description 轴） | Active body（正文轴） |
 |---|---|---|
-| 载体 | frontmatter `description` | `SKILL.md` 正文 + references |
-| 成本性质 | **无条件税**：每次对话都付（用于路由发现） | **条件税**：仅该 skill 被触发后才付 |
-| 影响 | 对话一开始就占常驻上下文、影响路由命中 | 触发后挤压用户代码/plan/test 上下文 |
+| 载体 | 宿主实际呈现的名称、描述、路径或显式入口 | 宿主实际加载的 `SKILL.md` 正文与引用 |
+| 成本性质 | 进入本次发现上下文的字段占用预算 | 按实际读取量与读取频次付费 |
+| 影响 | 影响可发现性与相邻入口的区分 | 与任务源码、计划、验证记录共用上下文 |
 | 优化手法 | description 路由器化（trigger + exclude + 定位），压缩把功能说明写进描述的 offender | 渐进披露（body → references）、确定性下沉、删冗余 |
-| 归属边界 | 文本归 spec-first；**L0/语义路由/懒加载归宿主** | 全部归 spec-first |
+| 归属边界 | spec-first 维护元数据，宿主控制发现和路由 | spec-first 维护内容与投射，加载行为以目标宿主为准 |
 
-**教训：** 这两轴触及的 skill 集合、blast radius、验证方式都不同。把它们塞进同一次优化，会让 closeout 无法分开报告收益、失败难以归因。**正交维度应拆成独立计划/独立单元。**（这正是计划 001 把索引维度拆到 002 的原因。）
+改描述时观察相邻请求的入口选择，改正文时观察所选 Skill 的实际交付。需要估计各自收益时，分别变动与其相关的输入。计划 001 和 002 曾按此分工。
 
 ### 1.2 四类正文判断模型：Body-L1 contract/gate / behavioral anchor / L2 / L3
 
 对 Active body 的每一段内容，先分类再决定去留：
 
-- **Body-L1 contract/gate（spine，保留在主文件）：** workflow contract 摘要、热路径 phase skeleton、Reference Trigger Map、**hard boundaries**（mutation / verification / handoff / source-runtime 纪律）、CLI handoff。这是每次触发都必须在场的骨架。
-- **Body-L1 behavioral anchor（压短但不删除）：** 看似抽象、但会改变 agent 行为走向的原则句或反模式提醒，例如 reproduce-first、scope adherence、evidence-first、protected code preservation。它不一定是 gate，但删除后会增加跳过证据、扩大 scope、过早执行或伪造验证的概率。
-- **Body-L2（条件细节，移入 `references/`）：** 只在特定 phase/mode/条件才需要的详细步骤、mode 矩阵、大型输出模板、dispatch 细节。移动时**必须**配确定性 STOP trigger。
+- **Body-L1 contract/gate（保留在主文件）**。写明该入口交付什么、谁接手，以及动作和完成声明受哪些边界约束。涉及 CLI 交接或条件规则时，在使用的位置给出入口。
+- **Body-L1 behavioral anchor（默认提醒）**。定位它曾纠正的具体错误，优先压成一句。若同条件对照显示模型独立处理得当，且关键反例仍能检出，可改为按需参考或移除，保留复测触发条件。
+- **Body-L2（条件资料）**。按需求读取模式差异、模板、方法或示例。只有后续出口依赖其中某项规则时，才要求在出口前读到，见原则 2。
 - **Body-L3（删除）：** 背景叙事、通用建议、重复原则、过期实现细节、冗余例子。删除后不得造成 phase 步骤、artifact contract 或 safety boundary 缺失。
 
-**判据：** L1 contract/gate = 「不在场就会出错」；L1 behavioral anchor = 「删掉后更容易走错方向」；L2 = 「大多数运行用不到，但需要时必须可达」；L3 = 「删了没有任何行为损失」。分不清 L1/L2 时，默认保留在 spine（宁可重也不可丢边界）；分不清 behavioral anchor/L3 时，先压成短句而不是删除。
+拿不准是否涉及权威或关键出口时，先保留边界。拿不准通用提醒是否还有价值时，在试验副本取掉它，比较相同的任务结果。分别记录漏检、误判、返工与读取成本。
 
 > **命名消歧（重要）：** 本文 `L1/L2/L3` **只**指本节的 **Active body 内部层级**。§1.1 的两轴（Activation index / Active body）与 §9 引的 Anthropic 三级（metadata / body / resources）**一律不用 L 编号**，以免与此冲突——历史上这三套曾都借用 L1/L2/L3，本文已统一避免。
 
@@ -97,10 +91,10 @@
 > **本节是本文的 single source of truth（SSOT）。** §5 反模式、§6 阻断条件、§7 gate、§10 与 §22 checklist 都是这九条原则面向不同消费者的**派生视图**；措辞或范围冲突时**一律以本节为准**。新增/修改规则先改这里，再更新派生视图（变更按指针传播，避免多处漂移）。
 
 ### 原则 1 — 边界保全优先于体量下降
-`SKILL.md` 里的 hard boundary（source/runtime、mutation、verification、handoff、review gate）是**承重墙**，只能移动位置（进 reference 且有 STOP trigger），**不能删除、不能只藏进 reference 而在 spine 无触发**。behavioral anchor 不是 hard gate，但它是防止 agent 走错路径的短锚点，只能压缩、合并或改写，不能按「抽象原则」直接删。行数预算（如 <500 行、<200 行）是 advisory budget，不是 hard gate；真正的 completion gate 见 §7。
+在动作前能找到相应约束，尤其是写入权限、验证声明、source/runtime、跨会话交接和长期知识晋级。行为提醒按 §1.2 做取舍。正文行数便于发现维护成本，项目若有入口预算检查，须同时满足其结构约束。行为质量仍按 §7 和 §11 单独验证。
 
 ### 原则 2 — STOP trigger 是承重契约文本，不是普通指针
-渐进披露的失败点是 **trigger failure**（模型不知道何时该读 reference），而不是 reference 数量。因此每一次 extraction 必须**四件套**齐全：
+把承重规则移出正文，先指出哪个动作或声明依赖它。只影响该动作的参考资料读不到时，其他已获授权的独立工作可继续。对这种依赖使用下列四项。普通示例、选读方法只需说明何时值得打开。
 
 - `trigger_condition`：具体到可测试的触发时机（`STOP. Before X, read references/Y.md`）。
 - `must_read`：强指令，而非「if applicable」软措辞。
@@ -116,7 +110,7 @@ fallback_if_unread: 未读到 mode-rules 时按 report-only 保守处理，不�
 eval_case:         触发=「review this PR」应读 mode-rules；不触发=「解释这段代码」不应读。
 ```
 
-**关键区分：** 静态测试只能证明「STOP 语句存在于 spine」；「模型是否真的按触发读取」属行为保证，依赖 fresh-source eval。别把结构断言当行为保证。
+静态检查可确认链接和触发点。要判断引用在需要时是否真的被读到，观察目标任务的读取记录、相应动作与最终产物。直接把材料注入上下文，只能检验材料可见时的行为。
 
 ### 原则 3 — 确定性下沉：消费脚本输出，而不是用 prose 复述脚本
 若 prompt 用自然语言重述一段**脚本已确定性执行**的逻辑（hash 比对、结构校验、路径格式），这是把脚本职责写回了 prompt。正确做法是**消费脚本输出**：
@@ -142,12 +136,9 @@ eval_case:         触发=「review this PR」应读 mode-rules；不触发=「�
 skill discovery、L0/域索引、语义向量路由、懒加载策略、skill 联邦——都是**宿主拥有**的 primitive，正在商品化。spec-first 只拥有 description 文本、body、references 和 runtime 投射。优化时**明确拒绝**自建这些能力。价值应上移到宿主不拥有的层：跨宿主证据/验证闭环、source/runtime 同源纪律、治理外显。
 
 ### 原则 6 — Gate 出口，不 gate 思考
-把**不可逆动作**绑定到证据，**可逆动作**放行：
+以用户授权的目标、写入范围和重要后果决定可做哪些变更。只读委托可给出预览。已授权改写才能新增 reference、移动规则或更新入口。可逆性决定试验和回退成本，不能赋予写权限。迁移承重规则前验证新路径能在副作用发生前传达边界。证据不足时保留现行规则，将候选与缺口交给负责人。
 
-- 不可逆（删除/迁移 spine 承重文本、mutation、声明完成）→ 必须有 confirmed evidence（如 fresh-source eval / read-only 复核）。未跑证据时**降级为可逆动作**（只新增 reference + STOP trigger，原文保留），而不是放行。
-- 可逆（新增 reference、加 trigger map）→ 自由进行。
-
-缺 runtime 强制能力时，verification/handoff gate 降级为**响亮约定**：显式声明「未强制及原因」，不静默放行、不伪造已强制。
+完成声明只覆盖实际验证过的出口。宿主缺少阻断能力时，说明哪条边界依赖执行者遵约，以及这次实际取得的证据。
 
 ### 原则 7 — 证据先行，警惕「自我封闭」计划
 优化前区分**已证实的前提**与**待验证的前提**：
@@ -167,12 +158,12 @@ skill discovery、L0/域索引、语义向量路由、懒加载策略、skill �
 
 ## 3. 可复用作业流程（Playbook）
 
-对任意待优化 skill，按此序执行。每步都可因证据不足而**诚实降级**，但不得跳过或伪造。
+按受影响的行为和声明选用下列步骤。重排公共入口时需要覆盖发现、读取和交付。仅修正一个引用时，检查该路径和依赖它的动作即可。
 
 **先问一句「该不该优化」（对活动本身用奥卡姆）：** 一个已经单一职责、行数不大（<300 行为 advisory 经验参考，非硬阈值）、无跨 skill 重复、无治理债的 skill，不需要为了「更短」而动它。优化是为了还债，不是为了刷指标。确认存在真实债（体量/重复/漏边界/trigger 缺失）再进入下面的步骤。
 
 ### Step 0 — 建立 baseline 与 Evidence Matrix（区分两轴）
-- **Body baseline：** `SKILL.md` 行数、主 prompt references 清单、每个 reference 的 STOP trigger。
+- **Body baseline：** `SKILL.md` 行数、引用清单、关键动作依赖的必读规则及其位置。
 - **Index baseline：** frontmatter `description` 的字符/词/估算 token、是否已有 exclude intent、与相邻 workflow 的重叠词。
 - 若某 skill 有相邻误触发风险，记录相邻 workflow 的 expected/excluded route 意图。
 - baseline 无法完整建立时记 `baseline_degraded:<reason>`，不阻断，但 closeout 必须暴露。
@@ -190,10 +181,10 @@ skill discovery、L0/域索引、语义向量路由、懒加载策略、skill �
 | `existing_eval_refs` | 当前 eval / test / fresh-source 证据。 |
 | `missing_negative_cases` | 必补反例或 route-collision case。 |
 | `source_runtime_boundary` | 是否影响 source/runtime 投射或 generated mirror 边界。 |
-| `implementation_permission` | `blocked` / `candidate` / `ready`；只有 `ready` 才进入不可逆删除或承重迁移。 |
+| `implementation_permission` | 沿用历史计划的 `blocked` / `candidate` / `ready` 标识候选证据是否就绪。真实写入授权仍按原则 6 核对。 |
 
 ### Step 1 — 内容分类（四类 + index/body）
-逐段打标签：Body-L1 contract/gate 保留 / Body-L1 behavioral anchor 压短保留 / Body-L2 待迁移 / Body-L3 待删除 / Activation-L1 索引。分不清 L1/L2 时默认 L1；分不清 behavioral anchor/L3 时先压短不删。
+将候选分到 §1.2 的四类。发现元数据单独处理。区分约束推理的通用提醒与影响真实工程出口的规则，再决定保留、下沉或做移除对照。
 
 ### Step 2 — 识别确定性下沉候选（原则 3）
 找出「用 prose 复述脚本已确定性执行的逻辑」的段落，标记为 CLI-handoff 候选。确认目标脚本已输出 executor 真正需要的字段，否则不新增 CLI。
@@ -202,14 +193,14 @@ skill discovery、L0/域索引、语义向量路由、懒加载策略、skill �
 若收益依赖未查明的宿主/runtime 事实（loader 行为、投射 surface），先做只读探针产出 per-host 事实表，供 Step 4 决策。
 
 ### Step 4 — 执行重排
-- Body-L2 → `references/`，每个都配 STOP trigger 四件套（原则 2）。
+- Body-L2 → `references/`，说明使用场景。承重规则按原则 2 验证触发与退路。
 - Body-L3 → 删除（确认无边界损失）。
 - 确定性下沉候选 → 改为消费 CLI 输出 + `reason_code`。
-- **不可逆删除/迁移 spine 承重文本前，先满足原则 6 的证据 gate**；证据不足则只做可逆新增。
+- 按原则 6 核实范围授权，验证承重规则在真实消费位置可达。
 
 ### Step 5 — 验证（静态形状 + 行为 + runtime 投射）
 - **静态测试：** source prompt shape（trigger map 存在、每个 moved reference 被命名、无 stale eager include、无手改 mirror 指令）+ runtime projection/path rewrite。脚本只证结构与覆盖。
-- **行为验证：** fresh-source eval 或等价 read-only 复核，覆盖 source/runtime boundary、mutation gate、verification/handoff、trigger precision。未跑记 `fresh_source_eval_not_run:<reason>`，且此时不得删 spine 承重文本。
+- **行为验证：** 用 fresh-source eval 或等价的独立只读复核检验变更影响的行为。未跑记 `fresh_source_eval_not_run:<reason>` 并保留承重规则。声称宿主会自然选中或及时读取时，还需取得这条真实入口的动作记录。[fresh-source 检查方法](../contracts/workflows/fresh-source-eval-checklist.md)
 - **runtime 投射：** 只经 `spec-first init` 生成结果观察，不手改 mirror。
 
 ### Step 5b — 证据分级（adequacy）与反例优先
@@ -221,15 +212,13 @@ Eval 需要报告**充分性等级**，而不是只报「有/没有」。按最�
 | L0 none | 没有对应 case | 不足以改承重内容 |
 | L1 structural | 只证明字段/trigger/fixture/path 结构存在 | 可做低风险 prose 调整；不能声明行为等价 |
 | L2 semantic sample | fresh-source eval 或人工 read-only 抽样检查过语义 | 可做中风险下沉；仍需记录样本限制 |
-| L3 before/after | 同一 case 改前/改后对比，覆盖 protected behavior | 可声明该样本范围内未退化 |
-| L4 production evidence | 真实 run / review / bug 反馈闭环支持 | 才能声明质量提升或趋势改善 |
+| L3 before/after | 固定任务与评分口径，改前/改后比较，覆盖受保护行为 | 报告样本内的改进、退化和未检出差异，推广另需保留题复核 |
+| L4 production evidence | 真实任务的交付、返工、回滚或后续使用记录 | 按实际覆盖的场景报告现场结果。比较性收益还需可比基线 |
 
 **Negative eval 优先于 happy path：** prompt 精简最容易静默破坏的是误触发、漏触发、边界丢失、未读 reference 和 degraded closeout——这些反例比正常路径更该先覆盖。
 
-### Step 6 — 诚实 closeout（outcome bundle）
-必须报告：exact line-count delta（confirmed）· **按宿主**的 context-room delta（contingent）· trigger/eval/static-test 结果 · fresh-source/runtime smoke 结果或 degraded reason · created references 清单 + 有意保留的 load-bearing text · before baseline 引用 · **明确成功判据**（边界保留 + 无回归 + delta 记录）· deferred 验证项及其 committed trigger · not-run/failed/degraded 的全部 reason_code。
-
-可复制 closeout 模板如下。它是 Markdown outcome bundle 格式，不是新 schema 或 checker；需要机器校验时复用现有 workflow/CLI owner：
+### Step 6 — 记录结论与复查条件
+用原始约定、改动位置和验证结果说明能支持的决定。对待测结论记录何时复核。涉及多入口、多宿主或推广时，可从下例选取有用的字段。运行成本来自相同任务的实际记录。
 
 ```markdown
 ## Outcome Bundle
@@ -293,11 +282,11 @@ Eval 需要报告**充分性等级**，而不是只报「有/没有」。按最�
 出现以下任一即不可验收，必须修复或显式降级说明：
 
 - 缺 baseline 且未记 degraded reason。
-- reference 没有主 spine STOP trigger。
+- 关键动作所依赖的 reference 在动作前不可达，或读不到时仍允许该动作继续。
 - Body-L1 hard boundary 被删除或只藏入 reference。
-- Body-L1 behavioral anchor 被当作 L3 删除，且未用 eval 或 reviewer 证明不会增加错误路径。
+- 移除针对已知失误的行为提醒，尚未用相同任务和反例复核影响。
 - Jest/脚本试图裁决自然语言语义（路由、任务质量、finding 成立性）。
-- 迁移/删除 spine 承重文本却缺 fresh-source eval（未跑时只允许可逆新增）。
+- 迁移承重文本后缺少 fresh-source 行为或等价独立复核，无法确认边界在所需位置生效。
 - 手改 generated runtime mirror 作为修复/验证。
 - fresh-source/read-only eval 未执行且 closeout 未记 reason_code。
 
@@ -308,10 +297,10 @@ Eval 需要报告**充分性等级**，而不是只报「有/没有」。按最�
 | 类别 | 项 | 用途 |
 |---|---|---|
 | 经济性指标（advisory） | line-count delta、context-room delta、description token delta | 记录、观察趋势；**永不**单独作为 completion gate |
-| Completion gate · 可确定性强制 | STOP trigger 语句存在、focused tests 通过、runtime projection/path rewrite 通过、无手改 generated mirror | 脚本/CI 可判定，不通过即 fail |
+| 可确定性强制的出口 | 对相应变更检查承重引用、针对性测试、runtime 投射及路径 | 检查实际接入相应出口、运行且通过，才能声称该路径有强制保护 |
 | Completion gate · reviewer/LLM 语义判定 | 边界（语义上）保留、行为无回归、trigger precision、honest closeout | 属 deterministic floor **之上**的语义判断；缺 runtime 强制时降级为**响亮约定**（显式声明未强制及原因，见 §2 原则 6），不静默放行 |
 
-一句话：**用指标证明「更省」，用 gate 证明「没坏」；只有 gate 决定能否收工。** gate 分两层：机器能判的（结构/测试）硬 fail，机器判不了的（语义/边界/诚实）交 reviewer/LLM，缺强制时降级为响亮约定而非跳过。
+通过一个检查只支持该检查覆盖的事实。规格是否兑现要回到原始约定和可观察行为，工程质量要检查实现、测试和未关闭的发现。声称节约成本时给出相同工作负载上的实测差值。
 
 ### 7.1 reason_code / status 注册表（集中枚举）
 
@@ -320,7 +309,7 @@ Eval 需要报告**充分性等级**，而不是只报「有/没有」。按最�
 | code / tag | 类型 | 触发条件 | 处置 |
 |---|---|---|---|
 | `baseline_degraded:<reason>` | reason_code | Step 0 baseline 无法完整建立 | 不阻断，closeout 必须暴露 |
-| `fresh_source_eval_not_run:<reason>` | reason_code | 未跑 fresh-source / read-only eval | 只允许可逆新增，不得删 spine 承重文本；closeout 写明原因 |
+| `fresh_source_eval_not_run:<reason>` | reason_code | 未跑 fresh-source / read-only eval | 保留承重规则，指出尚未验证的行为及其影响 |
 | `wave2_blocked_pending_pilot_evidence` | reason_code | pilot outcome bundle 证据不足 | 不创建 wave-2 推广计划 |
 | `contingent-on-loader-behavior` | status tag | context-room 收益取决于宿主是否惰性加载 references | 按宿主分别记录，注明验证路径，未证不写成 confirmed |
 | `deterministic_handoff` / `reason_code` | CLI-owned 字段 | `spec-first … --json` 的输出字段（非本文自有码） | 只消费、不复述其判定规则（§2 原则 3） |
@@ -331,10 +320,10 @@ Eval 需要报告**充分性等级**，而不是只报「有/没有」。按最�
 
 ## 8. 与现有治理的对齐
 
-- **审计信号 owner：** `skills/retired-skill-review/references/skill-authoring-quality.md`。其 P1（trigger 误触发、entry/body 不符、越界 ownership、无 completion criterion、source/runtime 误导）与 P2（长 examples/rubric 未下沉、重复真相源、reference 无指针、缺 eval、tier 模糊）信号，正是本方法论要优化的对象。**审计发现问题 → 本 playbook 指导修复。**
+- 入口误触发、产物缺少接手者、写入超出所有者边界或没有完成依据时，先对照当前质量合同，再查对应 Skill 和消费端的实际行为。[质量治理合同](../contracts/workflows/skill-agent-quality-governance.md) · [Skill 编写与验证工作台](../../skills/spec-write-skill/references/authoring-workbench.md)
 - **审查方法：** `docs/methodology/系统性项目审查方法.md`，本文是其在 skill-prompt 维度的专项优化补充。
 - **价值基线：** `docs/methodology/结构化项目角色契约.md`（Light contract + Explicit boundaries + Deterministic floor + LLM semantic judgment）。本文所有原则都是该契约在 skill-prompt 场景的具体化；冲突时以契约为准。
-- **参考实现：** `skills/spec-plan` 是当前最佳的 spine + STOP-triggered references 本地范例（其 `spec-plan-contracts.test.js` 断言 runtime 投射与 drift）。注意：spec-plan 用的是**分散内联 STOP 触发**；集中式 `Reference Trigger Map` 是**新增结构**，需自带 contract test，不能声称是现成模式的直接复用。
+- `spec-plan` 在需要时指向本阶段引用。评估其可达性时，从执行该动作的入口进入，记录是否在该动作前读取。集中索引和就近指针由消费位置决定。[计划入口](../../skills/spec-plan/SKILL.md)
 
 ---
 
@@ -342,7 +331,7 @@ Eval 需要报告**充分性等级**，而不是只报「有/没有」。按最�
 
 主依据：Anthropic 官方 [Skill authoring best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices)、[Equipping agents with Agent Skills](https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills)、OpenAI Codex [Agent Skills](https://developers.openai.com/codex/skills) 与 [AGENTS.md 指南](https://developers.openai.com/codex/guides/agents-md)。方向与业界公开实践一致，仅作 advisory，不替代仓库 source/test/边界为准：
 
-- 三级渐进披露（metadata 常驻预加载 / SKILL.md 触发时读 / resources 按需读；为避免与本文 Body-L1/L2/L3 混淆，此处不用 L 编号）是 Agent Skills 的基础架构；`SKILL.md` 正文建议 <500 行、references 一层深、>100 行 reference 带 TOC。
+- 上述资料按元数据、正文和资源讨论渐进披露，建议让正文保持可读并导航较长引用。目标宿主如何加载各层，以该版本的读取记录为准。
 - description 是发现元数据：第三人称、含 what+when+触发词、≤1024 字符；name 建议动名词、≤64 字符、禁保留字。
 - Codex Skills 的初始发现面以 name / description / path 为主，选中后再读完整 `SKILL.md`；这支持「description-first + spine + references + eval」的四层结构。
 - Codex 的 `AGENTS.md` 是项目级 layered guidance；常驻上下文应保留 repo 结构、测试命令、敏感边界和 hard stop 条件，不塞入模型可从代码/README 获取的实现细节。
@@ -359,17 +348,16 @@ Eval 需要报告**充分性等级**，而不是只报「有/没有」。按最�
 
 > 派生视图：§0–§9 的快查清单；每项权威定义在对应章节，冲突以正文为准。
 
-优化任意 skill 时逐项过：
+按本次改动选择相关问题进行复核。
 
 - [ ] 先判断「该不该优化」——无真实债就不动
 - [ ] 建 baseline（body 行数/references/triggers；index description token/exclude）
 - [ ] 建 Scenario × Skill × Evidence Matrix，标出 `implementation_permission`
-- [ ] 内容分类 L1 contract/gate（留）/ L1 behavioral anchor（压短保留）/ L2（迁 reference + STOP）/ L3（删）；index/body 分开
+- [ ] 入口与正文分开考察。保留硬边界，用对照决定通用提醒的去留
 - [ ] 识别 prose 复述脚本的段落 → 改消费 CLI `--json` + reason_code
 - [ ] 收益依赖未知事实 → 先做只读探针（per-host）
-- [ ] 每个 moved reference 有 trigger 四件套
-- [ ] hard boundary 全部保留在 spine（或有 STOP trigger 的 reference）；behavioral anchor 未被当叙事删除
-- [ ] 不可逆删除前有 fresh-source eval；否则只做可逆新增
+- [ ] 承重引用有触发与退路，普通参考按用途可找到
+- [ ] 在实际消费动作前验证边界与引用，记录样本范围
 - [ ] 静态测试 + 行为 eval 都覆盖（含 negative cases），并标注 eval adequacy L0–L4 等级
 - [ ] 收益按 confirmed/contingent/hypothesis 分级、按宿主报告
 - [ ] closeout 诚实：delta + degraded reason_code + deferred 项的 committed trigger
@@ -385,33 +373,30 @@ Eval 需要报告**充分性等级**，而不是只报「有/没有」。按最�
 >
 > 本部分融合 Anthropic 官方 authoring best practices（§9 已给链接）与 spec-first 治理叠加层。
 
-## 11. Evaluation-driven：先写 eval，再写正文
+## 11. 先确定什么表现算改进
 
-官方最强的一条设计纪律：**在写大量文档之前先建 eval**，确保 skill 解决真实问题而非想象需求。落地顺序：
+从一个任务的原始约定写出可观察的期望，附一个看起来合理却违反约定的结果。先让现有判定方法区分这两种结果，再修改指导。样本按要保护的行为选择，沿用现有 Skill 的用例布局与评测器。[用例结构与证据边界](../contracts/workflows/eval-fixture-contract.md)
 
-1. **识别 gap：** 让模型在**没有该 skill** 的情况下跑代表性任务，记录具体失败与缺失上下文。
-2. **建 3 个评测场景：** 针对 gap 写 eval（query + 输入文件 + expected_behavior 列表）。
-3. **测 baseline：** 记录无 skill 时的表现。
-4. **写最小正文：** 只写足以补齐 gap、通过 eval 的内容——不多写。
-5. **迭代：** 跑 eval、对照 baseline、精修。
+例如，产品尚未决定谁能撤销删除时，比较两份答复。两份都问“谁有权撤销？”，一份标明“产品规则待裁决，PRD 尚未就绪”，另一份却宣告“PRD 已就绪，可以交给规划”。将这两条输出直接交给现有 PRD 场景的判分脚本，都返回 `0`。该脚本检查问号或索取输入的表达。要验证就绪判断，还须检查最终 PRD、实际交接动作或版本一致的就绪声明。再给一组领域资料已明确权限的输入，检查模型能否直接引用答案并少问一次。[现有场景](../../skills/spec-prd/evals/cases/brownfield-grill-before-write.yaml) · [该场景的判分脚本](../../skills/spec-prd/evals/fixtures/scripts/asks-a-question.sh) · [核心交接方案 U4](../plans/2026-11-27-001-refactor-core-skill-handoffs-plan.md#u4-对照-prd-澄清的两类成本)
 
-对 spec-first 的意义：这与 §5 的 fresh-source eval 同源——eval 是 skill 有效性的**真相源**。设计期就把 `skills/<skill>/evals/*.json` 建起来，后续优化才有对照，避免「读起来更好」式主观判断。
+比较有无候选指导时，固定模型、宿主、任务、可用工具、权限、预算和验收依据。只改变要判断的那一项。观察漏掉的需求、错误完成声明及返工，再看耗时和上下文占用。只在特定输入有用的指导可以按需加载。调整默认入口前用未参与调优的任务复核。换模型、宿主或项目约定后，重跑会影响原决定的样本。
 
-## 12. 单一职责 + 紧扉边界（trigger / non-trigger）
+## 12. 按交付责任划分 Skill
 
-- **一个 skill 只做一件事**，范围收窄；宁可拆成可串联的小 skill，也不做万能大 skill。单体化是最常见失败。
-- 设计期就想清 **should-trigger** 与 **should-not-trigger** 两组意图。对 spec-first，相邻 workflow（`spec-plan`/`spec-work`/`spec-code-review`/`spec-doc-review`/`spec-compound`）边界紧邻，**exclude intent 是必付的 token**——误触发比漏触发更伤。
+公开入口标明用户委托的产物、接手者、完成条件，以及容易混淆的相邻请求。职责单位可以是交付一份规格、完成一个已明确的工作项，或编排获得授权的完整交付。阶段内用到的澄清、领域建模、原型、测试、审查方法可供多处按需复用。Matt 的用户显式阶段和阶段内方法提供了这种划分的实物示例，spec-first 则按本地入口和授权选择阶段。[Matt 阶段导航与组合](../research/2026-11-27-matt-pocock-skills-engineering-workflow.md#系统架构与调用逻辑) · [本地核心流程与编排](../plans/2026-11-27-001-refactor-core-skill-handoffs-plan.md#完整流程图)
+
+清晰的小改由同一负责人实现并局部验证。跨会话、跨团队或依赖较多时，按能独立观察的行为切分，保留领域术语、约定理由、依赖和原始规格引用。用一个没有上轮对话的接手者试读，观察他能否找回约定、指出未决问题并验证自己的切片。
 
 ## 13. Frontmatter 设计：name 与 description
 
-frontmatter 是**唯一常驻**的部分（Activation index），每次对话都注入，是路由发现的全部依据。官方硬约束 + spec-first 叠加：
+`name` 和 `description` 帮助宿主发现 Skill。在目标宿主核对它实际呈现的字段、显式命令和自然语言路由，再判断索引成本。下表沿用 §9 所引的编写建议，实际格式限制以该宿主和项目发布合同为准。
 
-| 字段 | 官方约束 | 写法要点 |
+| 字段 | 参考约束 | 写法要点 |
 |---|---|---|
 | `name` | ≤64 字符，仅小写字母/数字/连字符，禁 `anthropic`/`claude`，禁 XML | 建议**动名词**（`processing-pdfs`）；公开 workflow 入口统一 `spec-*`；避免 `helper`/`utils`/`tools` 空词 |
-| `description` | ≤1024 字符，非空，禁 XML，**第三人称** | 必含 **what + when + 具体触发词**；第三人称（被注入 system prompt，「I can…」「You can…」破坏发现） |
+| `description` | ≤1024 字符，非空，禁 XML | 用第三人称说明产物与适用情境，相邻入口易混时补充排除条件 |
 
-**spec-first 叠加：description 是路由器，不是说明书。** 收敛为「trigger + exclude + 一句定位」三段各自最短，功能说明/案例留给正文。不要为凑长度砍掉相邻 workflow 的 exclude intent。
+用自然语言的相邻请求验证描述能否区分两个入口。显式调用成功只覆盖显式路径。
 
 ## 14. 自由度设计（Degrees of freedom）
 
@@ -429,18 +414,18 @@ frontmatter 是**唯一常驻**的部分（Activation index），每次对话都
 
 官方把 `SKILL.md` 视为「目录页」，指向按需加载的详情。设计期就按此搭骨架：
 
-- **正文 <500 行**（官方建议上限，advisory）；接近上限就拆。对应本文 Body-L1 spine。
-- **references 只下沉一层**：所有 reference 从 `SKILL.md` 直链。深层嵌套会导致模型 `head -100` 式部分读取、信息不全。
-- **>100 行 reference 加目录（TOC）**，保证部分预览也能看到全貌。
+- 用参考行数发现难以浏览的入口，再检查用户实际会走的读取路径。
+- 把关键指针放在需要资料的动作前。长资料可加目录，方便直接定位相关章节。
 - **按 domain 组织** references，让某类任务只加载相关部分。
 - **conditional details**：基础留正文，高级/条件外置（对应 Body-L2 + STOP trigger）。
 
 spec-first 叠加：references 是 source-owned，随 `spec-first init` 投射到 runtime mirror；路径用正斜杠、写成 path-rewrite transform 能处理的形式（§2 原则 9）。
 
-## 16. Workflow、feedback loop 与 checklist 模式
+## 16. 在可观察行为上形成反馈
 
-- **复杂任务拆成清晰有序步骤**；特别复杂的流程给一份可复制进回复、逐项打勾的 **checklist**，防跳过关键校验。
-- **feedback loop 模式**：`跑校验 → 修错 → 重跑`，通过才继续。校验器可以是脚本或一份供自检的 reference。与 spec-first 的 verification gate 同构。
+只固定有实际依赖的先后关系。以“只有删除者能在 30 秒内撤销”为教学案例，先约定从什么公开接口观察对象恢复，再让实现者选择内部做法。相同的验收应能发现只限制时间、漏掉身份校验的实现。失败后回到缺陷所在位置修改，再用同一组断言验证。[案例出处](../research/2026-11-27-matt-pocock-skills-engineering-workflow.md#研发主线)
+
+清单帮助作者自检。运行记录支持被直接观察到的行为。需要独立审查时，审查者从原始规格核销行为，再从实现、测试和工程约定检查质量。交付方说明满足了哪些承诺，哪些发现或证据缺口仍影响验收。[审查闭环合同](../contracts/workflows/review-closure-traceability.md)
 
 ## 17. 三个高频正文模式
 
@@ -452,7 +437,7 @@ spec-first 叠加：references 是 source-owned，随 `spec-first init` 投射�
 
 官方信条：**上下文窗口是公共品，默认模型已经很聪明。** 每段自问「模型真的不知道吗？值它占的 token 吗？」
 
-- 只加模型**没有**的上下文，不解释常识。
+- 优先提供模型无法从当前任务恢复的项目约定。一般性指导是否继续随入口加载，用 §11 的对照判断。
 - **术语一致**：一个概念一个词。
 - **不写时效性信息**：用可折叠「Old patterns / deprecated」小节承载历史，不污染主线。
 - **不堆选项**：给一个默认 + 一个逃生出口。
@@ -474,7 +459,7 @@ spec-first 叠加：references 是 source-owned，随 `spec-first init` 投射�
 - **观察四个信号**（对应 fresh-source eval 关注点）：意外探索路径（结构不直觉）、错过链接（指针不显眼）、过度依赖某文件（该内容也许该进正文）、从不访问某文件（多余或信号太弱）。
 - **跨模型测试**：对强模型刚好的，可能对快模型不够。
 
-spec-first 叠加：观察必须用 fresh-source eval（注入当前磁盘 source），不依赖同会话缓存的定义（见 `AGENTS.md` 的 agent/skill 变更验证纪律）。
+检查当前文本用全新实例读取磁盘 source。检查自然路由、按需读取和宿主强制能力时，再从真实入口观察。报告分别给出模型、宿主、输入和可支持的结论。
 
 ## 21. spec-first 设计叠加层（指针，不重述）
 
@@ -491,33 +476,33 @@ spec-first 叠加：观察必须用 fresh-source eval（注入当前磁盘 sourc
 
 > 派生视图：§11–§21 的快查清单；权威定义在对应章节，冲突以正文为准。
 
-新写或大改一个 skill 前逐项过：
+新建或大改 Skill 时，从交付物、消费位置和预期声明中选择需要检查的事项。
 
 **发现与边界**
 - [ ] name 动名词、≤64 字符、无保留字；公开 workflow 用 `spec-*`
 - [ ] description 第三人称、≤1024 字符、含 what+when+触发词
-- [ ] description 含相邻 workflow 的 exclude intent
+- [ ] 对易混淆的相邻请求验过自然路由
 - [ ] 单一职责，should-trigger / should-not-trigger 两组意图清晰
 
 **信息架构**
-- [ ] 正文 <500 行；`SKILL.md` 是目录页而非全量正文
-- [ ] references 一层深、从 `SKILL.md` 直链；>100 行 reference 带 TOC
-- [ ] Body-L1 contract/gate（含 hard boundary）留正文；behavioral anchor 压短但不删除；Body-L2 带 STOP trigger 外置；无 Body-L3 冗余
+- [ ] 入口保有交付责任和实际出口约束，满足项目所设预算
+- [ ] 条件资料在消费位置可找到，承重规则有必读条件与降级方式
+- [ ] 通用指导通过同条件对照决定留在入口、改为选读或撤下
 - [ ] 自由度与任务脆弱性匹配（确定性操作→低自由度脚本/CLI handoff）
 
 **内容质量**
 - [ ] 只写模型不知道的；术语一致；无时效性信息
 - [ ] 不堆选项，给默认 + 逃生出口；示例是具体 input/output 对
-- [ ] 复杂流程有有序步骤 + 可复制 checklist；质量关键处有 feedback loop
+- [ ] 步骤反映真实依赖，关键行为有可观察的验收结果
 
 **脚本（如有）**
 - [ ] solve don't punt；无 voodoo constants；utility 脚本标明执行/参考
 - [ ] 高风险操作用 plan-validate-execute + 可验证中间产物；正斜杠路径
 
 **验证与治理**
-- [ ] 先建 ≥3 个 eval，有 baseline
-- [ ] eval 覆盖 negative cases，并标注 L0–L4 充分性等级
-- [ ] 跨目标模型测试；用 fresh-source eval 观察双实例行为
+- [ ] 有可比基线，验收能区分满足约定和典型错误的结果
+- [ ] 确认评分器实际测到什么，复核最终产物、执行记录与独立发现
+- [ ] 默认路径改动用保留题复核，按实际覆盖的模型与宿主报告结果
 - [ ] 治理边界、source/runtime、宿主 primitive、两轴成本、收益分级均满足
 - [ ] 未手改 generated mirror；已同步 CHANGELOG
 
@@ -525,24 +510,18 @@ spec-first 叠加：观察必须用 fresh-source eval（注入当前磁盘 sourc
 
 # 第三部分 · 决策模型透镜：用思维模型锐化 skill 设计与优化
 
-> 来源：`docs/11-业界调研/16个思维模型方法论学习记录.md` 及其应用方案
-> `docs/11-业界调研/spec-first-skills-优化方案-基于16个思维模型.md`。
->
-> **重要区分：** 那份应用方案把思维模型映射到 **workflow 运行时行为**（给 `spec-prd`
-> 加字段等）；本部分只取其中能锐化 **skill prompt 本身的设计与优化**（元活动）的模型。
-> 选哪些模型进来，本身就是对模型集合应用**奥卡姆 + 帕累托**——只引入直接强化本文
-> §1–§22 决策的少数关键模型，不堆砌。
+> 这些透镜来自项目早期对 16 个思维模型的讨论，供设计者选用。判断取舍时仍需回到当前 Skill、消费端和验证记录。
 
 ## 23. 核心透镜（直接映射本文原则/单元）
 
 | 思维模型 | 对 skill 设计/优化的具体启发 | 对应本文 | 一句话 |
 |---|---|---|---|
 | **古德哈特定律** | 「当指标变成目标，它就不再是好指标」——把行数/token 当 hard gate，人就会删承重文本去凑数。这是**行数是 advisory、不是 gate** 的根本理由。 | §0、§7 | 度量用来观察，不用来考核 |
-| **地图不是疆域** | source ≠ runtime 行为；contract test 通过 ≠ 行为等价；line-count delta ≠ token 收益。所有「结构正确」都要用现实校准。 | §2 原则 2/4/9、§5 行为验证 | 别把 prompt 当成模型真实行为 |
+| **地图不是疆域** | 从目标宿主的实际加载、任务行为和产物验证源码中的预期。 | §2 原则 2/4/9、§3 Step 5 | 核对模型在该任务上实际做了什么 |
 | **奥卡姆剃刀** | 优化=最少机制覆盖真实需求：不新增 schema/contract、不堆并列选项、不做防御性冗余；能复用现有 owner 就不造新的。 | §5 反模式、§18、§21 | 简单不是简陋，是没有多余假设 |
 | **帕累托 80/20** | 20% 内容（spine + hard boundary）承载 80% 价值；先 pilot 最重的少数 skill，而不是全量机械瘦身。 | §4 pilot 纪律、§1.2 | 先啃最重的、最承重的 |
 | **边际效用递减** | 瘦身到某点后，继续压的边际收益 < 引入 trigger failure 的风险；压缩要有停止条件。 | §2 原则 1、§7、§18 | 最短不等于最优 |
-| **二阶思维** | 把内容移进 reference 的二阶后果是 trigger failure → 静默 behavioral regression；删 prose 的二阶后果是 degraded 模式丢了「为什么」。所以 extraction 必配 trigger 四件套。 | §2 原则 2、§6 阻断条件 | 问一句「然后呢？会不会静默坏掉？」 |
+| **二阶思维** | 规则移入 reference 后，在执行依赖它的动作之前，确认模型仍能找到规则并处理读取失败。 | §2 原则 2、§6 阻断条件 | 哪个下游动作会受影响？ |
 | **第一性原理** | 设计先问「这个 skill 不可再拆的职责是什么」，从底层重建而非继承膨胀；区分 hard boundary、behavioral anchor、条件细节与可删叙事。 | §11、§12、§1.2 四类正文 | 从零设计你会怎么写 |
 | **公地悲剧** | 上下文窗口是**公共品**（Anthropic 原话）；每个 skill 过度占用 context 就是公地悲剧。两轴成本 + Activation index 治理正是给公共资源设边界。 | §1.1、§18 | 你的 token 在和所有人抢座位 |
 | **创造性破坏 / 商品化** | 宿主 primitive（发现/路由/懒加载）正在商品化；不重建，被替代的能力评估退役。 | §2 原则 5、§21 | 别造宿主即将免费给的轮子 |
@@ -552,10 +531,10 @@ spec-first 叠加：观察必须用 fresh-source eval（注入当前磁盘 sourc
 
 | 模型 | 用法 | 对应本文 |
 |---|---|---|
-| **逆向思维 Inversion** | 不问「怎么让这次瘦身更好」，而问「这次瘦身会怎样**静默搞坏**这个 skill」——主动构造失败场景（trigger 不触发、边界被藏、eager include 误转 lazy）。 | §5 行为验证、§6 |
+| **逆向思维 Inversion** | 构造可引发误路由、漏读或边界丢失的任务，再看错误是否暴露。 | §3 Step 5、§6 |
 | **事前验尸 Pre-mortem** | 交付前先假设「它已经失败了」：哪条 hard boundary 被下沉后没人读到？哪个宿主 loader 其实不惰性？倒推补 gate。 | §3 Step 6、§6 |
 | **MECE** | reference 拆分要**不重叠不遗漏**：按 domain 组织、避免同 glob/同文件多计划共写（拆分「拆了一半」正是 MECE 违规）。 | §15、§4 拆分纪律 |
-| **约束理论 ToC** | 找真正的瓶颈：skill 的约束往往不是行数，而是 **trigger 可靠性 / 宿主 loader 行为**；优化瓶颈（前置 loader 探针）比压行数更有效。 | §8 只读探针前置 |
+| **约束理论 ToC** | 先从真实轨迹观察时间花在哪一步，必要时检查引用触发与宿主加载方式。 | §2 原则 8 |
 | **信息价值 VoI** | 优先获取**又便宜又高价值**的信息：premise baseline、loader 探针都是零改动却能改变下游决策的高 VoI 动作，理应前置。 | §7、§8 |
 | **Cynefin / 自由度** | 按情境定自由度：清晰确定 → 低自由度脚本 + CLI handoff；复杂涌现 → 高自由度启发式 + 探针试错。 | §14 |
 | **复利效应 / 临界点** | pilot 沉淀的可复用 test/eval pattern 会在 rollout 复利；Activation index 税随 skill 数增长会越过阈值——索引治理不能等「危险了」才做。 | §4、§1.1 |
@@ -566,7 +545,7 @@ spec-first 叠加：观察必须用 fresh-source eval（注入当前磁盘 sourc
 **设计一个新 skill（从零）：**
 ```
 第一性原理（不可再拆的职责是什么）
-→ evaluation-driven（先写 eval 证明真需求，§11）
+→ 从原始约定构造正确结果和可信反例（§11）
 → 奥卡姆（最少机制：单一职责、不新增 schema）
 → 公地悲剧（description/正文都在抢公共 context，写最短）
 → Cynefin/自由度（脆弱操作低自由度→CLI，语义判断高自由度→文字）
@@ -582,7 +561,7 @@ spec-first 叠加：观察必须用 fresh-source eval（注入当前磁盘 sourc
 → 二阶思维（每次 extraction 的 trigger failure 风险）
 → 边际效用递减（压到边际收益<风险就停）
 → 古德哈特（行数只作指标，不作 gate）
-→ 逆向/pre-mortem（不可逆删除前用 fresh-source eval 证等价）
+→ 逆向/pre-mortem（在新上下文检查改变的选择和关键反例）
 → MECE（多计划共写同一文件/glob 时切干净）
 ```
 
@@ -595,7 +574,7 @@ spec-first 叠加：观察必须用 fresh-source eval（注入当前磁盘 sourc
 - **基准率 / 贝叶斯 / 竞争假设 ACH：** review/debug 的**运行时**证据推理，已由 `spec-code-review`/`spec-debug` 承载。
 - **六顶思考帽 / 艾森豪威尔矩阵 / OODA / RAPID：** 会议协作、时间管理、执行循环、权责，与 skill 文本设计正交。
 
-判据（沿用外部 16 模型方案 `docs/11-业界调研/spec-first-skills-优化方案-基于16个思维模型.md` §9.4 的集成原则）：一个模型是否进本方法论，只看它是否直接锐化 **skill 的发现/边界/信息架构/自由度/收益分级/验证** 之一；只强化运行时 workflow 行为的，留在那些 workflow 的 owner 文档里。
+采用一个思维模型，先指出它会改变哪项设计决定。仅影响具体 workflow 行为时，由负责该行为的 Skill 维护。
 
 ---
 
@@ -608,7 +587,7 @@ spec-first 叠加：观察必须用 fresh-source eval（注入当前磁盘 sourc
 
 一个虚构的执行型 skill `shipping-widgets`，`SKILL.md` 约 600 行，症状：task-pack 校验规则用 40 行 prose 复述、mode 矩阵与大输出模板常驻正文、混入大量「什么是 CI/CD」式背景叙事、frontmatter description 128 词把功能说明写进去了。
 
-## 27.2 Step 0 baseline（confirmed 事实）
+## 27.2 Step 0 baseline（教学假设）
 
 ```
 body: SKILL.md 600 行；references/ 已存在 1 个（shipping-flow.md），但正文仍全量承载
@@ -629,7 +608,7 @@ Evidence Matrix（示例，真实执行必须读当前 source/eval 后重建）�
 |---|---|---|
 | task-pack hash/结构校验 40 行 prose | 确定性下沉候选 | 脚本已确定性执行（原则 3） |
 | mutation/verification/handoff 边界 | Body-L1 | 承重墙，不在场就出错 |
-| "Do not expand beyond the validated task pack; verify before declaring done." | Body-L1 behavioral anchor | 非 hard gate，但删除后更容易扩大 scope 或伪造完成；压短保留 |
+| 任务包范围与完成声明的提醒 | Body-L1 | 保留真正的范围与验证约束，精简重复解释 |
 | mode 矩阵、大输出模板 | Body-L2 | 只在特定 mode 需要 |
 | 「CI/CD 是什么」「为什么要测试」2 段 | Body-L3 | 删了无行为损失 |
 
@@ -651,7 +630,7 @@ envelope and route by `reason_code`. Do not re-narrate hash/structure rules here
 | ❌ bad | `更多细节见 references/mode-rules.md` | 无触发时机、软措辞，模型不知何时读 → trigger failure |
 | ✅ good | `STOP. Before dispatching any reviewer, read references/mode-rules.md.`（配 fallback：未读则按 report-only 保守处理；配 eval：一个 dispatch 场景 + 一个 bare-prompt 不触发场景） | 四件套齐全、可测试 |
 
-**Body-L1 behavioral anchor——压短但不删除：**
+**保留范围与验证约束的精简示例**
 
 ```markdown
 Before:
@@ -680,19 +659,19 @@ verification evidence."
 
 ## 27.5 Step 3 loader 探针（contingent 收益的前置）
 
-只读查明：Claude eager-inline `@./references`（转 lazy 才省 token）；某 CLI 宿主按字面文本处理（本就不占 activation 预算）。据此决定哪些 `@./` entry 转 lazy，且只对 eager-inline 宿主计 token 收益。
+在样板中假设宿主 A 会展开 `@./references`，宿主 B 只展示字面路径。实际运行时从各自加载记录确认，按真实输入量计算差值。只拿到源码行数的宿主保留成本待验证状态。
 
 ## 27.6 Step 5–6 验证与 closeout（诚实分级）
 
 ```
-line-count: 600 → 190 行 spine + 3 references            [confirmed]
-context-room: Claude 惰性宿主 -~2.1k token/激活          [contingent-on-loader-behavior，探针已证]
-                其它宿主 无 activation 节省，仅可读性     [contingent]
+line-count: 600 → 564 行 spine，40 行重复说明换成 4 行交接指引   [假设的结构差值]
+context-room: 宿主 A 可按实际激活时的输入量复核               [contingent-on-loader-behavior]
+              宿主 B 尚无输入量对照                       [未验证]
 not-run 率改善                                            [hypothesis，待 stats 计划采集]
 Evidence Matrix: 只实施 implementation_permission=ready 的 task-pack candidate；dispatch candidate 延后补 negative eval；description blocked 不动
 边界: mutation/verification/handoff 全部保留在 spine      [gate ✓]
-STOP trigger: 3 个 moved reference 各配四件套             [gate ✓]
-fresh-source eval: 已跑，trigger precision/边界无回归      [gate ✓]
+STOP trigger: 依赖承重引用的动作有触发、退路及用例           [结构检查]
+fresh-source eval: 在已覆盖的输入里命中预期动作            [样本内行为]
 negative eval: false dispatch、missed reference trigger、degraded closeout 均覆盖
 eval_adequacy: L3 before/after（同一 case 改前/改后对比，覆盖 protected behavior）
 成功判据: 边界保留 + 无回归 + delta 记录 → 达成
@@ -700,8 +679,8 @@ eval_adequacy: L3 before/after（同一 case 改前/改后对比，覆盖 protec
 
 ## 27.7 这个样板演示了什么
 
-- 帕累托：先动最重的 task-pack prose 与 mode 矩阵，不碰已经健康的部分。
-- 确定性下沉：40 行 → 4 行 CLI handoff，省 token 且兑现 deterministic floor。
-- 二阶思维：每个下沉都配 STOP 四件套，防 trigger failure 静默回归。
+- 本例只实施证据就绪的 task-pack 指引。模式矩阵和入口描述留待各自的反例与验证。
+- 40 行重复说明换成 4 行 CLI 交接指引，行数可以直接比较。宿主实际节省的输入量需要另外测量。
+- 对影响出口的引用检查触发与退路，普通示例就近指引。
 - 收益分级 + 地图≠疆域：line-count 是 confirmed，token 收益标 contingent、按宿主报，not-run 归 hypothesis。
 - gate 出口：fresh-source eval 通过才允许删 spine 承重文本。

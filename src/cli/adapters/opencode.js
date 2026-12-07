@@ -10,7 +10,7 @@ const {
   contentHasUnexpectedRuntimePathReferences,
   rewritePreservingHostComparativeConfigPaths,
 } = require('./host-comparative-config-paths');
-const { isRuntimeSetupSurface } = require('../runtime-setup-identity');
+const { isRuntimeSetupSurface, injectRuntimeSetupHostPin } = require('../runtime-setup-identity');
 const {
   planRetiredCommandNamespaceRemoval,
   readState,
@@ -234,17 +234,11 @@ function rewriteOpenCodeRuntimeContextSections(content) {
 }
 
 function addOpenCodeSetupHostPin(content) {
-  if (content.includes('## OpenCode Host Pin')) {
-    return content;
-  }
-  return content.replace(/## Workflow Modes\n/, [
-    '## OpenCode Host Pin',
-    '',
-    'When this generated OpenCode `spec-runtime-setup` runtime surface invokes `skills/spec-runtime-setup/scripts/*`, set `MCP_SETUP_HOST=opencode` in the script environment. Do not infer host authority from PATH.',
-    '',
-    '## Workflow Modes',
-    '',
-  ].join('\n'));
+  return injectRuntimeSetupHostPin(content, {
+    hostLabel: 'opencode',
+    heading: '## OpenCode Host Pin',
+    body: 'When this generated OpenCode `spec-runtime-setup` runtime surface invokes `skills/spec-runtime-setup/scripts/*`, set `MCP_SETUP_HOST=opencode` in the script environment. Do not infer host authority from PATH.',
+  });
 }
 
 function inspectOpenCodeSkillCollisions(projectRoot) {

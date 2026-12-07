@@ -1,6 +1,10 @@
 # Shape-Aware Evaluation Design
 
-**trigger_condition:** full apply has confirmed a single source owner and needs a baseline, protected behavior, and a pre-patch eval plan before writing the core. **must_read:** read fully for full apply; Tier A behavior-preserving revise does not trigger this reference. **fallback_if_unread:** do not begin a full apply source patch; report structural-only evidence without claiming a baseline, semantic adequacy, or behavioral improvement. **eval_case:** `prepatch-entry-governor`.
+**trigger_condition:** full apply has confirmed a single source owner and needs a baseline, protected behavior, and a pre-patch eval plan before writing the core.
+
+**must_read:** For full apply, read the entire reference. Skip it for Tier A copy edits. For a behavior-preserving move, read only [Restructure Coverage](#restructure-coverage); no full Design Record is required.
+
+**fallback_if_unread:** do not begin a full apply source patch; report structural-only evidence without claiming a baseline, semantic adequacy, or behavioral improvement. **eval_case:** `prepatch-entry-governor`.
 
 Prefer the target project's existing native eval owner. If none exists, create target-local maintainer cases; do not turn the `spec-write-skill` promotion validator into a general platform. A behavioral subject receives raw source, the real request, and artifacts without the intended fix.
 
@@ -10,7 +14,7 @@ Prefer the target project's existing native eval owner. If none exists, create t
 | artifact producer | artifact contract, erroneous outputs, and consumer | machine assertion + semantic artifact rubric |
 | deterministic setup/validation | facts, reason code, failure boundary | unit/integration assertion; prose cannot replace deterministic facts |
 | prose/agentic workflow | authority, output contract, good/bad/why | positive, near-neighbor, failure fresh-source cases |
-| long-horizon loop | checkpoint、stop/resume/recovery | authority + checkpoint + recovery path |
+| long-horizon loop | checkpoint, stop/resume/recovery | authority + checkpoint + recovery path |
 | hybrid | evidence for each consequential surface | combine necessary cases without forcing one aggregate score |
 
 New protected behavior needs a `protected_behavior -> source carrier -> contract assertion -> semantic eval case` mapping. A passing fixture, model self-check, or source byte count is not runtime quality. Feedback, transcripts, and issues start as advisory: bind them to source/host/model, redact sensitive data, minimize the reproduction, confirm expected behavior, and obtain eval-source mutation authorization before promoting them to regressions. Otherwise record observations only.

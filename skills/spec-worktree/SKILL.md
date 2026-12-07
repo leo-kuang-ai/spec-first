@@ -62,7 +62,7 @@ bash -c 'if [ -n "${CLAUDE_SKILL_DIR:-}" ]; then exec bash "$CLAUDE_SKILL_DIR/sc
 
 Defaults:
 - `from-branch` defaults to origin's default branch (or `main` if that cannot be resolved)
-- The new branch is created at `origin/<from-branch>` (or the local ref if the remote is unavailable)
+- A new branch starts from the latest commit of the remote branch obtained; if the fetch fails, only a locally existing branch with the same name in `refs/heads/` is allowed. Only the old remote cache can fail to create a working tree. Script reports the baseline and verifies the HEAD of the new work tree.
 - `.env*` files are not copied unless `--copy-env` is passed
 
 Examples:
@@ -117,8 +117,9 @@ Use `git` directly — no wrapper is needed and none is provided:
 git worktree list                          # list worktrees
 git worktree remove .worktrees/<branch>    # remove a worktree
 cd .worktrees/<branch>                     # switch to a worktree
-cd "$(git rev-parse --show-toplevel)"      # return to main checkout
 ```
+
+To return to the main checkout, use the non-null `main_worktree_root` from `detect --json` and change to that exact quoted path. If the main checkout is unknown, inspect `git worktree list` before choosing. The current worktree's top-level path is not necessarily the main checkout.
 
 Do not manually copy `.env*` files as a default setup step. If an existing worktree needs env files, recreate it with `--copy-env` or copy files manually only after a human explicitly opts in and records the same file-name-only audit information.
 
@@ -145,7 +146,7 @@ This helper accepts only a caller-owned isolation contract: caller identity, tar
 
 `spec-work` may use new-work or existing-ref mode only after `execution-strategy.md` has locked one target repo and recorded mutation authorization. It owns all implementation and recovery state outside this helper. A linked worktree does not enforce Git-index isolation: before a mutation-capable worker starts, the caller still needs a host receipt that denies writes to the exact Git common directory/index path and filters credential environment. Without it, use `worker_git_index_enforcement_unavailable`, do not dispatch that worker, and continue inline/serial. The returned worktree root becomes the snapshot `worktree_identity.repo_root`; any later identity drift routes back to `spec-work` as `run-source-drifted` rather than causing this helper to recreate, reset, or rerun work.
 
-未来 caller 必须先在其 public owner source 中增加 forward invocation 与 intake contract。本 helper 的 reverse claim 不能单独建立 integration edge。
+The future caller must first add a forward invocation and intake contract in its public owner source. This helper's reverse claim cannot independently establish an integration edge.
 
 ## Troubleshooting
 

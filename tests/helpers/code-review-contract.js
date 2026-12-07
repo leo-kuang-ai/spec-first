@@ -7,10 +7,15 @@ const root = path.resolve(__dirname, '../../skills/spec-code-review');
 const phaseFiles = [
   'modes-and-output.md',
   'scope.md',
+  'scope-task.md',
+  'scope-pr-remote.md',
+  'scope-branch-remote.md',
   'intent-and-plan.md',
   'select-and-route.md',
   'dispatch-reviewers.md',
   'finish-review.md',
+  'validation-and-apply.md',
+  'agent-output.md',
   'action-class-rubric.md',
 ];
 

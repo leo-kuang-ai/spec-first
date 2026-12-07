@@ -12,9 +12,7 @@
 - `skills/`、`src/cli/`、contracts、tests：当前 project-owned implementation 与 contract 的 source of truth；目标宿主的实际 runtime behavior 仍以带 provenance/freshness 的直接运行证据为准；
 - [`spec-optimize`](../../skills/spec-optimize/SKILL.md)：有预算、有状态、可恢复的实验执行 owner。
 
-[`2026-07-14-spec-review-token-consumption-analysis.md`](../project-reviews/2026-07-14-spec-review-token-consumption-analysis.md)
-是问题证据与落地状态快照，不是本方法论的 source of truth。报告中的 reviewer 数量、validator 上限、profile
-默认值和当前宿主状态都不得自动晋级为 durable contract。
+7 月分析报告的历史版本可用 `git show be6df6f24:docs/项目审查/2026-07-14-spec-review-token-consumption-analysis.md` 查阅。原定审查者数量、上限和宿主状态均对应当时的试验。现存的两份承接计划分别说明了按字符估算的指令量以及审查分工的测量范围。[指令量试点](../plans/2026-07-14-001-refactor-spec-doc-review-token-optimization-plan.md) · [审查分工方案](../plans/2026-07-14-002-refactor-spec-doc-review-roster-cost-shape-plan.md)
 
 权威顺序：
 
@@ -45,7 +43,7 @@
 | 主题 | 权威定义 | 本文用法 |
 | --- | --- | --- |
 | Body-L1/L2/L3 | canonical v2 §1.2 | 原样引用；本文不再使用 L0–L7 编号 |
-| STOP trigger 四件套 | canonical v2 §2 原则 2 | 原样复用，可额外记录 consumer |
+| 承重引用的读取条件 | canonical v2 §2 原则 2 | 说明谁在执行哪个动作前需要该规则。背景和示例按用途链接 |
 | eval adequacy L0–L4 | canonical v2 Step 5b | 继续表示 eval 充分性；本文另用正交 evidence vector 表示不同 claim 轴 |
 | source/runtime | 角色契约、canonical v2 | 只改 project-owned source；runtime mirror 可重建 |
 | profile / roster / validator | 本文专项 | 待测的成本—质量策略，不是固定人数合同 |
@@ -347,7 +345,7 @@ LLM 判断 slice 是否足以支持 correctness、security、testing 或 doc-con
 
 ### 5.4 Reference reachability 复用 canonical
 
-不要新建第二个 reachability contract。本文只在 canonical STOP trigger 四件套上增加 consumer：
+某个动作的授权、验证或交接依赖一份引用时，按 canonical v2 §2 原则 2 说明何时读取、读不到如何处理、如何验证，并标明谁要使用。普通示例按用途导航即可。
 
 | Reference | Consumer | trigger_condition | must_read | fallback_if_unread | eval_case |
 | --- | --- | --- | --- | --- | --- |
@@ -800,7 +798,7 @@ Optional after the main bottleneck is controlled
 
 ### 选择 ProgressiveDisclosure 时
 
-- [ ] 复用 canonical Body-L1/L2/L3 与 STOP trigger 四件套
+- [ ] 已按 canonical v2 对正文分类，依赖承重引用的动作有明确的读取时机、退路和验证用例
 - [ ] reference 有 consumer，未触发不读，未读有 fallback
 - [ ] static link/orphan 与 semantic positive/negative FSE 分开验证
 

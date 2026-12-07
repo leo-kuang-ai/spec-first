@@ -1,0 +1,25 @@
+{
+  "session": "01a235ea-18d6-7ec3-b588-0c2404b76bee",
+  "host": "Codex",
+  "source_sha256": "f9e31ac28716d73d640fbc0bcd23d9d9b5d397d386cf8367744bc01837cc839f",
+  "source_bytes": 69655,
+  "start": "2026-12-02T08:41:03.993Z",
+  "end": "2026-12-02T08:43:13.435Z",
+  "reads": [
+    {
+      "command": "cat -n .agents/skills/spec-prd/SKILL.md",
+      "timestamp": "2026-12-02T08:41:19.655Z",
+      "presented_bytes": 40108,
+      "output_sha256": "07e1724ab6096e47f4df17e3c4f406e2485111bb5380af2984500f4675a9b793",
+      "truncated": true
+    },
+    {
+      "command": "sed -n '127,279p' .agents/skills/spec-prd/SKILL.md",
+      "timestamp": "2026-12-02T08:41:57.054Z",
+      "presented_bytes": 31587,
+      "output_sha256": "fa7f8dea79894956a1d1abe70f7dc1aa3cf0bdaeb59b3a388e9995004a3e63ea",
+      "truncated": false
+    }
+  ],
+  "limits": "按工具投送的输出正文计字节，首读含行号与截断提示。只统计 PRD 入口，不代表会话全部输入。"
+}

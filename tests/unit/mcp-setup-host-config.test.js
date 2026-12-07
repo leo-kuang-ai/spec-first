@@ -727,7 +727,7 @@ describe('host config resolution, inspection, and transaction', () => {
         host,
         invocation_receipt: {
           loaded_host: 'codex',
-          surface_hosts: ['codex', 'zcode', 'pi'],
+          surface_hosts: ['codex', 'zcode', 'pi', 'agy'],
         },
       });
       expect(authority.invocation_receipt.receipt_sha256).toMatch(/^[a-f0-9]{64}$/);

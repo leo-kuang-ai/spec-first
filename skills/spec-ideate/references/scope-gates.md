@@ -4,6 +4,8 @@
 
 **Refine-vs-generate check (run before anything else in this phase).** If the user already holds one idea and asks to refine, converge, scope, or turn it into requirements, that is `spec-brainstorm`'s work, not ideation: stop and point the user to `spec-brainstorm`; do not run brainstorm-flavored questioning or requirement convergence inside this workflow. This workflow starts only when the user wants candidate directions generated and evaluated.
 
+If the caller brings settled product scope and acceptance criteria and asks how to implement them, point to `spec-plan`. This is an incoming planning request, not permission to send a newly generated or merely selected idea straight to planning.
+
 When the subject, mode, and format are already clear from the prompt, resolve this phase in one pass and move on — the gates below exist for ambiguity, not ceremony.
 
 Output resolution and resume are owned by `references/output-mode.md`; read it before this phase.
@@ -82,21 +84,7 @@ Do not prescribe correction phrases ("say X to switch"). State the inferred mode
 
 #### 0.4 Context-Substance Gate (Elsewhere Modes Only)
 
-Skip in repo mode — the repo provides the substance Phase 1 agents work from. In elsewhere modes (both software and non-software), Phase 1 agents depend on user-supplied context for substance. A bare prompt with no description, URL, or artifact leaves the user-context-synthesis agent with nothing to synthesize and weakens web research's relevance.
-
-Apply the discrimination test: would swapping one piece of the user's stated context for a contrasting alternative materially change which ideas survive? If yes, context is load-bearing — proceed. If no, ask 1-3 narrowly chosen questions focused on **supplying substance, not characterizing the subject**:
-
-- A URL or file to read
-- A brief description of the current state
-- A paste of an existing draft or brief
-
-Build on what the user already provided rather than starting from a template. Default to free-form questions; use single-select only when the answer space is small and discrete. After each answer, re-apply the test before asking another. Stop on dismissive responses ("idk just go") — treat genuine "no context" answers as real answers and note context is thin in the summary so Phase 2 can compensate with broader generation.
-
-**Surprise-me exception.** When the run is in surprise-me mode and routed to elsewhere-software (per 0.2's deterministic routing for no-repo CWDs), at least one piece of substance is required — there is no subject AND no repo, so Phase 1 and 2 agents would have nothing to discover subjects from. Dismissive responses are not acceptable here; if the user still has no context after one ask, tell them the run needs a URL, description, or paste to proceed and end cleanly so they can re-invoke with material.
-
-When the user provides rich context up front (a paste, a brief, an existing draft, a URL), confirm understanding in one line and skip this step entirely.
-
-If this step materially changes the topic (not just adds context but shifts the subject), re-run 0.2 and 0.3 against the refined scope before dispatching Phase 1 — classify on what's actually being ideated on, not the scope at first read.
+Skip in repo mode — the repo provides the substance Phase 1 agents work from. In elsewhere modes (both software and non-software), or when Surprise-me routes outside a repo, load `references/elsewhere-and-optional-grounding.md` and run Phase 0.4 before dispatching Phase 1.
 
 #### 0.5 Interpret Focus and Volume
 

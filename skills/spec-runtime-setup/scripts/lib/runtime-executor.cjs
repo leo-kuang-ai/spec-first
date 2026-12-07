@@ -63,7 +63,7 @@ function runVerificationOrMutation(context, repoRoot) {
   let installResults = new Map();
   let helperInstallResults = new Map();
   if (applyInstallMutation) {
-    // Provider 自有的路径/计划约束必须早于任何 baseline、host 或证据写入。
+    // The provider's own path/planning constraints must be written before any baseline, host, or evidence is written.
     for (const id of selectedIds) {
       const plan = providers[id].plan(providerContext(context, repoRoot, id, {
         selected: true,
@@ -110,12 +110,12 @@ function runVerificationOrMutation(context, repoRoot) {
       );
     } else {
       providerResults = applySelectedProviders(context, repoRoot, selectedIds);
-      // 首次 mutation 后对已知可修复的 Graphify provenance 漂移自动刷新并复探针。
+      // After the first mutation, automatically refresh and reprobe known fixable Graphify provenance drifts.
       const graphify = providerResults.find((entry) => entry.provider === 'graphify');
       const graphifyReason = graphify && providerFailureReason(graphify);
       if (graphify && graphifyReason === 'graphify-scope-provenance-artifact-mismatch'
         && selectedIds.includes('graphify')) {
-        // SUP-24 fix: 切换到 graphify-refresh mode 时同步更新 capabilities
+        // SUP-24 fix: When switching to graphify-refresh mode, synchronously update capabilities
         const refreshCapabilities = ['install-tools', 'write-host-config', 'provider-refresh', 'write-setup-facts'];
         const refreshContext = {
           ...context,
@@ -291,7 +291,7 @@ function runVerificationOrMutation(context, repoRoot) {
       host_ledger_write_result: hostLedgerWriteResult,
       host_config_receipt: buildHostConfigReceipt(hostConfigResults),
     },
-    human: renderHumanSummary(bundle, { executionSummary }),
+    human: renderHumanSummary(bundle, { executionSummary, args: context.actionPlan.args }),
     target: context.target,
   };
 }
@@ -474,8 +474,8 @@ function failureOutcome(reasonCode, fallback = 'setup-action-required') {
   return { reason_code: reasonCode || fallback };
 }
 
-// 暴露给宿主/测试的统一 repair seam；具体 Provider action 必须由 registry
-// 显式提供，未知 reason 不得由模型即兴执行命令。
+// A unified repair seam exposed to the host/test; specific Provider actions must be handled by registry
+// Explicitly provided, unknown reason cannot be executed by the model.
 function runProviderRepairLoop(options = {}) {
   return runBoundedRepairLoop(options);
 }
@@ -590,6 +590,7 @@ function configureOrInspectHost(context, repoRoot, {
     }
     if (typeof scopeFilter === 'function' && !scopeFilter(target.scope, target, entry)) continue;
     let inspection = inspectHostConfig({ entry, target, jsonDocumentPolicy });
+    let recoveryFields = {};
     const repairAuthorized = context.actionPlan.args.repairHostConfig === true
       && inspection.reason_code === 'host-config-conflict';
     if (applyMutation
@@ -605,6 +606,10 @@ function configureOrInspectHost(context, repoRoot, {
       });
       if (applied.ok) inspection = inspectHostConfig({ entry, target, jsonDocumentPolicy });
       else inspection = { ...applied, ok: false, configured: false };
+      recoveryFields = hostRecoveryFields(applied);
+      if (inspection.configured && recoveryFields.lock_release_status === 'failed') {
+        inspection = { ...inspection, ok: false, reason_code: recoveryFields.lock_release_reason_code };
+      }
     }
     results.set(entry.id, {
       configured_status: inspection.ok && inspection.configured
@@ -628,10 +633,32 @@ function configureOrInspectHost(context, repoRoot, {
       repo_root: repoRoot,
       next_action: inspection.reason_code === 'host-config-conflict'
         ? hostConfigRepairCommand(context)
-        : null,
+        : inspection.reason_code === 'agy-mcp-user-entry-conflict'
+          ? '检查 .agents/mcp_config.json 中的用户自配置条目，处理同名冲突后重试。'
+          : inspection.reason_code === 'agy-mcp-control-recovery-required'
+            ? '在项目根目录重跑 node .agents/skills/spec-runtime-setup/scripts/verify-agy.cjs，以恢复此次复验的项目配置。'
+            : null,
+      ...recoveryFields,
     });
   }
   return results;
+}
+
+function hostRecoveryFields(result) {
+  const fields = {};
+  if (result.recovery && result.recovery.next_action) {
+    fields.recovery = { status: result.recovery.status, next_action: result.recovery.next_action };
+    fields.backup_path = result.backup_path || null;
+    fields.next_action = result.recovery.next_action;
+  }
+  if (result.lock_release_status === 'failed') {
+    fields.lock_release_status = 'failed';
+    fields.lock_release_reason_code = result.lock_release_reason_code || 'host-config-lock-release-failed';
+    fields.lock_path = result.lock_path || null;
+    fields.lock_release_next_action = result.lock_release_next_action;
+    fields.next_action = [fields.next_action, result.lock_release_next_action].filter(Boolean).join('\n');
+  }
+  return fields;
 }
 
 function isSharedHostConfigScope(scope) {
@@ -647,10 +674,11 @@ function buildHostConfigReceipt(hostConfigResults) {
     repo_root: result.repo_root || null,
     outcome: result.configured_status || 'unknown',
     reason_code: result.reason_code || null,
+    ...hostRecoveryFields(result),
   }));
 }
 
-// 单一实现抽取至 lib/host-config-repair-command.cjs(lane finding DR-015)。
+// Extract single implementation to lib/host-config-repair-command.cjs (lane finding DR-015).
 function hostConfigRepairCommand(context) {
   return require('./host-config-repair-command.cjs').hostConfigRepairCommand(context);
 }
@@ -930,6 +958,7 @@ function runtimeStatePath(host, repoRoot) {
     qoder: '.qoder/spec-first/state.json',
     zcode: '.zcode/spec-first/state.json',
     pi: '.pi/spec-first/state.json',
+    agy: '.agents/spec-first/agy/state.json',
   };
   return roots[host] ? path.join(repoRoot, roots[host]) : null;
 }

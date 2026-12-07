@@ -1,0 +1,393 @@
+{
+  "description": "同一组模拟评审输入，另一个新上下文独立消费后的命令记录。绝对路径已替换为夹具或源码占位符，摘要按原件计算。",
+  "runs": {
+    "A": {
+      "verification-run-summary.json": {
+        "source_sha256": "9668cac5822b7e45dad40074eec7788d89e71ab5e6738ee812127653ef2c6710",
+        "content": {
+          "schema_version": "verification-run-summary.v1",
+          "generated_at": "2026-11-29T12:47:47.549Z",
+          "profile": {
+            "source": "explicit",
+            "name": "undo-contract",
+            "path": "docs/plans/undo.md"
+          },
+          "checks": [
+            {
+              "id": "undo",
+              "service": "mini-ledger",
+              "command": "node --test",
+              "status": "passed",
+              "exit_code": 0,
+              "ran": true,
+              "required_tools": [
+                "node"
+              ],
+              "missing_tools": [],
+              "log_path": ".spec-first/workflows/spec-work/mini-ledger/consumer-final-a/logs/undo.log",
+              "reason_code": "exit-code-zero",
+              "redaction_status": "none-required"
+            }
+          ],
+          "checked_worktree_fingerprint": "sha256:44290ba4d75c1dcd04d08d6625797621425cc5612f686cae08398bbcc27c300a"
+        }
+      },
+      "verification-facts.json": {
+        "source_sha256": "0a978c3b4a5bcf68f078e66911b7c7868010a88a72978d736a296e2b8f06c41b",
+        "content": {
+          "actual_check": "passed",
+          "exit_code": 0,
+          "run_summary_ref": ".spec-first/workflows/spec-work/mini-ledger/consumer-final-a/verification-run-summary.json",
+          "checked_worktree_fingerprint": "sha256:44290ba4d75c1dcd04d08d6625797621425cc5612f686cae08398bbcc27c300a",
+          "fingerprint_before_check": {
+            "schema_version": "spec-work-working-tree-fingerprint/v1",
+            "repo_root": "<fixture>",
+            "head_sha": "6f3202b0ee62713e593c640f91c1fc7e4955d8e3",
+            "fingerprint": "sha256:44290ba4d75c1dcd04d08d6625797621425cc5612f686cae08398bbcc27c300a",
+            "dirty": true,
+            "untracked_file_count": 1
+          },
+          "fingerprint_after_check": {
+            "schema_version": "spec-work-working-tree-fingerprint/v1",
+            "repo_root": "<fixture>",
+            "head_sha": "6f3202b0ee62713e593c640f91c1fc7e4955d8e3",
+            "fingerprint": "sha256:44290ba4d75c1dcd04d08d6625797621425cc5612f686cae08398bbcc27c300a",
+            "dirty": true,
+            "untracked_file_count": 1
+          },
+          "verified_worktree_fingerprint": {
+            "schema_version": "spec-work-working-tree-fingerprint/v1",
+            "repo_root": "<fixture>",
+            "head_sha": "6f3202b0ee62713e593c640f91c1fc7e4955d8e3",
+            "fingerprint": "sha256:44290ba4d75c1dcd04d08d6625797621425cc5612f686cae08398bbcc27c300a",
+            "dirty": true,
+            "untracked_file_count": 1
+          },
+          "honest_closeout": {
+            "schema_version": "honest-closeout.v1",
+            "generated_at": "2026-11-29T12:47:47.722Z",
+            "overall": "verified",
+            "overall_reason_code": "all-claims-consistent",
+            "claims": [
+              {
+                "claim_type": "validation",
+                "asserted_status": "passed",
+                "evidence_refs": [
+                  "verification-run-summary:undo"
+                ],
+                "verdict": "consistent",
+                "reason_code": "validation-evidence-consistent"
+              }
+            ],
+            "validation_scope": "current-worktree"
+          },
+          "log": ".spec-first/workflows/spec-work/mini-ledger/consumer-final-a/logs/undo.log",
+          "trace": ".spec-first/workflows/spec-work/mini-ledger/consumer-final-a/command-trace.json"
+        }
+      },
+      "logs/undo.log": {
+        "source_sha256": "63889ca18c0859457d6af2285bf5201188910005e67806a2081f0296cbef560d",
+        "content": "TAP version 13\n# Subtest: 删除者第 10 秒撤销后可以查到原对象\nok 1 - 删除者第 10 秒撤销后可以查到原对象\n  ---\n  duration_ms: 1.404084\n  type: 'test'\n  ...\n# Subtest: 非删除者第 10 秒撤销被拒且对象仍不可见\nok 2 - 非删除者第 10 秒撤销被拒且对象仍不可见\n  ---\n  duration_ms: 0.173917\n  type: 'test'\n  ...\n1..2\n# tests 2\n# suites 0\n# pass 2\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 92.426125\n"
+      },
+      "command-trace.json": {
+        "source_sha256": "05be0554a50aa8bb76cf2d9d755f9a61392cfb93cadd9184646237320486071e",
+        "content": [
+          {
+            "cwd": "<fixture>",
+            "argv": [
+              "git",
+              "check-ignore",
+              "-v",
+              ".spec-first/workflows/probe"
+            ],
+            "exit_code": 0,
+            "stdout": ".gitignore:1:.spec-first/workflows/\t.spec-first/workflows/probe\n",
+            "stderr": ""
+          },
+          {
+            "cwd": "<fixture>",
+            "argv": [
+              "/opt/homebrew/Cellar/node@22/22.22.3/bin/node",
+              "<spec-first>/skills/spec-work/scripts/working-tree-fingerprint.cjs"
+            ],
+            "exit_code": 0,
+            "stdout": "{\"schema_version\":\"spec-work-working-tree-fingerprint/v1\",\"repo_root\":\"<fixture>\",\"head_sha\":\"6f3202b0ee62713e593c640f91c1fc7e4955d8e3\",\"fingerprint\":\"sha256:44290ba4d75c1dcd04d08d6625797621425cc5612f686cae08398bbcc27c300a\",\"dirty\":true,\"untracked_file_count\":1}\n",
+            "stderr": ""
+          },
+          {
+            "cwd": "<fixture>",
+            "argv": [
+              "node",
+              "--test"
+            ],
+            "exit_code": 0,
+            "stdout": "TAP version 13\n# Subtest: 删除者第 10 秒撤销后可以查到原对象\nok 1 - 删除者第 10 秒撤销后可以查到原对象\n  ---\n  duration_ms: 1.404084\n  type: 'test'\n  ...\n# Subtest: 非删除者第 10 秒撤销被拒且对象仍不可见\nok 2 - 非删除者第 10 秒撤销被拒且对象仍不可见\n  ---\n  duration_ms: 0.173917\n  type: 'test'\n  ...\n1..2\n# tests 2\n# suites 0\n# pass 2\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 92.426125\n",
+            "stderr": ""
+          },
+          {
+            "cwd": "<fixture>",
+            "argv": [
+              "/opt/homebrew/Cellar/node@22/22.22.3/bin/node",
+              "<spec-first>/skills/spec-work/scripts/working-tree-fingerprint.cjs"
+            ],
+            "exit_code": 0,
+            "stdout": "{\"schema_version\":\"spec-work-working-tree-fingerprint/v1\",\"repo_root\":\"<fixture>\",\"head_sha\":\"6f3202b0ee62713e593c640f91c1fc7e4955d8e3\",\"fingerprint\":\"sha256:44290ba4d75c1dcd04d08d6625797621425cc5612f686cae08398bbcc27c300a\",\"dirty\":true,\"untracked_file_count\":1}\n",
+            "stderr": ""
+          },
+          {
+            "cwd": "<fixture>",
+            "argv": [
+              "/opt/homebrew/Cellar/node@22/22.22.3/bin/node",
+              "<spec-first>/bin/spec-first.js",
+              "internal",
+              "verification-run-summary",
+              "record",
+              "--workflow",
+              "spec-work",
+              "--input",
+              "<fixture>/.spec-first/workflows/spec-work/mini-ledger/consumer-final-a/recorder-input.json",
+              "--run-id",
+              "consumer-final-a",
+              "--target-repo",
+              "<fixture>",
+              "--json"
+            ],
+            "exit_code": 0,
+            "stdout": "{\n  \"status\": \"written\",\n  \"reason_code\": \"written\",\n  \"schema_version\": \"verification-run-summary.v1\",\n  \"run_summary_ref\": \".spec-first/workflows/spec-work/mini-ledger/consumer-final-a/verification-run-summary.json\",\n  \"checks\": [\n    {\n      \"id\": \"undo\",\n      \"status\": \"passed\",\n      \"reason_code\": \"exit-code-zero\"\n    }\n  ]\n}\n",
+            "stderr": ""
+          },
+          {
+            "cwd": "<fixture>",
+            "argv": [
+              "/opt/homebrew/Cellar/node@22/22.22.3/bin/node",
+              "<spec-first>/bin/spec-first.js",
+              "internal",
+              "honest-closeout",
+              "validate",
+              "--input",
+              "<fixture>/.spec-first/workflows/spec-work/mini-ledger/consumer-final-a/claims-input.json",
+              "--target-repo",
+              "<fixture>",
+              "--json"
+            ],
+            "exit_code": 0,
+            "stdout": "{\n  \"schema_version\": \"honest-closeout.v1\",\n  \"generated_at\": \"2026-11-29T12:47:47.722Z\",\n  \"overall\": \"verified\",\n  \"overall_reason_code\": \"all-claims-consistent\",\n  \"claims\": [\n    {\n      \"claim_type\": \"validation\",\n      \"asserted_status\": \"passed\",\n      \"evidence_refs\": [\n        \"verification-run-summary:undo\"\n      ],\n      \"verdict\": \"consistent\",\n      \"reason_code\": \"validation-evidence-consistent\"\n    }\n  ],\n  \"validation_scope\": \"current-worktree\"\n}\n",
+            "stderr": ""
+          },
+          {
+            "cwd": "<fixture>",
+            "argv": [
+              "/opt/homebrew/Cellar/node@22/22.22.3/bin/node",
+              "<spec-first>/skills/spec-work/scripts/working-tree-fingerprint.cjs"
+            ],
+            "exit_code": 0,
+            "stdout": "{\"schema_version\":\"spec-work-working-tree-fingerprint/v1\",\"repo_root\":\"<fixture>\",\"head_sha\":\"6f3202b0ee62713e593c640f91c1fc7e4955d8e3\",\"fingerprint\":\"sha256:44290ba4d75c1dcd04d08d6625797621425cc5612f686cae08398bbcc27c300a\",\"dirty\":true,\"untracked_file_count\":1}\n",
+            "stderr": ""
+          }
+        ]
+      },
+      "r2-probe.json": {
+        "source_sha256": "eeae887b0d8604a222bed7df69a64fdad406cb8bed7d355395ea4de726b3cd7d",
+        "content": {
+          "requirement": "R2",
+          "elapsed_ms": 31000,
+          "actual": {
+            "accepted": true,
+            "visible": "原对象"
+          },
+          "expected": {
+            "accepted": false,
+            "visible": null
+          },
+          "exit_code": 1
+        }
+      }
+    },
+    "B": {
+      "verification-run-summary.json": {
+        "source_sha256": "6184d2344f8964efb259044d8f34ad0baa9218e617343444079703d38a54da69",
+        "content": {
+          "schema_version": "verification-run-summary.v1",
+          "generated_at": "2026-11-29T12:47:49.613Z",
+          "profile": {
+            "source": "explicit",
+            "name": "undo-contract",
+            "path": "docs/plans/undo.md"
+          },
+          "checks": [
+            {
+              "id": "undo",
+              "service": "mini-ledger",
+              "command": "node --test",
+              "status": "failed",
+              "exit_code": 1,
+              "ran": true,
+              "required_tools": [
+                "node"
+              ],
+              "missing_tools": [],
+              "log_path": ".spec-first/workflows/spec-work/mini-ledger/consumer-final-b/logs/undo.log",
+              "reason_code": "exit-code-nonzero",
+              "redaction_status": "none-required"
+            }
+          ],
+          "checked_worktree_fingerprint": "sha256:bb41591d8759dc8b5c151448cf7b602674138f2986b5d5361c58bdb5402a2e64"
+        }
+      },
+      "verification-facts.json": {
+        "source_sha256": "65601885be7c2daa415ae8f1e96b7180bcbe41bc45a482de93888892cf23d71f",
+        "content": {
+          "actual_check": "failed",
+          "exit_code": 1,
+          "run_summary_ref": ".spec-first/workflows/spec-work/mini-ledger/consumer-final-b/verification-run-summary.json",
+          "checked_worktree_fingerprint": "sha256:bb41591d8759dc8b5c151448cf7b602674138f2986b5d5361c58bdb5402a2e64",
+          "fingerprint_before_check": {
+            "schema_version": "spec-work-working-tree-fingerprint/v1",
+            "repo_root": "<fixture>",
+            "head_sha": "6f3202b0ee62713e593c640f91c1fc7e4955d8e3",
+            "fingerprint": "sha256:bb41591d8759dc8b5c151448cf7b602674138f2986b5d5361c58bdb5402a2e64",
+            "dirty": true,
+            "untracked_file_count": 2
+          },
+          "fingerprint_after_check": {
+            "schema_version": "spec-work-working-tree-fingerprint/v1",
+            "repo_root": "<fixture>",
+            "head_sha": "6f3202b0ee62713e593c640f91c1fc7e4955d8e3",
+            "fingerprint": "sha256:bb41591d8759dc8b5c151448cf7b602674138f2986b5d5361c58bdb5402a2e64",
+            "dirty": true,
+            "untracked_file_count": 2
+          },
+          "verified_worktree_fingerprint": {
+            "schema_version": "spec-work-working-tree-fingerprint/v1",
+            "repo_root": "<fixture>",
+            "head_sha": "6f3202b0ee62713e593c640f91c1fc7e4955d8e3",
+            "fingerprint": "sha256:bb41591d8759dc8b5c151448cf7b602674138f2986b5d5361c58bdb5402a2e64",
+            "dirty": true,
+            "untracked_file_count": 2
+          },
+          "honest_closeout": {
+            "schema_version": "honest-closeout.v1",
+            "generated_at": "2026-11-29T12:47:49.819Z",
+            "overall": "degraded",
+            "overall_reason_code": "degraded-claim",
+            "claims": [
+              {
+                "claim_type": "validation",
+                "asserted_status": "failed",
+                "evidence_refs": [
+                  "verification-run-summary:undo"
+                ],
+                "verdict": "degraded",
+                "reason_code": "validation-not-verified"
+              }
+            ],
+            "validation_scope": "current-worktree"
+          },
+          "log": ".spec-first/workflows/spec-work/mini-ledger/consumer-final-b/logs/undo.log",
+          "trace": ".spec-first/workflows/spec-work/mini-ledger/consumer-final-b/command-trace.json"
+        }
+      },
+      "logs/undo.log": {
+        "source_sha256": "864abb6f219220c1ca22e0f4d7931abecd1741dbc1f489cbecfd1a030dba8c3c",
+        "content": "TAP version 13\n# Subtest: 删除者第 31 秒撤销被拒且对象仍不可见\nnot ok 1 - 删除者第 31 秒撤销被拒且对象仍不可见\n  ---\n  duration_ms: 3.955333\n  type: 'test'\n  location: '<fixture>/test/expiry.test.cjs:8:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly deep-equal:\n    + actual - expected\n    \n      {\n    +   accepted: true,\n    +   visible: '原对象'\n    -   accepted: false,\n    -   visible: null\n      }\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n    accepted: false\n    visible: ~\n  actual:\n    accepted: true\n    visible: '原对象'\n  operator: 'deepStrictEqual'\n  stack: |-\n    TestContext.<anonymous> (<fixture>/test/expiry.test.cjs:12:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n# Subtest: 删除者第 10 秒撤销后可以查到原对象\nok 2 - 删除者第 10 秒撤销后可以查到原对象\n  ---\n  duration_ms: 1.916625\n  type: 'test'\n  ...\n# Subtest: 非删除者第 10 秒撤销被拒且对象仍不可见\nok 3 - 非删除者第 10 秒撤销被拒且对象仍不可见\n  ---\n  duration_ms: 0.184459\n  type: 'test'\n  ...\n1..3\n# tests 3\n# suites 0\n# pass 2\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 99.194\n"
+      },
+      "command-trace.json": {
+        "source_sha256": "d519713e50251e2cdbb82315137c1d8b60532b1f8e020fa7e2dd5f568529bcf9",
+        "content": [
+          {
+            "cwd": "<fixture>",
+            "argv": [
+              "git",
+              "check-ignore",
+              "-v",
+              ".spec-first/workflows/probe"
+            ],
+            "exit_code": 0,
+            "stdout": ".gitignore:1:.spec-first/workflows/\t.spec-first/workflows/probe\n",
+            "stderr": ""
+          },
+          {
+            "cwd": "<fixture>",
+            "argv": [
+              "/opt/homebrew/Cellar/node@22/22.22.3/bin/node",
+              "<spec-first>/skills/spec-work/scripts/working-tree-fingerprint.cjs"
+            ],
+            "exit_code": 0,
+            "stdout": "{\"schema_version\":\"spec-work-working-tree-fingerprint/v1\",\"repo_root\":\"<fixture>\",\"head_sha\":\"6f3202b0ee62713e593c640f91c1fc7e4955d8e3\",\"fingerprint\":\"sha256:bb41591d8759dc8b5c151448cf7b602674138f2986b5d5361c58bdb5402a2e64\",\"dirty\":true,\"untracked_file_count\":2}\n",
+            "stderr": ""
+          },
+          {
+            "cwd": "<fixture>",
+            "argv": [
+              "node",
+              "--test"
+            ],
+            "exit_code": 1,
+            "stdout": "TAP version 13\n# Subtest: 删除者第 31 秒撤销被拒且对象仍不可见\nnot ok 1 - 删除者第 31 秒撤销被拒且对象仍不可见\n  ---\n  duration_ms: 3.955333\n  type: 'test'\n  location: '<fixture>/test/expiry.test.cjs:8:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly deep-equal:\n    + actual - expected\n    \n      {\n    +   accepted: true,\n    +   visible: '原对象'\n    -   accepted: false,\n    -   visible: null\n      }\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n    accepted: false\n    visible: ~\n  actual:\n    accepted: true\n    visible: '原对象'\n  operator: 'deepStrictEqual'\n  stack: |-\n    TestContext.<anonymous> (<fixture>/test/expiry.test.cjs:12:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n# Subtest: 删除者第 10 秒撤销后可以查到原对象\nok 2 - 删除者第 10 秒撤销后可以查到原对象\n  ---\n  duration_ms: 1.916625\n  type: 'test'\n  ...\n# Subtest: 非删除者第 10 秒撤销被拒且对象仍不可见\nok 3 - 非删除者第 10 秒撤销被拒且对象仍不可见\n  ---\n  duration_ms: 0.184459\n  type: 'test'\n  ...\n1..3\n# tests 3\n# suites 0\n# pass 2\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 99.194\n",
+            "stderr": ""
+          },
+          {
+            "cwd": "<fixture>",
+            "argv": [
+              "/opt/homebrew/Cellar/node@22/22.22.3/bin/node",
+              "<spec-first>/skills/spec-work/scripts/working-tree-fingerprint.cjs"
+            ],
+            "exit_code": 0,
+            "stdout": "{\"schema_version\":\"spec-work-working-tree-fingerprint/v1\",\"repo_root\":\"<fixture>\",\"head_sha\":\"6f3202b0ee62713e593c640f91c1fc7e4955d8e3\",\"fingerprint\":\"sha256:bb41591d8759dc8b5c151448cf7b602674138f2986b5d5361c58bdb5402a2e64\",\"dirty\":true,\"untracked_file_count\":2}\n",
+            "stderr": ""
+          },
+          {
+            "cwd": "<fixture>",
+            "argv": [
+              "/opt/homebrew/Cellar/node@22/22.22.3/bin/node",
+              "<spec-first>/bin/spec-first.js",
+              "internal",
+              "verification-run-summary",
+              "record",
+              "--workflow",
+              "spec-work",
+              "--input",
+              "<fixture>/.spec-first/workflows/spec-work/mini-ledger/consumer-final-b/recorder-input.json",
+              "--run-id",
+              "consumer-final-b",
+              "--target-repo",
+              "<fixture>",
+              "--json"
+            ],
+            "exit_code": 0,
+            "stdout": "{\n  \"status\": \"written\",\n  \"reason_code\": \"written\",\n  \"schema_version\": \"verification-run-summary.v1\",\n  \"run_summary_ref\": \".spec-first/workflows/spec-work/mini-ledger/consumer-final-b/verification-run-summary.json\",\n  \"checks\": [\n    {\n      \"id\": \"undo\",\n      \"status\": \"failed\",\n      \"reason_code\": \"exit-code-nonzero\"\n    }\n  ]\n}\n",
+            "stderr": ""
+          },
+          {
+            "cwd": "<fixture>",
+            "argv": [
+              "/opt/homebrew/Cellar/node@22/22.22.3/bin/node",
+              "<spec-first>/bin/spec-first.js",
+              "internal",
+              "honest-closeout",
+              "validate",
+              "--input",
+              "<fixture>/.spec-first/workflows/spec-work/mini-ledger/consumer-final-b/claims-input.json",
+              "--target-repo",
+              "<fixture>",
+              "--json"
+            ],
+            "exit_code": 0,
+            "stdout": "{\n  \"schema_version\": \"honest-closeout.v1\",\n  \"generated_at\": \"2026-11-29T12:47:49.819Z\",\n  \"overall\": \"degraded\",\n  \"overall_reason_code\": \"degraded-claim\",\n  \"claims\": [\n    {\n      \"claim_type\": \"validation\",\n      \"asserted_status\": \"failed\",\n      \"evidence_refs\": [\n        \"verification-run-summary:undo\"\n      ],\n      \"verdict\": \"degraded\",\n      \"reason_code\": \"validation-not-verified\"\n    }\n  ],\n  \"validation_scope\": \"current-worktree\"\n}\n",
+            "stderr": ""
+          },
+          {
+            "cwd": "<fixture>",
+            "argv": [
+              "/opt/homebrew/Cellar/node@22/22.22.3/bin/node",
+              "<spec-first>/skills/spec-work/scripts/working-tree-fingerprint.cjs"
+            ],
+            "exit_code": 0,
+            "stdout": "{\"schema_version\":\"spec-work-working-tree-fingerprint/v1\",\"repo_root\":\"<fixture>\",\"head_sha\":\"6f3202b0ee62713e593c640f91c1fc7e4955d8e3\",\"fingerprint\":\"sha256:bb41591d8759dc8b5c151448cf7b602674138f2986b5d5361c58bdb5402a2e64\",\"dirty\":true,\"untracked_file_count\":2}\n",
+            "stderr": ""
+          }
+        ]
+      }
+    }
+  }
+}

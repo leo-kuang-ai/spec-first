@@ -6,6 +6,7 @@ const QoderAdapter = require('./qoder');
 const OpenCodeAdapter = require('./opencode');
 const ZcodeAdapter = require('./zcode');
 const PiAdapter = require('./pi');
+const AgyAdapter = require('./agy');
 const { PLATFORM_REGISTRY } = require('./platform-registry');
 
 const adapters = {
@@ -17,6 +18,7 @@ const adapters = {
   opencode: new OpenCodeAdapter(),
   zcode: new ZcodeAdapter(),
   pi: new PiAdapter(),
+  agy: new AgyAdapter(),
 };
 
 /**

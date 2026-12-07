@@ -13,7 +13,7 @@
 //   - surface a CodeGraph daemon-cleanup action (spec-first does not force-kill
 //     provider daemons; it reports the action).
 //
-// Deleting the requirement folder itself removes everything (per-需求 isolation,
+// Deleting the requirement folder itself removes everything (per-requirement isolation,
 // no machine-global residue). `exec` is injectable for tests.
 
 const fs = require('node:fs');
@@ -21,10 +21,10 @@ const path = require('node:path');
 const { assertContainedPath } = require('./path-safety.cjs');
 const { resolveGitPath } = require('./git-path.cjs');
 const { removeManagedExclude } = require('./workspace-git-exclude.cjs');
-const { resolveWorkspaceTargets } = require('./workspace-target.cjs');
+const { resolveWorkspaceTargets, workspaceTargetError } = require('./workspace-target.cjs');
 const { stripRoutingInstruction } = require('./workspace-routing-inject.cjs');
 const { defaultWorkspaceExec } = require('./workspace-exec.cjs');
-const { readWorkspaceGraphState, resolveStateRepoIds } = require('./workspace-graph-state.cjs');
+const { readWorkspaceGraphState, splitStateRepoIds } = require('./workspace-graph-state.cjs');
 const {
   probeChildHookMarker,
   removeWorkspaceChildHook,
@@ -47,6 +47,8 @@ function runWorkspaceGraphClean({
   if (initial.targets.topology !== 'requirement-workspace') {
     return ineligibleCleanResult(initial.targets);
   }
+  const initialError = invalidCleanResult(initial.targets);
+  if (initialError) return initialError;
 
   const lifecycle = acquireWorkspaceGraphLifecycleLease({
     workspaceRoot: initial.targets.workspace_root,
@@ -90,11 +92,15 @@ function runWorkspaceGraphClean({
 
 function resolveCleanContext({ cwd, repos, allowDiscovery }) {
   const stateResult = readWorkspaceGraphState(cwd);
-  const effectiveRepos = repos.length > 0 ? repos : resolveStateRepoIds(stateResult);
-  const targets = resolveWorkspaceTargets({ cwd, repos: effectiveRepos, allowDiscovery });
+  const stateMembers = splitStateRepoIds(stateResult);
+  const effectiveRepos = repos.length > 0 ? repos : stateMembers.present;
+  const targets = resolveWorkspaceTargets({ cwd, repos: effectiveRepos, allowDiscovery: allowDiscovery || stateResult.status !== 'ready' });
+  const requestedRoots = new Set(repos.map((repo) => path.resolve(cwd, String(repo).trim().replaceAll('\\', '/'))));
   return {
     stateResult,
+    stateMembers,
     targets,
+    requestedRoots,
     explicitRefreshState: stateResult.status === 'ready'
       && stateResult.state.refresh_mode === 'explicit',
     specFirstHookState: stateResult.status === 'ready'
@@ -112,48 +118,48 @@ function runWorkspaceGraphCleanOwned({
 }) {
   const {
     targets,
+    stateMembers,
     explicitRefreshState,
     specFirstHookState,
   } = context;
   if (targets.topology !== 'requirement-workspace') {
     return ineligibleCleanResult(targets);
   }
-  if (targets.manifest_error) {
-    return {
-      schema_version: 'workspace-graph-clean.v1',
-      status: 'failed',
-      topology: targets.topology,
-      reason_code: targets.manifest_error,
-      workspace_root: targets.workspace_root,
-      repos: [],
-      routing: null,
-    };
-  }
-  if (targets.ambiguous.length > 0) {
-    return {
-      schema_version: 'workspace-graph-clean.v1',
-      status: 'failed',
-      topology: targets.topology,
-      reason_code: 'workspace-targets-ambiguous',
-      workspace_root: targets.workspace_root,
-      repos: [],
-      routing: null,
-    };
-  }
+  const selectionError = invalidCleanResult(targets);
+  if (selectionError) return selectionError;
 
   const workspaceRoot = targets.workspace_root;
-  const confirmed = targets.repos.filter((repo) => !repo.needs_confirm);
-  const pendingConfirm = targets.repos.filter((repo) => repo.needs_confirm);
-  if (confirmed.length === 0 && pendingConfirm.length > 0) {
+  const confirmed = targets.repos.filter((repo) => !repo.needs_confirm
+    && (!context.requestedRoots.size || context.requestedRoots.has(repo.git_root)));
+  const knownMembers = new Set([...stateMembers.present, ...targets.repos.map((repo) => repo.repo_id)]);
+  for (const repo of confirmed) knownMembers.delete(repo.repo_id);
+  const pendingConfirm = [...knownMembers].sort();
+  if (!confirmed.length || pendingConfirm.length) {
     return {
       schema_version: 'workspace-graph-clean.v1',
-      status: 'needs-confirmation',
+      status: confirmed.length ? 'partial' : 'needs-confirmation',
       topology: targets.topology,
       reason_code: 'workspace-repos-need-confirmation',
       workspace_root: workspaceRoot,
-      pending_confirm: pendingConfirm.map((repo) => repo.repo_id),
+      pending_confirm: pendingConfirm,
+      missing_state_members: stateMembers.gone,
+      workspace_graphify_status: 'preserved',
+      workspace_graphify_removed: false,
+      next_action: '未清理任何仓或共享图。先用 --workspace-graph-status 核对成员；仅在确认清理整个工作区后，用完整仓清单重试。',
       repos: [],
       routing: null,
+    };
+  }
+  const graphifyRoots = ['graphify-out', '.graphify'].map((name) => path.join(workspaceRoot, name));
+  const unclaimed = unclaimedGraphDirectories(workspaceRoot, graphifyRoots, confirmed);
+  if (unclaimed.length) {
+    return {
+      schema_version: 'workspace-graph-clean.v1', status: 'partial', topology: targets.topology,
+      reason_code: 'workspace-graph-directory-unconfirmed', workspace_root: workspaceRoot,
+      repos: [], routing: null, workspace_graphify_status: 'preserved', workspace_graphify_removed: false,
+      unconfirmed_paths: unclaimed,
+      missing_state_members: stateMembers.gone,
+      next_action: '未执行清理。核对 unconfirmed_paths 中的目录归属；先保全移出清单的仓图，再重试。',
     };
   }
   const repoResults = [];
@@ -171,14 +177,14 @@ function runWorkspaceGraphCleanOwned({
       reason_code: '',
     };
 
-    // 1. 删除 contained 的 per-child .codegraph/。
+    // 1. Remove the per-child .codegraph/ directory.
     const codegraphDir = path.join(repo.git_root, '.codegraph');
     const codegraph = safeRemoveDir(workspaceRoot, codegraphDir);
     entry.codegraph_status = codegraph.status;
     entry.codegraph_removed = codegraph.removed;
     if (!codegraph.ok) entry.reason_code = codegraph.reason_code;
 
-    // 2. 幂等移除自身管理的 exclude block。
+    // 2. Idempotent removal of an exclude block managed by itself.
     const excl = safe(() => removeManagedExclude(repo.git_root, workspaceRoot));
     entry.exclude_status = excl && excl.ok ? (excl.changed ? 'removed' : 'absent') : 'failed';
     entry.exclude_removed = Boolean(excl && excl.ok && excl.changed);
@@ -186,8 +192,8 @@ function runWorkspaceGraphCleanOwned({
       entry.reason_code = excl && excl.reason_code ? excl.reason_code : 'exclude-remove-failed';
     }
 
-    // 3. State 只提供已知 posture；实际 cleanup 还会探测 contained hook marker，
-    //    因而旧/损坏 receipt 也不会让 spec-first managed block 变成孤儿。
+    // 3. State provides only known posture; actual cleanup will also detect contained hook marker.
+    //    Therefore, old or damaged receipts will not cause a spec-first managed block to become an orphan.
     const hooks = resolveHooksPath(repo.git_root);
     let shouldUninstallLegacyHook = false;
     if (!hooks.ok) {
@@ -253,15 +259,15 @@ function runWorkspaceGraphCleanOwned({
     repoResults.push(entry);
   }
 
-  // 4. 只剥离 workspace host 入口文档中的 managed routing block。
+  // 4. Extract only the managed routing block from the workspace host entry documentation.
   let routing = null;
   if (stripRouting) {
     lifecycle.assertOwned('before-routing-clean');
     routing = safe(() => stripRoutingInstruction({ workspaceRoot, hosts }));
   }
 
-  // Legacy hook 清理属于请求的生命周期；containment block 必须返回 partial，
-  // 同时保持外部路径不变。
+  // Legacy hook cleanup belongs to the request lifecycle; containment block must return partial
+  // While keeping the external path unchanged.
   const repoFailed = repoResults.some((repo) => (
     repo.codegraph_status === 'failed'
     || repo.exclude_status === 'failed'
@@ -272,34 +278,58 @@ function runWorkspaceGraphCleanOwned({
     : false;
   const childOrRoutingFailed = repoFailed || routingFailed;
 
-  // 5. 只有 child/routing 已清理成功才删除 state/tree；否则保留 receipt 供裸重试。
-  const graphifyRoots = [
-    path.join(workspaceRoot, 'graphify-out'),
-    path.join(workspaceRoot, '.graphify'),
-  ];
+  // 5. Only remove state/tree after successfully cleaning up child/routing; otherwise retain receipt for bare retry.
   lifecycle.assertOwned('before-workspace-artifact-clean');
   const graphify = childOrRoutingFailed
     ? { ok: true, status: 'preserved', removed: false, reason_code: '' }
     : removeWorkspaceGraphRoots(workspaceRoot, graphifyRoots);
   const failed = childOrRoutingFailed || !graphify.ok;
-  const needsConfirmation = pendingConfirm.length > 0;
 
   return {
     schema_version: 'workspace-graph-clean.v1',
-    status: failed || needsConfirmation ? 'partial' : 'complete',
+    status: failed ? 'partial' : 'complete',
     topology: targets.topology,
     workspace_root: workspaceRoot,
     repos: repoResults,
-    pending_confirm: pendingConfirm.map((repo) => repo.repo_id),
+    pending_confirm: [],
+    missing_state_members: stateMembers.gone,
     workspace_graphify_status: graphify.status,
     workspace_graphify_removed: graphify.removed,
     routing,
     // spec-first does not force-kill provider daemons; report the action for the user/host.
     codegraph_daemon_action: 'run `codegraph daemon` to stop any watcher bound to a removed workspace',
-    reason_code: failed
-      ? 'workspace-clean-partial'
-      : (needsConfirmation ? 'workspace-repos-need-confirmation' : ''),
+    reason_code: failed ? 'workspace-clean-partial' : '',
   };
+}
+
+function invalidCleanResult(targets) {
+  const issue = workspaceTargetError(targets);
+  return issue ? { ...ineligibleCleanResult(targets), status: 'failed', ...issue } : null;
+}
+
+function unclaimedGraphDirectories(workspaceRoot, roots, repos) {
+  const unknown = [];
+  const selected = new Set(repos.map((repo) => path.relative(workspaceRoot, repo.git_root)));
+  function check(directory, prefix) {
+    let entries;
+    try {
+      assertContainedPath(workspaceRoot, directory);
+      entries = fs.readdirSync(directory, { withFileTypes: true });
+    } catch (error) {
+      if (error.code !== 'ENOENT') unknown.push(path.relative(workspaceRoot, directory));
+      return;
+    }
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+      const member = path.join(prefix, entry.name);
+      if (selected.has(member)) continue;
+      const child = path.join(directory, entry.name);
+      if (repos.some((repo) => path.relative(workspaceRoot, repo.git_root).startsWith(`${member}${path.sep}`))) check(child, member);
+      else unknown.push(path.relative(workspaceRoot, child));
+    }
+  }
+  for (const directory of roots) check(directory, '');
+  return unknown.sort();
 }
 
 function ineligibleCleanResult(targets) {

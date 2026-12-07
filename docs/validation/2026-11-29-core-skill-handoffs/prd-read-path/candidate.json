@@ -1,0 +1,345 @@
+{
+  "purpose": "提供从本轮 A 来源重建 B1 的两个源文件差异，供隔离试装。生产采用决定见本目录报告。",
+  "projection": "src/cli/plugin-sync.js#syncSkills",
+  "original_package": {
+    "schema_version": 1,
+    "host": "codex",
+    "projection": "src/cli/plugin-sync.js#syncSkills",
+    "material_sha256": "58d8d751d6e9616ddbb969d2d07467d48f31b2749a232ae475b7065a69d54323",
+    "protocol_sha256": "8e05ec99b3ea3d81c4f3a50be42b766681862421712153628fbc102a4bc07c88",
+    "projection_source_sha256": "9f0d78e8fdc704d877e2fc3276f9d1b0ca95fb3e83fab019c548f05463687f9a",
+    "codex_adapter_sha256": "4c2d0d89d81e45a5387221c4b295866a13081f1eb646471babc5f20ad1b99a7d",
+    "source_changes": [
+      "references/grill-with-docs-integration.md",
+      "references/grill-with-docs-upstream-snapshot.md"
+    ],
+    "codex_changes": [
+      "references/grill-with-docs-integration.md",
+      "references/grill-with-docs-upstream-snapshot.md"
+    ],
+    "optional_reference": "references/grill-with-docs-upstream-snapshot.md",
+    "history_utf8_bytes": 3352,
+    "history_sha256": "1ced7c2ac7367456efbf892ca27b53c94318ab47e0e740be753acdadc5b3ceeb",
+    "replay_patch_sha256": "e7f2c8ec6ca9e913ac2c8b396d783a7c781f8da9087f10f45dec6f068a54ee9d",
+    "patch_reconstructed_candidate": true,
+    "variants": {
+      "A": {
+        "source_entry": "source/A/skills/spec-prd/SKILL.md",
+        "codex_entry": "hosts/A/.agents/skills/spec-prd/SKILL.md",
+        "source_files": 58,
+        "codex_files": 23,
+        "source_inventory_sha256": "4a775d791249f6f41d1e355557d67bd998534dd738b8619bf605588fd1beceaa",
+        "codex_inventory_sha256": "141fac93b5e0558618ddb6b136d479cef09fb863c46bc566c98feb3ad7082641",
+        "entry_sha256": "f9e31ac28716d73d640fbc0bcd23d9d9b5d397d386cf8367744bc01837cc839f",
+        "codex_default_bytes": 12667,
+        "codex_default_sha256": "cfb0ddcac01e085e7a3d8f4baa63b2d715a0675880e8e42e05c7e34211859952",
+        "codex_local_rules_sha256": "8d1943c5bf6f3f372f7614f96af7b25a108e7c69c1fcbbbd58661f030b657f06"
+      },
+      "B": {
+        "source_entry": "source/B/skills/spec-prd/SKILL.md",
+        "codex_entry": "hosts/B/.agents/skills/spec-prd/SKILL.md",
+        "source_files": 59,
+        "codex_files": 24,
+        "source_inventory_sha256": "fb0a4befdc5c3a348d3531c4d4fde250a4d4900852cee1a3c6815b9f650b676e",
+        "codex_inventory_sha256": "c1c1b18ce65bee1d65357394a2025b0a0721531eac092f7edf9a8935cfce2c6b",
+        "entry_sha256": "f9e31ac28716d73d640fbc0bcd23d9d9b5d397d386cf8367744bc01837cc839f",
+        "codex_default_bytes": 9662,
+        "codex_default_sha256": "b72013a00f89330ea7e559ec3f678a36fa8baad96539670326c09642d124658b",
+        "codex_local_rules_sha256": "8d1943c5bf6f3f372f7614f96af7b25a108e7c69c1fcbbbd58661f030b657f06"
+      }
+    }
+  },
+  "old_entry_checks": {
+    "A": {
+      "entry_resource_paths": [
+        "assets/overlays/securities.md",
+        "assets/templates/00-generic.md",
+        "assets/templates/10-app.md",
+        "assets/templates/20-admin.md",
+        "assets/templates/30-backend.md",
+        "assets/templates/40-h5-pc.md",
+        "assets/templates/50-cli-devtool.md",
+        "assets/templates/60-mixed.md",
+        "assets/templates/70-large-requirement-index.md",
+        "references/design-source-evidence.md",
+        "references/domain-language-and-decision-ledger.md",
+        "references/evidence-and-topology.md",
+        "references/grill-with-docs-integration.md",
+        "references/large-input-checkpoint.md",
+        "references/prd-output-template.md",
+        "references/prd-readiness-lens.md",
+        "references/product-analysis-lite.md",
+        "references/product-expert-lens.md",
+        "scripts/check-glossary-drift.js",
+        "scripts/finalize-prd-artifact.js",
+        "scripts/lib/reason-codes.js"
+      ],
+      "jest_exit": 0,
+      "tests": [
+        {
+          "file": "tests/unit/plugin-modules.test.js",
+          "name": "preserves support-file identity, metadata, and cross-host semantics across every host projection path",
+          "status": "passed"
+        },
+        {
+          "file": "tests/unit/requirements-language-promotion-contracts.test.js",
+          "name": "spec-prd closes locally and emits candidates without project mutation",
+          "status": "passed"
+        },
+        {
+          "file": "tests/unit/spec-prd-template-assets.test.js",
+          "name": "routes templates lazily from the skill entry contract",
+          "status": "passed"
+        }
+      ]
+    },
+    "B": {
+      "entry_resource_paths": [
+        "assets/overlays/securities.md",
+        "assets/templates/00-generic.md",
+        "assets/templates/10-app.md",
+        "assets/templates/20-admin.md",
+        "assets/templates/30-backend.md",
+        "assets/templates/40-h5-pc.md",
+        "assets/templates/50-cli-devtool.md",
+        "assets/templates/60-mixed.md",
+        "assets/templates/70-large-requirement-index.md",
+        "references/design-source-evidence.md",
+        "references/domain-language-and-decision-ledger.md",
+        "references/evidence-and-topology.md",
+        "references/grill-with-docs-integration.md",
+        "references/large-input-checkpoint.md",
+        "references/prd-output-template.md",
+        "references/prd-readiness-lens.md",
+        "references/product-analysis-lite.md",
+        "references/product-expert-lens.md",
+        "scripts/check-glossary-drift.js",
+        "scripts/finalize-prd-artifact.js",
+        "scripts/lib/reason-codes.js"
+      ],
+      "jest_exit": 1,
+      "tests": [
+        {
+          "file": "tests/unit/plugin-modules.test.js",
+          "name": "preserves support-file identity, metadata, and cross-host semantics across every host projection path",
+          "status": "failed"
+        },
+        {
+          "file": "tests/unit/requirements-language-promotion-contracts.test.js",
+          "name": "spec-prd closes locally and emits candidates without project mutation",
+          "status": "passed"
+        },
+        {
+          "file": "tests/unit/spec-prd-template-assets.test.js",
+          "name": "routes templates lazily from the skill entry contract",
+          "status": "passed"
+        }
+      ]
+    }
+  },
+  "ready_patch_receipt": {
+    "schema_version": 1,
+    "source_entry": "source/B1/skills/spec-prd/SKILL.md",
+    "codex_entry": "hosts/B1/.agents/skills/spec-prd/SKILL.md",
+    "source_inventory_sha256": "19e8b7aae8161c9ad9441b7a0ce4b750d63e295ab0acd65d5d12587cead89507",
+    "codex_inventory_sha256": "8cb7ae9e843c60c26658fba31c2ea0b8ec753215e2f485b77ce4336d2ecba2c3",
+    "codex_default_sha256": "b72013a00f89330ea7e559ec3f678a36fa8baad96539670326c09642d124658b",
+    "codex_default_bytes": 9662,
+    "optional_file": "references/grill-with-docs-upstream-snapshot.md",
+    "optional_bytes": 3453,
+    "optional_sha256": "4873f96f938a5d6c7d56307acd1e4702d1d50eaa2d02ae80dd6b23a748cf15d5",
+    "history_byte_offset": 0,
+    "history_bytes": 3352,
+    "history_sha256": "1ced7c2ac7367456efbf892ca27b53c94318ab47e0e740be753acdadc5b3ceeb",
+    "return_href": "./grill-with-docs-integration.md#original-behavior-contract",
+    "return_target_verified": true,
+    "patch_sha256": "8a8dd885410b32bb11d6c60da9fd9dc81cddcf5d9f134db9d4fbd6c15534ea14",
+    "strict_whitespace_check_and_apply": true,
+    "replay_and_projection_verified": true,
+    "frozen_ab_receipt_sha256": "328db3061fe3505e6bb53f8a082b723bfb4d0c68e3de1bb9d7c58a155f9d699a"
+  },
+  "migrated_entry_checks": {
+    "schema_version": 1,
+    "command": [
+      "node",
+      "./check-entry.cjs",
+      "--migration"
+    ],
+    "runtime": {
+      "node": "v22.22.3",
+      "jest": "29.7.0"
+    },
+    "tested_hosts": [
+      "claude",
+      "codex",
+      "cursor",
+      "kiro",
+      "qoder",
+      "opencode",
+      "zcode",
+      "pi"
+    ],
+    "test_sha256": {
+      "tests/unit/plugin-modules.test.js": "631ece6428fcaf1045b3debf13ca08aced726a7ccfa8eeb7c850769d3ae23525",
+      "tests/unit/requirements-language-promotion-contracts.test.js": "60d8660071ee1329c62ba14963894d94f0d1cf000495c8ae4e40490964d623bb",
+      "tests/unit/spec-prd-template-assets.test.js": "fac9559cc0f20abaa26308c926a107359e38ed038ac3afa251ece81b9e6a4543"
+    },
+    "variants": {
+      "A": {
+        "source_sha256": "4a775d791249f6f41d1e355557d67bd998534dd738b8619bf605588fd1beceaa",
+        "codex_sha256": "141fac93b5e0558618ddb6b136d479cef09fb863c46bc566c98feb3ad7082641"
+      },
+      "B1": {
+        "source_sha256": "19e8b7aae8161c9ad9441b7a0ce4b750d63e295ab0acd65d5d12587cead89507",
+        "codex_sha256": "8cb7ae9e843c60c26658fba31c2ea0b8ec753215e2f485b77ce4336d2ecba2c3",
+        "patch_sha256": "8a8dd885410b32bb11d6c60da9fd9dc81cddcf5d9f134db9d4fbd6c15534ea14",
+        "added_file": "skills/spec-prd/references/grill-with-docs-upstream-snapshot.md",
+        "added_file_sha256": "4873f96f938a5d6c7d56307acd1e4702d1d50eaa2d02ae80dd6b23a748cf15d5",
+        "preserved_history_sha256": "1ced7c2ac7367456efbf892ca27b53c94318ab47e0e740be753acdadc5b3ceeb"
+      }
+    },
+    "cases": {
+      "A": {
+        "entry_resource_paths": [
+          "assets/overlays/securities.md",
+          "assets/templates/00-generic.md",
+          "assets/templates/10-app.md",
+          "assets/templates/20-admin.md",
+          "assets/templates/30-backend.md",
+          "assets/templates/40-h5-pc.md",
+          "assets/templates/50-cli-devtool.md",
+          "assets/templates/60-mixed.md",
+          "assets/templates/70-large-requirement-index.md",
+          "references/design-source-evidence.md",
+          "references/domain-language-and-decision-ledger.md",
+          "references/evidence-and-topology.md",
+          "references/grill-with-docs-integration.md",
+          "references/large-input-checkpoint.md",
+          "references/prd-output-template.md",
+          "references/prd-readiness-lens.md",
+          "references/product-analysis-lite.md",
+          "references/product-expert-lens.md",
+          "scripts/check-glossary-drift.js",
+          "scripts/finalize-prd-artifact.js",
+          "scripts/lib/reason-codes.js"
+        ],
+        "jest_exit": 0,
+        "tests": [
+          {
+            "file": "tests/unit/plugin-modules.test.js",
+            "name": "preserves support-file identity, metadata, and cross-host semantics across every host projection path",
+            "status": "passed"
+          },
+          {
+            "file": "tests/unit/requirements-language-promotion-contracts.test.js",
+            "name": "spec-prd closes locally and emits candidates without project mutation",
+            "status": "passed"
+          },
+          {
+            "file": "tests/unit/spec-prd-template-assets.test.js",
+            "name": "routes templates lazily from the skill entry contract",
+            "status": "passed"
+          }
+        ],
+        "counts": {
+          "passed": 3,
+          "failed": 0
+        }
+      },
+      "B1": {
+        "entry_resource_paths": [
+          "assets/overlays/securities.md",
+          "assets/templates/00-generic.md",
+          "assets/templates/10-app.md",
+          "assets/templates/20-admin.md",
+          "assets/templates/30-backend.md",
+          "assets/templates/40-h5-pc.md",
+          "assets/templates/50-cli-devtool.md",
+          "assets/templates/60-mixed.md",
+          "assets/templates/70-large-requirement-index.md",
+          "references/design-source-evidence.md",
+          "references/domain-language-and-decision-ledger.md",
+          "references/evidence-and-topology.md",
+          "references/grill-with-docs-integration.md",
+          "references/large-input-checkpoint.md",
+          "references/prd-output-template.md",
+          "references/prd-readiness-lens.md",
+          "references/product-analysis-lite.md",
+          "references/product-expert-lens.md",
+          "scripts/check-glossary-drift.js",
+          "scripts/finalize-prd-artifact.js",
+          "scripts/lib/reason-codes.js"
+        ],
+        "jest_exit": 0,
+        "tests": [
+          {
+            "file": "tests/unit/plugin-modules.test.js",
+            "name": "preserves support-file identity, metadata, and cross-host semantics across every host projection path",
+            "status": "passed"
+          },
+          {
+            "file": "tests/unit/requirements-language-promotion-contracts.test.js",
+            "name": "spec-prd closes locally and emits candidates without project mutation",
+            "status": "passed"
+          },
+          {
+            "file": "tests/unit/spec-prd-template-assets.test.js",
+            "name": "routes templates lazily from the skill entry contract",
+            "status": "passed"
+          }
+        ],
+        "counts": {
+          "passed": 3,
+          "failed": 0
+        }
+      },
+      "B1-missing-domain-modeling": {
+        "entry_resource_paths": [
+          "assets/overlays/securities.md",
+          "assets/templates/00-generic.md",
+          "assets/templates/10-app.md",
+          "assets/templates/20-admin.md",
+          "assets/templates/30-backend.md",
+          "assets/templates/40-h5-pc.md",
+          "assets/templates/50-cli-devtool.md",
+          "assets/templates/60-mixed.md",
+          "assets/templates/70-large-requirement-index.md",
+          "references/design-source-evidence.md",
+          "references/domain-language-and-decision-ledger.md",
+          "references/evidence-and-topology.md",
+          "references/grill-with-docs-integration.md",
+          "references/large-input-checkpoint.md",
+          "references/prd-output-template.md",
+          "references/prd-readiness-lens.md",
+          "references/product-analysis-lite.md",
+          "references/product-expert-lens.md",
+          "scripts/check-glossary-drift.js",
+          "scripts/finalize-prd-artifact.js",
+          "scripts/lib/reason-codes.js"
+        ],
+        "jest_exit": 1,
+        "tests": [
+          {
+            "file": "tests/unit/plugin-modules.test.js",
+            "name": "preserves support-file identity, metadata, and cross-host semantics across every host projection path",
+            "status": "failed"
+          }
+        ],
+        "counts": {
+          "passed": 0,
+          "failed": 1
+        },
+        "negative_control": {
+          "source_relative_path": "skills/spec-prd/references/grill-with-docs-upstream-snapshot.md",
+          "removed_utf8": "name: domain-modeling\n",
+          "bytes_removed": 22,
+          "before_sha256": "4873f96f938a5d6c7d56307acd1e4702d1d50eaa2d02ae80dd6b23a748cf15d5",
+          "after_sha256": "5cdcff3d61371086a2ba8acded2059c5ba801faeccdd21e26003ab2765e4008a",
+          "observed_missing_marker": "name: domain-modeling",
+          "reason": "新版合同实际读取可选历史文件，三份上游标记中缺少 domain-modeling，投射用例返回失败。"
+        }
+      }
+    }
+  },
+  "source_delta": "diff --git a/skills/spec-prd/references/grill-with-docs-integration.md b/skills/spec-prd/references/grill-with-docs-integration.md\nindex 45c09df..f5f44be 100644\n--- a/skills/spec-prd/references/grill-with-docs-integration.md\n+++ b/skills/spec-prd/references/grill-with-docs-integration.md\n@@ -33,75 +33,10 @@ Do not skip this mode merely because the input looks small. First perform source\n \n ## Embedded Upstream Source Snapshot\n \n-This section is the package-local source snapshot for the upstream benchmark. It makes `spec-prd` self-contained at runtime: agents read this reference, not `/Users/kuang/xiaobu/skills/...`, to recover the original `grill-with-docs` execution discipline. The snapshot anchors behavior only; the adapted `spec-prd` rules below remain the executable local contract. Do not expose these upstream files as separate public entrypoints, and do not copy their artifact topology over the PRD chain.\n+需要核对上游出处时，可查阅[历史原文](./grill-with-docs-upstream-snapshot.md)。\n \n The embedded upstream snapshot is historical input, not mutation authorization. Any quoted instruction to create or update glossary/context/ADR files is superseded by the adapted candidate-only contract below.\n \n-Snapshot source paths and date:\n-\n-- `/Users/kuang/xiaobu/skills/skills/engineering/grill-with-docs/SKILL.md`\n-- `/Users/kuang/xiaobu/skills/skills/productivity/grilling/SKILL.md`\n-- `/Users/kuang/xiaobu/skills/skills/engineering/domain-modeling/SKILL.md`\n-- snapshot_date: `2026-06-27`\n-\n-### Upstream `grill-with-docs/SKILL.md`\n-\n-```md\n----\n-name: grill-with-docs\n-description: A relentless interview to sharpen a plan or design through source-first questions and concrete scenarios.\n-disable-model-invocation: true\n----\n-\n-Run a `/grilling` session, using the `/domain-modeling` skill.\n-```\n-\n-### Upstream `grilling/SKILL.md`\n-\n-```md\n----\n-name: grilling\n-description: Interview the user relentlessly about a plan or design. Use when the user wants to stress-test a plan before building, or uses any 'grill' trigger phrases.\n----\n-\n-Interview me relentlessly about every aspect of this plan until we reach a shared understanding. Walk down each branch of the design tree, resolving dependencies between decisions one-by-one. For each question, provide your recommended answer.\n-\n-Ask the questions one at a time, waiting for feedback on each question before continuing. Asking multiple questions at once is bewildering.\n-\n-If a question can be answered by exploring the codebase, explore the codebase instead.\n-```\n-\n-### Upstream `domain-modeling/SKILL.md`\n-\n-```md\n----\n-name: domain-modeling\n-description: Build and sharpen a project's domain model by clarifying terminology, boundaries, and decisions.\n----\n-\n-# Domain Modeling\n-\n-Actively sharpen the domain model by challenging terms, inventing relevant edge-case scenarios, and making decisions explicit in the current requirements artifact.\n-\n-## During the session\n-\n-### Challenge against the glossary\n-\n-When the user uses a term that conflicts with the existing language in `CONTEXT.md`, call it out immediately. \"Your glossary defines 'cancellation' as X, but you seem to mean Y — which is it?\"\n-\n-### Sharpen fuzzy language\n-\n-When the user uses vague or overloaded terms, propose a precise canonical term. \"You're saying 'account' — do you mean the Customer or the User? Those are different things.\"\n-\n-### Discuss concrete scenarios\n-\n-When domain relationships are being discussed, stress-test them with specific scenarios. Invent scenarios that probe edge cases and force the user to be precise about the boundaries between concepts.\n-\n-### Cross-reference with code\n-\n-When the user states how something works, check whether the code agrees. If you find a contradiction, surface it: \"Your code cancels entire Orders, but you just said partial cancellation is possible — which is right?\"\n-```\n-\n ## Original Behavior Contract\n \n Interview the owner relentlessly about every aspect of the plan or PRD until there is shared understanding. Walk down each branch of the design tree and resolve dependencies between decisions one by one.\ndiff --git a/skills/spec-prd/references/grill-with-docs-upstream-snapshot.md b/skills/spec-prd/references/grill-with-docs-upstream-snapshot.md\nnew file mode 100644\nindex 0000000..c820e0c\n--- /dev/null\n+++ b/skills/spec-prd/references/grill-with-docs-upstream-snapshot.md\n@@ -0,0 +1,72 @@\n+## Embedded Upstream Source Snapshot\n+\n+This section is the package-local source snapshot for the upstream benchmark. It makes `spec-prd` self-contained at runtime: agents read this reference, not `/Users/kuang/xiaobu/skills/...`, to recover the original `grill-with-docs` execution discipline. The snapshot anchors behavior only; the adapted `spec-prd` rules below remain the executable local contract. Do not expose these upstream files as separate public entrypoints, and do not copy their artifact topology over the PRD chain.\n+\n+The embedded upstream snapshot is historical input, not mutation authorization. Any quoted instruction to create or update glossary/context/ADR files is superseded by the adapted candidate-only contract below.\n+\n+Snapshot source paths and date:\n+\n+- `/Users/kuang/xiaobu/skills/skills/engineering/grill-with-docs/SKILL.md`\n+- `/Users/kuang/xiaobu/skills/skills/productivity/grilling/SKILL.md`\n+- `/Users/kuang/xiaobu/skills/skills/engineering/domain-modeling/SKILL.md`\n+- snapshot_date: `2026-06-27`\n+\n+### Upstream `grill-with-docs/SKILL.md`\n+\n+```md\n+---\n+name: grill-with-docs\n+description: A relentless interview to sharpen a plan or design through source-first questions and concrete scenarios.\n+disable-model-invocation: true\n+---\n+\n+Run a `/grilling` session, using the `/domain-modeling` skill.\n+```\n+\n+### Upstream `grilling/SKILL.md`\n+\n+```md\n+---\n+name: grilling\n+description: Interview the user relentlessly about a plan or design. Use when the user wants to stress-test a plan before building, or uses any 'grill' trigger phrases.\n+---\n+\n+Interview me relentlessly about every aspect of this plan until we reach a shared understanding. Walk down each branch of the design tree, resolving dependencies between decisions one-by-one. For each question, provide your recommended answer.\n+\n+Ask the questions one at a time, waiting for feedback on each question before continuing. Asking multiple questions at once is bewildering.\n+\n+If a question can be answered by exploring the codebase, explore the codebase instead.\n+```\n+\n+### Upstream `domain-modeling/SKILL.md`\n+\n+```md\n+---\n+name: domain-modeling\n+description: Build and sharpen a project's domain model by clarifying terminology, boundaries, and decisions.\n+---\n+\n+# Domain Modeling\n+\n+Actively sharpen the domain model by challenging terms, inventing relevant edge-case scenarios, and making decisions explicit in the current requirements artifact.\n+\n+## During the session\n+\n+### Challenge against the glossary\n+\n+When the user uses a term that conflicts with the existing language in `CONTEXT.md`, call it out immediately. \"Your glossary defines 'cancellation' as X, but you seem to mean Y — which is it?\"\n+\n+### Sharpen fuzzy language\n+\n+When the user uses vague or overloaded terms, propose a precise canonical term. \"You're saying 'account' — do you mean the Customer or the User? Those are different things.\"\n+\n+### Discuss concrete scenarios\n+\n+When domain relationships are being discussed, stress-test them with specific scenarios. Invent scenarios that probe edge cases and force the user to be precise about the boundaries between concepts.\n+\n+### Cross-reference with code\n+\n+When the user states how something works, check whether the code agrees. If you find a contradiction, surface it: \"Your code cancels entire Orders, but you just said partial cancellation is possible — which is right?\"\n+```\n+\n+返回 [spec-prd 本地执行约定](./grill-with-docs-integration.md#original-behavior-contract)。\n"
+}

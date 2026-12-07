@@ -21,6 +21,8 @@ If the run pauses, becomes headless, or approaches a context reset after any dur
 
 #### Project-level promotion candidates — after Product Contract-local closure
 
+When handing off candidate terms that affect a requirements decision, record their meanings, relationships, and sources. The knowledge maintenance workflow verifies the candidates and decides which to publish in the glossary.
+
 Never create or modify `CONCEPTS.md`, a project glossary, `CONTEXT.md`, `CONTEXT-MAP.md`, or ADR files in this workflow. Existing project language is an advisory calibration source; if it conflicts with the current release slice, expose the conflict and close the required meaning inside the Product Contract.
 
 Only when a resolved term or decision clearly has cross-release reuse value, append a **project-level promotion candidate** to the Product Contract or closeout. Include target kind/path, proposed meaning, provenance, applicability scope, a real consumer, reuse rationale, invalidation condition, and the statement `not written by this workflow`. ADR candidates additionally require all three: hard to reverse, surprising without context, and a real tradeoff. If any qualification is missing, keep the result Product Contract-local. A later explicit knowledge-maintenance or document-editing request owns any mutation; do not auto-dispatch it.

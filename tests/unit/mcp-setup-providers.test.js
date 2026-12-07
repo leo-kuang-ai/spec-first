@@ -221,14 +221,14 @@ describe('CodeGraph provider', () => {
     const calls = [];
     const runner = (command, args) => {
       calls.push([command, ...args]);
-      if (args[0] === '--version') return success('codegraph 1.6.0');
+      if (args[0] === '--version') return success('codegraph 1.6.4');
       if (args[0] === 'init') {
         fs.mkdirSync(path.join(target, '.codegraph'), { recursive: true });
         fs.writeFileSync(path.join(target, '.codegraph', 'codegraph.db'), 'db');
         return success();
       }
       if (args[0] === 'status') return success(codegraphStatus(target));
-      if (args[0] === 'query') return success('{}');
+      if (args[0] === 'query') return success('[]');
       return failure(`unexpected ${command} ${args.join(' ')}`);
     };
     const context = {
@@ -237,7 +237,7 @@ describe('CodeGraph provider', () => {
       configured: true,
       repoRoot: target,
       env: {},
-      dependency: { package: '@colbymchenry/codegraph', version: '1.6.0' },
+      dependency: { package: '@colbymchenry/codegraph', version: '1.6.4' },
       runner,
     };
 
@@ -270,7 +270,7 @@ describe('CodeGraph provider', () => {
     const executable = path.join(binRoot, process.platform === 'win32' ? 'codegraph.cmd' : 'codegraph');
     fs.writeFileSync(executable, process.platform === 'win32' ? '@exit /b 0\r\n' : '#!/bin/sh\nexit 0\n');
     fs.chmodSync(executable, 0o755);
-    const runner = jest.fn(() => success('codegraph 1.6.0'));
+    const runner = jest.fn(() => success('codegraph 1.6.4'));
 
     const resolved = provider.resolveCodegraphCommand({
       repoRoot: target,
@@ -279,7 +279,7 @@ describe('CodeGraph provider', () => {
         PATH: binRoot,
         PATHEXT: '.CMD;.EXE',
       },
-      dependency: { version: '1.6.0' },
+      dependency: { version: '1.6.4' },
     }, target);
 
     expect(resolved).toMatchObject({ ok: true, command: executable });
@@ -305,7 +305,7 @@ describe('CodeGraph provider', () => {
     let statusCount = 0;
     const runner = (command, args) => {
       calls.push([command, ...args]);
-      if (args[0] === '--version') return success('codegraph 1.6.0');
+      if (args[0] === '--version') return success('codegraph 1.6.4');
       if (args[0] === 'init') {
         fs.mkdirSync(path.join(target, '.codegraph'), { recursive: true });
         fs.writeFileSync(path.join(target, '.codegraph', 'codegraph.db'), 'db');
@@ -317,6 +317,7 @@ describe('CodeGraph provider', () => {
         if (statusCount === 2) return success(codegraphStatus(target, { index: { state: 'complete', pendingRefs: 0, reindexRecommended: true } }));
         return success(codegraphStatus(target));
       }
+      if (args[0] === 'query') return success('[]');
       return success();
     };
 
@@ -327,7 +328,7 @@ describe('CodeGraph provider', () => {
       env: {},
       probeDependency: true,
       runner,
-      dependency: { package: '@colbymchenry/codegraph', version: '1.6.0' },
+      dependency: { package: '@colbymchenry/codegraph', version: '1.6.4' },
     });
     expect(plan).toMatchObject({ mutation: true, blocked: false, provider: 'codegraph' });
 
@@ -351,7 +352,7 @@ describe('CodeGraph provider', () => {
     const calls = [];
     const runner = (command, args) => {
       calls.push([command, ...args]);
-      if (args[0] === '--version') return success('codegraph 1.6.0');
+      if (args[0] === '--version') return success('codegraph 1.6.4');
       if (args[0] === 'init') {
         fs.mkdirSync(path.join(target, '.codegraph'), { recursive: true });
         fs.writeFileSync(path.join(target, '.codegraph', 'codegraph.db'), 'db');
@@ -368,7 +369,7 @@ describe('CodeGraph provider', () => {
       env: {},
       probeDependency: true,
       runner,
-      dependency: { package: '@colbymchenry/codegraph', version: '1.6.0' },
+      dependency: { package: '@colbymchenry/codegraph', version: '1.6.4' },
     });
     const result = provider.apply({ repoRoot: target, env: {}, runner, configured: true }, plan);
 
@@ -388,9 +389,9 @@ describe('CodeGraph provider', () => {
     fs.mkdirSync(path.join(target, '.codegraph'), { recursive: true });
     fs.writeFileSync(path.join(target, '.codegraph', 'codegraph.db'), 'db');
     const runner = (_command, args) => {
-      if (args[0] === '--version') return success('codegraph 1.6.0');
+      if (args[0] === '--version') return success('codegraph 1.6.4');
       if (args[0] === 'status') return success(codegraphStatus(target));
-      if (args[0] === 'query') return success('{}');
+      if (args[0] === 'query') return success('[{"node":{"name":"sample"}}]');
       return success();
     };
 
@@ -399,7 +400,7 @@ describe('CodeGraph provider', () => {
       env: {},
       runner,
       configured,
-      dependency: { version: '1.6.0' },
+      dependency: { version: '1.6.4' },
     });
 
     expect(result.readiness_status).toBe(expected);
@@ -438,7 +439,7 @@ describe('CodeGraph provider', () => {
     fs.mkdirSync(path.join(target, '.codegraph'), { recursive: true });
     fs.writeFileSync(path.join(target, '.codegraph', 'codegraph.db'), 'db');
     const runner = (_command, args) => {
-      if (args[0] === '--version') return success('codegraph 1.6.0');
+      if (args[0] === '--version') return success('codegraph 1.6.4');
       if (args[0] === 'status') return success(codegraphStatus(target, { pendingChanges: { added: 1, modified: 0, removed: 0 } }));
       return success();
     };
@@ -448,7 +449,7 @@ describe('CodeGraph provider', () => {
       env: {},
       runner,
       configured: true,
-      dependency: { version: '1.6.0' },
+      dependency: { version: '1.6.4' },
     });
 
     expect(result.readiness_status).toBe('unknown');
@@ -459,15 +460,17 @@ describe('CodeGraph provider', () => {
     );
   });
 
-  test('degrades when the real CodeGraph query probe fails after indexing', () => {
+  test.each([failure('query failed'), success('diagnostic'), success('{}'), success('[{}]'),
+    { ...success('[]'), stdout_truncated: true }, { ...success('[]'), timed_out: true },
+  ])('degrades on unsuccessful or malformed CodeGraph query output: %j', (queryResult) => {
     const provider = require('../../skills/spec-runtime-setup/scripts/providers/codegraph.cjs');
     const target = tempRepo('codegraph-query-failure');
     fs.mkdirSync(path.join(target, '.codegraph'), { recursive: true });
     fs.writeFileSync(path.join(target, '.codegraph', 'codegraph.db'), 'db');
     const runner = (_command, args) => {
-      if (args[0] === '--version') return success('codegraph 1.6.0');
+      if (args[0] === '--version') return success('codegraph 1.6.4');
       if (args[0] === 'status') return success(codegraphStatus(target));
-      if (args[0] === 'query') return failure('query failed');
+      if (args[0] === 'query') return queryResult;
       return success();
     };
     const context = {
@@ -476,7 +479,7 @@ describe('CodeGraph provider', () => {
       env: {},
       probeDependency: true,
       runner,
-      dependency: { package: '@colbymchenry/codegraph', version: '1.6.0' },
+      dependency: { package: '@colbymchenry/codegraph', version: '1.6.4' },
     };
 
     const result = provider.apply(context, provider.plan(context));
@@ -527,14 +530,17 @@ describe('CodeGraph provider', () => {
     ['worktree-mismatch', { worktreeMismatch: { worktreeRoot: '/other', indexRoot: '/old' } }],
     ['wrong-root', { projectPath: '/other' }],
     ['missing-pending', { pendingChanges: null }],
-  ])('CodeGraph JSON %s 不能仅因退出 0 成为 indexed 或执行 query', (_label, overrides) => {
+    ['truncated-status', {}, true],
+  ])('CodeGraph JSON %s 不能仅因退出 0 成为 indexed 或执行 query', (_label, overrides, truncated = false) => {
     const provider = require('../../skills/spec-runtime-setup/scripts/providers/codegraph.cjs');
     const target = tempRepo('codegraph-json');
     try {
       fs.mkdirSync(path.join(target, '.codegraph')); fs.writeFileSync(path.join(target, '.codegraph', 'codegraph.db'), 'db');
-      const runner = jest.fn((_command, args) => success(args[0] === '--version' ? 'codegraph 1.6.0' : codegraphStatus(target, overrides)));
-      const context = { repoRoot: target, env: {}, runner, configured: true, dependency: { version: '1.6.0' } };
-      const result = provider.apply(context, { mutation: true, dependency_version: '1.6.0', actions: [] });
+      const runner = jest.fn((_command, args) => args[0] === 'status'
+        ? { ...success(codegraphStatus(target, overrides)), stdout_truncated: truncated }
+        : success(args[0] === '--version' ? 'codegraph 1.6.4' : '[]'));
+      const context = { repoRoot: target, env: {}, runner, configured: true, dependency: { version: '1.6.4' } };
+      const result = provider.apply(context, { mutation: true, dependency_version: '1.6.4', actions: [] });
       expect(result.readiness_status).toBe('degraded');
       expect(result.lifecycle.indexed).toBe(false);
       expect(runner.mock.calls.some(([, args]) => args[0] === 'query')).toBe(false);
@@ -548,8 +554,8 @@ describe('CodeGraph provider', () => {
     const target = tempRepo('codegraph-unrecognized-status');
     try {
       fs.mkdirSync(path.join(target, '.codegraph')); fs.writeFileSync(path.join(target, '.codegraph', 'codegraph.db'), 'db');
-      const runner = jest.fn((_command, args) => success(args[0] === '--version' ? 'codegraph 1.6.0' : output));
-      const result = provider.apply({ repoRoot: target, env: {}, runner }, { mutation: true, dependency_version: '1.6.0', actions: [] });
+      const runner = jest.fn((_command, args) => success(args[0] === '--version' ? 'codegraph 1.6.4' : output));
+      const result = provider.apply({ repoRoot: target, env: {}, runner }, { mutation: true, dependency_version: '1.6.4', actions: [] });
       expect(result.readiness_status).toBe('degraded');
       expect(runner.mock.calls.some(([, args]) => args[0] === 'query')).toBe(false);
     } finally {
@@ -564,7 +570,7 @@ describe('CodeGraph provider', () => {
       fs.mkdirSync(path.join(target, '.codegraph')); fs.writeFileSync(path.join(target, '.codegraph', 'codegraph.db'), 'db');
       let rebuilt = false;
       const runner = jest.fn((_command, args) => {
-        if (args[0] === '--version') return success('codegraph 1.6.0');
+        if (args[0] === '--version') return success('codegraph 1.6.4');
         if (args[0] === 'index') { rebuilt = true; return success(); }
         if (args[0] === 'status') {
           expect(args).toEqual(['status', '--json']);
@@ -572,7 +578,7 @@ describe('CodeGraph provider', () => {
         }
         return success('[]');
       });
-      const result = provider.apply({ repoRoot: target, env: {}, runner }, { mutation: true, dependency_version: '1.6.0', actions: [] });
+      const result = provider.apply({ repoRoot: target, env: {}, runner }, { mutation: true, dependency_version: '1.6.4', actions: [] });
       expect(result.lifecycle.indexed).toBe(true);
       expect(result.lifecycle.query_verified).toBe(true);
       expect(runner.mock.calls.filter(([, args]) => args[0] === 'index')).toHaveLength(1);
@@ -588,7 +594,7 @@ describe('CodeGraph provider', () => {
     const provider = require('../../skills/spec-runtime-setup/scripts/providers/codegraph.cjs');
     const target = tempRepo(`codegraph-residual-${reasonCode}`);
     const runner = (command, args) => {
-      if (args[0] === '--version') return success('codegraph 1.6.0');
+      if (args[0] === '--version') return success('codegraph 1.6.4');
       if (args[0] === 'init') {
         fs.mkdirSync(path.join(target, '.codegraph'), { recursive: true });
         fs.writeFileSync(path.join(target, '.codegraph', 'codegraph.db'), 'db');
@@ -603,7 +609,7 @@ describe('CodeGraph provider', () => {
       env: {},
       probeDependency: true,
       runner,
-      dependency: { package: '@colbymchenry/codegraph', version: '1.6.0' },
+      dependency: { package: '@colbymchenry/codegraph', version: '1.6.4' },
     });
     const result = provider.apply({ repoRoot: target, env: {}, runner }, plan);
     expect(result.readiness_status).toBe('degraded');
@@ -617,13 +623,13 @@ describe('CodeGraph provider', () => {
     fs.mkdirSync(path.join(target, '.codegraph'), { recursive: true });
     fs.writeFileSync(path.join(target, '.codegraph', 'codegraph.db'), 'db');
     const runner = (_command, args) => signalTermination(
-      args[0] === '--version' ? 'codegraph 1.6.0' : 'index ready',
+      args[0] === '--version' ? 'codegraph 1.6.4' : 'index ready',
     );
 
     const result = provider.verify({
       repoRoot: target,
       env: {},
-      dependency: { version: '1.6.0' },
+      dependency: { version: '1.6.4' },
       runner,
     });
 
@@ -901,6 +907,11 @@ describe('Graphify provider', () => {
       hook_status: 'verified-external',
     });
     expect(verified.next_actions.join('\n')).toContain('commit-time 自动刷新已只读验证');
+    fs.writeFileSync(path.join(outsideHooks, 'post-checkout'), '#'.repeat(1024 * 1024 + 1));
+    expect(provider.verify(context).steady_state).toMatchObject({
+      refresh_mode: 'manual-only', hook_verified: false, hook_skipped_reason: 'graphify-external-hook-inspection-incomplete',
+    });
+    expect(hookCalls).toEqual([]);
   });
 
   test.each([
@@ -2083,7 +2094,18 @@ describe('Graphify provider', () => {
     fs.writeFileSync(packageCli, '#!/usr/bin/env node\n');
     fs.symlinkSync(packageCli, npmLauncher);
     fs.symlinkSync(npmLauncher, staleLauncher);
+    const launcher = path.join(homeDir, 'python-tools', 'graphify');
+    const interpreter = path.join(homeDir, 'python-tools', 'python');
+    fs.mkdirSync(path.join(target, '.qoder', 'rules'), { recursive: true });
+    fs.writeFileSync(path.join(target, '.qoder', 'rules', 'spec-first.md'), 'graphify query: graphify-out/graph.json\n');
     const runner = (command, args) => {
+      if (command === interpreter) return success(JSON.stringify({ version: '0.9.57', packages: [['graphifyy', '0.9.57']] }));
+      if (command === launcher && args[0] === 'extract') {
+        fs.mkdirSync(path.join(target, 'graphify-out'));
+        fs.writeFileSync(path.join(target, 'graphify-out', 'graph.json'), '{"nodes":[{"id":"fixture"}]}');
+        return success();
+      }
+      if (command === launcher && args[0] === 'query') return success('fixture');
       if (command === 'npm' && args[0] === 'list') {
         return success(JSON.stringify({ dependencies: { '@sentropic/graphify': { version: '0.17.1' } } }));
       }
@@ -2096,13 +2118,17 @@ describe('Graphify provider', () => {
       return failure('unexpected');
     };
 
-    expect(provider.cleanupNpmGraphifyIncumbent({
+    expect(provider.apply({
       repoRoot: target,
       homeDir,
-      graphifyOriginalPathCommand: staleLauncher,
+      host: 'qoder', targetKind: 'non-git-folder', dependency: { ecosystem: 'pypi', version: '0.9.57' },
       env: { HOME: homeDir, PATH: path.dirname(staleLauncher) },
       runner,
-    }, target)).toMatchObject({ ok: true, status: 'removed', version: '0.17.1' });
+    }, { mutation: true, artifact_root: path.join(target, 'graphify-out'),
+      resolved_graphify_command: launcher, resolved_graphify_interpreter: interpreter, resolved_graphify_installer: 'uv',
+      original_path_graphify_command: staleLauncher, resolved_graphify_collision_state: 'npm-incumbent',
+      actions: [{ kind: 'first-generation', args: ['extract', '.', '--code-only'] }],
+    })).toMatchObject({ lifecycle: { installed: true, configured: true, query_verified: true }, limitations: expect.arrayContaining([expect.stringContaining('migration cleanup:')]) });
     expect(fs.existsSync(staleLauncher)).toBe(false);
     expect(fs.existsSync(packageRoot)).toBe(false);
   });

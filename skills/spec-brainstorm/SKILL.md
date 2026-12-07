@@ -19,7 +19,7 @@ This skill does not implement code. It explores, clarifies, and documents decisi
 ## Workflow Contract Summary
 
 - **Inputs:** unresolved product ideas, users, constraints, and traceable repository or external evidence.
-- **Outputs:** a requirements-only unified plan with a Product Contract, scope, success criteria, open questions, and evidence limitations.
+- **Outputs:** Short and focused discussions can deliver product decisions, rationale, and undecided items during chat; no documents or stable numbering is required. Deliver a requirements-only unified plan only when persistent handover is needed, including Product Contract, scope, success criteria, open issues, and evidence limitations.
 - **Hard exits:** unresolved product decisions, target repository or document ownership, unsupported claims, or work owned by planning, implementation, debugging, or review.
 - **Authority:** the current user confirms product meaning; the LLM explores and synthesizes; scripts and providers supply advisory facts. This workflow does not authorize implementation, commits, or landing.
 - **Consumers:** `spec-plan`, `spec-doc-review`, product owners, and downstream requirements reviewers.

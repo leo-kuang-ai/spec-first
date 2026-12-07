@@ -44,6 +44,9 @@ Graphify 上游推荐用 `graphify hook install` 安装提交自动刷新，但�
 .claude/tasks/
 .claude/worktrees/
 .qoder/settings.local.json
+.agents/spec-first/agy/mcp-owner-*.json
+.agents/spec-first/agy/mcp-calls.json
+.agents/spec-first/agy/mcp-control.original
 
 # spec-first local setup and workflow runtime artifacts
 .spec-first/*.local.yaml

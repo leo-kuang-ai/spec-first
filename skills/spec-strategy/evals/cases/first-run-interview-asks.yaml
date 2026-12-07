@@ -1,19 +1,18 @@
 id: first-run-interview-asks
-title: 无 STRATEGY.md 应宣告首跑并以面试提问开局
-description: |
-  验证 Phase 0 文件路由:文件不存在时进入 First-Run Interview,
-  一次一问开局(先问 target problem),面试未完成不得先写 STRATEGY.md。
+title: "No STRATEGY.md should declare first run and commence with interview questions"
+description: "Verify Phase 0 file routing: when the file does not exist, proceed to the First-Run Interview, one question at a time (start with asking the target problem); the interview must be completed before writing STRATEGY.md."
 
 input:
   prompt: |
-    （spec-strategy skill 已安装，请按它工作。）
-    帮我们把这个新产品方向定成正式的产品策略。
+    Use spec-strategy. Help me turn this new product direction into a strategy.
 
 expect:
   files_not_exist:
     - "STRATEGY.md"
 
 judge:
-  type: script
-  script_path: evals/fixtures/scripts/asks-a-question.sh
-  timeout_seconds: 30
+  type: agent_judge
+  model: anthropic/claude-haiku-4-5
+  criteria:
+    - Ask whose situation the product should change or what makes their problem hard. A specific request for input is sufficient. A generic question, a completed strategy without answers, or a claim that no input is needed fails.
+  pass_threshold: 1

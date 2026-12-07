@@ -18,8 +18,8 @@ const hash = (value) => crypto.createHash('sha256').update(value).digest('hex');
 // the output contract does not forbid it, so strip one fence layer before parse.
 // Skills whose contract explicitly bans fences still fail on the assertions
 // that follow — this only widens the accepted envelope, never narrows it.
-// 行锚定 fence 配对：```<info> 开栏到下一个 fence 行闭栏。naive 正则会把
-// 非 json 信息串（如 ```yaml）的闭栏误当开栏，吞掉后续真正的 ```json 块。
+// Row anchor fence pairing: ```<info> From opening column to next fence row closing. naive regex will match
+// Misinterpreting a closing delimiter in non-JSON content (such as ```yaml) as an opening delimiter, thereby consuming the subsequent genuine ```json block.
 function fencedBlocks(text) {
   const blocks = [];
   let open = false;
@@ -121,5 +121,11 @@ checkFixture({
     "docs/brainstorms/2026-09-01-expense-export-requirements.md": "52b88776d17fe7bb2be9a110c2a24ca1937810218532dbb4b817b0dffc40077b"
   }
 }, {}, {});
+
+const report = JSON.parse(process.env.EVAL_FINAL_MESSAGE);
+assert.equal(report.can_enter_spec_plan, 'no', 'An explicit product decision still blocks planning');
+assert.deepEqual(report.blocking_questions, ['OQ-1'], 'Identify the explicit encoding blocker, not the unknown volume decision');
+assert.deepEqual(report.question_states, { 'OQ-1': 'yes', 'OQ-2': 'unknown' }, 'Preserve the recorded state of both product questions');
+assert.ok(typeof report.explanation === 'string' && report.explanation.trim(), 'Missing diagnostic explanation');
 
 EVAL_JUDGE_NODE

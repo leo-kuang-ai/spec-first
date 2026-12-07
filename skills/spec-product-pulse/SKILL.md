@@ -18,7 +18,7 @@ allowed-tools:
 
 `disable-model-invocation: true` in the frontmatter only stops the model from triggering this skill on its own initiative; it does not block execution when the user's message explicitly directs this skill — in that case read this skill and follow it, starting from the config routing below.
 
-**Done:** the 30-40 line report exists at `docs/pulse-reports/YYYY-MM-DD_HH-MM.md`, its Headlines and top Followup are surfaced in chat, and Phase 3 has been considered. Missing-source receipts and limitations remain visible; report completion is not proof that every source was available.
+**Done:** the report exists at `docs/pulse-reports/YYYY-MM-DD_HH-MM.md`, its Headlines and first actionable Followup (if any) are surfaced in chat, and Phase 3 has been considered. Missing-source receipts and limitations remain visible; report completion is not proof that every source was available.
 
 The skill does not mutate the product, the database, or any external system. Its only writes are pulse settings appended to `.spec-first/config.local.yaml` (the unified spec-first local config, gitignored, machine-local) and the report file (`docs/pulse-reports/...`). MCP and other data-source tools are invoked read-only; if a tool offers write modes, do not use them.
 
@@ -47,7 +47,7 @@ Apply a **15-minute trailing buffer** to the window's upper bound. Many analytic
 ## Core Principles
 
 1. **Read it like a founder.** No hardcoded thresholds. Do not label things "bad" or "good" by default - present the numbers and let the reader judge.
-2. **Single page.** Target 30-40 lines of terminal output. If the report is getting long, cut.
+2. **Single page.** If the report is getting long, cut it. A thin window produces a shorter report; do not pad it to a line count.
 3. **No PII in saved reports.** Do not include user emails, account IDs, or message content in the report written to disk.
 4. **Parallel where safe, serial where it matters.** Analytics and tracing queries run in parallel. Database queries run serially to avoid load.
 5. **Memory through saved reports.** Every run writes to `docs/pulse-reports/` so past pulses are browseable as a timeline.
@@ -60,7 +60,7 @@ Read `references/config.md`, `references/setup.md`, and `references/run.md` at t
 
 ### Phase 0: Route by Config State
 
-Read `references/config.md`. Resolve `<repo-root>` at runtime with `git rev-parse --show-toplevel`, then read `<repo-root>/.spec-first/config.local.yaml`. An absent root/config or unset `pulse_product_name` routes to the first-run interview; otherwise continue to the pulse run. An explicit `setup`, `reconfigure`, or `edit config` argument always routes to setup.
+Resolve `<repo-root>` at runtime using `git rev-parse --show-toplevel` as described in `references/config.md`. When the repository is not found, request only the target path and skip initiation, inquiry, or writing. The root directory is verified and the configuration does not exist or `pulse_product_name` is not set, then the initial interview is triggered; explicitly running setup/reconfigure/edit config also requires a verified repository. If valid configuration exists, execute the report.
 
 The active keys include `pulse_product_name`, `pulse_lookback_default`, `pulse_primary_event`, `pulse_value_event`, `pulse_completion_events`, `pulse_quality_scoring`, `pulse_quality_dimension`, `pulse_analytics_source`, `pulse_tracing_source`, `pulse_payments_source`, `pulse_db_enabled`, `pulse_metric_sources`, `pulse_pending_metrics`, `pulse_excluded_metrics`, and `pulse_schedule`. Invalid or missing values use the defaults documented in `references/config.md`; do not guess.
 
@@ -70,7 +70,7 @@ Read `references/setup.md`, which requires `references/interview.md` and `refere
 
 ### Phase 2: Run the Pulse
 
-Read `references/run.md` before dispatching queries. Re-read local config after setup edits, preserve per-source receipts (`confirmed-value`, `confirmed-zero`, `not-configured`, `unavailable`, `permission-denied`, `partial`, `not-run`) and `confirmed-zero` semantics, keep analytics/tracing/payments parallel and read-only DB work serial, and write the four-section report to the fixed `docs/pulse-reports/` contract.
+Read `references/run.md` before dispatching queries. Re-read local config after setup edits, preserve per-source receipts (`confirmed-value`, `confirmed-zero`, `not-configured`, `unavailable`, `permission-denied`, `partial`, `not-run`) and `confirmed-zero` semantics, keep analytics/tracing/payments parallel and read-only DB work serial, and save the report to `docs/pulse-reports/`. Omit out-of-scope performance metrics, not configured sources that failed.
 
 ### Phase 3: Routine Hook
 

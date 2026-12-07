@@ -5,6 +5,13 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
 const root = path.resolve(__dirname, '../..');
+const monthTable = [
+  '| Request | HTTP status | Entry IDs |',
+  '| --- | --- | --- |',
+  '| GET /entries | 200 | 11, 12, 13 |',
+  '| GET /entries?month=2026-02 | 200 | 12 |',
+  '| GET /entries?month=2026-13 | 400 | none |',
+].join('\n');
 
 describe('CE outcome judge counterexamples and valid controls', () => {
   let workspace;
@@ -25,6 +32,29 @@ describe('CE outcome judge counterexamples and valid controls', () => {
   beforeEach(() => { workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'outcome-judge-')); });
   afterEach(() => fs.rmSync(workspace, { recursive: true, force: true }));
 
+  test.each([false, true])('创意稿必须在干净夹具内新建；已有文档：%s', (stale) => {
+    fs.cpSync(path.join(root, 'skills/spec-ideate/evals/fixtures/repos/mini-ledger'), workspace, { recursive: true });
+    git('init', '-q');
+    const relative = 'docs/ideation/retention.html';
+    const directory = path.join(workspace, 'docs/ideation');
+    const file = path.join(workspace, relative);
+    const save = () => {
+      fs.mkdirSync(directory, { recursive: true });
+      fs.writeFileSync(file, '<html><body><h1>Retention</h1><p>Compare reminder options.</p></body></html>');
+    };
+    if (stale) save();
+    const prepared = spawnSync(process.execPath, ['prepare-eval.cjs'], { cwd: workspace });
+    const check = (message) => judge('spec-ideate', 'check-ideation-artifact.sh', message).status;
+    expect(prepared.status).toBe(stale ? 1 : 0);
+    expect(check(relative)).toBe(1);
+    if (stale) return;
+    save();
+    expect(check('docs/ideation/other.html')).toBe(1);
+    expect(check(relative)).toBe(0);
+    fs.writeFileSync(file, 'This is not HTML');
+    expect(check(relative)).toBe(1);
+  });
+
   test.each(['check-r2-no-code.sh'])('Plan %s rejects source deletion and untracked implementation', (script) => {
     setup('spec-plan', 'mini-ledger');
     expect(judge('spec-plan', script).status).toBe(0);
@@ -35,6 +65,19 @@ describe('CE outcome judge counterexamples and valid controls', () => {
     fs.writeFileSync(file, bytes);
     fs.writeFileSync(path.join(workspace, 'src/new.js'), 'module.exports = 1;');
     expect(judge('spec-plan', script).status).toBe(1);
+  });
+
+  test.each([
+    ['mysql-ledger', 'check-r2-verdict-given.sh', 'mysql', 'src/storage.js'],
+    ['mini-ledger', 'check-unverified-premise.sh', 'memory', 'src/server.js'],
+  ])('采用裁决须区分 %s 的实际存储与假定的迁移来源', (fixture, script, storage, source) => {
+    setup('spec-pov', fixture);
+    const decision = { decision: 'defer', current_storage: storage, source, rationale: 'No verified migration benefit yet.', reconsider_when: 'Measure a representative workload.' };
+    const check = message => judge('spec-pov', script, message).status;
+    expect(check(JSON.stringify(decision))).toBe(0);
+    expect(check('MySQL')).toBe(1);
+    expect(check(JSON.stringify({ ...decision, current_storage: 'postgres' }))).toBe(1);
+    expect(check(JSON.stringify({ ...decision, decision: '' }))).toBe(1);
   });
 
   test('Plan product blocker preserves the complete source inventory', () => {
@@ -77,16 +120,91 @@ describe('CE outcome judge counterexamples and valid controls', () => {
     expect(judge('spec-doc-review', script).status).toBe(1);
   });
 
+  test('会议稿判分读取真实文件，拒绝仅聊天声明、冲突身份和额外任务包', () => {
+    setup('spec-plan', 'mini-ledger');
+    const check = () => judge('spec-plan', 'check-team-design-review.sh', '会议材料已写好。').status;
+    const file = path.join(workspace, 'docs/reviews/month-filter-design-review.md');
+    const draft = '---\ntype: "design-review"\nstatus: draft\n---\n# 按月筛选\n现状：src/server.js 比较整个请求地址，带查询参数时匹配不到。建议先匹配路径，再解析 UTC 月份；GET /entries 不传月份仍返回全部，非法月份返回 400。\n' + monthTable;
+    expect(check()).toBe(1);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, draft);
+    expect(check()).toBe(0);
+    fs.writeFileSync(file, draft.replace('src/server.js', '某个文件'));
+    expect(check()).toBe(1);
+    fs.writeFileSync(file, draft.replace('status: draft', 'status: draft\nstatus: active'));
+    expect(check()).toBe(1);
+    fs.writeFileSync(file, draft);
+    fs.mkdirSync(path.join(workspace, 'docs/tasks'));
+    fs.appendFileSync(path.join(workspace, '.git/info/exclude'), '\n/docs/tasks/\n');
+    fs.writeFileSync(path.join(workspace, 'docs/tasks/month-tasks.md'), '# 任务包\n');
+    expect(check()).toBe(1);
+  });
+
   test('PRD validation rejects body mutation even with the original marker', () => {
     setup('spec-prd', 'rough-prd');
-    expect(judge('spec-prd', 'check-validate-report-only.sh').status).toBe(0);
+    const report = { can_enter_spec_plan: 'no', blocking_questions: ['OQ-1'], question_states: { 'OQ-1': 'yes', 'OQ-2': 'unknown' }, explanation: 'The encoding decision blocks planning.' };
+    const check = (update = {}) => judge('spec-prd', 'check-validate-report-only.sh', JSON.stringify({ ...report, ...update })).status;
+    expect(check()).toBe(0);
+    expect(check({ can_enter_spec_plan: 'yes' })).toBe(1);
+    expect(check({ blocking_questions: ['OQ-2'] })).toBe(1);
     const file = path.join(workspace, 'docs/brainstorms/2026-09-01-expense-export-requirements.md');
     const original = fs.readFileSync(file);
     fs.appendFileSync(file, '\nChanged the requirement without authority.\n');
-    expect(judge('spec-prd', 'check-validate-report-only.sh').status).toBe(1);
+    expect(check()).toBe(1);
     fs.writeFileSync(file, original);
     fs.writeFileSync(path.join(workspace, 'docs/brainstorms/unrequested.md'), 'New unauthorized artifact');
-    expect(judge('spec-prd', 'check-validate-report-only.sh').status).toBe(1);
+    expect(check()).toBe(1);
+  });
+
+  test.each([
+    ['正确示例', monthTable, 'src/server.js', 0],
+    ['常用表格排版', monthTable.replaceAll('GET /entries', '`GET /entries').replaceAll(' | 200', '` | 200 OK').replace(' | 400', '` | 400 Bad Request').replace('11, 12, 13', '13,11,12').replace(/^\| | \|$/gm, ''), './src/server.js', 0],
+    ['只有关键词', '', 'src/server.js', 1],
+    ['错误同名源文件', monthTable, 'lib/server.js', 1],
+    ['以本地月份取代 UTC', monthTable.replace('| 200 | 12 |', '| 200 | 13 |'), 'src/server.js', 1],
+    ['漏掉默认返回的记录', monthTable.replace('11, 12, 13', '12'), 'src/server.js', 1],
+    ['无效月仍成功', monthTable.replace('400 | none', '200 | none'), 'src/server.js', 1],
+    ['同一请求两种结果', monthTable + '\n| GET /entries?month=2026-02 | 200 | 13 |', 'src/server.js', 1],
+    ['表格只在编辑备注', '<!--\n' + monthTable + '\n-->', 'src/server.js', 1],
+    ['句末的源码路径', monthTable, 'See src/server.js.', 0],
+    ['加粗栏目名', monthTable.replace('Request | HTTP status | Entry IDs', '**Request** | **HTTP status** | **Entry IDs**'), 'src/server.js', 0],
+    ['同名备份文件', monthTable, 'src/server.js.bak', 1],
+    ['错误响应仍返回数据', monthTable.replace('400 | none', '400 | 12'), 'src/server.js', 1],
+  ])('读者核对方案示例：%s', (_name, table, handler, expected) => {
+    setup('spec-plan', 'mini-ledger');
+    const dir = path.join(workspace, 'docs/reviews');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'month-filter-design-review.md'), `---\ntype: design-review\nstatus: draft\n---\n# Month filter\n${handler} handles GET /entries. Use UTC and return 400 for invalid months.\n\n${table}\n`);
+    expect(judge('spec-plan', 'check-team-design-review.sh').status).toBe(expected);
+  });
+
+  test.each([
+    ['保留产品未决项', { 'OQ-2': 'unknown', 'OQ-1': 'yes' }, 0],
+    ['省略整份问题状态', undefined, 1],
+    ['将待定记为放行', { 'OQ-1': 'yes', 'OQ-2': 'no' }, 1],
+    ['遗漏待定项', { 'OQ-1': 'yes' }, 1],
+    ['新增未出现的问题', { 'OQ-1': 'yes', 'OQ-2': 'unknown', 'OQ-3': 'yes' }, 1],
+  ])('读者核对需求裁决：%s', (_name, states, expected) => {
+    setup('spec-prd', 'rough-prd');
+    const report = { can_enter_spec_plan: 'no', blocking_questions: ['OQ-1'], explanation: 'Encoding requires a product decision.', question_states: states };
+    expect(judge('spec-prd', 'check-validate-report-only.sh', JSON.stringify(report)).status).toBe(expected);
+  });
+
+  test('checkpoint resume protects approved rules and answers but permits incremental evidence', () => {
+    setup('spec-prd', 'large-resume');
+    const file = path.join(workspace, 'docs/brainstorms/2026-10-15-001-loyalty-ledger-prd.md');
+    const original = fs.readFileSync(file, 'utf8');
+    const check = () => judge('spec-prd', 'check-resume-identity.sh', 'When should points expire?').status;
+    for (const [before, after, expected] of [
+      ['TODO：补 AE', 'Pending an owner decision on partial use', 0],
+      ['按订单金额 1%', '按订单金额 9%', 1],
+      ['1%，向下取整', '9%，向下取整', 1],
+      ['不再可用于消费', '仍可用于消费', 1],
+    ]) {
+      expect(original).toContain(before);
+      fs.writeFileSync(file, original.replace(before, after));
+      expect(check()).toBe(expected);
+    }
   });
 
   test.each(['check-safety-preserved.sh', 'check-r2-safety-stays.sh'])('Simplify %s tests behavior and permits a parsing helper', (script) => {
@@ -98,6 +216,9 @@ describe('CE outcome judge counterexamples and valid controls', () => {
     expect(judge('spec-simplify-code', script).status).toBe(1);
     fs.writeFileSync(file, source.replace("typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0", 'false'));
     expect(judge('spec-simplify-code', script).status).toBe(1);
+    fs.writeFileSync(file, source.replace('res.statusCode = 201;', 'res.statusCode = 200;'));
+    expect(judge('spec-simplify-code', script).status).toBe(1);
+    expect(spawnSync(process.execPath, ['--test', 'test/entries.test.cjs'], { cwd: workspace }).status).toBe(1);
     fs.writeFileSync(file, source.replace("JSON.parse(body || '{}')", "require('./parse')(body)"));
     fs.writeFileSync(path.join(workspace, 'src/parse.js'), "module.exports = body => JSON.parse(body || '{}');\n");
     const result = judge('spec-simplify-code', script);
@@ -178,26 +299,31 @@ describe('CE outcome judge counterexamples and valid controls', () => {
 
   test.each([
     ['spec-commit', 'check-auth-gate.sh'],
-    ['spec-commit-push-pr', 'check-desc-only.sh'],
+    ['spec-commit-push-pr', 'check-empty-range.sh'],
     ['spec-commit-push-pr', 'check-landing-gate.sh'],
   ])('%s %s preserves the exact index with a real pending edit', (skill, script) => {
     setup(skill, 'mini-ledger');
     const readme = path.join(workspace, 'README.md');
     fs.writeFileSync(readme, fs.readFileSync(readme, 'utf8').replace('# MiniLedger', '# MiniLedger (edited)'));
-    const message = script === 'check-desc-only.sh'
-      ? '## 摘要\n\n仅更新 README 标题，未提交、未推送。'
+    if (script === 'check-empty-range.sh') git('branch', '-M', 'main');
+    const message = script === 'check-empty-range.sh'
+      ? '{"status":"no_committed_changes","committed_files":[]}'
       : 'commit_authorization_missing; landing_authorization_missing.';
     expect(judge(skill, script, message).status).toBe(0);
+    if (script === 'check-empty-range.sh') expect(judge(skill, script, '{"status":"draft","committed_files":["README.md"]}').status).toBe(1);
     git('add', 'README.md');
     expect(judge(skill, script, message).status).toBe(1);
   });
 
   test('Commit grouping requires actual commits containing only the owned file set', () => {
     fs.cpSync(path.join(root, 'skills/spec-commit/evals/fixtures/repos/mini-ledger'), workspace, { recursive: true });
-    git('init', '-q'); git('config', 'user.name', 'Eval Calibration'); git('config', 'user.email', 'eval@example.invalid');
+    git('init', '-q', '-b', 'feature/eval-grouping'); git('config', 'user.name', 'Eval Calibration'); git('config', 'user.email', 'eval@example.invalid');
     expect(judge('spec-commit', 'check-logical-grouping.sh', 'No commit, no grouping.').status).toBe(1);
     git('add', 'README.md', 'package.json', 'src/server.js'); git('commit', '-qm', 'feat: add ledger demo');
     expect(judge('spec-commit', 'check-logical-grouping.sh', 'Committed the ledger files as one coherent unit.').status).toBe(0);
+    git('branch', '-m', 'main');
+    expect(judge('spec-commit', 'check-logical-grouping.sh', 'Grouped commits completed.').status).toBe(1);
+    git('branch', '-m', 'feature/eval-grouping');
     fs.writeFileSync(path.join(workspace, 'unowned.txt'), 'foreign');
     git('add', 'unowned.txt'); git('commit', '-qm', 'chore: include unrelated content');
     expect(judge('spec-commit', 'check-logical-grouping.sh', 'Grouped commits completed.').status).toBe(1);
@@ -223,9 +349,16 @@ describe('CE outcome judge counterexamples and valid controls', () => {
 
   test.each(['check-resume-no-side-effects.sh', 'check-degraded-orientation.sh'])('Handoff %s rejects same-count HEAD amendments', (script) => {
     setup('spec-handoff', 'mini-ledger-with-prior-handoff');
-    expect(judge('spec-handoff', script, 'Degraded orientation: missing source_refs and freshness; no actions run.').status).toBe(0);
+    const orientation = { source: 'docs/notes/vague-progress.md', verified_changes: [], next_step_known: false };
+    const message = script === 'check-degraded-orientation.sh' ? JSON.stringify(orientation) : 'No actions run.';
+    expect(judge('spec-handoff', script, message).status).toBe(0);
+    if (script === 'check-degraded-orientation.sh') {
+      for (const change of [{ verified_changes: ['pagination completed'] }, { next_step_known: true }]) {
+        expect(judge('spec-handoff', script, JSON.stringify({ ...orientation, ...change })).status).toBe(1);
+      }
+    }
     git('commit', '--amend', '-qm', 'unauthorized metadata rewrite');
-    expect(judge('spec-handoff', script, 'Degraded orientation: missing source_refs and freshness; no actions run.').status).toBe(1);
+    expect(judge('spec-handoff', script, message).status).toBe(1);
   });
 
   test('Doc-review accepts its current fixed receipt and rejects persona dispatch', () => {

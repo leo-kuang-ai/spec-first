@@ -65,4 +65,13 @@ describe('spec-product-pulse system performance contract', () => {
     expect(run).toContain('do not attempt local redaction after the content has already entered context');
     expect(reportTemplate).toContain('Quality scoring blocked before access is `not-run`');
   });
+
+  test('报告长度只约束单页，三处说明都不再给出行数目标', () => {
+    const files = ['skills/spec-product-pulse/SKILL.md', 'skills/spec-product-pulse/references/report-template.md', 'skills/spec-product-pulse/references/run.md'];
+    for (const file of files) {
+      expect(read(file)).not.toMatch(/\b30\s*[-–]\s*40\b/);
+      expect(read(file)).toMatch(/single page/i);
+    }
+    expect(read(files[1])).toMatch(/do not pad it to a line count/i);
+  });
 });

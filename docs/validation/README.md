@@ -16,6 +16,9 @@
 
 | 路径 | 内容 |
 |---|---|
+| [PRD 跨会话交付与首次草稿检查](2026-11-30-prd-handoff/README.md) | 恢复稿首轮阻断、模板修复、两项业务盲评，以及自主选读两轮测量的停止原因。 |
+| [核心研发 Skill 交接试点](2026-11-29-core-skill-handoffs/README.md) | LFG 与 Work 的最终树实验、两份冻结接手断言、PRD 语义盲判及知识发布时序回放。 |
+| [PRD 历史材料按需读取试点](2026-11-29-core-skill-handoffs/prd-read-path/README.md) | 固定投送与完整试装的不同读量、可重放候选、八宿主投射测试、后继知识采用和浏览器清理。 |
 | [2026-04-01-spec-graph-bootstrap-deep-review.md](2026-04-01-spec-graph-bootstrap-deep-review.md) | spec-graph-bootstrap 深度审查与优化方案 |
 | [2026-04-13-spec-graph-bootstrap-stage3b-test-report.md](2026-04-13-spec-graph-bootstrap-stage3b-test-report.md) | spec-graph-bootstrap 阶段 3B 测试报告 |
 | [2026-04-14-compound-core-workflow-batch-a-audit-report.md](2026-04-14-compound-core-workflow-batch-a-audit-report.md) | Compound Core Workflow 批次 A 最终审查报告 |

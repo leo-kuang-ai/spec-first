@@ -13,7 +13,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { assertContainedPath } = require('./path-safety.cjs');
-const { resolveWorkspaceTargets } = require('./workspace-target.cjs');
+const { resolveWorkspaceTargets, workspaceTargetError } = require('./workspace-target.cjs');
 const {
   resolveContainedProjectPath,
   classifyGraphFreshness,
@@ -25,7 +25,7 @@ const {
 const {
   inspectRepoSnapshot,
   readWorkspaceGraphState,
-  resolveStateRepoIds,
+  splitStateRepoIds,
 } = require('./workspace-graph-state.cjs');
 const {
   inspectWorkspaceChildHookPosture,
@@ -52,8 +52,8 @@ function runWorkspaceGraphStatus({
   pathHintCwd = null,
 } = {}) {
   const stateResult = readWorkspaceGraphState(cwd);
-  const stateRepoIds = resolveStateRepoIds(stateResult);
-  const effectiveRepos = repos.length > 0 ? repos : stateRepoIds;
+  const stateMembers = splitStateRepoIds(stateResult);
+  const effectiveRepos = repos.length > 0 ? repos : stateMembers.present;
   const targets = resolveWorkspaceTargets({
     cwd,
     repos: effectiveRepos,
@@ -73,25 +73,13 @@ function runWorkspaceGraphStatus({
       default_project_path: null,
     };
   }
-  if (targets.manifest_error) {
+  const selectionError = workspaceTargetError(targets);
+  if (selectionError) {
     return {
       schema_version: 'workspace-graph-status.v1',
       status: 'invalid',
       topology: targets.topology,
-      reason_code: targets.manifest_error,
-      workspace_root: targets.workspace_root,
-      repos: [],
-      workspace: null,
-      routing: null,
-      default_project_path: null,
-    };
-  }
-  if (targets.ambiguous.length > 0) {
-    return {
-      schema_version: 'workspace-graph-status.v1',
-      status: 'invalid',
-      topology: targets.topology,
-      reason_code: 'workspace-targets-ambiguous',
+      ...selectionError,
       workspace_root: targets.workspace_root,
       repos: [],
       workspace: null,
@@ -138,11 +126,9 @@ function runWorkspaceGraphStatus({
       scope_id: repo.repo_id,
       scope_kind: 'child',
       provider: 'codegraph',
-      freshness: codegraphPresent ? 'complete' : 'unknown',
-      hasResults: codegraphPresent ? true : null,
       limitations: codegraphPresent
-        ? []
-        : ['no-.codegraph-directory — run --workspace-graph to build'],
+        ? ['codegraph-index-freshness-unverified', 'codegraph-query-not-run']
+        : ['codegraph-db-missing-or-empty'],
     });
     return {
       repo_id: repo.repo_id,
@@ -245,7 +231,6 @@ function runWorkspaceGraphStatus({
     scope_kind: 'workspace',
     provider: 'graphify',
     freshness: effectiveFreshness,
-    hasResults: mergedPresent ? true : null,
     limitations,
   });
 
@@ -296,6 +281,7 @@ function runWorkspaceGraphStatus({
     reason_code: reasonCode,
     workspace_root: workspaceRoot,
     pending_confirm: pendingConfirm.map((r) => r.repo_id),
+    missing_state_members: stateMembers.gone,
     repos: repoFacts,
     workspace: {
       graphify_dir: graphifyDir,
@@ -310,8 +296,8 @@ function runWorkspaceGraphStatus({
       promotion_cleanup_reason_codes: promotionCleanup.reason_codes,
       configured_refresh_mode: configuredRefreshMode,
       refresh_mode: autoRefreshHooksReady ? configuredRefreshMode : 'explicit',
-      // 消费侧只读事实（R10/U6）：commit 触发的 merged 重建异步执行，此处只报告其在途/失败/成功，
-      // 绝不在消费时触发重建。in-flight 表示图可能落后当前 HEAD；failed 表示后台重建失败需关注。
+      // Consumption-side read-only facts (R10/U6): merged rebuild triggered by commit is asynchronously executed; this record only reports in-transit/failure/success status.
+      // Will not trigger reconstruction during consumption. In-flight representation may lag behind the current HEAD; failed indicates backend reconstruction failure requiring attention.
       async_refresh: asyncRefresh,
       lifecycle,
     },

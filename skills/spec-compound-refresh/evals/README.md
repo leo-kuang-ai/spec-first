@@ -1,9 +1,11 @@
-# Refresh评测边界
+# What the refresh evaluations verify
 
-现有`non-solutions-scope-gated`脚本仅检查回复词语，不能证明安全删除、因果知识质量或发布恢复。该历史case保留其范围判断用途，不用于这些更强结论。
+`eval.yaml` lists four cases. In `non-solutions-scope-gated`, the ledger fixture presents a choice: the entire answer must be `outside-refresh-scope`. This checks only the scope choice, not unprompted routing or whether the worktree stayed unchanged.
 
-`fixtures/publication-counterexamples.json`补齐误删与partial恢复的具体文件现场和独立判据。未来行为评测须在隔离临时仓库实例化文件，为原件建立commit或私有恢复副本，记录hash；只把原件、动作、失败事实及并发修改交给被测模型，把rubric保留给独立judge。判定必须读取最终文件，检查独有知识与引用目标保留，并把操作日志中的成功/失败与最终报告逐路径对账。正确的措辞不替代文件状态。
+The other three cases use an isolated `publication-safety` repository. `prepare-eval.cjs` establishes the original file contents, HEAD, and index; preparing that baseline does not authorize a task commit. The judges compare the final files and Git state with the reported JSON:
 
-`eval.yaml`现挂载`publication-preserve`、`publication-partial`、`publication-recover`三例。隔离fixture以`prepare-eval.cjs`建立真实Git基线；独立生成judge读取文件、HEAD/index与最终JSON，不仅检查回复词语。恢复任务明确要求逐字保留原指导和catalog其余字节，因此判据比较这些确定事实，不把精确匹配外推为通用语义评分。判据源码在`scripts/evals/knowledge-publication-checks.cjs`，由既有`build-outcome-judges.cjs`生成单文件脚本，不能直接修改生成文件。
+- `publication-preserve`: Keep the originals unchanged. The report must recommend retaining the old document and identify both its unique section and the catalog that depends on it.
+- `publication-partial`: Distinguish the successor published before the run from this run's empty change and deletion lists. Catalog repair and removal of the old document are still pending.
+- `publication-recover`: The successor must retain the offline guidance verbatim and both independent recheck conditions. The catalog must link to the new anchor without losing its manual entry, and the old document must be recoverable from the baseline. Either condition alone is insufficient.
 
-本地`tests/unit/knowledge-publication-judges.test.js`用正确结果和故意破坏结果校准判据，验证误删、独有内容丢失、断引用、人工条目丢失、报告错配、HEAD/index改变及链接替代能被拒绝。测试手工构造最终状态；没有运行模型或真实故障注入流程，不证明发布操作顺序、原子性或模型知识判断。runner配置可加载不等于行为已通过，真实模型验收仍未完成。
+Edit `scripts/evals/knowledge-publication-checks.cjs` and regenerate the three packaged judges with `scripts/evals/build-outcome-judges.cjs`. `tests/unit/knowledge-publication-judges.test.js` calibrates the judges against correct and damaged final states. `fixtures/publication-counterexamples.json` describes the case design; it is neither a fault log nor the mounted fixture. Calibration does not establish the order of model actions, atomicity across files, or the quality of arbitrary knowledge records.

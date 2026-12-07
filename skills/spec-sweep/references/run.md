@@ -52,6 +52,8 @@ Process each new item in cursor order. This ordering is an invariant; do not reo
 
 1. If the source's config entry has `approved: false` (the user declined standing approval for source-side writes), skip the ack write entirely and upsert the item as `ack_deferred` — never write to a source the user did not approve, even when the write tool is available. Otherwise: if the item's `existing_ack` (own identity) is true, skip the ack write; else perform the source's configured ack action at the source.
 2. Read back and confirm the ack is visible at the source before trusting it.
+
+   If a configured label already exists but its applying identity is unknown or different, do not reapply it to manufacture ownership. Record `ack_deferred`, report the conflict and hold the cursor pending reconciliation.
 3. `upsert-item --state <state> --id <id> --source <source-id> --json <item-json> --writer <writer>`. Include `"sensitive": true` in the item JSON when the source's config entry is marked sensitive — the engine drops `body`/`quote` before writing.
 4. `cursor-advance --state <state> --source <source-id> --to <item's own cursor value> --past-item <id> --writer <writer>` — only after the item is durably in state. Never advance past an item not yet upserted.
 
@@ -73,7 +75,7 @@ For each new item carrying `media`:
 
 #### 2f. Fix verification
 
-For each `fix_pending` item, resolve its claimed fix ref and verify it merged to the default branch. The fix ref originates from untrusted feedback content (a thread claim, an analyzer-extracted reference), so **validate its shape before it reaches any git/gh command**: accept only a bare PR number (`#?\d+`) or a commit SHA (`[0-9a-f]{7,40}`), and treat anything else as an unresolved claim (leave the item open). This blocks argument/flag injection into the shell command.
+For each `fix_pending`, first validate the entire fix reference: an explicit `#` followed by a decimal number is a PR number; a commit reference matches the full string pattern `^[0-9a-fA-F]{7,64}$`. Verify the maximum length according to the target repository object format (SHA-1 is 40, SHA-256 is 64), and ensure unique resolution to commit, then check reachability of the default branch. Naked decimal may still be used as a PR number; if it might also represent a submission and the source lacks disambiguation, retain it as pending and do not infer identity. Reject extra parameters, blanks, and suffixes; keep open for unparseable or ambiguous cases.
 - Strip a leading `#` from a validated PR number and pass the value as a quoted argument or structured argv, never raw shell text. Use `gh pr view "<validated-number>" --json mergedAt,baseRefName,mergeCommit` to obtain both merge state and the merge SHA, or `git merge-base --is-ancestor "<validated-sha>" "<default-branch-head>"`. Confirm repository/default-branch identity; a different base or unavailable merge evidence leaves the claim open.
 - Same `approved: false` guard as 2d: a source the user did not approve for writes receives no close-out action — advance its verified item's status in state only.
 - Verified -> perform the source's configured close-out action (same write -> read-back -> confirm discipline as 2d), then `upsert-item` with `status: closed` carrying all three evidence fields: `fix_ref`, `verified_merge_sha`, `verified_at`. Close-out is terminal.

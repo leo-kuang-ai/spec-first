@@ -21,6 +21,11 @@ const qualityGuide = fs.readFileSync(
 );
 
 describe('spec-write-tasks current contracts', () => {
+  test('示例卡片与结构化任务的执行字段一致', () => {
+    const contract = JSON.parse(schema.match(/^```json\n([\s\S]*?)\n```/m)[1]);
+    const card = require('js-yaml').safeLoad(schema.split('### Recommended Human-Readable Task Card Example')[1].match(/```yaml\n([\s\S]*?)\n```/)[1]);
+    expect(card).toEqual(contract.tasks.find(task => task.task_id === card.task_id));
+  });
   test('keeps the plan canonical and task packs derived', () => {
     expect(skill).toContain('Keep the plan as single source of truth');
     expect(skill).toContain('Task Pack Contract');
@@ -65,8 +70,8 @@ describe('spec-write-tasks current contracts', () => {
     expect(qualityGuide).toContain('`done_signal`');
     expect(qualityGuide).toContain('`risk_note`');
     expect(qualityGuide).toContain('`review_gate`');
-    expect(qualityGuide).toMatch(/required proof intent.*不得丢失/is);
-    expect(qualityGuide).toMatch(/unbound.*limitation.*不得.*synthetic check/is);
+    expect(qualityGuide).toMatch(/required proof intent must not be lost/is);
+    expect(qualityGuide).toMatch(/Unbound intent.*limitation and must not use placeholder commands or synthetic checks/is);
   });
 
   test('output-quality cases are parseable and reference current source', () => {

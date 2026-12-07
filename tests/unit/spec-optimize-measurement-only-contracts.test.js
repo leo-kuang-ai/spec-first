@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const crypto = require('node:crypto');
 const os = require('node:os');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
+const { execFileSync, spawnSync } = require('node:child_process');
 
 function read(filePath) {
   return fs.readFileSync(filePath, 'utf8');
@@ -132,12 +132,30 @@ describe('spec-optimize measurement-only calibration', () => {
     expect(skill).toMatch(/does not select a winner for\s+integration/);
     expect(reference).toContain('never edits a Skill');
     expect(reference).toMatch(/not an\s+authoring, mutation, integration, or promotion workflow/);
+  });
 
-    const diff = spawnSync('git', ['diff', '--name-only', '--', 'skills/spec-write-skill'], {
-      encoding: 'utf8',
-    });
-    expect(diff.status).toBe(0);
-    expect(diff.stdout.trim()).toBe('');
+  // 在隔离副本里实际运行准入校验：只读的度量准入不得改动任何 Skill 包。
+  // 不检查开发者自己的工作区——那里有没有未提交改动与这条合同无关。
+  test('measurement admission leaves Skill packages byte-identical in an isolated copy', () => {
+    const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), 'spec-optimize-skill-snapshot-'));
+    try {
+      fs.cpSync(path.resolve('skills/spec-optimize/scripts'), path.join(sandbox, 'skills/spec-optimize/scripts'), { recursive: true });
+      fs.cpSync(path.resolve('skills/spec-write-skill'), path.join(sandbox, 'skills/spec-write-skill'), { recursive: true });
+      const git = (...args) => execFileSync('git', args, { cwd: sandbox, encoding: 'utf8' });
+      git('init', '-q');
+      git('add', '-A');
+      git('-c', 'user.name=calibration', '-c', 'user.email=calibration@example.invalid', 'commit', '-qm', 'snapshot');
+      const input = path.join(sandbox, 'admission.json');
+      fs.writeFileSync(input, JSON.stringify(validAdmission()));
+      const copiedValidator = path.join(sandbox, 'skills/spec-optimize/scripts/measurement-admission.cjs');
+      const result = spawnSync(process.execPath, [copiedValidator, 'admit', '--input', input], { encoding: 'utf8' });
+      expect(result.status).toBe(0);
+      expect(JSON.parse(result.stdout)).toMatchObject({ status: 'admitted', reason_code: 'measurement-admission-valid' });
+      // 输入文件写在快照之外，只比对 Skill 包目录。
+      expect(git('status', '--porcelain', '--', 'skills')).toBe('');
+    } finally {
+      fs.rmSync(sandbox, { recursive: true, force: true });
+    }
   });
 
   test('admits only complete frozen measurement inputs and emits a stable digest', () => {

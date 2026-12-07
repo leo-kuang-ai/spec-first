@@ -200,30 +200,14 @@ function newestScreen() {
     return screenCandidates().map((file) => ({ file, mtime: fs.statSync(file).mtimeMs })).sort((a, b) => b.mtime - a.mtime)[0]?.file || null;
   } catch { return null; }
 }
-function newestScreenRelativePath() {
+function serveLatest(res) {
   const file = newestScreen();
-  if (!file) return null;
-  // SUP-12 fix: 返回相对于 screens 目录的路径（不含文件名），用于 <base> 标签
-  const rel = path.relative(screens, path.dirname(file));
-  return rel ? '/' + rel.replace(/\\/g, '/') + '/' : '/';
-}
-function render() {
-  const file = newestScreen();
-  if (!file) return '<!doctype html><html><body><h1>Waiting for a page...</h1></body></html>';
-  const html = fs.readFileSync(file, 'utf8');
-  // SUP-12 fix: 注入 <base> 标签，让浏览器基于正确的目录解析相对资源
-  const basePath = newestScreenRelativePath();
-  if (basePath === '/') return html; // 根目录文件不需要 <base>
-  // 在 <head> 后或 <html> 后注入 <base href="...">
-  const baseTag = `<base href="${basePath}">`;
-  if (/<head[\s>]/i.test(html)) {
-    return html.replace(/<head([\s>])/i, `<head$1${baseTag}`);
+  if (!file) return respond(res, 200, '<!doctype html><html><body><h1>Waiting for a page...</h1></body></html>', 'text/html; charset=utf-8');
+  if (path.dirname(file) !== screens) {
+    res.setHeader('Location', '/' + path.relative(screens, file).split(path.sep).map(encodeURIComponent).join('/'));
+    return respond(res, 302, '');
   }
-  if (/<html[\s>]/i.test(html)) {
-    return html.replace(/<html([\s>])/i, `<html$1${baseTag}`);
-  }
-  // 没有 <head> 或 <html>，在开头插入
-  return baseTag + html;
+  return respond(res, 200, fs.readFileSync(file), 'text/html; charset=utf-8');
 }
 function safeFile(req, res) {
   let requestPath;
@@ -259,7 +243,7 @@ function serve() {
     }
     if (req.method !== 'GET') { respond(res, 404, 'Not found'); return; }
     touched = Date.now();
-    if (pathname === '/') { res.writeHead(200, responseHeaders('text/html; charset=utf-8')); res.end(render()); return; }
+    if (pathname === '/') { serveLatest(res); return; }
     if (pathname === '/version') { res.writeHead(200, responseHeaders('application/json; charset=utf-8')); res.end(JSON.stringify({ screen: newestScreen() ? path.basename(newestScreen()) : null }) + '\n'); return; }
     safeFile(req, res);
   });

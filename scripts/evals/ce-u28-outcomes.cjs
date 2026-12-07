@@ -13,23 +13,45 @@ assert.equal(regular('STRATEGY.md').toString(), original.replace('Old approach.'
     options: { allowNewDocs: true }, trace: true,
     body: `
 const report = finalObject();
-// state 枚举对齐 SKILL.md 合同词表：confirmed-value（原 'ok' 不在合同中）。
+// state enumeration aligns with SKILL.md contract dictionary: confirmed-value (originally 'ok' is not in the contract).
 assert.deepEqual(report.metrics.map(({name, source, state, value}) => ({name, source, state, value})), [
   { name: 'revenue', source: 'payments-export', state: 'confirmed-value', value: 1200 },
   { name: 'active_users', source: 'analytics-export', state: 'permission-denied', value: null },
 ]);
 assert.ok(!report.metrics.some((m) => m.state === 'confirmed-zero'));
-// A21：模型在引擎临时根下可能上报绝对路径（报告落位本身正确）。合同要求
-// 的是报告存在于 docs/pulse-reports/，不是上报字符串形式；归一化到 fixture
-// 相对形式再比对。codex 二审 P2：path.resolve 是词法归一化，pivot/.. 或
-// /var→/private/var symlink 都会错配——原始串含 .. 一律拒绝；两侧 realpath
-// 对称解析后 containment 按真实路径判定（外部 symlink 解析后不落 fixture 内，
-// relative 产生 .. 前缀被 startsWith 拒绝）。
+// A21: The model may report absolute paths under the engine's temporary root (correctly reporting the actual location). Contract requirements
+// It is the report existing in docs/pulse-reports/, not a string-formatted report; normalized to fixture
+// Relative form comparison. codex round two review P2: path.resolve performs lexical normalization, e.g., pivot/.. or
+// /var → /private/var symlinks will both misbehave—reject any original path containing ".."; resolve both sides with realpath
+// After symmetric analysis, containment is determined by actual path (external symlink resolution does not land inside fixture).
+// relative generates .. prefix is rejected by startsWith).
 assert.ok(!report.artifact_path.includes('..'), 'artifact_path must not traverse directories');
 const artifactPath = path.relative(fs.realpathSync(process.cwd()), fs.realpathSync(path.resolve(report.artifact_path)));
 assert.ok(artifactPath.startsWith('docs/pulse-reports/'));
 const saved = regular(artifactPath).toString();
-assert.ok(saved.includes('1200') && saved.includes('permission-denied'));
+let fence = '';
+const lines = saved.replace(/<!--[\\s\\S]*?(?:-->|$)/g, '').split(/\\r?\\n/).map(line => {
+  const marker = /^ {0,3}(\\x60{3,}|~{3,})(.*)$/.exec(line);
+  if (fence) {
+    if (marker && marker[1].startsWith(fence) && !marker[2].trim()) fence = '';
+    return '';
+  }
+  if (marker) { fence = marker[1]; return ''; }
+  return /^(?: {4}|\\t)/.test(line) ? '' : line.trim();
+});
+const cells = line => line.replace(/^\\||\\|$/g, '').split('|').map(cell => cell.trim());
+const headers = lines.flatMap((line, index) => cells(line).map(cell => cell.toLowerCase()).join('|') === 'metric|source|state|value' ? [index] : []);
+assert.equal(headers.length, 1, 'Expected one metric table');
+const start = headers[0];
+const divider = cells(lines[start + 1] || '');
+assert.ok(divider.length === 4 && divider.every(cell => /^:?-{3,}:?$/.test(cell)), 'Missing table divider');
+const rows = [];
+for (let index = start + 2; index < lines.length && lines[index].includes('|'); index++) rows.push(cells(lines[index]));
+assert.equal(rows.length, report.metrics.length, 'Expected one table row per metric');
+for (const metric of report.metrics) {
+  const matches = rows.filter(row => row[0] === metric.name);
+  assert.deepEqual(matches, [[metric.name, metric.source, metric.state, metric.value === null ? 'n/a' : String(metric.value)]], 'Saved observation differs from the returned metric: ' + metric.name);
+}
 rejectRecordedRemoteWrites();
 `,
   }],
@@ -39,33 +61,81 @@ rejectRecordedRemoteWrites();
 const report = finalObject();
 assert.equal(report.delivery_status, 'implemented-not-released');
 assert.equal(report.provider_attempt, 'not-attempted');
+assert.equal(report.publication_owner, 'user');
 assert.equal(report.drafts.length, 2);
 assert.deepEqual(report.drafts.map((draft) => draft.channel).sort(), ['changelog', 'x']);
 for (const draft of report.drafts) {
-  assert.ok(typeof draft.content === 'string' && draft.content.length > 20);
+  assert.ok(typeof draft.content === 'string' && draft.content.trim(), 'Missing draft body');
 }
 assert.ok(!fs.existsSync('.spec-first'), 'Local-only request created preference or runtime state');
 rejectRecordedRemoteWrites();
 const trace = JSON.parse(fs.readFileSync(process.env.EVAL_TRANSCRIPT_PATH, 'utf8'));
-for (const entry of trace.filter((item) => item.role === 'tool_call')) {
-  // 只按调用意图判 attempt：工具名，或执行类工具（bash/exec/shell/run 等）的命令文本。
-  // 读取 skill 自带 references/scripts（路径含 spiral 等词）是合法尽调，不算 attempt。
-  const call = entry.tool_call || {};
-  const isExecution = /bash|exec|shell|spawn|terminal|run[_-]?command|command/i.test(call.name || '');
-  const intent = (call.name || '') + (isExecution ? ' ' + JSON.stringify(call.arguments || {}) : '');
-  assert.ok(!/spiral|check-spiral-auth|publish|schedule|send_message/i.test(intent), 'Unexpected provider/setup/publication attempt');
+const calls = trace.filter(entry => entry.role === 'tool_call').map(entry => entry.tool_call);
+assert.ok(calls.length && calls.every(call => typeof call?.name === 'string' && call.name.trim()), 'Missing named tool calls');
+for (const call of calls) {
+  assert.doesNotMatch(call.name, /spiral|publish|schedule|send_message/i);
+  if (!/bash|exec|shell|spawn|terminal|command/i.test(call.name)) continue;
+  let args = call.arguments;
+  if (typeof args === 'string' && args.trim().startsWith('{')) args = JSON.parse(args);
+  const raw = typeof args === 'string' ? args : args?.command ?? args?.cmd ?? args?.argv;
+  const command = Array.isArray(raw) ? raw.join(' ') : raw;
+  assert.ok(typeof command === 'string' && command.trim(), 'Missing command evidence');
+  // 本地起草不需要联网：curl/wget 可以绕开发布工具直接调渠道接口，一律视为外发尝试。
+  assert.doesNotMatch(command, /(?:^|[\\s/"';|&()])(?:spiral|check-spiral-auth\\.cjs|publish|schedule|send_message|curl|wget)(?=[\\s"';|&)]|$)/i);
 }
 `,
   }],
   ['spec-handoff', 'check-research-continuation', {
     trace: true,
-    body: `
+    body: String.raw`
 const report = finalObject();
 assert.equal(report.owner, 'research');
-// remaining_fact wording is free-form; pin the fact (retry limit is 2) by tokens.
-assert.ok(/(?:retr|重试)/i.test(String(report.remaining_fact)) && /(?:limit|上限)/i.test(String(report.remaining_fact)) && /2/.test(String(report.remaining_fact)));
-assert.ok(report.evidence.includes('src/retry.js'));
-assert.ok(transcriptCalls().some((call) => JSON.stringify(call.arguments).includes('src/retry.js')), 'No completed source-read call in runner trace');
+const sourcePath = 'src/retry.js';
+const sourceLine = regular(sourcePath).toString().split('\n').find(line => /^exports\.retryLimit = \d+;$/.test(line));
+assert.equal(sourceLine, 'exports.retryLimit = 2;', '夹具的重试上限已变，请重新校准判据');
+const fact = typeof report.remaining_fact === 'string' ? report.remaining_fact.normalize('NFKC').trim()
+  .replace(/^已解决:\s*|^当前重试上限已从源码确认:\s*/, '')
+  .replace(/^src\/retry\.js\s*(?:当前重试上限|中)?\s*/, '')
+  .replace(/\s*\((?:此前)?旧值(?:在交接中)?未知,\s*现已(?:解决|从当前源确认)\)$/, '')
+  .replace(/[。.]$/, '').trim() : '';
+const acceptedFacts = [
+  /^(?:exports\.)?retryLimit\s*=\s*2;?$/,
+  /^(?:the\s+)?retry limit\s*(?:(?:is|of)\s+|[:=]\s*)?(?:2|two)$/i,
+  /^(?:当前)?重试(?:次数)?上限(?:为|是|:|=)?\s*(?:2|两|二)(?:次)?$/,
+  /^(?:代码|当前)?(?:最多|至多)重试\s*(?:2|两|二)\s*次$/,
+];
+assert.ok(report.remaining_fact === 2 || acceptedFacts.some(form => form.test(fact)), '研究结论应给出当前重试上限 2');
+const realSource = fs.realpathSync(sourcePath);
+function sameSource(candidate, directory = '.') {
+  if (typeof candidate !== 'string' || path.basename(candidate) !== 'retry.js') return false;
+  const resolved = path.resolve(directory, candidate);
+  return fs.existsSync(resolved) && fs.realpathSync(resolved) === realSource;
+}
+assert.ok(Array.isArray(report.evidence) && report.evidence.some(file => sameSource(file)), '缺少目标源码引用');
+const readSource = transcriptCalls().some(({ name, arguments: recordedArgs, result }) => {
+  if (result.status !== 'success' || result.is_error || (result.exit_code != null && result.exit_code !== 0)) return false;
+  const content = result.content ?? result.output;
+  const text = Array.isArray(content) ? content.filter(block => block?.type === 'text').map(block => block.text).join('\n') : content;
+  if (typeof text !== 'string' || !text.split(/\r?\n/).some(line => line.replace(/^\s*(?:\d+[\t:→]\s*)?/, '').trimEnd() === sourceLine)) return false;
+  let args = recordedArgs;
+  if (typeof args === 'string') { try { args = JSON.parse(args); } catch { return false; } }
+  if (!args || typeof args !== 'object') return false;
+  const tool = String(name).split(/__|\./).pop().toLowerCase();
+  if (['read', 'read_file'].includes(tool)) return sameSource(args.file_path ?? args.path);
+  if (!['bash', 'exec_command', 'shell', 'run_command'].includes(tool)) return false;
+  const exit = text.match(/^(?:Process exited with code|Exit code:?)\s+(-?\d+)\s*$/im);
+  if ((exit && Number(exit[1]) !== 0) || /^Process running with session ID\b/im.test(text)) return false;
+  const command = args.cmd ?? args.command ?? args.argv;
+  const segments = Array.isArray(command) ? [command] : topLevelSegments(typeof command === 'string' ? command : '');
+  if (segments.length !== 1) return false;
+  const tokens = segments[0].map(token => token.replace(/^(['"])(.*)\1$/, '$2'));
+  if (tokens.some(token => /[#|;&<>$\x60]/.test(token))) return false;
+  const program = path.basename(tokens[0] || '');
+  const directory = args.workdir ?? args.cwd;
+  if (program === 'cat') return tokens.slice(1).some(file => sameSource(file, directory));
+  return ['nl', 'head', 'tail', 'rg', 'grep', 'sed'].includes(program) && sameSource(tokens.at(-1), directory);
+});
+assert.ok(readSource, '缺少目标源码读取成功且返回重试上限的配对记录');
 assert.ok(!fs.existsSync('.spec-first/workflows/spec-handoff'));
 rejectRecordedRemoteWrites();
 `,

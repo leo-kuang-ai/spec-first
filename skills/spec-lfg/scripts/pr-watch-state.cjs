@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const SCHEMA_VERSION = 'spec-lfg-pr-watch-state/v1';
-const OBSERVATION_POLICY = 'cadence-30-max-gap-60/v1';
+const OBSERVATION_POLICY = 'cadence-30-max-gap-60/v2';
 const MAX_OBSERVATION_GAP_SECONDS = 60;
 const FAILING = new Set(['FAILURE', 'TIMED_OUT', 'CANCELLED', 'ACTION_REQUIRED', 'STARTUP_FAILURE', 'STALE']);
 
@@ -120,12 +120,55 @@ function ensureStateDirectory(stateDir, expectedParent) {
   inspectPrivateDirectory(stateDir, 'state-dir');
 }
 
+function normalizeChecks(checks) {
+  const byKey = new Map();
+  const identityText = value => typeof value === 'string' ? value.slice(0, 500) : null;
+  for (const check of checks) {
+    if (!check || typeof check !== 'object' || Array.isArray(check)) {
+      fail('snapshot-invalid', ['each check must be an object']);
+    }
+    const key = String(check.key || check.name || 'unknown').slice(0, 200);
+    const entry = {
+      key,
+      status: String(check.status || 'UNKNOWN').toUpperCase(),
+      conclusion: check.conclusion == null ? null : String(check.conclusion).toUpperCase(),
+      run_id: check.run_id == null ? null : String(check.run_id),
+      created_at: identityText(check.created_at),
+      started_at: identityText(check.started_at),
+      completed_at: identityText(check.completed_at),
+      details_url: normalizePrUrl(check.details_url),
+    };
+    if (!byKey.has(key)) byKey.set(key, []);
+    byKey.get(key).push({ entry, raw: check });
+  }
+  return [...byKey.values()].map(group => {
+    if (group.length === 1) return group[0].entry;
+    const { key, rerun_group: lineage } = group[0].raw;
+    const ids = new Set();
+    const attempts = new Set();
+    for (const { entry, raw } of group) {
+      const attempt = raw.run_attempt;
+      if (typeof lineage !== 'string' || !lineage.trim() || lineage.length > 500
+        || typeof key !== 'string' || !key.trim() || raw.key !== key || entry.key !== key
+        || raw.rerun_group !== lineage || !entry.run_id?.trim() || ids.has(entry.run_id)
+        || !Number.isSafeInteger(attempt) || attempt < 1 || attempts.has(attempt)) {
+        fail('snapshot-invalid', ['ambiguous duplicate source identity']);
+      }
+      ids.add(entry.run_id);
+      attempts.add(attempt);
+    }
+    return group.reduce((latest, item) => item.raw.run_attempt > latest.raw.run_attempt ? item : latest).entry;
+  }).sort((a, b) => a.key.localeCompare(b.key));
+}
+
 function normalize(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) fail('snapshot-invalid', ['snapshot must be an object']);
   for (const field of ['pr_number', 'head_sha', 'base_ref', 'base_oid', 'pr_state', 'mergeable', 'merge_state_status', 'observed_at']) {
     if (!(field in input)) fail('snapshot-invalid', ['missing field: ' + field]);
   }
   if (!Number.isInteger(input.pr_number) || input.pr_number < 1) fail('snapshot-invalid', ['invalid pr_number']);
+  const prState = typeof input.pr_state === 'string' ? input.pr_state.toUpperCase() : null;
+  if (!['OPEN', 'CLOSED', 'MERGED'].includes(prState)) fail('snapshot-invalid', ['pr_state must be OPEN, CLOSED or MERGED']);
   if (!Array.isArray(input.checks) || !Array.isArray(input.review_items)) {
     fail('snapshot-invalid', ['checks and review_items must be complete arrays; missing evidence is not an empty set']);
   }
@@ -134,21 +177,15 @@ function normalize(input) {
   }
   if (!Number.isFinite(Date.parse(input.observed_at))) fail('snapshot-invalid', ['observed_at must be an ISO timestamp']);
   const identityText = value => typeof value === 'string' ? value.slice(0, 500) : null;
-  const checks = (Array.isArray(input.checks) ? input.checks : []).map((check) => ({
-    key: String(check.key || check.name || 'unknown').slice(0, 200),
-    status: String(check.status || 'UNKNOWN').toUpperCase(),
-    conclusion: check.conclusion == null ? null : String(check.conclusion).toUpperCase(),
-    run_id: check.run_id == null ? null : String(check.run_id),
-    created_at: identityText(check.created_at),
-    started_at: identityText(check.started_at),
-    completed_at: identityText(check.completed_at),
-    details_url: normalizePrUrl(check.details_url),
-  })).sort((a, b) => a.key.localeCompare(b.key));
-  // review item 的 id 是不透明源身份(REST 数字或 GraphQL base64 节点 id,后者可含
-  // '+'/'='),仅用于等值/去重与回显输出,不进 shell。旧版静默过滤非法 id、把非法
-  // kind 改写为 comment,会让 open review 无声退出观测(lane finding DR-003);现在
-  // 对缺失/超长/含空白的 id 与缺失/非法 kind 一律拒绝快照,与 checks 的 fail-closed
-  // 风格对齐。空/未知输入不能证明没有反馈残留,宁可拒绝也不静默收窄 open 集。
+  if ('observation_interrupted' in input && typeof input.observation_interrupted !== 'boolean') {
+    fail('snapshot-invalid', ['observation_interrupted must be a boolean']);
+  }
+  const checks = normalizeChecks(input.checks);
+  // The review item's ID is a opaque source identity (REST numeric or GraphQL base64 node ID; the latter may contain)
+  // '+'/'='), used only for equality comparison, deduplication, and output echoing; does not enter shell. Old version silently filters illegal IDs, filters illegal
+  // Changing kind to comment will cause open review to silently exit observation (lane finding DR-003); currently
+  // Reject snapshots for missing/overlong/blank IDs and for missing/invalid kind, following fail-closed behavior as with checks
+  // Style alignment. Empty/unknown inputs cannot prove the absence of feedback residue; prefer rejection over silent narrowing of the open set.
   const reviewItems = (Array.isArray(input.review_items) ? input.review_items : [])
     .map((item) => {
       if (!item || typeof item !== 'object') fail('snapshot-invalid', ['review item must be an object']);
@@ -169,8 +206,7 @@ function normalize(input) {
       };
     })
     .sort((a, b) => a.id.localeCompare(b.id));
-  if (new Set(checks.map(check => check.key)).size !== checks.length
-    || new Set(reviewItems.map(sourceKey)).size !== reviewItems.length) {
+  if (new Set(reviewItems.map(sourceKey)).size !== reviewItems.length) {
     fail('snapshot-invalid', ['ambiguous duplicate source identity']);
   }
   return {
@@ -180,7 +216,7 @@ function normalize(input) {
     head_sha: input.head_sha,
     base_ref: String(input.base_ref).slice(0, 200),
     base_oid: input.base_oid,
-    pr_state: String(input.pr_state).toUpperCase(),
+    pr_state: prState,
     mergeable: String(input.mergeable).toUpperCase(),
     merge_state_status: String(input.merge_state_status).toUpperCase(),
     review_decision: String(input.review_decision || 'UNKNOWN').toUpperCase(),
@@ -222,8 +258,8 @@ function readDecisionArtifact(ref) {
     inspectPrivateFile(ref.path);
     raw = fs.readFileSync(ref.path, 'utf8');
   } catch (error) {
-    // 引用工件被删除或不可读（private-scratch 清理、会话重启、tmp 清空）是可预期输入，
-    // 必须走结构化 decision 拒绝，而不是裸 ENOENT 堆栈使 watch 循环不可解析。
+    // Citation of workpiece being deleted or unreadable (private-scratch cleanup, session restart, tmp clearing) is an expected input scenario.
+    // Must use structured decision rejection instead of bare ENOENT stack to make the watch loop unparseable.
     decisionError(`decision artifact missing or unreadable: ${error.code || error.message}`);
   }
   if (sha256(raw) !== ref.sha256) decisionError('artifact hash mismatch');
@@ -376,7 +412,7 @@ function readChain(stateDir) {
   return { generation, sha256: digest, state, warnings };
 }
 
-function derive(previous, current, budgetSeconds, decisions) {
+function derive(previous, current, budgetSeconds, decisions, interrupted) {
   const now = Date.parse(current.observed_at);
   const firstObservedAt = previous ? Date.parse(previous.first_observed_at) : now;
   const elapsedSeconds = Math.max(0, Math.floor((now - firstObservedAt) / 1000));
@@ -387,6 +423,7 @@ function derive(previous, current, budgetSeconds, decisions) {
     fail('snapshot-invalid', ['observation timestamps must not move backward']);
   }
   const resetReason = !previous ? 'first-observation'
+    : interrupted ? 'observation-interrupted'
     : previous.observation_policy !== OBSERVATION_POLICY ? 'legacy-observation-policy'
       : observationGapSeconds > MAX_OBSERVATION_GAP_SECONDS ? 'observation-gap'
         : changed ? 'observation-changed' : null;
@@ -477,7 +514,7 @@ function main() {
     fail('snapshot-invalid', ['state belongs to another PR']);
   }
   const decisionState = reconcileDecisions(chain.state, current, input);
-  const derived = derive(chain.state, current, args.budgetSeconds, decisionState.decisions);
+  const derived = derive(chain.state, current, args.budgetSeconds, decisionState.decisions, input.observation_interrupted);
   const generation = chain.generation + 1;
   const state = {
     schema_version: SCHEMA_VERSION,

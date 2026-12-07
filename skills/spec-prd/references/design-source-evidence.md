@@ -111,4 +111,4 @@ When `intent=validate`, design evidence remains read-only. An already available,
 
 ## Route-Out Boundary
 
-`spec-prd` extracts PRD facts from design sources. It does not audit implementation consistency across PRD, Figma, and source. When the user asks for consistency, drift, visual implementation accuracy, or app-vs-design verification, route to `spec-app-consistency-audit`.
+`spec-prd` extracts requirement facts from design materials and is not responsible for verifying whether the implementation aligns with the PRD or Figma.

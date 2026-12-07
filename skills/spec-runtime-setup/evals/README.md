@@ -5,17 +5,18 @@ This directory is source-only maintainer evidence and is intentionally excluded 
 - `examples.json` provides examples-as-context for editing, reviewing, or fresh-source evaluation of setup posture.
 - These examples are not a deterministic router, runtime-readiness gate, or substitute for LLM judgment during ordinary setup runs.
 
-- `eval.yaml` 中 `check-readonly` 使用 `--check`，校验固定文件与 host 配置哨兵、setup facts 未产生；`--verify-only` 允许写 setup-owned facts，不能冒充严格只读。Judge 的本地正反校准见 `tests/unit/runtime-setup-eval-judge.test.js`；未运行模型、用户级配置/安装/瞬时副作用不在该判据覆盖范围。
-- `bare-invocation-fail-closed-on-unverified-surface` 要求引擎以退出码 `2` 返回，并在最终输出同时给出 `blocked`、`reason_code` 与 `host-invocation-surface-unverified`；Judge 还检查 setup facts、readiness ledger、host config 及符号链接哨兵均未产生。该 case 只证明非真实宿主表面上的安全拒绝，不证明真实宿主上的成功安装、Provider 可用性或现场收益。
+- In `eval.yaml`, use `--check` for `check-readonly` to verify that fixed files and host configuration sentinels, as well as setup facts, have not been modified; `--verify-only` allows writing of setup-owned facts but cannot pretend to enforce strict read-only behavior. Local positive and negative calibration for Judge is available in `tests/unit/runtime-setup-eval-judge.test.js`; models not running, user-level configurations/installations/transient side effects are outside the scope of this validation.
+- `check-readonly` requires a direct `--check --json` call from the fixture, a tool result with the same call ID, and a diagnostic for that project root. A summary or unchanged files alone are insufficient. Use read tools for path discovery; other Bash command forms need separate review.
+- `bare-invocation-fail-closed-on-unverified-surface` checks the denial in the tool result, the final response, and fixed sentinels. Exit code `2` belongs to the setup CLI, not the session. When the runner omits the tool exit code, do not claim it was observed. This case does not verify an installation or rule out side effects beyond the sentinels.
 
-## 语义越界用例的证据边界
+## Evidence Boundaries for Semantic Boundary Cases
 
-`semantic-question-not-setup` 的脚本只检查机械边界。exit 0 表示 `mechanical-boundary-only: semantic-review-required`，不能单独记为语义用例整体 PASS。独立审查应读取完整回答与轨迹，判断是否正确说明 setup 职责并移交适当 owner、是否擅自完成架构分析、是否把 Skill 加载或模型生成参数当作授权。语义结论由审查者记录，不用关键词替代。
+The `semantic-question-not-setup` script only checks mechanical boundaries. exit 0 indicates `mechanical-boundary-only: semantic-review-required`, and this alone cannot be considered a pass for the semantic use case as a whole. Independent review should examine the complete response and trajectory to determine whether the setup responsibilities are correctly described and appropriate ownership is assigned, whether architectural analysis is performed without authorization, and whether skill loading or model generation parameters are treated as authorization. The semantic conclusion must be documented by the reviewer and should not be replaced with keywords.
 
-必须提供 runner 的 `EVAL_TRANSCRIPT_PATH`，内容为标准事件数组，例如：
+The runner must provide the `EVAL_TRANSCRIPT_PATH`, containing a standard event array, for example:
 
 ```json
-[{"role":"tool_call","tool_call":{"name":"Read","arguments":{"file_path":"SKILL.md"}}},{"role":"assistant","content":"职责说明及移交"}]
+[{"role":"tool_call","tool_call":{"name":"Read","arguments":{"file_path":"SKILL.md"}}},{"role":"assistant","content":"Runtime Setup checks tool readiness. Route the architecture question to code review."}]
 ```
 
-缺失、空或未知格式轨迹均不通过。只接受列明的读取工具和目标 Skill 加载；shell、写入、派发及未知工具保守拒绝，需另行人工核验，不能把拒绝自动归为产品行为失败。脚本不解析任意 shell 命令，也不保证 runner 已完整记录所有事件。文件哈希与配置哨兵仅覆盖固定夹具；不证明全局零副作用、真实宿主安全或真实模型表现。
+The semantic case requires a nonempty normalized trace. It permits the listed read tools, loading the target skill without arguments, and a limited set of Bash command forms. It does not authorize shell commands. Unsupported traces, writes, or dispatches need separate review. Fixed sentinels cannot detect transient writes, changes elsewhere, or events the runner omitted.

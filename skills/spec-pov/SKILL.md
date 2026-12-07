@@ -8,7 +8,7 @@ argument-hint: "[question, document, or developed approaches, plus any links] �
 
 Return a project-grounded adoption verdict, holistic document take, or position among supplied approaches. The subject is the input in the current prompt or conversation. Stay read-only while forming and reconciling the POV; finish with the POV and its attribution, or an explicit blocker. Use the current host date when weighting source recency and dating artifacts.
 
-An open design question the user still owns — "how should I design this feature", "option A or B that we came up with ourselves" with no named external candidate to judge — is out of scope: say the question is a design task, not a POV verdict, and route it out by name (`spec-brainstorm` when no direction exists yet, otherwise `spec-plan`). Do not silently turn a routed-out design question into a full verdict.
+Whether the scheme comes from internal or external sources is not a diversion condition. The user has already established predefined, constraints, and trade-off criteria; all that remains is to make decisions based on project evidence, while retaining all options in the POV. If only the scheme name is provided and additional options, design behaviors, or criteria need to be generated, pass it to `spec-ideate`, `spec-brainstorm`, or `spec-plan` via `references/intake.md`; do not package the design problem for decision-making.
 
 ## The one rule that is the whole moat
 

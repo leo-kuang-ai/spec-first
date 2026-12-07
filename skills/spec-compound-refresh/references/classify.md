@@ -10,7 +10,7 @@ After gathering evidence, assign one recommended action.
 
 Replace requires evidence that the old recommendation no longer governs and that the successor is trustworthy. Follow these rules even when a later shorthand says that a changed implementation is a Replace signal.
 
-**已核实的失效条件是重审依据，不是安全移除证明。** 当 `invalidation_condition` 的外部条件已满足，按当前证据重新分类；若 repo 仍保留文档解释的 workaround，继续保留解释现状所需的文档（Keep，或只修正失真的具体表述为 Update），在 Recommended 单列代码移除与验证建议。不能先删说明、留下仍在运行的 workaround。条件未满足不单独决定 Keep；无法检查则按下述 unverifiable 边界保留不确定性。
+The verified failure conditions serve as the basis for reexamination, not as proof of safe removal. When the external condition in `invalidation_condition` is met, reclassify based on current evidence; if the repository still retains the workaround as documented, preserve the documentation required to explain the current status (Keep, or only correct misstated specifics to Update); in the Recommended section, list code removal and validation suggestions. Cannot delete the workaround first; leave the one still running. Conditions not met: do not independently decide Keep; if verification is impossible, proceed with unverifiable boundary and retain uncertainty.
 
 **Unverifiable is not false.** Operational practices, environment behavior, or
 external schema facts may have no in-repo witness. Never delete, strip during
@@ -40,7 +40,9 @@ An authorized split must validate every successor before removing the original.
 
 ### Keep
 
-The learning is still accurate and useful. Do not edit the file — report that it was reviewed and remains trustworthy. Only add `last_refreshed` if you are already making a meaningful update for another reason.
+When independent evidence confirms that stale guidance applies again, follow Keep Flow to prepare a candidate that clears the marker. Report read-only reviews and published removals separately.
+
+For other Keep cases, report why the learning remains accurate and useful without editing the file. Only add `last_refreshed` if you are already making a meaningful update for another reason.
 
 ### Update
 
@@ -78,7 +80,7 @@ By the time you identify a Replace candidate, Phase 1 investigation has already 
 
 - **Sufficient evidence** — you understand both what the old learning recommended AND what the current approach is. The investigation found the current code patterns, the new file locations, the changed architecture. → Proceed to write the replacement (see Phase 4 Replace Flow).
 - **Insufficient evidence** — the drift is so fundamental that you cannot confidently document the current approach. The entire subsystem was replaced, or the new architecture is too complex to understand from a file scan alone. → Mark as stale in place:
-   - Prepare a candidate adding `status: stale`, `stale_reason: [what you found]`, `stale_date: YYYY-MM-DD`; publish only through `references/publication.md`
+   - Prepare a candidate adding `status: stale`, `stale_reason: "<concrete evidence of drift>"`, `stale_date: YYYY-MM-DD`; publish only through `references/publication.md`
    - Report what evidence you found and what is missing
    - Recommend the user run `spec-compound` after their next encounter with that area, when they have fresh problem-solving context
 

@@ -14,7 +14,7 @@
 const path = require('node:path');
 const { performance } = require('node:perf_hooks');
 const { isAbsolutePath } = require('./path-safety.cjs');
-const { resolveWorkspaceTargets } = require('./workspace-target.cjs');
+const { resolveWorkspaceTargets, workspaceTargetError } = require('./workspace-target.cjs');
 const { buildWorkspaceGraphs } = require('./workspace-graph-build.cjs');
 const { makeWorkspaceRunners } = require('./workspace-provider-runners.cjs');
 const { injectRoutingInstruction } = require('./workspace-routing-inject.cjs');
@@ -72,24 +72,13 @@ function runWorkspaceGraphBuild({
       build: null,
     };
   }
-  if (targets.manifest_error) {
+  const selectionError = workspaceTargetError(targets);
+  if (selectionError) {
     return {
       schema_version: 'workspace-graph-executor.v1',
       status: 'failed',
       topology: targets.topology,
-      reason_code: targets.manifest_error,
-      workspace_root: targets.workspace_root,
-      targets,
-      pending_confirm: [],
-      build: null,
-    };
-  }
-  if (targets.ambiguous.length > 0) {
-    return {
-      schema_version: 'workspace-graph-executor.v1',
-      status: 'failed',
-      topology: targets.topology,
-      reason_code: 'workspace-targets-ambiguous',
+      ...selectionError,
       workspace_root: targets.workspace_root,
       targets,
       pending_confirm: [],
@@ -315,8 +304,8 @@ function runWorkspaceGraphBuildOwned({
     routing = injectRoutingInstruction({ workspaceRoot: targets.workspace_root, repos: confirmed, hosts });
   }
 
-  // spec-first 自有子仓 commit hook：仅当 build 产出可用图（complete/partial）时安装，
-  // 且只写有效 hooks root 在 child 内的子仓（external/unsafe 绝不写，merged 降级 advisory）。
+  // spec-first self-owned sub-account commit hook: installed only when the build produces a usable graph (complete/partial)
+  // And only write effective hooks for root in child's sub-repos (do not write for external/unsafe; downgrade to advisory if merged).
   let hooks = null;
   if (!executionGuard() && !refreshOnly) {
     const canInstallHooks = installHooks && (build.status === 'complete' || build.status === 'partial');
