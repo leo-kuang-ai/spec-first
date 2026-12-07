@@ -18,7 +18,7 @@ const { detectColorSupport, renderFullArt } = require('../brand');
 const { detectInstallOrigin, resolveInstalledCliPath, resolvePackageCliFromGlobalRoot } = require('../install-origin');
 
 const PACKAGE_NAME = pkg.name;
-const UPGRADE_COMMAND = `npm install -g ${PACKAGE_NAME}@latest`;
+const UPGRADE_COMMAND = `npm install -g ${PACKAGE_NAME}@latest --prefer-online`;
 // 用户旅程文案双语；reason_code、npm 退出码等技术事实保留原文。
 const UPDATE_MESSAGES = {
   zh: {
@@ -28,6 +28,9 @@ const UPDATE_MESSAGES = {
     upgradeFailed: (status) => `升级失败（npm 退出码 ${status}）。`,
     retryManually: (command) => `可手动重试: ${command}`,
     upgradedTo: (name, version) => `✅ ${name} 已升级到 v${version}。`,
+    alreadyLatest: (name, version) => `✅ ${name} 已是最新版本 v${version}（无需升级）。`,
+    upgradeStalled: (name, current, target) => `⚠ ${name} 仍停留在 v${current}，未能升级到上游版本 v${target}（可能命中了 npm 缓存或镜像延迟）。`,
+    retryPinned: (name, target) => `可手动指定版本重试: npm install -g ${name}@${target} --prefer-online`,
     upgraded: (name) => `✅ ${name} 升级完成。`,
     refreshSkipped: 'Runtime 刷新：已跳过（无法安全确定刷新范围）。',
     refreshSkippedNoRuntime: 'Runtime 刷新：已跳过（本项目未安装 spec-first runtime assets）。update 只刷新已安装的宿主，不会替你安装新宿主；如需安装请运行 `spec-first init`。',
@@ -48,6 +51,9 @@ const UPDATE_MESSAGES = {
     upgradeFailed: (status) => `Upgrade failed (npm exited with code ${status}).`,
     retryManually: (command) => `You can retry manually with: ${command}`,
     upgradedTo: (name, version) => `✅ ${name} upgraded to v${version}.`,
+    alreadyLatest: (name, version) => `✅ ${name} is already at the latest version v${version} (no upgrade needed).`,
+    upgradeStalled: (name, current, target) => `⚠ ${name} remained at v${current} instead of upgrading to upstream v${target} (likely npm cache or mirror lag).`,
+    retryPinned: (name, target) => `Retry with the pinned version: npm install -g ${name}@${target} --prefer-online`,
     upgraded: (name) => `✅ ${name} upgraded.`,
     refreshSkipped: 'Runtime refresh: skipped (scope could not be determined safely).',
     refreshSkippedNoRuntime: 'Runtime refresh: skipped (no spec-first runtime assets are installed in this project). update refreshes installed hosts only and never installs a new one — run `spec-first init` to install.',
@@ -156,9 +162,19 @@ async function runUpdate(argv, deps = {}) {
   // 复用（避免重复执行 npm root -g）。
   const installedCli = resolveInstalledCli();
   const installedVersion = readInstalledVersion(installedCli && installedCli.cliPath);
-  console.log(installedVersion
-    ? `${messages.upgradedTo(PACKAGE_NAME, installedVersion)} (${pkg.version} → ${installedVersion})`
-    : messages.upgraded(PACKAGE_NAME));
+  if (installedVersion && installedVersion === pkg.version) {
+    const upstreamVersion = (deps.lookupTargetVersion || lookupTargetVersion)(cwd);
+    if (upstreamVersion && upstreamVersion !== installedVersion) {
+      console.warn(messages.upgradeStalled(PACKAGE_NAME, installedVersion, upstreamVersion));
+      console.warn(messages.retryPinned(PACKAGE_NAME, upstreamVersion));
+    } else {
+      console.log(messages.alreadyLatest(PACKAGE_NAME, installedVersion));
+    }
+  } else {
+    console.log(installedVersion
+      ? `${messages.upgradedTo(PACKAGE_NAME, installedVersion)} (${pkg.version} → ${installedVersion})`
+      : messages.upgraded(PACKAGE_NAME));
+  }
   const refresh = resolveRuntimeRefresh(cwd);
   if (!refresh || !Array.isArray(refresh.args)) {
     console.log(resolveRefreshSkippedMessage(messages, refresh));
@@ -237,7 +253,7 @@ function lookupTargetVersion(cwd) {
 
 function defaultRunInstall() {
   try {
-    const result = runNpm(['install', '-g', `${PACKAGE_NAME}@latest`], { stdio: 'inherit' });
+    const result = runNpm(['install', '-g', `${PACKAGE_NAME}@latest`, '--prefer-online'], { stdio: 'inherit' });
     return {
       status: result.status,
       errorCode: result.error ? result.error.code : null,
