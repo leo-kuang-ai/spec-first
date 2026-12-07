@@ -20,24 +20,21 @@
 | **留（Anchor）** | `description` 前部的近邻意图区分与排除条件；交付终点、授权与副作用边界、受阻出口；项目独有契约与脚本/收据接线 | 去掉后若会早停、越权、误把中间产物当完成或跳过原始验例，必须以最短可执行表达保留 |
 | **加（Sharpen）** | 高区分力业务反例（如合唱节同分、阅读护照跨书、撤销 30 秒边界）、独立推导问题（“不看作者验例，从哪条原约定推出结果？”）、明确的完成与失效条件 | 只在真实任务或受控回放暴露漏检/早停时定点补充，不堆砌泛泛说教 |
 
-## 3. 十个核心 Skill 的体量基线与分波次升级优先级（2026-12-01 实测）
+## 3. 核心 Skill 体量门禁与演化进展（以 `workflow-entry-budget.json` 为唯一动态真相源）
 
-| 核心 Skill | 当前静态体量（`SKILL.md` / `references/`） | 优先释放的过程束缚（减负候选） | 必须守住的可信出口（质量底线） | 升级波次与触发条件 |
-|---|---|---|---|---|
-| `spec-prd` | **349 行 / 69,655 B** · 9 份 / 1,905 行 | 入口超 65 KB 截断线；历史快照与长说明按条件一跳下沉 | 区分可推导事实与产品待决权；恢复稿正文声明、`finalize` 收据与 `can_enter_spec_plan` 阻断 | **Wave 1（U4 质量优先）**：先跑真实需求自然文审；**Wave 2（高杠杆减负第一棒）**：U6 流水线跑通且 U4 首轮完成后，立项将入口压到 65 KB 截断线以下 |
-| `spec-code-review` | 76 行 / 9,209 B · **36 份 / 3,372 行** | `local-report-only` 必读 860 行 / 103 KB；模板末尾 JSON 附录（3,075 B）与旧指向 | 范围冻结、最终差异核对、需求符合性 × 工程标准双轴、`mode:agent` JSON 交 LFG | **Wave 1（U6 流水线探针）**：先修确定性旧引用、采真实读取轨迹并跑通减读实验流水线；**Wave 2**：拆解 103 KB 必读路径中的大头 |
-| `spec-plan` | 127 行 / 20,633 B · **37 份 / 5,444 行** | 引用库最庞大；若轨迹证实同轮重复读，按 C1 复用同轮非终态引用 | Product Contract 原位保真、独立 PRD 只读兼容、显式 checkpoint 阻断、交付前文审出口 | **Wave 2（C1 + 大体积引用瘦身）**：真实跨会话需求证实 ≥2 次同轮重复读后启动 |
-| `spec-doc-review` | 74 行 / 5,407 B · **32 份 / 2,405 行** | 按文档类型与视角按需加载，避免普通文审拖入无关 persona 细则 | 只读边界、任务包归因分流（`spec-write-tasks` vs `spec-plan`）、强制覆盖不足返回 `incomplete` | **Wave 1（随 U4）**：检验自然文审能否独立推导，必要时试两步投送 |
-| `spec-work` | 126 行 / 15,936 B · 15 份 / 1,816 行 | 把工具与测试层级选择还给强模型；叶子变更若反复读跨层检查说明，按触发条件下沉 | 最终集成树实跑验证、审查严重发现消费、诚实收尾摘要与工作树指纹 | **Wave 2**：在真实任务中观察叶子 vs 跨层读取后再动 |
-| `spec-lfg` | 81 行 / 9,458 B · 9 份 / 679 行 | 入口已较轻；避免增加冗余阶段说教，按阶段路由按需读 | 独立覆盖检查、严重残项阻断 `plan-status complete`、浏览器 `exact_origin_confirmed` 与清理门禁、第 6.5 步最终树复验 | **Wave 1（U1-a）**：先跑五组浏览器隔离回放；**事件驱动（U1-b）**：随下一个真实业务 UI 任务现场验收 |
-| `spec-write-tasks` | 143 行 / 11,295 B · 3 份 / 814 行 | 若自然读取显示 `Granularity Rules` 与 `Large Implementation Unit Fan-Out` 重叠，合并瘦身 | 绑定源计划哈希、`source_unit`/`requirement_refs`/`done_signal` 保真、跨票集成归属 | **Wave 2+**：真实拆包出现重叠读取或边界遗漏时再动 |
-| `spec-brainstorm` | 78 行 / 8,661 B · 18 份 / 2,390 行 | 保持短讨论走聊天出口，减少非跨会话场景的文档模板预读 | 跨会话 `Product Contract` 记下可区分现状与新需求的行为及待决项 | **Wave 2+**：仅在接手丢失决定或误触发重读时局部调整 |
-| `spec-ideate` | 105 行 / 10,152 B · 17 份 / 2,597 行 | 保持排序表达与用户选定分离，避免预载下游交接细则 | 仅在用户选定方向后才移交 Brainstorm，保留依据版本与关键落选理由 | **Wave 1 收尾抽查**：抽查次优方向交接保真，无偏差不改 |
-| `spec-compound` | 61 行 / 6,887 B · 19 份 / 1,598 行 | 入口最轻；机械错误直接沉到检查脚本，不把可自动化规则写进经验长文 | 先验后写时序、来源/适用范围/失效条件齐全、下一任务自然召回有效 | **Wave 2+**：观察真实后继任务自然召回与退回/一次通过双样本抽样 |
+> **单一真相源规则**：不再在本文手工抄写易过期的静态字节数表。全仓 35 个 Skill 入口与 16 条必读路线的实时基线、字节上限及一跳按需引用分类统一以 [`src/cli/contracts/workflow-entry-budget.json`](../../src/cli/contracts/workflow-entry-budget.json) 为准，由 `npm run lint:workflow-entry-budget` 与 `tests/unit/workflow-entry-budget.test.js` 机械守卫。
+
+截至 `v1.16.2`（2026-12-07）已落地的阶段成果与当前焦点：
+
+- **全仓入口截断墙已清零**：35/35 `SKILL.md` 均压至 `<= 27.2 KB`（例如 `spec-prd` 从 `69.7 KB` 降至 `27.2 KB`、`spec-runtime-setup` 从 `64.9 KB` 降至 `21.0 KB`、`spec-debug` 从 `38.6 KB` 降至 `27.1 KB`）。
+- **核心与次级 16 条工作流路线已纳入预算门禁**：`spec-plan`、`spec-work`、`spec-ideate`、`spec-brainstorm`、`spec-code-review`、`spec-doc-review`、`spec-compound`、`spec-debug`、`spec-prd`、`spec-runtime-setup` 及 6 条次级工作流（`spec-optimize`、`spec-compound-refresh`、`spec-sweep`、`spec-write-tasks`、`spec-lfg`、`spec-resolve-pr-feedback`）均已登记必读预算与一跳按需引用清单。
+- **共享渲染源头拆层**：`skills/_shared/references/html-rendering.md` 由 `647 行 / 35.8 KB` 拆分为核心不变量 `377 行 / 21.5 KB` + 按需伴随文件 `html-rendering-visuals-and-style.md`，通过 `scripts/sync-shared-references.js` 同源同步到 `spec-plan`、`spec-ideate`、`spec-brainstorm`。
+- **Before-vs-After 实测闭环**：在 `e6ac6f4c9` vs `d94eacbfa` 8 路独立只读 Codex A/B 对照中，4 组正负例总读取字节净降 `-49.4%`、总输入 Token 净降 `-18.4%`、正例一跳召回率 `3/3 (100%)`、负例零误读（`0 leaks`）。
+- **下一阶段重点**：保持 `lint:workflow-entry-budget` 零回涨；仅在真实任务或 A/B 回放证明 `spec-plan.default-plan`（当前最重路线）或 `spec-work.default-implement` 存在同轮重复读或漏检时，按四象限规则定点二轮优化。
 
 ## 4. 参考依据
 
-- [项目角色契约 v3.6](./结构化项目角色契约.md)
+- [项目角色契约 v3.7](./结构化项目角色契约.md)
 - [强模型时代，研发 Skill 该保留什么](../research/2026-12-01-skill-design-for-frontier-models.md)
 - [Matt 与 Poteto 的验证与反馈实践](../research/2026-12-01-verification-and-feedback.md)
 - [12 月 1 日核心研发流程优化方案](../reviews/2026-12-01-verifiable-delivery-design-review.md)
