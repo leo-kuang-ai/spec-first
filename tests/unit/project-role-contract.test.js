@@ -72,4 +72,23 @@ describe('project role contract governance', () => {
       expect(instructions).toContain('source/runtime 与真实宿主写权限边界');
     }
   });
+
+  test('role contract v3.7 locks fail-loud projection, entry budgets, reproducible env, and fresh-context verification', () => {
+    const contents = fs.readFileSync(path.join(REPO_ROOT, ROLE_CONTRACT_PATH), 'utf8');
+    expect(contents).toContain('fail-loud 阻断生成');
+    expect(contents).toContain('正例一跳命中（Recall）× 负例零误读（Precision）');
+    expect(contents).toContain('缓存穿透');
+    expect(contents).toContain('Fresh-Context Read-Only Verification');
+  });
+
+  test('docs/methodology/README.md indexes every top-level methodology markdown file without orphans', () => {
+    const methodologyDir = path.join(REPO_ROOT, 'docs/methodology');
+    const readme = fs.readFileSync(path.join(methodologyDir, 'README.md'), 'utf8');
+    const topLevelDocs = fs.readdirSync(methodologyDir)
+      .filter((name) => name.endsWith('.md') && name !== 'README.md')
+      .sort();
+    for (const docName of topLevelDocs) {
+      expect(readme).toContain(docName);
+    }
+  });
 });

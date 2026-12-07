@@ -34,11 +34,11 @@ Contract 变更应服务这条链路中的某个节点，或让上下文、证�
 
 | Harness layer | 职责 | 主要合同 |
 | --- | --- | --- |
-| Context Harness | 给 LLM 有界、相关、可追溯的上下文；不广播整个 repo、generated runtime、raw MCP dump 或长 artifact | `context-governance.md`, `context-bundle.md`, `artifact-summary.md` |
+| Context Harness | 给 LLM 有界、相关、可追溯的上下文；用入口与必读路线预算门禁及共享参考同源同步防止膨胀与静默截断，不广播整个 repo、generated runtime、raw MCP dump 或长 artifact | `context-governance.md`, `context-bundle.md`, `artifact-summary.md`, `src/cli/contracts/workflow-entry-budget.json`, `scripts/sync-shared-references.js` |
 | Execution Harness | 在 plan/task/work/review 间传递 scope、task identity、repo scope 和 handoff evidence，但不变成状态机 | `workflows/spec-id-traceability.md`, `workflows/spec-work-run-artifact.schema.json` |
 | Evidence Harness | 保留 provenance、freshness、source reads、limitations、redaction，让结论可质疑、可验证 | `project-graph-consumption.md`, `workflows/review-finding.md`, `verifiers/verification-evidence.schema.json` |
-| Evaluation Harness | 用聚焦检查、advisory quality gate 和 decision-linked metrics 记录系统是否真的变好，而不是只看使用次数 | `quality-gates/*`, `verifiers/verification-evidence.schema.json`, `workflows/self-reflection-capability-upgrade.md` |
-| Governance Harness | 明确 source/runtime/provider 边界、host delivery、mutation gate、并发和 freshness refresh owner | `source-runtime-customization-boundary.md`, `dual-host-governance/README.md`, `sessions/spec-first-session.md` |
+| Evaluation Harness | 用聚焦检查、advisory quality gate、Before-vs-After 正负例双轨 A/B 对照（Recall × Precision × Cost）与 decision-linked metrics 记录系统是否真的变好，而不是只看使用次数 | `quality-gates/*`, `verifiers/verification-evidence.schema.json`, `workflows/self-reflection-capability-upgrade.md` |
+| Governance Harness | 明确 source/runtime/provider 边界、host delivery（含 fail-loud 投射锚点守卫）、mutation gate、发布连续性、并发和 freshness refresh owner | `source-runtime-customization-boundary.md`, `dual-host-governance/README.md`, `website-sync-contract.md`, `sessions/spec-first-session.md` |
 | Knowledge Harness | 只沉淀已验证、可复用的经验，并让它们可发现；不要求每个 workflow 预读知识库 | `knowledge/knowledge-harness.md`, `artifact-summary.md`, `workflows/self-reflection-capability-upgrade.md`, `workflows/review-finding.md` |
 
 ## 边界规则
