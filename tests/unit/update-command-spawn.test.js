@@ -94,7 +94,7 @@ describe('spec-first update spawns without .cmd shims', () => {
     const [installCall] = calls;
     expect(installCall.command).toBe(process.execPath);
     expect(path.basename(installCall.args[0])).toBe('npm-cli.js');
-    expect(installCall.args.slice(1)).toEqual(['install', '-g', 'spec-first@latest']);
+    expect(installCall.args.slice(1)).toEqual(['install', '-g', 'spec-first@latest', '--prefer-online']);
     expect(calls.some((call) => String(call.command).endsWith('.cmd'))).toBe(false);
   });
 
@@ -529,5 +529,71 @@ describe('spec-first update exits 0 and spawns no init when there is nothing to 
     expect(output.stdout.join('\n')).toContain('1 child repo');
     expect(stderr).toContain('spec-first init --claude --repo repoA -y -u <name>');
     expect(stderr).not.toContain('--all-repos');
+  });
+
+  test('warns honestly when npm install leaves version unchanged despite newer upstream version', async () => {
+    const { update } = loadUpdateWithSpawnSpy();
+    const pkgVersion = require('../../package.json').version;
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'update-stalled-'));
+    const binDir = path.join(tmpDir, 'bin');
+    fs.mkdirSync(binDir, { recursive: true });
+    fs.writeFileSync(path.join(tmpDir, 'package.json'), JSON.stringify({ name: 'spec-first', version: pkgVersion }));
+    const cliPath = path.join(binDir, 'spec-first.js');
+    fs.writeFileSync(cliPath, '');
+
+    const logs = [];
+    const warns = [];
+    const logSpy = jest.spyOn(console, 'log').mockImplementation((m = '') => logs.push(String(m)));
+    const warnSpy = jest.spyOn(console, 'warn').mockImplementation((m = '') => warns.push(String(m)));
+    try {
+      const code = await update.runUpdate([], {
+        detectInstallOrigin: () => ({ origin: 'npm-global', reason_code: 'fixture' }),
+        runInstall: () => ({ status: 0, errorCode: null }),
+        lookupTargetVersion: () => '9.9.9',
+        resolveInstalledCliPath: () => ({ ok: true, cliPath }),
+        resolveRuntimeRefreshCommand: () => ({ args: null, cwd: tmpDir, reason_code: 'installed-runtime-absent' }),
+        clearVersionReminderCooldown: () => {},
+        resolveLang: () => 'zh',
+      });
+      expect(code).toBe(0);
+      expect(warns.join('\n')).toContain(`仍停留在 v${pkgVersion}`);
+      expect(warns.join('\n')).toContain('npm install -g spec-first@9.9.9 --prefer-online');
+      expect(logs.join('\n')).not.toContain('已升级到');
+    } finally {
+      logSpy.mockRestore();
+      warnSpy.mockRestore();
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  test('reports already-latest honestly when installed version matches current and upstream', async () => {
+    const { update } = loadUpdateWithSpawnSpy();
+    const pkgVersion = require('../../package.json').version;
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'update-latest-'));
+    const binDir = path.join(tmpDir, 'bin');
+    fs.mkdirSync(binDir, { recursive: true });
+    fs.writeFileSync(path.join(tmpDir, 'package.json'), JSON.stringify({ name: 'spec-first', version: pkgVersion }));
+    const cliPath = path.join(binDir, 'spec-first.js');
+    fs.writeFileSync(cliPath, '');
+
+    const logs = [];
+    const logSpy = jest.spyOn(console, 'log').mockImplementation((m = '') => logs.push(String(m)));
+    try {
+      const code = await update.runUpdate([], {
+        detectInstallOrigin: () => ({ origin: 'npm-global', reason_code: 'fixture' }),
+        runInstall: () => ({ status: 0, errorCode: null }),
+        lookupTargetVersion: () => pkgVersion,
+        resolveInstalledCliPath: () => ({ ok: true, cliPath }),
+        resolveRuntimeRefreshCommand: () => ({ args: null, cwd: tmpDir, reason_code: 'installed-runtime-absent' }),
+        clearVersionReminderCooldown: () => {},
+        resolveLang: () => 'zh',
+      });
+      expect(code).toBe(0);
+      expect(logs.join('\n')).toContain(`已是最新版本 v${pkgVersion}`);
+      expect(logs.join('\n')).not.toContain('已升级到');
+    } finally {
+      logSpy.mockRestore();
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

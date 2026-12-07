@@ -111,7 +111,7 @@ if ((process.argv[1] || '').endsWith('spec-first.js')) {
     const globalRun = await run([entry, 'update'], observation);
     let rows = fs.readFileSync(trace, 'utf8').trim().split('\n').map(JSON.parse);
     expect(rows.some((row) => row.evidence && row.evidence.origin === 'npm-global')).toBe(true);
-    expect(rows.some((row) => row.args && row.args.slice(1).join(' ') === 'install -g spec-first@latest')).toBe(true);
+    expect(rows.some((row) => row.args && row.args.slice(1).join(' ') === 'install -g spec-first@latest --prefer-online')).toBe(true);
     expect(globalRun.stdout).toMatch(/升级|upgraded/);
     fs.writeFileSync(path.join(project, 'AGENTS.md'), '# 用户说明\n');
     const initArgs = [entry, 'init', '--codex', '--cursor', '-y', '-u', 'tester', '--lang', 'zh'];
