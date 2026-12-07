@@ -8,7 +8,7 @@ const {
   contentHasUnexpectedRuntimePathReferences,
   rewritePreservingHostComparativeConfigPaths,
 } = require('./host-comparative-config-paths');
-const { isRuntimeSetupSurface } = require('../runtime-setup-identity');
+const { isRuntimeSetupSurface, injectRuntimeSetupHostPin } = require('../runtime-setup-identity');
 const {
   formatFrontmatterScalar,
   parseFrontmatterScalars,
@@ -120,7 +120,16 @@ class KiroAdapter extends PointerBasedAdapter {
   }
 
   inspectRuntimeFiles(projectRoot) {
-    const checks = [];
+    const checks = [{
+      level: 'WARNING',
+      name: 'Kiro loader evidence',
+      message: 'Kiro 投影可用性不代表当前宿主已成功加载或调用 Skill；尚无版本绑定的 loader 证据。',
+      drift: false,
+      degradedByDesign: true,
+      disposition: 'known_limitation',
+      reasonCode: 'kiro_generated_runtime_loader_unverified',
+      fix: '使用当前 Kiro 版本执行加载与调用验证并保留证据；active 仅表示适配器维护状态。',
+    }];
     const skillsRoot = path.join(projectRoot, this.skillsRoot);
     const agentsRoot = path.join(projectRoot, this.agentsRoot);
 
@@ -258,18 +267,11 @@ function isSkillEntrypointContext(context = {}) {
 }
 
 function addKiroSetupHostPin(content) {
-  if (content.includes('## Kiro Host Pin')) {
-    return content;
-  }
-
-  return content.replace(/## Workflow Modes\n/, [
-    '## Kiro Host Pin',
-    '',
-    'When this generated Kiro `spec-runtime-setup` runtime surface invokes `skills/spec-runtime-setup/scripts/*`, set `MCP_SETUP_HOST=kiro` in the script environment. Do not rely on automatic host detection from PATH, because Claude Code, Codex, Cursor, Kiro, and Qoder CLIs can coexist on the same machine.',
-    '',
-    '## Workflow Modes',
-    '',
-  ].join('\n'));
+  return injectRuntimeSetupHostPin(content, {
+    hostLabel: 'kiro',
+    heading: '## Kiro Host Pin',
+    body: 'When this generated Kiro `spec-runtime-setup` runtime surface invokes `skills/spec-runtime-setup/scripts/*`, set `MCP_SETUP_HOST=kiro` in the script environment. Do not rely on automatic host detection from PATH, because Claude Code, Codex, Cursor, Kiro, and Qoder CLIs can coexist on the same machine.',
+  });
 }
 
 function normalizeKiroName(value) {

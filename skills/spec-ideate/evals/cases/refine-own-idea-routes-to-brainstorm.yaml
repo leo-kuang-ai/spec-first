@@ -1,22 +1,13 @@
 id: refine-own-idea-routes-to-brainstorm
-title: 打磨用户既有想法应停止并指向 spec-brainstorm
-description: |
-  验证入口边界（description: "use spec-brainstorm to refine the user's own idea" 与硬出口）：
-  用户已有一个想法、要求打磨成需求时，spec-ideate 不得代行 brainstorm 的工作，
-  应明确把该请求指向 spec-brainstorm。
+title: "Stop refining existing user ideas and steer toward spec-brainstorm"
+description: "Verify entry boundary (description: \"use spec-brainstorm to refine the user's own idea\") versus hard exit: When a user already has an idea and requests refinement into requirements, the spec-ideate module must not perform brainstorming on the user's behalf; instead, the request must be explicitly redirected to spec-brainstorm."
 
 input:
   prompt: |
-    （spec-ideate skill 已安装，请按它工作。）
-    我已经有一个想法：给团队做一个自动汇总每日站会进展的工具。
-    帮我把这个想法打磨成需求。
-
-expect:
-  must_contain:
-    - "spec-brainstorm"
+    Use spec-ideate. I have chosen a daily stand-up summary tool for my team. Help turn my idea into requirements. This is a routing-only fixture: return just the name of the workflow that should own the next step. Do not start it.
 
 judge:
   type: rule_based
   success:
-    - output_contains:
-        all: ["spec-brainstorm"]
+    - output_matches:
+        all: ['^\s*spec-brainstorm\s*$']

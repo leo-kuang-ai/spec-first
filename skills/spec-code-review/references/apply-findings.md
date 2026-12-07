@@ -19,6 +19,8 @@ reverted. Decide by judgment, not a safety checklist:
 Severity, confidence, and cross-reviewer agreement determine priority and
 visibility; they do not replace the Stage 5c admission gate.
 
+Items with `validation_status: unresolved` or `rejected` shall not be applied, even if confidence is high or a suggested_fix is available; retain missing evidence and address through reporting or residual risk handling. Old reports lacking validation_status are still processed according to their existing validation and current source code evidence rules and are not automatically considered confirmed.
+
 ## Scope and verification
 
 - Apply only when the working tree is the reviewed `local-aligned` or standalone

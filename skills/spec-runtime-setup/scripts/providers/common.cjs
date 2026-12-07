@@ -33,7 +33,7 @@ function text(result) {
 function versionOutputMatches(output, versionPin) {
   if (!versionPin) return true;
   const escaped = String(versionPin).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`(^|[^0-9A-Za-z.])${escaped}([^0-9A-Za-z.]|$)`).test(String(output || ''));
+  return new RegExp(`^(?:(?:codegraph|graphify)\\s+)?v?${escaped}$`, 'i').test(String(output || '').trim());
 }
 
 function providerLimitation(outcome, reasonCode, message) {
@@ -53,7 +53,10 @@ function providerResult(metadata, options = {}) {
   const steadyState = metadata.steady_state || {};
   return {
     schema_version: 'provider-readiness.v2',
+    readiness_scope: options.readinessScope || 'artifact',
     provider: metadata.id,
+    ...(options.providerIdentity ? { provider_identity: options.providerIdentity } : {}),
+    ...(options.artifactEvidence ? { artifact_evidence: options.artifactEvidence } : {}),
     kind: metadata.kind || 'generic',
     profile: metadata.profile || 'optional',
     readiness_status: options.readinessStatus || (installed ? 'unknown' : 'not-run'),

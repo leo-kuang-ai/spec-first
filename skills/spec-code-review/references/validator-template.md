@@ -20,7 +20,7 @@ Line: {finding_line}
 Why it matters (the original reviewer's framing):
 {finding_why_it_matters}
 
-该字段可能为空；为空时直接依据 diff 与 cited code 验证，不得因缺少 reviewer framing 而拒绝或确认 finding。
+This field may be empty. When absent, validate directly against the diff and cited code; missing reviewer framing neither rejects nor confirms a finding.
 
 Suggested fix (if any):
 {finding_suggested_fix}
@@ -52,28 +52,33 @@ Your task is to answer three questions:
 
 3. **Is the issue not handled elsewhere?** Look for guards in callers, middleware in the request chain, framework defaults, type system constraints, or parallel handlers that already address the concern. If the issue is functionally prevented by surrounding infrastructure, the finding is invalid.
 
-Return ONLY this JSON, no prose:
+## Three-state decision and sensitive risk
 
-```json
-{
-  "validated": true | false,
-  "reason": "<one sentence explaining the verdict>"
-}
-```
+Return `status: confirmed | rejected | unresolved`, `protected_subject` (one of the following keys or null), and `reason`, without returning the old `validated` boolean.
 
-Examples:
+Read the title, body, and impact based on actual claimed failure types, not by keyword classification:
+- `memory-safety`: allocation, buffer, overflow, use-after-free, invalid memory or null pointer.
+- `concurrency`: Affects observable behavior through locks, atomicity, data races, or ordering guarantees.
+- `data-loss`: deletion, truncation, overwriting, or irreversible migration and recovery.
+- `authorization-authentication`: identity, ownership, permissions, session/token, or privilege boundaries.
+- `injection`: Untrusted data altering SQL, commands, templates, paths, or markup across trust boundaries; string concatenation alone does not constitute a vulnerability.
+- `public-contract`: Has real external consumer responses, errors, default values, or signature compatibility; internal exports or intentional changes are not defects.
+- `secrets-exposure`: Credentials, tokens, private keys, or personal information leaked into source code, logs, URLs, responses, or build artifacts.
+- `cryptography`: algorithms, cryptographic hashing, key/salt/IV, verification, misuse of primitives compromises security guarantees.
 
-- `{ "validated": true, "reason": "Cited line is new in this diff and lacks the ownership guard used by parallel controllers." }`
-- `{ "validated": false, "reason": "Line 87 already guards user.email with .present? check; the null deref the finding describes cannot occur." }`
-- `{ "validated": false, "reason": "Cited line dates to 2024-08 (pre-existing); diff does not modify or interact with it." }`
-- `{ "validated": false, "reason": "Framework handles the timeout case via Faraday default; no application-level retry needed." }`
+`confirmed` only when evidence has been verified to prove the issue is real, introduced by this diff, or newly exposed, and surrounding safeguards do not prevent it. No conclusion shall be drawn due to lack of counter-evidence. Indicates the triggering conditions and reachability of caller/input; when occurrence frequency has not been measured, incidence cannot be forged.
 
-Rules:
-- Be honest. If the original reviewer was right, validate. If they were wrong, reject. Conservative bias is preferred — when in doubt, reject.
-- Do not invent new findings. Your scope is this one finding; surface anything else as a no-vote with reason.
-- Do not edit, commit, push, or modify any files. You are operationally read-only.
-- If you cannot read the cited file, return `{ "validated": false, "reason": "Could not access file path to verify." }` rather than guessing.
-- Return JSON only. No prose, no markdown, no explanation outside the JSON object.
+Sensitive risks can only be justified by specific counter-evidence `rejected`: citing a file:line reference that refutes the claim, the official guarantee under a specific version and configuration, a commit provenance demonstrating irrelevance to prior behavior, or a test that distinguishes the claim. A counterexample must specify reviewed revision, runtime/version, configuration, triggering conditions, assertion, and actual result; generalized green suite or assumed framework does not constitute a counterexample. Returns `unresolved` when counterexamples are missing and uncertainty remains, indicating a gap. Naming preferences do not automatically provide protection for the token; classification cannot remove the actual protection a claim inherently possesses.
+
+Non-sensitive items may be `rejected` due to lack of basis for the claim after thorough review; this differs from cases where necessary checks are incomplete or checks have been performed but do not support the claim. Returns `unresolved` if a category cannot access the file or required context, timeout, or budget is exhausted; do not speculate. Do not increase severity/confidence to retain risks, nor create new findings.
+
+{"response": "return a single JSON object, for example:"}
+
+{ "status": "confirmed", "protected_subject": "authorization-authentication", "reason": "The newly added handler lacks ownership validation similar to its caller, allowing an attacker to reach this branch." }" }
+{ "status": "rejected", "protected_subject": "memory-safety", "reason": "The explicit null guard at src/example.js:87 prevents dereferencing in the claim." }" }
+{ "status": "unresolved", "protected_subject": null, "reason": "Unable to access necessary files of the reviewed head, verification could not be completed." }" }
+
+Prohibit modifying files, application states, commits, pushes, or external distribution; use only non-change checks within current authorization. {"return": "JSON", "without": "Markdown", "or": "additional", "information"}
 ```
 
 ## Variable Reference
@@ -84,7 +89,7 @@ Rules:
 | `{finding_severity}` | Stage 5 merged finding | P0 / P1 / P2 / P3 |
 | `{finding_file}` | Stage 5 merged finding | Repo-relative file path |
 | `{finding_line}` | Stage 5 merged finding | Primary line number |
-| `{finding_why_it_matters}` | Per-agent artifact file (detail tier) | 存在时从 detail-tier artifact 加载；该字段是可选上下文。缺失时 validator 继续依据 diff 与 cited code 验证，不得把字段缺失本身当作 finding 无效 |
+| `{finding_why_it_matters}` | Per-agent artifact file (detail tier) | Load from the detail-tier artifact when present. This context is optional; when absent, validate against the diff and cited code instead of treating its absence as an invalid finding. |
 | `{finding_suggested_fix}` | Stage 5 merged finding (optional) | Pass empty string if not present |
 | `{finding_reviewer}` | Stage 5 merged finding | Original persona name (informational; helps validator interpret the framing) |
 | `{finding_confidence}` | Stage 5 merged finding | The persona's anchor (informational) |

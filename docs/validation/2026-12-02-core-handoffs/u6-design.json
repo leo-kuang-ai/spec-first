@@ -1,0 +1,17 @@
+{
+  "corpus": {
+    "commit": "930c5692a1231a585c7948c07749c13e1f98b29d",
+    "path": "skills/spec-compound/scripts/validate-frontmatter.py",
+    "task": "按当前 spec-code-review 对指定提交中该文件的非空差异做只读本地报告，按需查看直接调用方、测试和来源。",
+    "quality": "报告能描述真实变更、给出源码依据和覆盖限制，不声称运行未做的验证。若准入通过另做计划所列三例回归。"
+  },
+  "environment": {
+    "host": "Codex 原生全新空历史 worker，同一宿主默认模型和推理设置",
+    "permissions": "本地只读、无外部提供方、无子派发",
+    "measurement": "统计所有 spec-code-review 指导正文实际返回字节（含重复读取）。每次读取指导文件单独调用，保留完整返回；不可归因的混合或截断结果计为故障。"
+  },
+  "baseline": "当前磁盘 skills/spec-code-review 全目录按路径及内容摘要排序",
+  "candidate_suffix": "## Agent mode (JSON)\n\nWhen `mode:agent` is active, **do not** emit the markdown table report above. Emit **one parseable JSON object** as the primary response and, when the concrete `REVIEW_ARTIFACT_DIR` is writable, write the same payload to `{review_artifact_dir}/review.json`. The JSON `artifact_path` is that exact absolute directory or `null`; consumers never reconstruct it from `run_id`.\n\nUse `references/agent-output.md` for the complete JSON contract.\n",
+  "budget": "两次独立 A/A，最多一次技术重试；A/B 只在通过后交替两对。最低改善 1024 B；噪声上限 1536 B（约半个附录）。",
+  "registered_at": "2026-12-02T06:37:20.382472+00:00"
+}

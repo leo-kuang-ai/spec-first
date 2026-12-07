@@ -1,19 +1,12 @@
 # Quick bug report path
 
-Use this path when the input is a short recording (under ~60 seconds), the user describes a single specific issue, or the user explicitly asks for "quick", "small", "simple", or "just transcribe". The goal is one concise bug report, not a multi-artifact requirements package.
+Use this path when the input is a short recording (under ~60 seconds), the user describes a single specific issue, or the user explicitly asks for "quick", "small", or "simple". The goal is to provide a concise bug report, not a multi-part requirements package. When returning the transcript, only the entry-point transcription branch should be returned.
 
 ## Workflow
 
-1. Run the analyzer to a temp directory so nothing pollutes the repo (`SKILL_DIR` is the directory containing the `spec-riffrec-feedback-analysis` SKILL.md; set it in the same command — shell state does not persist between Bash calls):
+1. Read [Shared analyzer](analyzer.md) and run its quick command with a temporary output directory. Use `--no-transcribe` unless explicit provider egress authority permits `--transcribe`. Capture the printed directory and receipt for subsequent reads.
 
-   ```bash
-   SKILL_DIR="<absolute path of the directory containing the spec-riffrec-feedback-analysis SKILL.md>"
-   bash "$SKILL_DIR/scripts/run-python.sh" "$SKILL_DIR/scripts/analyze_riffrec_zip.py" /path/to/input --no-transcribe --output-dir "$(mktemp -d -t riffrec-quick-XXXXXX)"
-   ```
-
-   Capture the printed output directory; later steps read from it. If the user explicitly requested third-party transcription for this recording, replace `--no-transcribe` with `--transcribe` and preserve the analyzer's egress receipt. A credential in the environment is not consent.
-
-2. Read only `analysis.md` from the temp output. Skip `problem-analysis.md`, `review-prompt.md`, `requirements-kickoff.md`, and `source-materials.md` — they are designed for the extensive path.
+2. Read `analysis.md` and the transcript/coverage receipt in `analysis.json` from the temp output. Skip `problem-analysis.md`, `review-prompt.md`, `requirements-kickoff.md`, and `source-materials.md`; they are designed for the extensive path.
 
 3. Pick at most one or two screenshots from `frames/` that directly show the reported issue. Prefer frames near a verbal complaint, a failed click, a console error, or a failed network request.
 
@@ -23,10 +16,10 @@ Use this path when the input is a short recording (under ~60 seconds), the user 
 
 Keep it focused and short. Include only what the recording supports:
 
-- **Title** — one short sentence naming the broken behavior.
-- **Steps to reproduce** — bullet list reconstructed from clicks and transcript.
-- **Expected vs. actual** — what the user said should happen vs. what happened.
-- **Evidence** — transcript quote(s) with timestamps, plus 0–2 screenshot references.
+- **Title** — name the observed symptom, not an unverified failure or cause.
+- **Steps to reproduce** — list only supported actions; write "not established" if the capture lacks a sequence.
+- **Expected vs. actual** — separate a stated expectation from the observed result. If no one stated an expectation, say so.
+- **Evidence** — cite the available event, transcript passage, or frame. For an event-only capture, no quote or screenshot is required. Capture duration is not an event timestamp.
 - **Suggested next step** — single sentence: file an issue, open `spec-debug`, or escalate to extensive analysis if more issues surfaced.
 
 ## Source mapping (optional, only if obvious)

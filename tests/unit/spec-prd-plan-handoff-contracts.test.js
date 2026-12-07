@@ -14,7 +14,7 @@ const EVAL_CASES = new Map(
 
 describe('spec-prd to spec-plan handoff contracts', () => {
   test('keeps docs/brainstorms requirements as user-selected legacy plan input', () => {
-    const plan = read('skills/spec-plan/SKILL.md');
+    const plan = read('skills/spec-plan/references/intake.md');
 
     expect(plan).toContain('If it is a legacy `docs/brainstorms/*-requirements.{md,html}` file, use it as a legacy origin');
     expect(plan).toContain('These remain readable historical inputs; do not migrate or rewrite them.');
@@ -43,10 +43,10 @@ describe('spec-prd to spec-plan handoff contracts', () => {
 
     expect(template).toContain('- top requirement / acceptance refs:');
     expect(template).toContain('- must-preserve behaviors:');
-    expect(template).toContain('最多三个 load-bearing Requirement / Acceptance Example 引用');
+    expect(template).toContain('up to three load-bearing Requirement / Acceptance Example references');
     expect(template).toContain('Do not put implementation steps, file lists, or task sequencing');
-    expect(PRD_SKILL).toContain('按 `prd-output-template.md` 的 canonical Handoff Context Slice');
-    expect(readiness).toContain('按 `prd-output-template.md` 的 canonical Handoff Context Slice');
+    expect(PRD_SKILL).toContain('canonical Handoff Context Slice');
+    expect(readiness).toContain('canonical Handoff Context Slice');
 
     expect(target).toBeDefined();
     expect(target.input_shape).toContain('top requirement / acceptance refs');
@@ -56,7 +56,7 @@ describe('spec-prd to spec-plan handoff contracts', () => {
   });
 
   test('keeps legacy PRD checkpoints under current-user control', () => {
-    const plan = read('skills/spec-plan/SKILL.md');
+    const plan = read('skills/spec-plan/references/intake.md');
 
     expect(plan).toContain('checkpoint-prd');
     expect(plan).toContain('can_enter_spec_plan: no');

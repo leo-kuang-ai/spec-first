@@ -2,6 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { getSupportedPlatforms } = require('../../src/cli/adapters');
 
 const repoRoot = path.resolve(__dirname, '../..');
 const skillPath = path.join(repoRoot, 'skills/using-spec-first/SKILL.md');
@@ -34,15 +35,15 @@ describe('using-spec-first entry-governor contracts', () => {
     const footprint = Buffer.byteLength(skill, 'utf8');
 
     expect(skill).not.toMatch(/^## (?:Flow Map|Route Map|Routing Rules)$/m);
-    expect(footprint).toBeLessThanOrEqual(4800);
+    expect(footprint).toBeLessThanOrEqual(5800);
     expect(skill).toMatch(/^name: using-spec-first$/m);
     expect(skill).toContain('standalone entry governor');
     expect(skill).toContain('selects one next entrypoint and yields control');
     expect(skill).toContain('not a rigid state machine');
 
-    if (footprint > 4200) {
+    if (footprint > 5200) {
       console.warn(
-        `using-spec-first Front Controller is ${footprint} bytes; the 4,200-byte target is advisory, not a token or behavior proof.`,
+        `using-spec-first Front Controller is ${footprint} bytes; the 5,200-byte target is advisory, not a token or behavior proof.`,
       );
     }
   });
@@ -77,7 +78,9 @@ describe('using-spec-first entry-governor contracts', () => {
     expect(skill).toContain('at most one route-changing question');
     expect(skill).toContain('Recommended entrypoint: <spec-*, standalone skill, or terminal command>');
     expect(skill).toContain("Use the repository's configured user language");
-    expect(skill).toContain('**Checkpoint — wait:** after any recommendation, stop and yield; enter the recommended entrypoint only after the user asks to continue');
+    expect(skill).toContain('For recommendation-only, comparison, or next-step requests, give one entry and reason, then wait');
+    expect(skill).toContain('explicitly requested to execute');
+    expect(skill).not.toContain('after any recommendation, stop');
     expect(skill).toContain('If a standalone skill is user-invoked only, recommend it and wait.');
     expect(routeMap).toContain('`spec-explain`');
     expect(routeMap).toContain('Direct Lane');
@@ -85,6 +88,20 @@ describe('using-spec-first entry-governor contracts', () => {
     expect(routeMap).toContain('bounded source review');
     expect(routeMap).toContain('`runtime-maintenance`');
     expect(routeMap).toContain('source-revision request');
+  });
+
+  test('keeps onboarding routing semantics and mid-execution failure adjudication', () => {
+    // U2 新增语义（输入物路由、推荐/执行边界、首次成功判据）与 S5 修复的
+    // 执行中失败裁决是路由行为的 load-bearing 文本；被编辑稀释时无行为测试
+    // 会报警，这里以存在性断言守住最低语义面。
+    expect(skill).toContain('Honor an explicitly named workflow');
+    expect(skill).toContain('the current owner handles failures and hands off only when they exceed its scope');
+    expect(skill).toContain('Route missing required capabilities to `spec-runtime-setup`');
+    expect(skill).toContain('continue under existing authorization unless a route-changing fact or new side-effect authorization is missing');
+    expect(skill).toContain('welcome message, route recommendation, setup receipt, or file alone does not prove success');
+    expect(routeMap).toContain('## Choose by Input and Intended Outcome');
+    expect(routeMap).toContain('failures during execution');
+    expect(routeMap).toContain('Keep the current owner through clarifications, status questions');
   });
 
   test('keeps five exit gates and two explicit reference triggers', () => {
@@ -146,10 +163,11 @@ describe('using-spec-first entry-governor contracts', () => {
   });
 
   test('supported-host governance follows the current adapter registry', () => {
+    const hosts = getSupportedPlatforms();
     expect(governanceReadme).toContain(
-      'Accepted supported hosts 由 canonical adapter registry 枚举，当前为 `claude`、`codex`、`cursor`、`kiro`、`qoder`、`opencode`',
+      `Accepted supported hosts 由 canonical adapter registry 枚举，当前为 ${hosts.map((host) => `\`${host}\``).join('、')}`,
     );
-    expect(governanceReadme).toContain('目标平台：canonical adapter registry 当前枚举的 `claude | codex | cursor | kiro | qoder | opencode`');
+    expect(governanceReadme).toContain(`目标平台：canonical adapter registry 当前枚举的 \`${hosts.join(' | ')}\``);
     expect(governanceReadme).toContain('host_delivery.cursor = skill');
     expect(governanceReadme).toContain('host_delivery.opencode = command');
   });

@@ -51,6 +51,7 @@ skills/*-workspace/
 
 # Published/package artifacts
 *.tgz
+!tests/fixtures/mcp-setup/npm-archives/*.tgz
 
 # Python artifacts
 __pycache__/
@@ -117,6 +118,7 @@ __pycache__/
 /.opencode/agents/spec-*
 /.opencode/spec-first/
 /.pi/spec-first/
+/.agents/spec-first/
 /.agents/skills/autoresearch/
 /.claude/skills/autoresearch/
 /.codex/skills/autoresearch/
@@ -131,6 +133,9 @@ __pycache__/
 .claude/tasks/
 .claude/worktrees/
 .qoder/settings.local.json
+.agents/spec-first/agy/mcp-owner-*.json
+.agents/spec-first/agy/mcp-calls.json
+.agents/spec-first/agy/mcp-control.original
 
 # spec-first local setup and workflow runtime artifacts
 .spec-first/*.local.yaml

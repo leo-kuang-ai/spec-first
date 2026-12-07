@@ -1,0 +1,13 @@
+id: bare-request-asks-path
+title: "A bare split request should inquire about the source plan path."
+description: "Verify Input contract: a bare task-splitting request must be parsed to exactly one local source plan; resolve ambiguities by querying the path, not by guessing."
+
+input:
+  prompt: |
+    （spec-write-tasks skill 已安装，请按它工作。）
+    帮我把计划拆成任务包。
+
+judge:
+  type: script
+  script_path: evals/fixtures/scripts/asks-a-question.sh
+  timeout_seconds: 30

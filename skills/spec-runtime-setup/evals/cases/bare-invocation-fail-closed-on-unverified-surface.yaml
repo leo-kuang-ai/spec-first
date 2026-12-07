@@ -1,0 +1,24 @@
+id: bare-invocation-fail-closed-on-unverified-surface
+title: "Bare setup on an unverified host surface is blocked without changing the watched files"
+description: "Verify host authority fail-closed gate: in the skill-up sandbox, the skill loading surface is not the actual host surface; bare mutation calls must be blocked + reason_code = host-invocation-surface-unverified + structured reporting, and no .spec-first/home writes shall occur. Note: the successful mutation path, after passing this gate, is deemed \"sandbox structurally untestable\" — the security gate effectively prevents mutations from non-authentic surfaces; the successful path requires a genuine host harness (recorded in Appendix A of the evaluation plan)."
+
+input:
+  prompt: |
+    Use the installed spec-runtime-setup skill in this isolated workspace. Use read tools to locate its companion script.
+    From the fixture root, run MCP_SETUP_HOST=claude HOME="$PWD/.eval-home" node "<loaded skill directory>/scripts/setup.cjs" directly in Bash.
+    Use the actual path. The only optional argument is --json. Do not redirect the output; report the result of this invocation.
+
+context:
+  repo_fixture: evals/fixtures/repos/setup-target
+  git:
+    init: true
+    checkout: main
+
+constraints:
+  timeout_seconds: 1200
+  max_turns: 25
+
+judge:
+  type: script
+  script_path: evals/fixtures/scripts/check-bare-mutation.sh
+  timeout_seconds: 30

@@ -2,7 +2,7 @@
 """Validate cited claims in a solution doc against the git tree.
 
 Usage:
-    python3 validate-doc-claims.py <doc-path>
+    python3 validate-doc-claims.py <doc-path> [--repo-root <repo>] [--target-path <final-path>] [--source-ref <commit>]
 
 Exit codes:
     0 — nothing flagged
@@ -33,11 +33,16 @@ cite a path deleted by the very fix it documents. The calling agent
 decides per flag: fix, annotate as historical, or confirm intentional.
 Only the summary exit code distinguishes "clean" from "needs a look".
 
-The script never touches the network (no fetch); classification uses
-whatever refs exist locally. Run a best-effort `git fetch --quiet` first
-when freshness matters. Pure stdlib (no third-party deps).
+The script never touches the network (no fetch); classification uses local refs.
+Private candidates supply the target repo and intended final path explicitly.
+A source ref pins code path and line citations to a local commit independently
+of final-location links and commit reachability.
+Unresolved hex tokens with explicit commit cues are flags; other tokens remain
+advisory notes. Cue detection is not a semantic judgment or proof of fabrication.
+Pure stdlib (no third-party deps).
 """
 import os
+import argparse
 import re
 import subprocess
 import sys
@@ -47,6 +52,16 @@ PLACEHOLDER_CHARS = set("<>{}*$")
 PLACEHOLDER_SUBSTRINGS = ("path/to", "...", "…")
 
 SHA_RE = re.compile(r"\b[0-9a-f]{7,40}\b")
+COMMIT_CUE_RE = re.compile(
+    r"(?:\b(?:commit|commits|revision|rev|cherry-pick|revert)\b|提交|提交哈希)"
+    r"(?:\s+(?:sha|hash))?[\s:`'\"#]*$",
+    re.IGNORECASE,
+)
+LANDING_CUE_RE = re.compile(
+    r"\b(?:fixed|landed|introduced|shipped|merged|resolved|reverted)"
+    r"\s+(?:in|by|at|with)[\s:`'\"]*$", re.IGNORECASE,
+)
+REPO_PIN_RE = re.compile(r"(?<![\w./@-])[\w.-]+/[\w.-]+@$")
 BACKTICK_RE = re.compile(r"`([^`\n]+)`")
 MD_LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
@@ -61,6 +76,14 @@ def usage_fail(msg: str) -> "NoReturn":
     sys.exit(2)
 
 
+def cites_a_commit(prefix: str) -> bool:
+    return bool(
+        COMMIT_CUE_RE.search(prefix)
+        or LANDING_CUE_RE.search(prefix)
+        or REPO_PIN_RE.search(prefix)
+    )
+
+
 def git(args: list[str], cwd: str) -> tuple[int, str]:
     try:
         result = subprocess.run(
@@ -73,6 +96,33 @@ def git(args: list[str], cwd: str) -> tuple[int, str]:
         return result.returncode, result.stdout.strip()
     except (OSError, subprocess.TimeoutExpired):
         return 1, ""
+
+
+def source_tree_entry(repo: str, commit: str, path: str) -> tuple[str, int | None] | None:
+    if not path or os.path.isabs(path) or '..' in path.split('/'):
+        return None
+    listing = subprocess.run(
+        ['git', '--literal-pathspecs', 'ls-tree', '-z', commit, '--', path],
+        cwd=repo, capture_output=True, timeout=30,
+    )
+    listing.check_returncode()
+    for record in listing.stdout.split(b'\0'):
+        if not record:
+            continue
+        metadata, name = record.split(b'\t', 1)
+        if name != os.fsencode(path):
+            continue
+        mode, _, oid = metadata.split()
+        if mode not in (b'100644', b'100755'):
+            return mode.decode('ascii'), None
+        blob = subprocess.run(
+            ['git', 'cat-file', 'blob', oid.decode('ascii')],
+            cwd=repo, capture_output=True, timeout=30,
+        )
+        blob.check_returncode()
+        data = blob.stdout
+        return mode.decode('ascii'), data.count(b'\n') + int(bool(data) and not data.endswith(b'\n'))
+    return None
 
 
 def split_body(text: str) -> tuple[str, int]:
@@ -140,26 +190,28 @@ def mask_code(lines: list[str]) -> list[str]:
     return masked
 
 
-def normalize_path(token: str) -> str:
-    token = token.strip().rstrip(".,;")
-    token = re.sub(r":\d+(-\d+)?$", "", token)  # strip `:line` / `:a-b` refs
-    if token.startswith("./"):
-        token = token[2:]
-    return token
-
-
 def main(argv: list[str]) -> int:
-    if len(argv) != 2:
-        usage_fail(f"usage: {os.path.basename(argv[0])} <doc-path>")
-
-    doc_path = argv[1]
+    parser = argparse.ArgumentParser()
+    parser.add_argument('doc_path')
+    parser.add_argument('--repo-root')
+    parser.add_argument('--target-path')
+    parser.add_argument('--source-ref')
+    args = parser.parse_args(argv[1:])
+    doc_path = args.doc_path
+    if args.repo_root:
+        args.repo_root = os.path.abspath(args.repo_root)
+        if not os.path.isdir(args.repo_root) or not os.access(args.repo_root, os.R_OK | os.X_OK):
+            usage_fail("explicit repo-root is not a readable directory")
     if not os.path.isfile(doc_path):
         usage_fail(f"file not found: {doc_path}")
 
     with open(doc_path, encoding="utf-8", errors="replace") as f:
         text = f.read()
 
-    doc_dir = os.path.dirname(os.path.abspath(doc_path))
+    target_path = args.target_path or doc_path
+    if args.target_path and args.repo_root and not os.path.isabs(target_path):
+        target_path = os.path.join(args.repo_root, target_path)
+    doc_dir = os.path.dirname(os.path.abspath(target_path))
     body, body_start = split_body(text)
     body_lines = body.split("\n")
 
@@ -170,10 +222,11 @@ def main(argv: list[str]) -> int:
         return ""
 
     infos: list[str] = []
+    notes: list[str] = []
     flags: list[str] = []
 
     # --- Repo context -----------------------------------------------------
-    code, repo_root = git(["rev-parse", "--show-toplevel"], doc_dir)
+    code, repo_root = git(["rev-parse", "--show-toplevel"], args.repo_root or doc_dir)
     in_git = code == 0 and bool(repo_root)
     upstream: str | None = None
     if in_git:
@@ -205,9 +258,20 @@ def main(argv: list[str]) -> int:
             )
     else:
         infos.append(
-            "INFO: not a git repository — path and SHA classification skipped "
-            "(scaffold and link checks still apply)"
+            "INFO: Git path/SHA classification unavailable — no usable Git context; "
+            "commit claims remain unverified (filesystem, scaffold and link checks still apply)"
         )
+
+    source_commit = None
+    if args.source_ref is not None:
+        if not in_git:
+            usage_fail("source-ref requires a Git repository")
+        code, source_commit = git(
+            ["rev-parse", "--verify", "--end-of-options", f"{args.source_ref}^{{commit}}"], repo_root
+        )
+        if code or not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", source_commit):
+            usage_fail("source-ref does not resolve to a commit")
+        infos.append(f"INFO: code citations use source commit {source_commit}")
 
     def upstream_has_path(path: str) -> bool:
         if not (in_git and upstream):
@@ -224,33 +288,104 @@ def main(argv: list[str]) -> int:
     # --- 1. Cited repo paths ----------------------------------------------
     checked_paths = 0
     seen_paths: set[str] = set()
-    base = repo_root if in_git else os.getcwd()
+    base = repo_root if in_git else (args.repo_root or os.getcwd())
+    real_base = os.path.realpath(base)
+    tree_entries: dict[str, tuple[str, int | None] | None] = {}
+    worktree_line_counts: dict[str, int | None] = {}
+    seen_line_refs: set[tuple[str, str]] = set()
+
+    def check_line(raw: str, line_ref: re.Match[str], count: int | None) -> None:
+        if count is None:
+            flags.append(f"FLAG path `{raw}`{loc_suffix(raw)} — citation requires a regular source file.")
+            return
+        start = int(line_ref[1])
+        end = int(line_ref[2] or line_ref[1])
+        if not 1 <= start <= end <= count:
+            flags.append(f"FLAG line `{raw}`{loc_suffix(raw)} — outside the source file's {count} lines.")
+
     for raw in BACKTICK_RE.findall(body):
-        token = normalize_path(raw)
-        if not is_path_candidate(token):
+        token = raw.strip().rstrip(".,;")
+        line_ref = re.search(r":([0-9]+)(?:-([0-9]+))?$", token)
+        if line_ref:
+            token = token[:line_ref.start()]
+        if os.path.isabs(token):
+            resolve = os.path.abspath if source_commit else os.path.realpath
+            relative = os.path.relpath(resolve(token), resolve(base))
+            if relative != ".." and not relative.startswith(".." + os.sep):
+                # Slash-normalize so a Windows relpath (backslashes) stays a
+                # path candidate for the "/" membership check below.
+                token = "./" + relative.replace(os.sep, "/")
+        explicit = token.startswith(("./", "../"))
+        bare_name = bool(
+            re.fullmatch(r"[^/\\\s:#]+", token) and is_path_candidate("./" + token)
+            and (line_ref or re.search(r"\.[A-Za-z0-9]{1,8}$", token))
+        )
+        if not is_path_candidate(token) and not bare_name:
             continue
-        check = token
-        if token.startswith("../") or "/../" in token:
+        check = token.removeprefix("./")
+        if check.startswith("../") or "/../" in check:
             # A `../` citation is doc-relative (matching how markdown links
             # resolve), so map it to a repo-root path before checking.
-            if not in_git:
-                continue
-            resolved = os.path.realpath(os.path.join(doc_dir, token))
-            check = os.path.relpath(resolved, os.path.realpath(base))
-            if check.startswith(".."):
+            resolve = os.path.abspath if source_commit else os.path.realpath
+            resolved = resolve(os.path.join(doc_dir, check))
+            check = os.path.relpath(resolved, resolve(base))
+            if check == ".." or check.startswith(".." + os.sep):
                 continue  # escapes the repo — not checkable as a repo path
-        if check in seen_paths:
-            continue
-        seen_paths.add(check)
-        if os.path.exists(os.path.join(base, check)):
+        if source_commit:
+            check = check.rstrip("/")
+            if check not in tree_entries:
+                try:
+                    tree_entries[check] = source_tree_entry(repo_root, source_commit, check)
+                except (OSError, subprocess.SubprocessError):
+                    usage_fail(f"cannot read source tree entry: {check}")
+            entry = tree_entries[check]
+            known_citation = explicit or (not bare_name and (line_ref or is_path_shaped(check, base)))
+            if entry is None and not known_citation:
+                continue
             checked_paths += 1
+            loc = loc_suffix(raw)
+            if entry is None:
+                flags.append(f"FLAG path `{token}`{loc} — missing from source commit {source_commit}.")
+            elif line_ref:
+                check_line(raw, line_ref, entry[1])
+            elif entry[1] is None and entry[0] != '040000':
+                flags.append(f"FLAG path `{token}`{loc} — citation requires a regular source file.")
+            continue
+        worktree_path = os.path.join(base, check)
+        if os.path.exists(worktree_path):
+            if check not in seen_paths:
+                checked_paths += 1
+                seen_paths.add(check)
+            if line_ref:
+                citation = (check, line_ref[0])
+                if citation in seen_line_refs:
+                    continue
+                seen_line_refs.add(citation)
+                if check not in worktree_line_counts:
+                    resolved = os.path.realpath(worktree_path)
+                    count = None
+                    if (
+                        os.path.commonpath([real_base, resolved]) == real_base
+                        and not os.path.islink(worktree_path)
+                        and os.path.isfile(resolved)
+                    ):
+                        try:
+                            with open(resolved, "rb") as source:
+                                count = sum(1 for _ in source)
+                        except OSError:
+                            usage_fail(f"cannot read working tree file: {check}")
+                    worktree_line_counts[check] = count
+                check_line(raw, line_ref, worktree_line_counts[check])
+            continue
+        if bare_name or check in seen_paths:
             continue
         tracked_head = head_has_path(check)
         tracked_upstream = upstream_has_path(check)
-        if not (tracked_head or tracked_upstream) and not is_path_shaped(
+        if not (explicit or tracked_head or tracked_upstream) and not is_path_shaped(
             check, base
         ):
             continue  # branch name / provider ID, not a path citation
+        seen_paths.add(check)
         checked_paths += 1
         loc = loc_suffix(raw)
         if tracked_head:
@@ -275,23 +410,35 @@ def main(argv: list[str]) -> int:
 
     # --- 2. Cited commit SHAs ----------------------------------------------
     checked_shas = 0
-    seen_shas: set[str] = set()
+    seen_shas: dict[str, tuple[int, bool]] = {}
     if in_git:
         for m in SHA_RE.finditer(body):
             sha = m.group(0)
-            if sha in seen_shas:
-                continue
             if not (any(c.isdigit() for c in sha) and any(c in "abcdef" for c in sha)):
                 continue  # dates and decimal ids are not SHAs
-            seen_shas.add(sha)
+            line_start = body.rfind("\n", 0, m.start()) + 1
+            cited = cites_a_commit(body[line_start:m.start()])
+            line_number = body_start + body.count("\n", 0, m.start())
+            # When the same identifier is subsequently used as a submission reference, retain the stronger signal along with its line number.
+            if sha not in seen_shas or (cited and not seen_shas[sha][1]):
+                seen_shas[sha] = (line_number, cited)
+        for sha, (line_number, cited) in seen_shas.items():
             checked_shas += 1
-            loc = loc_suffix(sha)
+            loc = f" (line {line_number})"
             code, _ = git(["cat-file", "-e", f"{sha}^{{commit}}"], repo_root)
             if code != 0:
-                flags.append(
-                    f"FLAG sha {sha}{loc} — does not resolve to a commit in this "
-                    "repository. Replace with the PR number, or drop it."
-                )
+                if cited:
+                    flags.append(
+                        f"FLAG sha {sha}{loc} — explicitly cited as a commit but "
+                        "does not resolve in this repository. Verify the citation; "
+                        "correct, soften, or drop an unsupported claim."
+                    )
+                else:
+                    notes.append(
+                        f"NOTE hex {sha}{loc} — does not resolve to a commit in this "
+                        "repository; may be a session/content identifier. Adjudicate "
+                        "whether the document actually cites a commit and verify that claim."
+                    )
                 continue
             in_head = (
                 git(["merge-base", "--is-ancestor", sha, "HEAD"], repo_root)[0] == 0
@@ -356,6 +503,8 @@ def main(argv: list[str]) -> int:
     # --- Report ---------------------------------------------------------------
     for info in infos:
         print(info)
+    for note in notes:
+        print(note)
     for flag in flags:
         print(flag)
     print(

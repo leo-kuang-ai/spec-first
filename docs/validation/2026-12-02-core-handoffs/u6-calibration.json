@@ -1,0 +1,45 @@
+{
+  "start": "2026-12-02T06:34:18.535Z",
+  "end": "2026-12-02T06:35:28.040Z",
+  "session": "01a23572-dae5-73a3-8977-66a6f4906968",
+  "task": "930c5692a 本地 PR 监看说明差异审查",
+  "appendix_bytes": 3074,
+  "calls": [
+    {
+      "command": "cat skills/spec-code-review/SKILL.md\ngit show 930c5692a -- skills/spec-lfg/references/pr-watch-loop.md",
+      "output_sha256": "sha256:5105911fa1cde7e85162d4fcc0c13fdb092b70e1ed31d401ed31df40b4a626e2",
+      "returned_envelope_bytes": 16291,
+      "appendix_found": false
+    },
+    {
+      "command": "cat skills/spec-code-review/references/modes-and-output.md",
+      "output_sha256": "sha256:2442dc4ce3f84631cafa80c4597f747a8f0e8faea4506fcc92f83b2041bb8b20",
+      "returned_envelope_bytes": 10211,
+      "appendix_found": false
+    },
+    {
+      "command": "cat skills/spec-code-review/references/scope.md | head -60\ncat skills/spec-code-review/references/intent-and-plan.md | head -50\ncat skills/spec-code-review/references/finish-review.md | head -70\ncat skills/spec-code-review/references/action-class-rubric.md | head -24\nnl -ba skills/spec-lfg/references/pr-watch-loop.md | head -110",
+      "output_sha256": "sha256:b2a93005facdcf102a3783285d484288f6cfd1042ef76a8c8e28ddf64832b3a8",
+      "returned_envelope_bytes": 30214,
+      "appendix_found": false
+    },
+    {
+      "command": "rg -n 'Stage 6|review-output-template|Stage 5d|Stage 5e' skills/spec-code-review/references/finish-review.md\nrg -n 'rerun_group|run_attempt|cadence-30-max-gap-60/v2|observation-interrupted' skills/spec-lfg/scripts | head -65\nrg -n 'manual-blocker|blocked.*local decision' skills/spec-lfg/references/shipping-tail.md | tail -10",
+      "output_sha256": "sha256:34f6405a1296df1b664a887318fa3d8bd51d88ad4942cbd8baa34edea848ad1e",
+      "returned_envelope_bytes": 5447,
+      "appendix_found": false
+    },
+    {
+      "command": "cat skills/spec-code-review/references/review-output-template.md",
+      "output_sha256": "sha256:4dd3cce8136656cacf0ebcee655bbdc30fb6ca590b86d8ef43fbc40e729f5ae3",
+      "returned_envelope_bytes": 15876,
+      "appendix_found": true
+    },
+    {
+      "command": "sed -n '123,146p' skills/spec-code-review/references/finish-review.md\nsed -n '410,435p;142,161p' skills/spec-lfg/scripts/pr-watch-state.cjs\nrg -l 'pr-watch-loop.md|observation-interrupted' tests/unit | head -15\ngit diff --exit-code 930c5692a -- skills/spec-lfg/{references/pr-watch-loop.md,references/shipping-tail.md,scripts/pr-watch-state.cjs}",
+      "output_sha256": "sha256:ec384dcd4ac8038f3741af94e79063d90f92de3c76a05d79d79e4ee418f646a4",
+      "returned_envelope_bytes": 7589,
+      "appendix_found": false
+    }
+  ]
+}

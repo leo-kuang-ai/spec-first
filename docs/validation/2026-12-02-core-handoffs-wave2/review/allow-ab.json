@@ -1,0 +1,12 @@
+{
+  "status": "rejected",
+  "reason_code": "noise-floor-too-high",
+  "errors": [
+    {
+      "field": "observed_noise_floor",
+      "reason": "exceeds-preregistered-noise-ceiling"
+    }
+  ],
+  "ab_allowed": false,
+  "observed_noise_floor": 7073
+}

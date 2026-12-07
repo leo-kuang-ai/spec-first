@@ -8,10 +8,10 @@ engine:
   name: claude_code
 cases:
   files:
-    - evals/cases/unconfigured-guides-setup.yaml
-defaults:
-  timeout_seconds: 480
-  max_turns: 12
+    - evals/cases/check-source-outcomes.yaml
+  defaults:
+    timeout_seconds: 480
+    max_turns: 12
   parallelism: 1
 report:
   formats: [json, html]

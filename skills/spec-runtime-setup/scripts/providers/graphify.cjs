@@ -4,14 +4,14 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
 const {
   assertContainedPath,
   ensureContainedDirectory,
   isPathWithin,
   reasonError,
 } = require('../lib/path-safety.cjs');
-const { resolveGitPath } = require('../lib/git-path.cjs');
+const { resolveGitPath, runGit } = require('../lib/git-path.cjs');
+const { captureSourceSnapshot, sourceContentIdentity } = require('../lib/source-snapshot.cjs');
 const {
   isSpecFirstSourceRepo,
   providerLimitation,
@@ -31,6 +31,23 @@ const HOOK_ARTIFACT_BLOCK_END = '# spec-first graphify artifact env end';
 const HOOK_CREDENTIAL_BLOCK_START = '# spec-first graphify credential isolation start';
 const HOOK_CREDENTIAL_BLOCK_END = '# spec-first graphify credential isolation end';
 const GRAPHIFY_HOOK_MARKER = 'Installed by: graphify hook install';
+// Graphify 0.9.57: no zcode platform; zcode mapping provider for native agents platform; pi has native support
+// The platform, but it's written at .pi/agent/skills/ — not found in Pi's official project-level discovery paths (.pi/skills, .agents/skills)
+// Therefore, it also maps the agents platform writing to the shared .agents/skills/ projection root.
+const GRAPHIFY_PROJECT_PLATFORM_BY_HOST = Object.freeze({ zcode: 'agents', pi: 'agents', agy: 'agents' });
+// List of required surface items for integrating with host Python Provider projects
+// Shared by verify/configured/mutation-guard; must be consistent across all three when adding a host.
+const GRAPHIFY_PYTHON_HOST_SURFACES = Object.freeze({
+  claude: ['.claude/skills/graphify/SKILL.md', '.claude/CLAUDE.md', 'CLAUDE.md', '.claude/settings.json'],
+  codex: ['.codex/skills/graphify/SKILL.md', 'AGENTS.md', '.codex/hooks.json'],
+  opencode: ['.opencode/skills/graphify/SKILL.md', '.opencode/plugins/graphify.js', '.opencode/opencode.json'],
+  cursor: ['.cursor/rules/graphify.mdc'],
+  kiro: ['.kiro/skills/graphify/SKILL.md', '.kiro/steering/graphify.md'],
+  qoder: ['.qoder/rules/spec-first.md'],
+  zcode: ['.agents/skills/graphify/SKILL.md'],
+  pi: ['.agents/skills/graphify/SKILL.md'],
+  agy: ['.agents/skills/graphify/SKILL.md'],
+});
 const PYTHON_HOOK_MARKERS = {
   'post-commit': ['# graphify-hook-start', '# graphify-hook-end'],
   'post-checkout': ['# graphify-checkout-hook-start', '# graphify-checkout-hook-end'],
@@ -109,7 +126,8 @@ function plan(context = {}) {
     actions.push(installAction.action);
   }
   if (!isSpecFirstSourceRepo(repoRoot) && context.host !== 'qoder') {
-    actions.push({ kind: 'install-project-skill', command: 'graphify', args: ['install', '--project', '--platform', context.host || 'codex'] });
+    const platform = GRAPHIFY_PROJECT_PLATFORM_BY_HOST[context.host] || context.host || 'codex';
+    actions.push({ kind: 'install-project-skill', command: 'graphify', args: ['install', '--project', '--platform', platform] });
   } else if (!isSpecFirstSourceRepo(repoRoot) && context.host === 'qoder') {
     actions.push({ kind: 'install-qoder-adapter', command: null, args: [] });
   }
@@ -127,6 +145,10 @@ function plan(context = {}) {
   }
   const hasCurrent = currentArtifactRefs(repoRoot, currentArtifactRoot).length > 0;
   const hasLegacy = currentArtifactRefs(repoRoot, legacyArtifactRoot).length > 0;
+  if (context.refresh && ![currentArtifactRoot, legacyArtifactRoot].some((root) => {
+    const graph = lstatOrNull(path.join(root, 'graph.json'));
+    return graph && graph.isFile() && !graph.isSymbolicLink();
+  })) return blockedPlan(repoRoot, 'graphify-refresh-artifact-missing');
   const pythonProvider = true;
   if (!currentRootExists && legacyRootExists) {
     actions.push({
@@ -171,7 +193,7 @@ function plan(context = {}) {
       hook_names: [...GRAPHIFY_HOOK_NAMES],
     });
   } else if (hookTarget.classification === 'external') {
-    nonActions.push('有效 Git hooks root 位于当前项目外；setup 不运行 Graphify hook 命令，也不读取或修改该目录。');
+    nonActions.push('The effective Git hooks root is outside the project; setup may inspect bounded hook markers read-only, but does not execute hook commands or modify that directory. Marker verification does not verify execution.');
   } else if (hookTarget.classification === 'unsafe') {
     nonActions.push('项目内 hooks root 未通过 no-follow containment；setup 不运行 Graphify hook 命令。');
   } else if (hookTarget.classification === 'not-applicable') {
@@ -210,7 +232,9 @@ function plan(context = {}) {
     existing_artifact: hasCurrent,
     legacy_artifact: legacyRootExists,
     hook_target: publicGraphifyHookTarget(hookTarget),
-    actions,
+    actions: context.installationOnly
+      ? actions.filter((action) => ['install-dependency', 'install-project-skill', 'install-qoder-adapter'].includes(action.kind))
+      : actions,
     non_actions: nonActions,
   };
 }
@@ -256,6 +280,14 @@ function verify(context = {}) {
     }
     : context;
   const installed = resolvedCommand.ok;
+  if (context.installationOnly) return providerResult(METADATA, {
+    installed,
+    configured: isSpecFirstSourceRepo(repoRoot) || (installed && pythonHostIntegrationConfigured(repoRoot, context.host, runtimeContext).ok),
+    readinessStatus: installed ? 'unknown' : 'not-run',
+    readinessScope: 'installation', firstGenerationStatus: 'not-run',
+    nextActions: installed ? [] : ['运行显式 installation-only setup 安装 Graphify。'],
+    providerIdentity: graphifyIdentity(resolvedCommand),
+  });
   const currentRootExists = Boolean(lstatOrNull(resolved.artifact_root));
   const legacyArtifactRoot = path.join(repoRoot, LEGACY_ARTIFACT_ROOT);
   const legacyRootEntry = lstatOrNull(legacyArtifactRoot);
@@ -292,7 +324,7 @@ function verify(context = {}) {
   else if (rootConflict) nextActions.push('同时存在 .graphify/ 与 graphify-out/；先由 owner 解析 artifact root 冲突，setup 不会静默选择。');
   else if (legacyRootExists && !hasCurrent) nextActions.push('运行 spec-runtime-setup --only graphify，将旧 .graphify/ 原子迁移为 provider-native graphify-out/。');
   if (installed && hasCurrent && !queryVerified) nextActions.push('依赖 graph candidate 前，先运行真实的 Graphify query probe。');
-  // KTD5a consume-side：仅当 spec-first 基线存在且 HEAD 已移动（图落后）时给 advisory；只读，不触发重建。
+  // KTD5a consumption-side: Provides advisory only when the spec-first baseline exists and HEAD has moved (graph lagged); read-only, does not trigger reconstruction.
   if (hasCurrent && context.targetKind !== 'non-git-folder'
     && readSingleRepoGraphFreshness(repoRoot, resolved.artifact_root).state === 'head-moved') {
     nextActions.push('Graphify 图基线落后当前 HEAD：如需消费前的当轮 currentness，运行 spec-runtime-setup --only graphify --refresh；项目内/已验证的 commit-time hook 若在位会自动刷新。');
@@ -304,6 +336,7 @@ function verify(context = {}) {
   const degraded = installed && (legacyRootUnsafe || rootConflict || !configured || (hasCurrent && !graphIntegrity.ok)
     || (artifactUsable && !queryVerified) || scopeReadinessBlocked);
   return providerResult(METADATA, {
+    providerIdentity: graphifyIdentity(resolvedCommand),
     installed,
     configured,
     initialized: artifactUsable,
@@ -338,9 +371,10 @@ function verify(context = {}) {
 }
 
 function apply(context = {}, actionPlan = plan(context)) {
-  if (!actionPlan || actionPlan.blocked || !actionPlan.mutation) return verify(context);
+  if (actionPlan && actionPlan.blocked) return unsafeReadiness(context, path.resolve(context.repoRoot || actionPlan.repo_root || process.cwd()), actionPlan.reason_code);
+  if (!actionPlan || !actionPlan.mutation) return verify(context);
   const repoRoot = path.resolve(context.repoRoot || actionPlan.repo_root || process.cwd());
-  const recovery = recoverGraphifyMigration(repoRoot);
+  const recovery = context.installationOnly ? { ok: true } : recoverGraphifyMigration(repoRoot);
   if (!recovery.ok) return unsafeReadiness(context, repoRoot, recovery.reason_code);
   if (recovery.recovered) {
     actionPlan = plan({ ...context, selected: true, refresh: actionPlan.refresh === true });
@@ -357,6 +391,11 @@ function apply(context = {}, actionPlan = plan(context)) {
   }
   let fallbackUsed = false;
   let mutationFailure = null;
+  let generationSource = null;
+  let generationIdentity = null;
+  let queryIdentity = null;
+  let queryGraph = null;
+  let optionalHookFailure = null;
   const pythonProvider = true;
   const pathRepair = { status: 'report-only', reason_code: null };
   let runtimeContext = actionPlan.resolved_graphify_command
@@ -388,6 +427,18 @@ function apply(context = {}, actionPlan = plan(context)) {
     };
   }
 
+  function currentExecutionIdentity() {
+    const identity = probePythonDistributionIdentity(runtimeContext, repoRoot, runtimeContext.graphifyCommand,
+      context.dependency, runtimeContext.graphifyInterpreter);
+    return graphifyIdentity({ ok: identity.ok, package_identity: identity, command: runtimeContext.graphifyCommand,
+      interpreter: identity.interpreter, installer: runtimeContext.graphifyInstaller });
+  }
+
+  function currentGraphHash() {
+    return graphArtifactSha256(repoRoot, actionPlan.artifact_root || path.join(repoRoot, CURRENT_ARTIFACT_ROOT),
+      (filename) => readBoundedScopeFile(repoRoot, filename));
+  }
+
   if (actionPlan.resolved_graphify_command) {
     adoptResolvedCommand({
       ok: true,
@@ -404,6 +455,7 @@ function apply(context = {}, actionPlan = plan(context)) {
   }
 
   for (const action of actionPlan.actions || []) {
+    if (context.installationOnly && !['install-dependency', 'install-project-skill', 'install-qoder-adapter'].includes(action.kind)) continue;
     try {
       assertGraphifyMutationSurfaces(repoRoot, context.host, actionPlan.artifact_root || path.join(repoRoot, CURRENT_ARTIFACT_ROOT), context.dependency && context.dependency.ecosystem);
     } catch (error) {
@@ -418,6 +470,25 @@ function apply(context = {}, actionPlan = plan(context)) {
         break;
       }
       adoptResolvedCommand(resolved);
+    }
+    if (['first-generation', 'refresh'].includes(action.kind)) {
+      // Project-contained hook installation is a setup-managed mutation. Perform it
+      // before taking the generation source snapshot so the snapshot measures the
+      // user's source rather than the hook files/config that setup just owns.
+      const preGenerationHookTarget = resolveGraphifyHookTarget(repoRoot, context.targetKind);
+      if (preGenerationHookTarget.classification === 'project-contained') {
+        const preGenerationHook = applyGraphifyHookCapability(
+          repoRoot,
+          runtimeContext,
+          preGenerationHookTarget,
+          pythonProvider,
+        );
+        if (preGenerationHook.status === 'blocked') {
+          mutationFailure = preGenerationHook.reason_code || 'graphify-hook-install-failed';
+          break;
+        }
+        if (!preGenerationHook.verified) optionalHookFailure = preGenerationHook;
+      }
     }
     if (action.kind === 'install-dependency') {
       const result = run(context, action.command, action.args, {
@@ -452,6 +523,8 @@ function apply(context = {}, actionPlan = plan(context)) {
         }
       }
     } else if (action.kind === 'first-generation') {
+      generationIdentity = currentExecutionIdentity();
+      generationSource = sourceContentIdentity(captureSourceSnapshot({ ...context, repoRoot }));
       const extract = runGraphify(runtimeContext, action.args, {
         cwd: repoRoot,
         timeoutMs: 120000,
@@ -467,6 +540,8 @@ function apply(context = {}, actionPlan = plan(context)) {
         mutationFailure = 'graphify-first-generation-failed';
       }
     } else if (action.kind === 'refresh') {
+      generationIdentity = currentExecutionIdentity();
+      generationSource = sourceContentIdentity(captureSourceSnapshot({ ...context, repoRoot }));
       const refresh = runGraphify(runtimeContext, action.args, {
         cwd: repoRoot,
         timeoutMs: 120000,
@@ -477,6 +552,10 @@ function apply(context = {}, actionPlan = plan(context)) {
     if (mutationFailure) break;
   }
 
+  if (context.installationOnly) {
+    if (mutationFailure) return unsafeReadiness(context, repoRoot, mutationFailure);
+    return verify(runtimeContext);
+  }
   let queryVerified = false;
   try {
     assertGraphifyMutationSurfaces(repoRoot, context.host, actionPlan.artifact_root || path.join(repoRoot, CURRENT_ARTIFACT_ROOT), context.dependency && context.dependency.ecosystem);
@@ -491,18 +570,36 @@ function apply(context = {}, actionPlan = plan(context)) {
     if (!graphIntegrity.ok) mutationFailure = graphIntegrity.reason_code;
   }
   if (!mutationFailure && artifactRefs.length > 0) {
-    queryVerified = succeeded(runGraphify(runtimeContext, ['query', 'main'], { cwd: repoRoot, timeoutMs: 30000 }));
+    queryIdentity = currentExecutionIdentity();
+    try {
+      queryGraph = currentGraphHash();
+      queryVerified = succeeded(runGraphify(runtimeContext, ['query', 'main'], { cwd: repoRoot, timeoutMs: 30000 }));
+      if (queryGraph !== currentGraphHash()) mutationFailure = 'graphify-artifact-changed-during-verification';
+    } catch (_error) {
+      mutationFailure = 'graphify-artifact-changed-during-verification';
+    }
   }
   const hasArtifact = artifactRefs.length > 0;
   const generationAction = (actionPlan.actions || []).find(
     (action) => ['first-generation', 'refresh'].includes(action.kind),
   );
-  if (!mutationFailure && generationAction && hasArtifact) {
+  const hookTarget = resolveGraphifyHookTarget(repoRoot, context.targetKind);
+  const hookOutcome = !mutationFailure
+    ? optionalHookFailure || applyGraphifyHookCapability(repoRoot, runtimeContext, hookTarget, pythonProvider)
+    : defaultGraphifyHookOutcome(hookTarget);
+  if (!mutationFailure && generationAction && currentArtifactRefs(repoRoot, actionPlan.artifact_root || path.join(repoRoot, CURRENT_ARTIFACT_ROOT)).length > 0) {
+    const currentSource = sourceContentIdentity(captureSourceSnapshot({ ...context, repoRoot }));
+    const stableSource = generationSource && currentSource && JSON.stringify(generationSource) === JSON.stringify(currentSource)
+      ? generationSource : null;
+    const sourceReason = stableSource ? null : (generationSource && currentSource
+      ? 'graphify-source-changed-during-generation' : 'graphify-source-snapshot-unavailable');
     const receiptWrite = writeGraphifyScopeProvenance(
       repoRoot,
       actionPlan.artifact_root || path.join(repoRoot, CURRENT_ARTIFACT_ROOT),
       actionPlan.requirement_workspace_path || '.',
       generationAction.kind,
+      stableSource,
+      sourceReason,
     );
     if (!receiptWrite.ok) mutationFailure = receiptWrite.reason_code;
   }
@@ -513,14 +610,10 @@ function apply(context = {}, actionPlan = plan(context)) {
   );
   const firstGeneration = graphifyFirstGenerationFacts(hasArtifact, scopeProvenance);
   const scopeReadinessBlocked = graphifyScopeReadinessBlocked(scopeProvenance);
-  const hookTarget = resolveGraphifyHookTarget(repoRoot, context.targetKind);
-  const hookOutcome = !mutationFailure
-    ? applyGraphifyHookCapability(repoRoot, runtimeContext, hookTarget, pythonProvider)
-    : defaultGraphifyHookOutcome(hookTarget);
   const generatedThisRun = !mutationFailure && (actionPlan.actions || []).some(
     (action) => ['first-generation', 'refresh'].includes(action.kind),
   );
-  // KTD5a：spec-first 自己生成图时写单仓基线快照，供消费侧只读比对当前 HEAD。
+  // KTD5a: spec-first; when generating diagrams, create a single-repository baseline snapshot for consumption side read-only comparison against current HEAD.
   if (generatedThisRun && hasArtifact && context.targetKind !== 'non-git-folder') {
     writeSingleRepoGraphBaseline(repoRoot, path.join(repoRoot, CURRENT_ARTIFACT_ROOT));
   }
@@ -529,7 +622,26 @@ function apply(context = {}, actionPlan = plan(context)) {
     : projectSkillConfigured(repoRoot, context.host));
   if (!mutationFailure && !configured) mutationFailure = 'graphify-project-skill-post-probe-failed';
   let incumbentCleanup = { status: 'not-needed', reason_code: null };
-  if (!mutationFailure && pythonProvider
+  // Verify the actual execution environment prior to release; do not treat the historical pin of a plan as the current installation identity.
+  const finalIdentity = runtimeContext.graphifyCommand
+    ? probePythonDistributionIdentity(runtimeContext, repoRoot, runtimeContext.graphifyCommand,
+      context.dependency, runtimeContext.graphifyInterpreter) : null;
+  if (!mutationFailure && (!finalIdentity || !finalIdentity.ok)) {
+    mutationFailure = (finalIdentity && finalIdentity.reason_code) || 'graphify-package-identity-unverified';
+  }
+  const publishedIdentity = graphifyIdentity({ ok: finalIdentity && finalIdentity.ok, package_identity: finalIdentity,
+    command: runtimeContext.graphifyCommand, interpreter: finalIdentity && finalIdentity.interpreter,
+    installer: runtimeContext.graphifyInstaller });
+  if (!mutationFailure && queryVerified) {
+    const identities = [queryIdentity, publishedIdentity, ...(generationAction ? [generationIdentity] : [])];
+    if (identities.some((identity) => !identity || !identity.inventory_sha256)) mutationFailure = 'graphify-package-identity-unverified';
+    else if (new Set(identities.map((identity) => JSON.stringify(identity))).size !== 1) mutationFailure = 'graphify-identity-changed-during-verification';
+    try {
+      if (queryGraph !== currentGraphHash()) mutationFailure = mutationFailure || 'graphify-artifact-changed-during-verification';
+    } catch (_error) { mutationFailure = mutationFailure || 'graphify-artifact-changed-during-verification'; }
+  }
+  if (!mutationFailure && configured && !isSpecFirstSourceRepo(repoRoot) && queryVerified && graphIntegrity?.ok
+    && scopeProvenance.status === 'verified' && !scopeReadinessBlocked && scopeProvenance.graph_sha256 === queryGraph
     && (hookTarget.classification === 'not-applicable' || hookOutcome.verified)
     && runtimeContext.graphifyCollisionState === 'npm-incumbent') {
     incumbentCleanup = cleanupNpmGraphifyIncumbent(runtimeContext, repoRoot);
@@ -545,14 +657,15 @@ function apply(context = {}, actionPlan = plan(context)) {
   const pathVisibilityAction = graphifyPathVisibilityAction(runtimeContext, pathRepair);
   if (pathVisibilityAction) nextActions.push(pathVisibilityAction);
   return providerResult(METADATA, {
-    installed: !mutationFailure || hasArtifact,
+    providerIdentity: publishedIdentity,
+    installed: Boolean(finalIdentity?.ok),
     configured,
     initialized: hasArtifact,
     indexed: hasArtifact,
     artifactExists: hasArtifact,
     queryVerified,
     fallbackUsed,
-    readinessStatus: degraded ? 'degraded' : (generatedThisRun ? 'fresh' : 'unknown'),
+    readinessStatus: degraded ? 'degraded' : (generatedThisRun && scopeProvenance.source_snapshot ? 'fresh' : 'unknown'),
     repoAligned: 'unknown',
     firstGenerationStatus: mutationFailure && !hasArtifact ? 'failed' : firstGeneration.status,
     firstGenerationScope: firstGeneration.scope,
@@ -637,7 +750,7 @@ function resolveGraphifyHookTarget(repoRoot, targetKind = '') {
     return {
       classification: 'external',
       reason_code: 'graphify-hook-path-outside-project',
-      // 仅供 external 只读 marker 验证（R3/KTD2）；publicGraphifyHookTarget 不暴露此绝对路径。
+      // For external read-only marker validation (R3/KTD2); publicGraphifyHookTarget does not expose this absolute path.
       absolute: resolved.absolute,
     };
   }
@@ -703,26 +816,40 @@ function defaultGraphifyHookOutcome(target) {
 }
 
 function probeExternalGraphifyHookMarker(hooksRoot) {
-  // 只读验证（R3/KTD2）：仅读取有效 hooks root 下的 post-commit / post-checkout 两个文件，
-  // 检测 Graphify managed marker 与会重新生成 legacy root 的 GRAPHIFY_OUT override。绝不 execute、write、`graphify hook status`，
-  // 不读其他文件；非普通文件（symlink/目录）无法证明 project-owned，按未命中处理，避免 follow-out。
-  const detected = { post_commit: false, post_checkout: false, legacy_artifact_override: false };
+  const detected = { post_commit: false, complete: true, legacy_artifact_override: false };
   for (const name of GRAPHIFY_HOOK_NAMES) {
     const file = path.join(hooksRoot, name);
     try {
       const stat = fs.lstatSync(file);
-      if (!stat.isFile()) continue;
-      const contents = fs.readFileSync(file, 'utf8');
-      if (contents.includes(GRAPHIFY_HOOK_MARKER)) {
-        if (name === 'post-commit') detected.post_commit = true;
-        else if (name === 'post-checkout') detected.post_checkout = true;
-      }
+      if (!stat.isFile()) { detected.complete = false; continue; }
+      const contents = readBoundedExternalHook(file, 1024 * 1024);
+      if (contents == null) { detected.complete = false; continue; }
+      if (name === 'post-commit' && contents.includes(GRAPHIFY_HOOK_MARKER)) detected.post_commit = true;
       if (usesLegacyGraphifyArtifactOverride(contents)) detected.legacy_artifact_override = true;
-    } catch (_error) {
-      // 文件缺失或不可读 → 未命中；只读探测绝不抛到外部。
+    } catch (error) {
+      if (error.code !== 'ENOENT') detected.complete = false;
     }
   }
   return detected;
+}
+
+function readBoundedExternalHook(file, maxBytes) {
+  const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
+  try {
+    const stat = fs.fstatSync(fd);
+    if (!stat.isFile() || stat.size > maxBytes) return null;
+    const bytes = Buffer.alloc(stat.size);
+    let size = 0;
+    while (size < bytes.length) {
+      const count = fs.readSync(fd, bytes, size, bytes.length - size, null);
+      if (!count) break;
+      size += count;
+    }
+    const after = fs.fstatSync(fd);
+    return size === stat.size && stat.size === after.size && stat.ctimeMs === after.ctimeMs ? bytes.toString('utf8') : null;
+  } finally {
+    fs.closeSync(fd);
+  }
 }
 
 function usesLegacyGraphifyArtifactOverride(contents) {
@@ -748,10 +875,11 @@ function externalGraphifyHookOutcome(target) {
       refresh_mode: 'manual-only',
     };
   }
+  if (!marker.complete) return blockedGraphifyHookOutcome('graphify-external-hook-inspection-incomplete');
   if (marker.post_commit) {
-    // 只读确认有效 hooks root（项目外）存在 Graphify commit hook。
-    // KTD3：verified-external ≠ project-owned verified；hook_installed/hook_verified 保持 false，
-    // external hook execution 由 Git 负责、未经 spec-first 结构验证。
+    // Read-only confirmation valid hooks root (external project) exists Graphify commit hook.
+    // KTD3: verified-external ≠ project-owned verified; hook_installed/hook_verified remains false
+    // External hook execution is handled by Git and is not validated by the spec-first structure.
     return {
       installed: false,
       verified: false,
@@ -815,8 +943,8 @@ function failedGraphifyHookOutcome(reasonCode, installed = false) {
 }
 
 function verifyGraphifyHookCapability(repoRoot, runtimeContext, target, installed, pythonProvider) {
-  // 项目外有效 hooks root：只读验证 commit hook 是否携带 Graphify marker（R3），
-  // 无论 provider 是否安装都可报告 verified-external / blocked；绝不 execute/write/status。
+  // Project external effective hooks root: Read-only verification of whether the commit hook carries the Graphify marker (R3)
+  // Report verified-external / blocked regardless of provider installation; never execute/write/status.
   if (target.classification === 'external') return externalGraphifyHookOutcome(target);
   const outcome = defaultGraphifyHookOutcome(target);
   if (!installed || target.classification !== 'project-contained') return outcome;
@@ -897,16 +1025,16 @@ function applyGraphifyHookCapability(repoRoot, runtimeContext, target, pythonPro
     );
 }
 
-// 单仓 consume-side 新鲜度（R10/R11/KTD5a）：spec-first 只在自己生成图时写基线快照；
-// 消费侧只读比对当前 HEAD，产出 advisory 事实，绝不触发重建。external/native hook 刷新的图
-// 无基线时降级 no-baseline，沿用 verify() 既有 unknown 诚实信号。
+// Single bin consume-side freshness (R10/R11/KTD5a): spec-first; baseline snapshot written only when own graph is generated;
+// Consumer-side reads only compare with the current HEAD, producing advisory facts without triggering reconstruction. external/native hook refresh image
+// No-baseline degradation: use the existing unknown honest signal from verify().
 const SINGLE_REPO_GRAPH_BASELINE = 'spec-first-graph-baseline.json';
 
 function graphifyScopeReceiptRef(repoRoot, artifactRoot) {
   return relativeRef(repoRoot, path.join(artifactRoot, GRAPHIFY_SCOPE_RECEIPT));
 }
 
-function graphArtifactSha256(repoRoot, artifactRoot) {
+function graphArtifactSha256(repoRoot, artifactRoot, readFile = fs.readFileSync) {
   const graphPath = assertContainedPath(repoRoot, path.join(artifactRoot, 'graph.json'), {
     reasonCode: 'graphify-scope-provenance-graph-unsafe',
   });
@@ -914,7 +1042,34 @@ function graphArtifactSha256(repoRoot, artifactRoot) {
   if (!graphEntry || graphEntry.isSymbolicLink() || !graphEntry.isFile()) {
     throw reasonError('graphify-scope-provenance-graph-unsafe', 'Graphify scope receipt 只能绑定真实 graph.json 文件');
   }
-  return crypto.createHash('sha256').update(fs.readFileSync(graphPath)).digest('hex');
+  return crypto.createHash('sha256').update(readFile(graphPath)).digest('hex');
+}
+
+function readBoundedScopeFile(repoRoot, filename, encoding) {
+  const maxBytes = path.basename(filename) === GRAPHIFY_SCOPE_RECEIPT ? 65536 : 64 * 1024 * 1024;
+  const signature = (stat) => JSON.stringify([stat.dev, stat.ino, stat.size, stat.mode, stat.nlink, stat.mtimeMs, stat.ctimeMs]);
+  assertContainedPath(repoRoot, filename, { reasonCode: 'graphify-scope-provenance-unsafe' });
+  const stat = fs.lstatSync(filename);
+  if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1) throw reasonError('graphify-scope-provenance-unsafe');
+  if (stat.size > maxBytes) throw reasonError('graphify-scope-provenance-size-limit');
+  const fd = fs.openSync(filename, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
+  try {
+    if (signature(fs.fstatSync(fd)) !== signature(stat)) throw reasonError('graphify-scope-provenance-changed-during-read');
+    const bytes = Buffer.alloc(stat.size + 1);
+    let size = 0;
+    while (size < bytes.length) {
+      const count = fs.readSync(fd, bytes, size, bytes.length - size, null);
+      if (!count) break;
+      size += count;
+    }
+    assertContainedPath(repoRoot, filename, { reasonCode: 'graphify-scope-provenance-unsafe' });
+    if (size !== stat.size || signature(fs.fstatSync(fd)) !== signature(stat)
+      || signature(fs.lstatSync(filename)) !== signature(stat)) throw reasonError('graphify-scope-provenance-changed-during-read');
+    const result = bytes.subarray(0, size);
+    return encoding ? result.toString(encoding) : result;
+  } finally {
+    fs.closeSync(fd);
+  }
 }
 
 function scopeProvenanceResult(status, requestedPath, verifiedPath, receiptRef, reasonCode = null) {
@@ -927,7 +1082,26 @@ function scopeProvenanceResult(status, requestedPath, verifiedPath, receiptRef, 
   };
 }
 
-function readGraphifyScopeProvenance(repoRoot, artifactRoot, requestedPath) {
+function readCurrentScopeProvenance(context = {}) {
+  const repoRoot = path.resolve(context.repoRoot || process.cwd());
+  if (typeof context.requirementWorkspace !== 'string' || !context.requirementWorkspace) {
+    return scopeProvenanceResult('unknown', null, null, null, 'graphify-scope-provenance-scope-unknown');
+  }
+  try {
+    const resolved = resolveProviderPaths({ requirementWorkspace: context.requirementWorkspace }, repoRoot);
+    if (!resolved.ok) return scopeProvenanceResult('invalid', context.requirementWorkspace, null, null, resolved.reason_code);
+    if (lstatOrNull(path.join(repoRoot, LEGACY_ARTIFACT_ROOT))) {
+      throw reasonError('graphify-artifact-root-conflict');
+    }
+    assertGraphifyArtifactSurface(repoRoot, resolved.artifact_root);
+    return readGraphifyScopeProvenance(repoRoot, resolved.artifact_root, resolved.workspace_relative,
+      (filename, encoding) => readBoundedScopeFile(repoRoot, filename, encoding));
+  } catch (error) {
+    return scopeProvenanceResult('invalid', context.requirementWorkspace, null, null, error.reason_code || 'graphify-scope-provenance-invalid');
+  }
+}
+
+function readGraphifyScopeProvenance(repoRoot, artifactRoot, requestedPath, readFile = fs.readFileSync) {
   const receiptRef = graphifyScopeReceiptRef(repoRoot, artifactRoot);
   const receiptPath = path.join(artifactRoot, GRAPHIFY_SCOPE_RECEIPT);
   try {
@@ -951,7 +1125,7 @@ function readGraphifyScopeProvenance(repoRoot, artifactRoot, requestedPath) {
         'graphify-scope-provenance-unsafe',
       );
     }
-    const receipt = JSON.parse(fs.readFileSync(receiptPath, 'utf8'));
+    const receipt = JSON.parse(readFile(receiptPath, 'utf8'));
     const receiptWorkspacePath = receipt && typeof receipt.requirement_workspace_path === 'string'
       && receipt.requirement_workspace_path.length > 0
       ? receipt.requirement_workspace_path
@@ -981,7 +1155,7 @@ function readGraphifyScopeProvenance(repoRoot, artifactRoot, requestedPath) {
         'graphify-scope-provenance-invalid',
       );
     }
-    if (receipt.graph_sha256 !== graphArtifactSha256(repoRoot, artifactRoot)) {
+    if (receipt.graph_sha256 !== graphArtifactSha256(repoRoot, artifactRoot, readFile)) {
       return scopeProvenanceResult(
         'invalid',
         requestedPath,
@@ -999,7 +1173,11 @@ function readGraphifyScopeProvenance(repoRoot, artifactRoot, requestedPath) {
         'graphify-scope-provenance-mismatch',
       );
     }
-    return scopeProvenanceResult('verified', requestedPath, verifiedPath, receiptRef);
+    const sourceSnapshot = receipt.source_reason_code == null ? sourceContentIdentity(receipt.source_snapshot) : null;
+    return { ...scopeProvenanceResult('verified', requestedPath, verifiedPath, receiptRef), graph_sha256: receipt.graph_sha256,
+      ...(sourceSnapshot ? { source_snapshot: sourceSnapshot } : {}),
+      ...(['graphify-source-changed-during-generation', 'graphify-source-snapshot-unavailable'].includes(receipt.source_reason_code)
+        ? { source_reason_code: receipt.source_reason_code } : {}) };
   } catch (error) {
     return scopeProvenanceResult(
       'invalid',
@@ -1011,7 +1189,7 @@ function readGraphifyScopeProvenance(repoRoot, artifactRoot, requestedPath) {
   }
 }
 
-function writeGraphifyScopeProvenance(repoRoot, artifactRoot, requirementWorkspacePath, operation) {
+function writeGraphifyScopeProvenance(repoRoot, artifactRoot, requirementWorkspacePath, operation, sourceSnapshot = null, sourceReason = null) {
   const receiptPath = path.join(artifactRoot, GRAPHIFY_SCOPE_RECEIPT);
   const temporaryPath = path.join(
     artifactRoot,
@@ -1033,6 +1211,8 @@ function writeGraphifyScopeProvenance(repoRoot, artifactRoot, requirementWorkspa
       requirement_workspace_path: requirementWorkspacePath || '.',
       operation,
       graph_sha256: graphArtifactSha256(repoRoot, artifactRoot),
+      source_snapshot: sourceSnapshot,
+      source_reason_code: sourceReason,
     };
     fs.writeFileSync(temporaryPath, `${JSON.stringify(payload, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
     const current = lstatOrNull(receiptPath);
@@ -1054,7 +1234,7 @@ function writeGraphifyScopeProvenance(repoRoot, artifactRoot, requirementWorkspa
     try {
       if (fs.existsSync(temporaryPath)) fs.unlinkSync(temporaryPath);
     } catch (_error) {
-      // 主写入结果仍是权威事实。
+      // The primary write result remains the authoritative fact.
     }
   }
 }
@@ -1076,10 +1256,17 @@ function graphifyFirstGenerationFacts(artifactExists, scopeProvenance) {
 
 function graphifyScopeReadinessBlocked(scopeProvenance) {
   return Boolean(scopeProvenance
-    && ['mismatch', 'invalid'].includes(scopeProvenance.status));
+    && (['mismatch', 'invalid'].includes(scopeProvenance.status)
+      || scopeProvenance.source_reason_code === 'graphify-source-changed-during-generation'));
 }
 
 function graphifyScopeNextActions(scopeProvenance) {
+  if (scopeProvenance?.source_reason_code === 'graphify-source-changed-during-generation') {
+    return ['构图期间源码发生变化；在源码稳定后显式运行 Graphify refresh，再验证当前图。'];
+  }
+  if (scopeProvenance?.source_reason_code === 'graphify-source-snapshot-unavailable') {
+    return ['构图未取得完整源码快照；检查源码路径/采集预算后显式 refresh，当前图仅作 advisory candidate。'];
+  }
   if (!scopeProvenance || scopeProvenance.status === 'verified') return [];
   if (scopeProvenance.status === 'mismatch') {
     return ['requested Graphify scope 与 artifact scope provenance 不匹配；运行显式 --only graphify --refresh --requirement-workspace <scope> 后重新 verify。'];
@@ -1091,9 +1278,7 @@ function graphifyScopeNextActions(scopeProvenance) {
 }
 
 function readGitHeadSha(repoRoot) {
-  const result = spawnSync('git', ['-C', path.resolve(repoRoot), 'rev-parse', 'HEAD'], {
-    encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 5000, windowsHide: true,
-  });
+  const result = runGit(repoRoot, ['rev-parse', 'HEAD']);
   if (result.error || result.status !== 0) return null;
   return String(result.stdout || '').trim() || null;
 }
@@ -1108,7 +1293,7 @@ function writeSingleRepoGraphBaseline(repoRoot, artifactRoot) {
     });
     fs.writeFileSync(target, `${JSON.stringify({ schema_version: 'graphify-single-repo-baseline.v1', head_sha: head }, null, 2)}\n`, 'utf8');
   } catch (_error) {
-    // 基线是 advisory；写失败绝不阻塞核心 setup。
+    // Baseline is advisory; write failure does not block core setup.
   }
 }
 
@@ -1129,7 +1314,7 @@ function graphifyHookNextActions(outcome) {
   if (!outcome || outcome.verified) return [];
   if (outcome.status === 'verified-external') {
     return [
-      'commit-time 自动刷新已只读验证：有效 Git hooks root（项目外）存在 Graphify commit hook，其执行由 Git 负责、未经 spec-first 结构验证；核心图查询可正常使用，图内容仍需回源确认。',
+      'commit-time 自动刷新已只读验证到 post-commit 标记；未验证 Git 是否执行。请单独查看查询结果，并回源确认图内容。',
     ];
   }
   if (outcome.status === 'blocked' && outcome.reason_code === 'graphify-external-hook-legacy-artifact-override') {
@@ -1139,8 +1324,11 @@ function graphifyHookNextActions(outcome) {
   }
   if (outcome.status === 'blocked' && outcome.reason_code === 'graphify-hook-path-outside-project') {
     return [
-      '可选 commit-time 自动刷新未检测到：有效 Git hooks root（项目外）未见 Graphify commit hook，setup 不读取其余内容、也不写入外部 hook。若要启用，只有仓库 owner 确认不会绕过现有 commit-msg/pre-commit/pre-push 等策略后，可在项目内设置 core.hooksPath 并运行 spec-runtime-setup --only graphify（安装只写项目内路径），或自行在其全局 hook 中加入 graphify。核心图查询不受影响。',
+      '可选 commit-time 自动刷新未检测到：指定的项目外文件中未见提交标记。setup 不读取其他钩子，也不写入外部 hook。请使用显式刷新；如需调整钩子策略，由仓库 owner 确认。',
     ];
+  }
+  if (outcome.reason_code === 'graphify-external-hook-inspection-incomplete') {
+    return ['外部钩子不是可完整读取的限长普通文件；无法确认标记和旧路径设置，请使用显式刷新。'];
   }
   if (outcome.status === 'blocked' && outcome.reason_code === 'graphify-hook-target-changed') {
     return ['Git hooks root 在 hook 操作期间发生变化；setup 已停止 normalize、cleanup 和 verified claim，请确认项目 Git 配置后重试。'];
@@ -1151,7 +1339,54 @@ function graphifyHookNextActions(outcome) {
   if (outcome.status === 'skipped') {
     return ['当前目录没有可用的 project-local Git hook；Graphify 稳态刷新使用显式 --refresh。'];
   }
-  return ['Project-local Graphify 自动刷新未验证；如需该增强可重新运行显式 setup，核心图查询不受影响。'];
+  return ['项目内 Graphify 自动刷新未验证；如需该增强可重新运行显式 setup。核心查询请单独查看查询结果。'];
+}
+
+function readCurrentIdentity(context = {}) {
+  if (!context.dependency || context.dependency.ecosystem !== 'pypi') {
+    return { status: 'unknown', reason_code: 'graphify-python-provider-required' };
+  }
+  const deadline = performance.now() + 5000;
+  const remaining = () => {
+    const budget = Math.floor(deadline - performance.now());
+    if (budget <= 0) throw reasonError('graphify-identity-probe-timeout');
+    return budget;
+  };
+  const probeContext = { ...context, identityOnly: true, runner(command, args, options) {
+    const result = run(context, command, args, { ...options,
+      env: { ...options.env, PYTHONDONTWRITEBYTECODE: '1' },
+      timeoutMs: Math.min(options.timeoutMs || 5000, remaining()) });
+    remaining();
+    return result;
+  } };
+  try {
+    const resolved = resolveGraphifyCommand(probeContext, path.resolve(context.repoRoot || process.cwd()));
+    if (!resolved.ok) return {
+      status: resolved.reason_code === 'graphify-package-version-mismatch' ? 'stale' : 'unknown',
+      reason_code: resolved.reason_code,
+    };
+    return { status: 'confirmed', identity: graphifyIdentity(resolved) };
+  } catch (error) {
+    return { status: 'unknown', reason_code: error.reason_code === 'graphify-identity-probe-timeout' ? error.reason_code : 'graphify-package-identity-unverified' };
+  }
+}
+
+function graphifyIdentity(resolved) {
+  if (!resolved || !resolved.ok || !resolved.package_identity) return null;
+  const identity = resolved.package_identity;
+  const packages = identity.inventory && identity.inventory.packages;
+  const validInventory = Array.isArray(packages) && packages.length > 0 && packages.length <= 10000
+    && packages.every((entry) => Array.isArray(entry) && entry.length === 2
+      && entry.every((value) => typeof value === 'string' && value.length > 0));
+  return {
+    package: identity.package,
+    version: identity.version,
+    command: resolved.command,
+    interpreter: resolved.interpreter,
+    installer: resolved.installer,
+    inventory_sha256: validInventory
+      ? crypto.createHash('sha256').update(JSON.stringify(packages.map((entry) => JSON.stringify(entry)).sort())).digest('hex') : null,
+  };
 }
 
 function resolveGraphifyCommand(context, repoRoot) {
@@ -1167,7 +1402,7 @@ function resolvePythonGraphifyCommand(context, repoRoot, dependency) {
   const windows = context.platform === 'windows' || process.platform === 'win32';
   const originalPath = providerOriginalPath(context);
   const originalPathCommand = commandFromSearchPath('graphify', originalPath, windows, context.env || {});
-  const collisionState = originalPathCommand
+  const collisionState = originalPathCommand && !context.identityOnly
     ? classifyOriginalGraphifyCommand(context, repoRoot, originalPathCommand)
     : 'none';
   const candidateNames = windows ? ['graphify.exe', 'graphify.cmd', 'graphify'] : ['graphify'];
@@ -1204,7 +1439,8 @@ function resolvePythonGraphifyCommand(context, repoRoot, dependency) {
       env: graphifyProcessEnv(context),
       inheritEnv: false,
     });
-    if (!succeeded(versionResult) || !versionOutputMatches(text(versionResult), dependency.version)) {
+    if (!succeeded(versionResult)) continue;
+    if (!versionOutputMatches(text(versionResult), dependency.version)) {
       mismatch = true;
       continue;
     }
@@ -1380,7 +1616,10 @@ function inspectGraphIntegrity(artifactRoot, supportedCodeFact = { status: 'pres
   }
   const supportedCodePresent = sourceFact.status === 'present';
   try {
-    const graph = JSON.parse(fs.readFileSync(graphPath, 'utf8'));
+    // Read via readBoundedScopeFile: containment + pre-and-post stability verification + 64MiB contract upper limit
+    // Replace the old version with unlimited readFileSync(lane finding DR-005); overflow/reading period change and parsing failure
+    // Same route return artifact contract not satisfied.
+    const graph = JSON.parse(readBoundedScopeFile(artifactRoot, graphPath, 'utf8'));
     const nodes = Array.isArray(graph.nodes) ? graph.nodes.length : null;
     if (nodes === null) return { ok: false, reason_code: 'graphify-artifact-contract-mismatch' };
     if (nodes === 0 && supportedCodePresent) return { ok: false, reason_code: 'graphify-extract-integrity-failed' };
@@ -1464,6 +1703,9 @@ function graphifyProviderLimitations(
   scopeProvenance = null,
 ) {
   const limitations = pythonProviderLimitations(runtimeContext, graphIntegrity, incumbentCleanup) || [];
+  if (scopeProvenance?.source_reason_code) {
+    limitations.push(providerLimitation('degraded', scopeProvenance.source_reason_code, '当前图未绑定稳定的构图源码快照。'));
+  }
   if (readinessFailureReason) {
     limitations.push(providerLimitation(
       'degraded',
@@ -1475,7 +1717,7 @@ function graphifyProviderLimitations(
     limitations.push(providerLimitation(
       'blocked',
       hookOutcome.reason_code,
-      '项目外或不安全的 Git hook 策略未被修改；Graphify 核心图查询仍可用，自动刷新降级为 manual-only。',
+      '自动刷新降级为 manual-only；钩子状态不能证明核心图查询可用。',
     ));
   } else if (hookOutcome && hookOutcome.status === 'skipped') {
     limitations.push(providerLimitation(
@@ -1487,13 +1729,13 @@ function graphifyProviderLimitations(
     limitations.push(providerLimitation(
       'verified-external',
       hookOutcome.reason_code || 'graphify-hook-external-verified',
-      'commit-time 自动刷新已只读验证：项目外 Git hooks root 存在 Graphify commit hook；其执行未经 spec-first 结构验证，图内容仍需回源确认。',
+      'commit-time 自动刷新已只读验证到项目外 post-commit 标记；未验证外部执行，图内容仍需回源确认。',
     ));
   } else if (hookOutcome && !hookOutcome.verified) {
     limitations.push(providerLimitation(
       'degraded',
       hookOutcome.reason_code || 'graphify-project-hook-not-verified',
-      'Project-local Graphify 自动刷新未验证；Graphify 核心图查询仍可用。',
+      '项目内 Graphify 自动刷新未验证；核心查询请查看独立的探针结果。',
     ));
   }
   if (scopeProvenance && !['verified', 'missing'].includes(scopeProvenance.status)) {
@@ -1509,7 +1751,7 @@ function graphifyProviderLimitations(
 function resolveCompatiblePython(context, repoRoot) {
   const commands = [...new Set([
     context.pythonCommand,
-    'python3.14', 'python3.13', 'python3.12', 'python3.11', 'python3.10', 'python3', 'python',
+    'python3.14', 'python3.13', 'python3.12', 'python3.11', 'python3', 'python',
   ].filter(Boolean))];
   let observedUnsupported = null;
   for (const command of commands) {
@@ -1522,7 +1764,8 @@ function resolveCompatiblePython(context, repoRoot) {
     if (!succeeded(result)) continue;
     const match = text(result).match(/(^|\s)(\d+)\.(\d+)\.(\d+)(\s|$)/);
     if (!match) continue;
-    const supported = Number(match[2]) > 3 || (Number(match[2]) === 3 && Number(match[3]) >= 10);
+    const [, , major, minor, patch] = match.map(Number);
+    const supported = major === 3 && minor < 15 && (minor > 11 || (minor === 11 && patch >= 5));
     if (!supported) {
       observedUnsupported = `${match[2]}.${match[3]}.${match[4]}`;
       continue;
@@ -1628,7 +1871,22 @@ function probePythonDistributionIdentity(context, repoRoot, launcher, dependency
 function launcherInterpreter(launcher) {
   if (path.extname(launcher).toLowerCase() === '.exe') return null;
   try {
-    const firstLine = fs.readFileSync(launcher, 'utf8').split(/\r?\n/, 1)[0];
+    // Only read the first 4KiB to extract the shebang, without loading the entire file into memory (lane finding DR-005).
+    const fd = fs.openSync(launcher, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0));
+    let prefix = '';
+    try {
+      const bytes = Buffer.alloc(4096);
+      let size = 0;
+      while (size < bytes.length) {
+        const count = fs.readSync(fd, bytes, size, bytes.length - size, null);
+        if (!count) break;
+        size += count;
+      }
+      prefix = bytes.subarray(0, size).toString('utf8');
+    } finally {
+      fs.closeSync(fd);
+    }
+    const firstLine = prefix.split(/\r?\n/, 1)[0];
     const match = firstLine.match(/^#!\s*(\S+)/);
     return match && (path.isAbsolute(match[1]) || path.win32.isAbsolute(match[1])) ? match[1] : null;
   } catch (_error) {
@@ -1646,6 +1904,27 @@ function parseJsonStdout(result) {
   } catch (_error) {
     return null;
   }
+}
+
+function graphifyArtifactIsProtected(repoRoot) {
+  // Trigger determination mechanism identical to Provider backup_if_protected (graphifyy 0.9.x export.py):
+  // graph.json exists, and .graphify_semantic_marker exists, or .graphify_labels.json exists
+  // Contains any non-default (non "Community N") community tag. Fail conservatively treated as protected.
+  try {
+    const outDir = path.join(repoRoot, CURRENT_ARTIFACT_ROOT);
+    if (!fs.existsSync(path.join(outDir, 'graph.json'))) return false;
+    if (fs.existsSync(path.join(outDir, '.graphify_semantic_marker'))) return true;
+    const labelsPath = path.join(outDir, '.graphify_labels.json');
+    if (fs.existsSync(labelsPath)) {
+      const labels = JSON.parse(fs.readFileSync(labelsPath, 'utf8'));
+      if (labels && typeof labels === 'object' && !Array.isArray(labels)) {
+        return Object.entries(labels).some(([key, value]) => value !== `Community ${key}`);
+      }
+    }
+  } catch (error) {
+    return true;
+  }
+  return false;
 }
 
 function graphifyProcessEnv(context, additions = {}) {
@@ -1671,6 +1950,12 @@ function graphifyProcessEnv(context, additions = {}) {
       || /^GIT_CONFIG_(?:KEY|VALUE)_\d+$/.test(key)) {
       env[key] = value;
     }
+  }
+  // The backup_if_protected of Provider will take a curated/semantic graph snapshot to graphify-out/<date>/ prior to overwrite.
+  // For non-curated setups, disable daily backup to prevent daily image accumulation; for curated/semantic graphs, retain the snapshot.
+  // As the sole rollback pathway prior to the backup (judged congruent with backup_if_protected; if the judgment fails, the backup is conservatively retained).
+  if (!graphifyArtifactIsProtected(path.resolve(context.repoRoot || process.cwd()))) {
+    env.GRAPHIFY_NO_BACKUP = '1';
   }
   return env;
 }
@@ -1897,13 +2182,8 @@ function assertGraphifyMutationSurfaces(repoRoot, host, artifactRoot, ecosystem)
 
 function projectMutationSurfaces(repoRoot, host, ecosystem) {
   if (ecosystem === 'pypi') {
-    const pythonPaths = {
-      claude: ['.claude/skills/graphify/SKILL.md', '.claude/CLAUDE.md', 'CLAUDE.md', '.claude/settings.json'],
-      codex: ['.codex/skills/graphify/SKILL.md', 'AGENTS.md', '.codex/hooks.json'],
-      cursor: ['.cursor/rules/graphify.mdc'],
-      kiro: ['.kiro/skills/graphify/SKILL.md', '.kiro/steering/graphify.md'],
-      qoder: ['.qoder/rules/spec-first.md'],
-    }[host] || ['.codex/skills/graphify/SKILL.md', 'AGENTS.md', '.codex/hooks.json'];
+    const pythonPaths = GRAPHIFY_PYTHON_HOST_SURFACES[host]
+      || ['.codex/skills/graphify/SKILL.md', 'AGENTS.md', '.codex/hooks.json'];
     return pythonPaths.map((relativePath) => path.join(repoRoot, relativePath));
   }
   const instruction = host === 'claude' ? 'CLAUDE.md' : 'AGENTS.md';
@@ -1919,13 +2199,8 @@ function projectMutationSurfaces(repoRoot, host, ecosystem) {
 function projectSkillConfigured(repoRoot, host, ecosystem) {
   if (isSpecFirstSourceRepo(repoRoot)) return true;
   if (ecosystem === 'pypi') {
-    const required = {
-      claude: ['.claude/skills/graphify/SKILL.md', '.claude/CLAUDE.md', 'CLAUDE.md', '.claude/settings.json'],
-      codex: ['.codex/skills/graphify/SKILL.md', 'AGENTS.md', '.codex/hooks.json'],
-      cursor: ['.cursor/rules/graphify.mdc'],
-      kiro: ['.kiro/skills/graphify/SKILL.md', '.kiro/steering/graphify.md'],
-      qoder: ['.qoder/rules/spec-first.md'],
-    }[host] || ['.codex/skills/graphify/SKILL.md', 'AGENTS.md', '.codex/hooks.json'];
+    const required = GRAPHIFY_PYTHON_HOST_SURFACES[host]
+      || ['.codex/skills/graphify/SKILL.md', 'AGENTS.md', '.codex/hooks.json'];
     return required.every((relativePath) => fs.existsSync(path.join(repoRoot, relativePath)));
   }
   const candidates = {
@@ -1937,6 +2212,37 @@ function projectSkillConfigured(repoRoot, host, ecosystem) {
   return candidates.some((relativePath) => fs.existsSync(path.join(repoRoot, relativePath)));
 }
 
+function graphifySection(contents) {
+  let fence = '';
+  let start = -1;
+  let end = contents.length;
+  for (const match of contents.matchAll(/[^\n]*(?:\n|$)/g)) {
+    const line = match[0].trimEnd();
+    const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+    if (fence) {
+      if (marker?.[0] === fence[0] && marker.length >= fence.length && line.trim() === marker) fence = '';
+      continue;
+    }
+    if (marker) { fence = marker; continue; }
+    if (/^ {0,3}##[ \t]+graphify(?:[ \t]+#+)?$/i.test(line)) {
+      if (start >= 0) throw graphifySafetyError('graphify-instruction-section-ambiguous', '共享说明含重复的 Graphify 标题，保留原文。');
+      start = match.index;
+    } else if (start >= 0 && end === contents.length && /^ {0,3}(?:=+|-+)$/.test(line)) {
+      throw graphifySafetyError('graphify-instruction-section-ambiguous', '无法区分共享说明中的标题下划线与分隔线，保留原文。');
+    } else if (start >= 0 && end === contents.length && /^ {0,3}(?:#{1,2}(?:\s|$)|<!-- spec-first:)/.test(line)) {
+      end = match.index;
+    }
+  }
+  if (fence) throw graphifySafetyError('graphify-instruction-section-ambiguous', '共享说明的代码块未闭合，保留原文。');
+  return start < 0 ? null : { start, end };
+}
+
+function updateGraphifySection(current, transform, append = '') {
+  const bounds = graphifySection(current);
+  if (!bounds) return append ? `${current}${current && !current.endsWith('\n') ? '\n' : ''}${current ? '\n' : ''}${append}` : current;
+  return current.slice(0, bounds.start) + transform(current.slice(bounds.start, bounds.end)) + current.slice(bounds.end);
+}
+
 function normalizeGraphifyInstructionSection(repoRoot, host) {
   if (isSpecFirstSourceRepo(repoRoot)) return { changed: false, reason_code: 'source-repo-protected' };
   const target = path.join(repoRoot, host === 'claude' ? 'CLAUDE.md' : 'AGENTS.md');
@@ -1944,14 +2250,7 @@ function normalizeGraphifyInstructionSection(repoRoot, host) {
   assertContainedPath(repoRoot, target, { reasonCode: 'graphify-instruction-symlink-escape' });
   const current = fs.readFileSync(target, 'utf8');
   const section = `${renderGraphifyInstructionSection(host).trimEnd()}\n`;
-  const pattern = /\n*## graphify\n[\s\S]*?(?=\n## |\n<!-- spec-first:[^>]+:start -->|$)/;
-  let next;
-  if (current.includes('## graphify')) {
-    next = current.replace(pattern, (match, offset) => `${offset === 0 ? '' : '\n\n'}${section}`);
-  } else {
-    const separator = current.length === 0 || current.endsWith('\n') ? '' : '\n';
-    next = `${current}${separator}\n${section}`;
-  }
+  const next = updateGraphifySection(current, () => section, section);
   if (next === current) return { changed: false, reason_code: 'instruction-section-current' };
   writeContainedText(repoRoot, target, next, 'graphify-instruction-symlink-escape');
   return { changed: true, reason_code: 'instruction-section-normalized' };
@@ -1960,11 +2259,8 @@ function normalizeGraphifyInstructionSection(repoRoot, host) {
 function installQoderGraphifyAdapter(repoRoot) {
   const target = path.join(repoRoot, '.qoder', 'rules', 'spec-first.md');
   const section = `${renderGraphifyInstructionSection('qoder').trimEnd()}\n`;
-  let current = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : '';
-  const pattern = /\n*## graphify\n[\s\S]*?(?=\n## |$)/;
-  const next = current.includes('## graphify')
-    ? current.replace(pattern, (match, offset) => `${offset === 0 ? '' : '\n\n'}${section}`)
-    : `${current}${current && !current.endsWith('\n') ? '\n' : ''}${current ? '\n' : ''}${section}`;
+  const current = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : '';
+  const next = updateGraphifySection(current, () => section, section);
   if (next !== current) writeContainedText(repoRoot, target, next, 'graphify-project-surface-symlink-escape');
 }
 
@@ -1972,10 +2268,11 @@ function renderGraphifyInstructionSection(host) {
   const lines = [
     '## graphify',
     '',
-    '本项目在 Graphify 原生默认目录 `graphify-out/` 中维护 knowledge graph，包含 god node、community structure 与跨文件关系。',
+    host === 'qoder' ? '如有 `graphify-out/graph.json` 且 Graphify CLI 可用，直接使用以下命令导航；否则读取源码。'
+      : '本项目在 Graphify 原生默认目录 `graphify-out/` 中维护 knowledge graph，包含 god node、community structure 与跨文件关系。',
     '',
   ];
-  if (host !== 'claude') {
+  if (host !== 'claude' && host !== 'qoder') {
     lines.push('当用户输入 `/graphify` 时，先调用 `skill` 工具并设置 `skill: "graphify"`，再执行其他操作。', '');
   }
   lines.push(
@@ -2011,7 +2308,7 @@ function writeContainedText(repoRoot, target, contents, reasonCode) {
     try {
       if (fs.existsSync(temp)) fs.rmSync(temp, { force: true });
     } catch (_error) {
-      // 保留主 mutation 错误。
+      // Keep the main mutation error.
     }
   }
 }
@@ -2028,18 +2325,23 @@ function normalizePythonHostIntegration(repoRoot, host, runtimeContext) {
   const providerOwnedSurfaces = {
     claude: ['.claude/skills/graphify', '.claude/CLAUDE.md'],
     codex: ['.codex/skills/graphify'],
+    opencode: ['.opencode/skills/graphify', '.opencode/plugins/graphify.js'],
     cursor: ['.cursor/rules/graphify.mdc'],
     kiro: ['.kiro/skills/graphify', '.kiro/steering/graphify.md'],
+    zcode: ['.agents/skills/graphify'],
+    pi: ['.agents/skills/graphify'],
+  agy: ['.agents/skills/graphify'],
   }[host] || [];
   for (const relativePath of providerOwnedSurfaces) {
     const surface = path.join(repoRoot, relativePath);
     if (!fs.existsSync(surface)) continue;
     const targets = fs.statSync(surface).isDirectory() ? providerOwnedTextFiles(repoRoot, surface) : [surface];
     for (const target of targets) {
-    assertContainedPath(repoRoot, target, { reasonCode: 'graphify-project-surface-symlink-escape' });
-    const current = fs.readFileSync(target, 'utf8');
-    const next = current.replaceAll('.graphify/', 'graphify-out/').replaceAll('at .graphify', 'at graphify-out');
-    if (next !== current) writeContainedText(repoRoot, target, next, 'graphify-project-surface-symlink-escape');
+      assertContainedPath(repoRoot, target, { reasonCode: 'graphify-project-surface-symlink-escape' });
+      const current = fs.readFileSync(target, 'utf8');
+      const normalize = (contents) => contents.replaceAll('.graphify/', 'graphify-out/').replaceAll('at .graphify', 'at graphify-out');
+      const next = relativePath === '.claude/CLAUDE.md' ? updateGraphifySection(current, normalize) : normalize(current);
+      if (next !== current) writeContainedText(repoRoot, target, next, 'graphify-project-surface-symlink-escape');
     }
   }
   const configPath = {
@@ -2082,30 +2384,21 @@ function normalizePythonHostHookConfig(repoRoot, target, launcher) {
   } catch (_error) {
     throw graphifySafetyError('graphify-host-hook-config-invalid', `${relativeRef(repoRoot, target)} 不是合法 JSON。`);
   }
-  let matches = 0;
-  const visit = (value, key = null) => {
-    if (Array.isArray(value)) return value.map((child) => visit(child));
-    if (value && typeof value === 'object') {
-      return Object.fromEntries(Object.entries(value).map(([childKey, child]) => [childKey, visit(child, childKey)]));
-    }
-    if (key !== 'command' || typeof value !== 'string') return value;
-    if (!/\bhook-(?:check|guard)\b/.test(value)) return value;
-    const parsedCommand = parseGraphifyHostHookCommand(value);
-    if (!parsedCommand || !isGraphifyLauncherBasename(parsedCommand.launcher)) {
-      throw graphifySafetyError('graphify-host-hook-command-unexpected', `拒绝修改 unexpected Graphify host hook command：${value}`);
-    }
-    matches += 1;
-    return renderGraphifyHostHookCommand(launcher, parsedCommand.verb, parsedCommand.mode);
-  };
-  const normalized = { ...parsed, hooks: visit(parsed.hooks) };
-  if (matches < 1) {
+  const entries = graphifyHostHookEntries(parsed);
+  if (!entries.length) {
     throw graphifySafetyError(
       'graphify-host-hook-cardinality-invalid',
       'Graphify host hook entry 至少出现一次（hook-check 或 hook-guard）。',
     );
   }
-  const next = `${JSON.stringify(normalized, null, 2)}\n`;
-  if (next !== fs.readFileSync(target, 'utf8')) writeContainedText(repoRoot, target, next, 'graphify-project-surface-symlink-escape');
+  let changed = false;
+  for (const { entry, verb, mode } of entries) {
+    const command = renderGraphifyHostHookCommand(launcher, verb, mode);
+    if (entry.command === command) continue;
+    entry.command = command;
+    changed = true;
+  }
+  if (changed) writeContainedText(repoRoot, target, `${JSON.stringify(parsed, null, 2)}\n`, 'graphify-project-surface-symlink-escape');
 }
 
 function renderHookCheckCommand(launcher) {
@@ -2171,23 +2464,24 @@ function pythonHostIntegrationConfigured(repoRoot, host, runtimeContext) {
       ? { ok: true, mode: 'spec-first-adapter' }
       : { ok: false, reason_code: 'graphify-qoder-adapter-invalid' };
   }
-  const required = {
-    claude: ['.claude/skills/graphify/SKILL.md', '.claude/CLAUDE.md', 'CLAUDE.md', '.claude/settings.json'],
-    codex: ['.codex/skills/graphify/SKILL.md', 'AGENTS.md', '.codex/hooks.json'],
-    cursor: ['.cursor/rules/graphify.mdc'],
-    kiro: ['.kiro/skills/graphify/SKILL.md', '.kiro/steering/graphify.md'],
-  }[host] || [];
+  const required = GRAPHIFY_PYTHON_HOST_SURFACES[host] || [];
   if (required.length === 0 || required.some((relativePath) => !fs.existsSync(path.join(repoRoot, relativePath)))) {
     return { ok: false, reason_code: 'graphify-project-integration-missing' };
   }
   for (const relativePath of required.filter((entry) => /(?:SKILL\.md|\.mdc|\.md)$/.test(entry))) {
-    const contents = fs.readFileSync(path.join(repoRoot, relativePath), 'utf8');
+    let contents = fs.readFileSync(path.join(repoRoot, relativePath), 'utf8');
+    if (['AGENTS.md', 'CLAUDE.md', '.claude/CLAUDE.md'].includes(relativePath)) {
+      try {
+        const section = graphifySection(contents);
+        contents = section ? contents.slice(section.start, section.end) : '';
+      } catch (error) { return { ok: false, reason_code: error.reason_code }; }
+    }
     if (/knowledge graph at \.graphify|Read \.graphify\/graph|first run \.graphify/i.test(contents)) {
       return { ok: false, reason_code: 'graphify-host-artifact-contract-mismatch' };
     }
   }
   const providerOwnedRoots = {
-    claude: ['.claude/skills/graphify', '.claude/CLAUDE.md'],
+    claude: ['.claude/skills/graphify'],
     codex: ['.codex/skills/graphify'],
     cursor: ['.cursor/rules/graphify.mdc'],
     kiro: ['.kiro/skills/graphify', '.kiro/steering/graphify.md'],
@@ -2239,8 +2533,9 @@ function graphifyHostHookEntries(parsed) {
     for (const entry of hooks) {
       if (!(entry && entry.type === 'command' && typeof entry.command === 'string')) continue;
       const parsedCommand = parseGraphifyHostHookCommand(entry.command);
-      if (!parsedCommand) continue;
+      if (!parsedCommand || !isGraphifyLauncherBasename(parsedCommand.launcher)) continue;
       entries.push({
+        entry,
         command: entry.command,
         launcher: parsedCommand.launcher,
         verb: parsedCommand.verb,
@@ -2465,8 +2760,9 @@ function unsafeReadiness(context, repoRoot, reasonCode) {
 }
 
 module.exports = {
+  readCurrentScopeProvenance,
+  readCurrentIdentity,
   apply,
-  cleanupNpmGraphifyIncumbent,
   graphifyProcessEnv,
   hasSupportedCodeFile,
   inspectGraphIntegrity,

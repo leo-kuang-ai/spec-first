@@ -12,6 +12,14 @@ function tempProject() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'spec-first-plugin-modules-'));
 }
 
+function readPrdHistory(integrationPath) {
+  const integration = fs.readFileSync(integrationPath, 'utf8');
+  const section = integration.match(/^## Embedded Upstream Source Snapshot\n([\s\S]*?)^## Original Behavior Contract$/m);
+  expect(section).not.toBeNull();
+  const linkedFile = section[1].match(/\]\(\.\/([\w-]+\.md)\)/);
+  return linkedFile ? fs.readFileSync(path.join(path.dirname(integrationPath), linkedFile[1]), 'utf8') : section[1];
+}
+
 describe('plugin module facade and governance', () => {
   test('keeps adapters and plugin sync projection-only for worker dispatch', () => {
     const adapterSources = fs.readdirSync(path.join(__dirname, '../../src/cli/adapters'))
@@ -28,6 +36,18 @@ describe('plugin module facade and governance', () => {
     expect(source).not.toContain('worker_dispatch_capability');
     expect(source).not.toContain('capability_probe');
     expect(pluginSyncSource).toContain('adapter.supportsAgents === false');
+  });
+
+  test('high-value anchor tables stay a single source of truth', () => {
+    // command 完整性检查与 skill 检查共享同一份锚点：历史上两份逐字相同的字面量表
+    // 只改其一会让两条完整性路径静默分叉且无测试失败。锁定别名形态，禁止回退为
+    // 第二份字面量表。
+    const source = fs.readFileSync(
+      path.join(__dirname, '../../src/cli/plugin-sync.js'),
+      'utf8',
+    );
+    expect(source).toContain('const HIGH_VALUE_COMMAND_ANCHORS = HIGH_VALUE_SKILL_ANCHORS;');
+    expect(source.match(/const HIGH_VALUE_(?:SKILL|COMMAND)_ANCHORS = \{/g) || []).toHaveLength(1);
   });
 
   test('ships the deterministic host preflight validator without adding dispatch execution', () => {
@@ -172,8 +192,8 @@ describe('plugin module facade and governance', () => {
     fs.writeFileSync(
       reviewSkillPath,
       fs.readFileSync(reviewSkillPath, 'utf8').replace(
-        'Plan discovery (requirements verification)',
-        'Plan requirements check',
+        /Actionable Findings/g,
+        'Findings you can act on',
       ),
       'utf8',
     );
@@ -183,7 +203,7 @@ describe('plugin module facade and governance', () => {
       expect.objectContaining({
         skillName: 'spec-code-review',
         issues: expect.arrayContaining([
-          'missing_anchor:Plan discovery (requirements verification)',
+          'missing_anchor:Actionable Findings',
           'content_mismatch',
         ]),
       }),
@@ -267,6 +287,24 @@ describe('plugin module facade and governance', () => {
               }
             }
           }
+        }
+      } finally {
+        fs.rmSync(projectRoot, { recursive: true, force: true });
+      }
+    }
+  });
+
+  test('projects explicit-only metadata for internal helpers on every supported host', () => {
+    const helpers = ['spec-commit', 'spec-commit-push-pr', 'spec-test-browser', 'spec-worktree'];
+    for (const platform of getSupportedPlatforms()) {
+      const projectRoot = tempProject();
+      try {
+        const adapter = getAdapter(platform);
+        const { plan } = plugin.planBundledAssetSync(projectRoot, adapter);
+        for (const name of helpers) {
+          const metadata = plan.operations.find((entry) => entry.path === path.posix.join(adapter.skillsRoot, name, 'agents/openai.yaml'));
+          expect(metadata).toBeDefined();
+          expect(metadata.contents).toMatch(/policy:\s*\n\s+allow_implicit_invocation: false/);
         }
       } finally {
         fs.rmSync(projectRoot, { recursive: true, force: true });
@@ -482,7 +520,7 @@ describe('plugin module facade and governance', () => {
       ))).toBe(false);
       expect(fs.existsSync(path.join(
         projectRoot,
-        '.cursor/skills/spec-app-consistency-audit/README.md',
+        '.cursor/skills/spec-optimize/README.md',
       ))).toBe(false);
       expect(fs.existsSync(path.join(
         projectRoot,
@@ -554,7 +592,24 @@ describe('plugin module facade and governance', () => {
   });
 
   test('preserves support-file identity, metadata, and cross-host semantics across every host projection path', () => {
+    const grillReference = 'spec-prd/references/grill-with-docs-integration.md';
+    const sourceHistory = readPrdHistory(path.join(__dirname, '../../skills', grillReference));
+    for (const name of ['grill-with-docs', 'grilling', 'domain-modeling']) {
+      expect(sourceHistory).toContain(`name: ${name}\n`);
+    }
     const supportCases = [
+      {
+        suffix: '/spec-product-pulse/references/strategy-source.md',
+        markers: ['# Strategy Source', 'STRATEGY.md', 'VISION.md', 'PRODUCT.md'],
+      },
+      {
+        suffix: '/spec-strategy/references/grounding.md',
+        marker: '# Strategy Grounding',
+      },
+      {
+        suffix: '/spec-strategy/references/update-run.md',
+        marker: '# Strategy Update Run',
+      },
       {
         suffix: '/spec-strategy/references/strategy-template.md',
         marker: 'name: {{product_name}}',
@@ -568,9 +623,9 @@ describe('plugin module facade and governance', () => {
         marker: 'name: improve-search-relevance',
       },
       {
-        suffix: '/spec-prd/references/grill-with-docs-integration.md',
+        suffix: `/${grillReference}`,
         markers: [
-          'name: grill-with-docs',
+          'The embedded upstream snapshot is historical input, not mutation authorization',
           'write status: not written by this workflow',
           'Product confirmation authorizes PRD WHAT; it does not authorize project-level glossary/context/ADR mutation.',
         ],
@@ -581,7 +636,7 @@ describe('plugin module facade and governance', () => {
       },
       {
         suffix: '/spec-compound/references/agents/best-practices-researcher.md',
-        marker: '`.claude/skills/**/SKILL.md`, `.codex/skills/**/SKILL.md`, and `.agents/skills/**/SKILL.md`',
+        marker: "Start from the current host's supplied skill catalog and the caller's exact relevant source refs.",
       },
       {
         suffix: '/using-spec-first/references/conditional-routing-boundaries.md',
@@ -661,13 +716,6 @@ describe('plugin module facade and governance', () => {
           expect(projected).toEqual(source);
         }
 
-        const auditLock = plan.operations.find((candidate) =>
-          candidate.path.endsWith('/spec-app-consistency-audit/references/ecc-source-lock.json')
-        );
-        expect(auditLock.contents).toContain(
-          `\"target_root\": \"${adapter.workflowsRoot}/spec-app-consistency-audit/prompts\"`,
-        );
-
         plugin.syncBundledAssets(projectRoot, adapter);
 
         for (const supportCase of supportCases) {
@@ -678,6 +726,9 @@ describe('plugin module facade and governance', () => {
             path.join(projectRoot, operation.path),
             'utf8',
           );
+          if (supportCase.suffix === `/${grillReference}`) {
+            expect(readPrdHistory(path.join(projectRoot, operation.path))).toBe(sourceHistory);
+          }
           const markers = supportCase.markers || [supportCase.marker];
           for (const marker of markers) {
             expect(installedContents).toContain(marker);
@@ -766,7 +817,7 @@ describe('plugin module facade and governance', () => {
         );
         expect(setupSkill).toBeDefined();
         expect(setupSkill.contents).toContain(
-          'Canonical package source-of-truth 是 `skills/spec-runtime-setup/setup-registry.json`，由共置的 `setup-registry.schema.json` 校验，schema version 为 `setup-registry.v10`。',
+          'canonical package source-of-truth is `skills/spec-runtime-setup/setup-registry.json`, validated by the co-located `setup-registry.schema.json`, with schema version `setup-registry.v11`',
         );
         expect(setupSkill.contents).toContain(
           'Generated host runtime mirrors and host-local MCP config files are projections or outputs, not source.',
@@ -828,6 +879,10 @@ describe('plugin module facade and governance', () => {
         }
 
         const planSkill = operations.get(path.posix.join(runtimeRoot, 'spec-plan/SKILL.md'));
+        const planIntake = operations.get(path.posix.join(
+          runtimeRoot,
+          'spec-plan/references/intake.md',
+        ));
         const evidence = operations.get(path.posix.join(
           runtimeRoot,
           'spec-plan/references/planning-evidence-boundaries.md',
@@ -850,7 +905,7 @@ describe('plugin module facade and governance', () => {
           runtimeRoot,
           'spec-work/references/shipping-workflow.md',
         ));
-        expect(planSkill.contents).toContain('Inventory before invention');
+        expect(planIntake.contents).toContain('Inventory before invention');
         expect(planSkill.contents).toContain('reuse / extend / compose / new');
         expect(evidence.contents).toContain('Thin glue may own only');
         expect(reviewSkill.contents).toContain('mutation_policy');
@@ -858,7 +913,8 @@ describe('plugin module facade and governance', () => {
         expect(lfgTracker).toBeDefined();
         expect(workTracker).toBeDefined();
         expect(lfgTracker.contents).toBe(workTracker.contents);
-        expect(workSkill.contents).toContain('Duplicate critical metadata');
+        expect(workTracker).toBeDefined();
+        expect(operations.get(path.posix.join(runtimeRoot, 'spec-work/references/input-triage.md')).contents).toContain('Duplicate critical metadata');
         expect(workStrategy.contents).toContain('worker_dispatch_authorization');
         expect(workStrategy.contents).toContain('supportsAgents');
         expect(workStrategy.contents).toContain('static bundled agent-profile projection');

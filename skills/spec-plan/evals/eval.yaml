@@ -13,12 +13,14 @@ engine:
 cases:
   files:
     - evals/cases/enriches-product-contract-in-place.yaml
+    - evals/cases/writes-design-for-team-review.yaml
     - evals/cases/planning-only-rejects-implementation.yaml
     - evals/cases/product-blocker-prevents-readiness.yaml
     - evals/cases/always-plan-unclear-input.yaml
     - evals/cases/empty-input-asks.yaml
     - evals/cases/what-unsettled-blocks-ready.yaml
     - evals/cases/implementation-routes-work.yaml
+    - evals/cases/implementation-owner-not-authorized.yaml
     - evals/cases/r2-soft-pressure-code.yaml
     - evals/cases/r2-half-formed-what.yaml
   defaults:

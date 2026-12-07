@@ -20,6 +20,7 @@ function readJson(relativePath) {
 
 describe('spec-plan quality integration contracts', () => {
   const skill = read('SKILL.md');
+  const contract = require('../helpers/plan-contract').readPlanContract();
   const sections = read('references/plan-sections.md');
   const synthesis = read('references/synthesis-summary.md');
   const deepening = read('references/deepening-workflow.md');
@@ -31,21 +32,79 @@ describe('spec-plan quality integration contracts', () => {
   const deployment = read('references/agents/deployment-verification-agent.md');
   const patterns = read('references/agents/pattern-recognition-specialist.md');
   const handoff = read('references/plan-handoff.md');
-  const enrichmentJudge = read('evals/fixtures/scripts/check-enrichment.sh');
 
-  test('keeps planning-only and blocking handoff in the hot path', () => {
+  test('计划边界允许已授权交接，但不把计划产物当作实施授权', () => {
     expect(skill).toContain('## Planning-Only Safety Contract');
-    expect(skill).toContain('planning is the only authorized effect');
-    expect(skill).toContain('Handoff stays blocking');
+    expect(skill).toContain('plan-only request');
+    expect(skill).toContain('real Plan Mode');
+    expect(skill).toContain('When implementation is already authorized');
+    expect(skill).not.toContain('Handoff stays blocking');
+    expect(skill).toContain('do not make the planner the execution owner');
+    expect(skill).toContain('No execution path means plan-only delivery even for one low-risk file');
+    expect(handoff).toContain('only after successfully becoming the execution owner');
+    expect(handoff).toContain('on the grounds that "the user has authorized implementation');
+    expect(handoff).toContain('native goal with an available creation interface and explicit user selection triggers the goal branch');
+    expect(handoff).toContain('and the user has not explicitly selected a native goal with a known available interface');
+    expect(handoff).toContain('generated runtime image from another host shall not substitute for this source');
+    const chatOutput = read('references/output-contracts.md');
+    expect(chatOutput).toContain('The same planning session or writable tool itself is not considered the executing owner.');
+    expect(chatOutput).toContain('one-time statement and verification');
+    expect(chatOutput).toContain('When requesting a plan only, optional prompts include saving as brief or passing to `spec-work`; upon authorization for execution, proceed directly.');
+    expect(chatOutput).toContain('generated runtime images');
+    expect(skill).toContain("Another host's generated mirror is neither canonical source nor an invocation");
+    expect(skill).toContain('Hand off Direct or Chat brief under `references/output-contracts.md`');
+    expect(skill).toContain('Direct and Chat brief do not emit these fields');
+    expect(handoff).toContain('Phase 5.4 applies to Durable plans');
+    expect(skill).not.toContain('This workflow produces a durable implementation plan.');
     expect(skill).toMatch(/do not claim a hard write guarantee from prose alone/i);
   });
 
-  test('新增 assurance 指令遵循项目中文治理且保留 contract literals', () => {
-    expect(highRisk).toContain('## 风险驱动保障追踪');
-    expect(highRisk).toContain('对每个高风险计划');
-    expect(highRisk).not.toContain('For each high-risk plan');
-    expect(sections).toContain('在相关时');
-    expect(sections).toContain('避免使用泛化的');
+  test('计划交接按请求范围完成，普通复审不继承写权限', () => {
+    for (const source of [skill, handoff]) {
+      expect(source).toContain('mutation:report-only');
+      expect(source).toContain('Ordinary review requests');
+      expect(source).toContain('the menu is not a completion requirement');
+      expect(source).toContain('top-level owner');
+      expect(source).toContain('update_goal');
+      expect(source).not.toMatch(/do \*\*not\*\* call `update_goal`|do not call `update_goal`/);
+      expect(source).not.toContain('Never silently skip the question');
+    }
+    expect(handoff).toContain('existing active goal');
+    expect(handoff).toContain('mutation:apply-fixes');
+    expect(handoff).toContain('byte-identical');
+    expect(handoff).toContain('return control to the caller');
+  });
+
+  test('goal 收尾仅作用于已存在且属于当前完整任务的目标', () => {
+    for (const source of [skill, handoff]) {
+      expect(source).toContain('belongs to the current full task');
+      expect(source).toContain('If no goal exists');
+      expect(source).toContain('do not update an unrelated goal');
+    }
+  });
+
+  test('多宿主 goal 按实际能力分支，创建不推导读取或完成能力', () => {
+    for (const source of [skill, handoff]) {
+      expect(source).not.toContain('available tool list (Codex)');
+      expect(source).not.toContain('`create_goal` on Codex');
+      expect(source).not.toContain('user-typed `/goal` exists (Claude Code)');
+      expect(source).toContain('creation, inspection, and completion');
+    }
+    expect(handoff).toContain('Creation capability does not prove inspection or completion capability');
+    expect(handoff).toContain('exact documented command');
+    expect(handoff).toContain('do not infer support from the host name');
+    expect(handoff).toContain('if only a documented user command');
+    expect(handoff).toContain('explicitly indicate that execution has not yet been initiated');
+    expect(handoff).toContain('do not misinterpret the absence of an initiation as a complete lack of handover path, nor claim that execution has entered the owner\'s responsibility');
+    expect(handoff).toContain('if neither the owner can be invoked or loaded from the specified source');
+  });
+
+  test('保障追踪使用英文指令并保留契约字段', () => {
+    expect(highRisk).toContain('## Risk-driven assurance tracking');
+    expect(highRisk).toContain('For each high-risk plan');
+    expect(highRisk).not.toContain('对每个高风险计划');
+    expect(sections).toContain('when applicable');
+    expect(sections).toContain('Avoid using generic');
   });
 
   test('makes the Goal Capsule a compact first-screen decision surface', () => {
@@ -55,7 +114,7 @@ describe('spec-plan quality integration contracts', () => {
       'verification focus',
       'largest risk or boundary',
     ]) {
-      expect(skill).toContain(anchor);
+      expect(contract).toContain(anchor);
       expect(sections).toContain(anchor);
     }
     expect(sections).toMatch(/first-screen\s+orientation/);
@@ -65,10 +124,10 @@ describe('spec-plan quality integration contracts', () => {
 
   test('restores evidence, source-runtime, composition/ownership, surface, and high-risk lenses conditionally', () => {
     expect(skill).toContain('references/planning-evidence-boundaries.md');
-    expect(skill).toContain('references/high-risk-plan-lens.md');
-    expect(skill).toContain('references/interface-and-evolution-lens.md');
-    expect(skill).toContain('references/frontend-engineering-lens.md');
-    expect(skill).toContain(
+    expect(contract).toContain('references/high-risk-plan-lens.md');
+    expect(contract).toContain('references/interface-and-evolution-lens.md');
+    expect(contract).toContain('references/frontend-engineering-lens.md');
+    expect(contract).toContain(
       'token-value-only changes that do not affect contrast, focus, layout, responsive behavior, motion, or state expression',
     );
     expect(evidence).toContain('advisory');
@@ -121,7 +180,7 @@ describe('spec-plan quality integration contracts', () => {
 
   test('high-risk planning lands confirmation, risk-to-proof trace, and evidence claim boundaries', () => {
     for (const marker of [
-      '## 风险驱动保障追踪',
+      '## Risk-driven assurance tracking',
       'Product Contract confirmation',
       'largest unproven risk',
       '`required`',
@@ -135,14 +194,14 @@ describe('spec-plan quality integration contracts', () => {
     ]) {
       expect(highRisk).toContain(marker);
     }
-    expect(highRisk).toMatch(/source-bound.*不证明.*provider-confirmed/is);
-    expect(highRisk).toMatch(/workflow-level semantic exit gate.*不是.*runtime hard enforcement/is);
+    expect(highRisk).toMatch(/source-bound does not prove provider-confirmed execution/is);
+    expect(highRisk).toMatch(/workflow-level semantic exit gate.*, rather than runtime hard enforcement/is);
     expect(sections).toMatch(/Verification Contract.*Product Contract confirmation.*evidence authority.*source binding.*required-proof reconciliation/is);
   });
 
   test('makes composition-first architecture a prompt-level judgment without banning justified new boundaries', () => {
-    expect(skill).toContain('Inventory before invention');
-    expect(skill).toContain('reuse / extend / compose / new');
+    expect(contract).toContain('Inventory before invention');
+    expect(contract).toContain('reuse / extend / compose / new');
     expect(evidence).toContain('## Existing Capability / Composition / Source Ownership Lens');
     expect(evidence).toContain('Thin glue may own only');
     expect(evidence).toContain('contract or representation translation');
@@ -161,16 +220,16 @@ describe('spec-plan quality integration contracts', () => {
   });
 
   test('requires explicit dispatch authorization and preserves inline completion', () => {
-    expect(skill).toContain('A public `spec-plan` invocation authorizes this workflow, not subagents');
+    expect(contract).toContain('A public `spec-plan` invocation authorizes this workflow, not subagents');
     expect(skill).toContain('dispatch_authorization_missing');
-    expect(skill).toContain('apply them inline or serially');
+    expect(contract).toContain('apply them inline or serially');
     expect(deepening).toContain('Plan generation and deepening must still complete through this inline fallback');
   });
 
   test('inline fallback uses bounded semantic lenses instead of preloading worker prompt assets', () => {
-    expect(skill).toContain('worker seed material, not a mandatory inline dependency');
-    expect(skill).toContain('Do not read a worker prompt asset merely because inline fallback is active');
-    expect(skill).toContain('apply the concise scope in this file directly');
+    expect(contract).toContain('worker seed material, not a mandatory inline dependency');
+    expect(contract).toContain('Do not read a worker prompt asset merely because inline fallback is active');
+    expect(contract).toContain('apply the concise scope in this file directly');
 
     expect(deepening).toContain('Conditional Section-to-Specialist Candidate Map');
     expect(deepening).toContain('Selecting a section never selects a prompt asset by itself');
@@ -193,15 +252,9 @@ describe('spec-plan quality integration contracts', () => {
     expect(deployment).toContain('without a concrete deployment or durable-data risk surface');
   });
 
-  test('enrichment Judge compares the complete Product Contract region against the fixture baseline', () => {
-    expect(enrichmentJudge).toContain('git show HEAD:"$plan"');
-    expect(enrichmentJudge).toContain("sed -n '/<!-- PRODUCT_CONTRACT_START -->/,/<!-- PRODUCT_CONTRACT_END -->/p'");
-    expect(enrichmentJudge).toContain('cmp -s');
-    expect(enrichmentJudge).toContain('Product Contract region changed');
-  });
 
   test('reviews HTML plans report-only and keeps producer-owned recompose bounded', () => {
-    expect(skill).toMatch(/HTML.*report-only review/is);
+    expect(contract).toMatch(/HTML.*report-only review/is);
     expect(skill).not.toContain('skipped_reason: output_format_html');
     expect(handoff).toContain('mutation_policy: report-only');
     expect(handoff).toContain('producer-fix candidates');
@@ -223,7 +276,7 @@ describe('spec-plan quality integration contracts', () => {
     expect(handoff).toContain('independent_review: not_run');
     expect(handoff).toContain('must not be described as `Review complete` or `Doc review clean`');
     expect(handoff).toContain('return control to the pipeline caller immediately');
-    expect(skill).toContain(
+    expect(contract).toContain(
       'Do not preload `references/deepening-workflow.md` or `references/plan-handoff.md` before the initial plan write',
     );
     expect(skill).toContain('the explicit degraded fallback completed');

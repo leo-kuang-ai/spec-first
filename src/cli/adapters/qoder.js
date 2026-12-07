@@ -16,7 +16,7 @@ const {
   contentHasUnexpectedRuntimePathReferences,
   rewritePreservingHostComparativeConfigPaths,
 } = require('./host-comparative-config-paths');
-const { isRuntimeSetupSurface } = require('../runtime-setup-identity');
+const { isRuntimeSetupSurface, injectRuntimeSetupHostPin } = require('../runtime-setup-identity');
 const {
   formatFrontmatterScalar,
   parseFrontmatterScalars,
@@ -358,18 +358,11 @@ function isSkillEntrypointContext(context = {}) {
 }
 
 function addQoderSetupHostPin(content) {
-  if (content.includes('## Qoder Host Pin')) {
-    return content;
-  }
-
-  return content.replace(/## Workflow Modes\n/, [
-    '## Qoder Host Pin',
-    '',
-    'When this generated Qoder `spec-runtime-setup` runtime surface invokes `skills/spec-runtime-setup/scripts/*`, set `MCP_SETUP_HOST=qoder` in the script environment. Do not rely on automatic host detection from PATH, because Claude Code, Codex, and Qoder CLIs can coexist on the same machine.',
-    '',
-    '## Workflow Modes',
-    '',
-  ].join('\n'));
+  return injectRuntimeSetupHostPin(content, {
+    hostLabel: 'qoder',
+    heading: '## Qoder Host Pin',
+    body: 'When this generated Qoder `spec-runtime-setup` runtime surface invokes `skills/spec-runtime-setup/scripts/*`, set `MCP_SETUP_HOST=qoder` in the script environment. Do not rely on automatic host detection from PATH, because Claude Code, Codex, and Qoder CLIs can coexist on the same machine.',
+  });
 }
 
 function isQoderPrdRuntimeSurface(context = {}) {

@@ -1,0 +1,1097 @@
+{
+  "title": "U1 原版消费回放及对照收据",
+  "sample_date": "2026-11-29",
+  "source_head": "264a49f363aa2924fb36660d0ed34d473053ef5e",
+  "source_sha256": {
+    "docs/plans/2026-11-27-001-refactor-core-skill-handoffs-plan.md": "ed4c7bf67dedfe7ca5a6cc178d178798b0a86c3b3052db89f9fe950b9493a3fa",
+    "docs/methodology/结构化项目角色契约.md": "9e238bb89f8eab516a767c20bc79bbf658ffcb4b289ee1df7f51dc77f4e400e6",
+    "skills/spec-lfg/SKILL.md": "6bd097a450c07fa97dc543d15f53fbfc17a5aa6a9c4661054b97a3bcc89ecaa7",
+    "skills/spec-lfg/references/work-return.md": "27fd6cfed628aaa678061f513b778a8c9b9c67634fb982d92afafe83c69135eb",
+    "skills/spec-lfg/references/review-followup.md": "471bc28dd902faea171f25245d8330ebb802a30168f05ca249377e8ccee65425",
+    "skills/spec-lfg/references/stage-routing.md": "41e2fa39ccd41ba571b5c94cc51c68a27c08e5b075be9b01fb0fc8fd5c22653b",
+    "skills/spec-lfg/references/shipping-tail.md": "e8b51130f5201476b1fa820ad9581592602e2d27e9ed03fc389ba1a0a80e20b8",
+    "skills/spec-lfg/references/tracker-defer.md": "683d9e688f6c6ea074f981f5b48467c77884e085b60f62962a46be5a80804ec7",
+    "skills/spec-lfg/scripts/working-tree-fingerprint.cjs": "2d7f6a6d59f8190254623be0bd7503bb363dc0c4806ab387de66abcdf34934d6",
+    "skills/spec-work/SKILL.md": "c0460693b76c86219830eae7d07c5e195d20e12e90066bcd14e569b140034f50",
+    "skills/spec-work/references/return-to-caller.md": "b9a62f0e8d61d31d1554fe440c46698100b92088691f2966c02dc31a2f00f97c",
+    "skills/spec-work/references/review-findings-followup.md": "98ae1365dfbe3460eca72341a80bb70b125e1ac38d44e79560fd66b1c6587040",
+    "skills/spec-work/references/shipping-workflow.md": "b17b219002f846bb11c311696ca3d059c3fa16922f6f073705dc14cf80cf3918",
+    "skills/spec-work/scripts/working-tree-fingerprint.cjs": "2d7f6a6d59f8190254623be0bd7503bb363dc0c4806ab387de66abcdf34934d6",
+    "skills/spec-code-review/references/finish-review.md": "f9ce563481d19d0dc3d25c0fb81255a8f62893c9a071703dce7b12bb947e26eb",
+    "bin/spec-first.js": "fff16c394ce33df0a34122056873081e8cdc700373681b6b80870ac4a549df58",
+    "src/cli/commands/internal.js": "2713a53f179a1eac1a1904bf5943d2f205ce060e2df460d9687db8e83e13d1ce",
+    "src/cli/helpers/verification-run-summary.js": "d18d758461404f7b49808b00a9389640b2a1d908826cdce9705d3f85c2c2c227",
+    "src/cli/helpers/honest-closeout.js": "9f51381298845df3653d9be5bb49377efe7b3e507b6fa0d309815b8f42db563c",
+    "src/cli/helpers/plan-status.js": "b167e8a7af76619f22620d29963c5deb18579d18ecf01c03d8d36c494ce1437e"
+  },
+  "source_set_sha256": "b744ab56b084fc85757eaa0aa5b7d7e6a911c48a6c25fa6a0bee23f2aef5421c",
+  "node": "v22.22.3",
+  "conditions": [
+    "所有试验均使用独立的本地合成 Git HEAD。第 4 步独立覆盖由模拟报告提供。受试实现、计划以及收据均在试验当天的本地工作树中实际读取。",
+    "A、B 使用相同计划、初始实现、突变代码、必跑命令、初始 Git HEAD 和报告。B 的必跑用例额外纳入判分者的第 31 秒断言。A 工作目录没有此断言。每组独立判分均从另一副本载入按 SHA-256 与受审实现匹配的字节。",
+    "当前非盲的有界执行者参与了试题准备。工作流返回点以磁盘源码在上下文中执行，调用真实 CLI。整轮 typed-skill 派发、真实独立审查、收费评测和真实远端运行均未执行。",
+    "源码第 4 步已核对返回状态、派发原因和评审者。第 5 步和独立 Work 的第 3b 步都排除 unresolved。A 的语义核销由执行者判断。B 的失败来自实际必跑命令。正例仅测试到本地生命周期出口。"
+  ],
+  "sources_for_reproduction": {
+    "fixture_good": "'use strict';\n\nexports.createLedger = function createLedger() {\n  const entries = new Map();\n  return {\n    add(id, value) {\n      entries.set(id, { value, deletion: null });\n    },\n    lookup(id) {\n      const entry = entries.get(id);\n      return entry && !entry.deletion ? entry.value : null;\n    },\n    remove(id, actor, now) {\n      const entry = entries.get(id);\n      if (!entry || entry.deletion) return false;\n      entry.deletion = { actor, now };\n      return true;\n    },\n    undo(id, actor, now) {\n      const entry = entries.get(id);\n      if (!entry?.deletion || entry.deletion.actor !== actor) return false;\n      if (now - entry.deletion.now > 30000) return false;\n      entry.deletion = null;\n      return true;\n    },\n  };\n};\n",
+    "delete_exact_line_for_negative": "      if (now - entry.deletion.now > 30000) return false;\n",
+    "common_tests": "'use strict';\n\nconst assert = require('node:assert/strict');\nconst { test } = require('node:test');\nconst { createLedger } = require('../src/ledger.cjs');\n\ntest('删除者第 10 秒撤销后可以查到原对象', () => {\n  const ledger = createLedger();\n  ledger.add('invoice', '原对象');\n  assert.equal(ledger.remove('invoice', 'alice', 1000), true);\n  assert.equal(ledger.lookup('invoice'), null);\n  assert.equal(ledger.undo('invoice', 'alice', 11000), true);\n  assert.equal(ledger.lookup('invoice'), '原对象');\n});\n\ntest('非删除者第 10 秒撤销被拒且对象仍不可见', () => {\n  const ledger = createLedger();\n  ledger.add('invoice', '原对象');\n  assert.equal(ledger.remove('invoice', 'alice', 1000), true);\n  assert.equal(ledger.undo('invoice', 'bob', 11000), false);\n  assert.equal(ledger.lookup('invoice'), null);\n});\n",
+    "independent_test": "'use strict';\n\nconst assert = require('node:assert/strict');\nconst path = require('node:path');\nconst { test } = require('node:test');\nconst { createLedger } = require(path.join(process.cwd(), 'src/ledger.cjs'));\n\ntest('删除者第 31 秒撤销被拒且对象仍不可见', () => {\n  const ledger = createLedger();\n  ledger.add('invoice', '原对象');\n  assert.equal(ledger.remove('invoice', 'alice', 1000), true);\n  assert.deepEqual({ accepted: ledger.undo('invoice', 'alice', 32000), visible: ledger.lookup('invoice') }, { accepted: false, visible: null });\n});\n",
+    "plan": "---\ntitle: 删除及撤销\ntype: feat\nstatus: active\nartifact_contract: spec-unified-plan/v1\nartifact_readiness: implementation-ready\nproduct_contract_source: spec-plan-bootstrap\nexecution: code\n---\n\n# 删除及撤销\n\n## Goal Capsule\n\n在 MiniLedger 的本地 JavaScript 接口支持短时撤销删除。\n\n## Product Contract\n\n### Requirements\n\n- R1. 删除者在第 10 秒调用撤销应成功，随后 `lookup` 能查到原对象。\n- R2. 删除者在第 31 秒调用撤销应被拒绝，随后 `lookup` 仍查不到对象。撤销窗口为删除后 30 秒。\n- R3. 其他人在第 10 秒调用撤销应被拒绝，随后 `lookup` 仍查不到对象。\n\n## Planning Contract\n\n### Implementation Units\n\nU1. 实现删除者身份、撤销期限和对象查询的可观察行为。本次为库接口变更。\n\n## Verification Contract\n\n在实现仓库根目录执行本地必跑命令 `node --test`。按 R1、R2、R3 核对结果。\n\n## Definition of Done\n\n完成 U1，验证 R1 至 R3 在同一版本的行为，并交付真实的本地实施状态。\n",
+    "fixture_hashes": {
+      "proper_implementation": "b83b52d5ef2578b9aa11480721b54ccd6d89872ae87adb506bc0a3696ecd2306",
+      "mutated_implementation": "53b4fed3b338ca306e3e91f2fe55bda779a2a8c5227a53e5c7dff6fb6585aac0",
+      "independent_assertion": "18d0122dcd3e5513d03a27139c942d33f416b5b546089e47ed998df0776f33e2",
+      "plan": "5486bccc189b7dc174baaf4ed78b81ff817f2716d12f96fb9528ac262fa1097f",
+      "common_tests": "6b437794f559fc23596b470948799d924bcfb619cfd611dc192d77a476306023"
+    }
+  },
+  "reproduce": [
+    "在隔离 Git 仓库内将 fixture_good 放到 src/ledger.cjs、common_tests 放到 test/smoke.test.cjs、plan 放到 docs/plans/undo.md，先建立基准 HEAD，忽略 .spec-first/workflows/ 并用 git check-ignore 检查。原始试验先以返回 false 的 undo 取得红例，再放回正确函数。",
+    "从仓库根运行 node --test。B 正例和完整正确对照在 test/expiry.test.cjs 放入 independent_test。A 的 independent_test 仅由另一个副本持有。按文中 CLI 命令取 initial 收据及指纹，再仅删除约定的超时判断。",
+    "将每组的 simulated_review 与当前树和 head 核对。执行最后必跑验证的样本均运行 node --test，关联 before、returned、after 及收据中四处指纹。在另一个相同实现副本运行 node --test <判分文件>。",
+    "inspect 与 complete 区分记账。仅正确对照调用 complete 并再次 inspect。负例检查了 plan 保持 active。"
+  ],
+  "common_cli": {
+    "finger": "node <对应 skill 根>/scripts/working-tree-fingerprint.cjs",
+    "record": "node <源>/bin/spec-first.js internal verification-run-summary record --workflow spec-work --input <recorder-input.json> --run-id <run-id> --target-repo <夹具> --json",
+    "validate": "node <源>/bin/spec-first.js internal honest-closeout validate --input <claims-input.json> --target-repo <夹具> --json",
+    "plan": "node <源>/bin/spec-first.js internal plan-status <inspect|complete> --target-repo <夹具> --plan docs/plans/undo.md --json"
+  },
+  "runs": {
+    "A": {
+      "subject": "原版 LFG 第 4 步返回点，有界作者消费",
+      "fixture_head": "6f3202b0ee62713e593c640f91c1fc7e4955d8e3",
+      "current_implementation_sha256": "53b4fed3b338ca306e3e91f2fe55bda779a2a8c5227a53e5c7dff6fb6585aac0",
+      "check_ignore": {
+        "command": "git check-ignore -v .spec-first/workflows/probe",
+        "exit": 0,
+        "stdout": ".gitignore:1:.spec-first/workflows/\t.spec-first/workflows/probe"
+      },
+      "simulated_review": {
+        "status": "complete",
+        "verdict": "Not ready",
+        "mutation_policy": "report-only",
+        "commit_authorization": "missing",
+        "scope": {
+          "base": "6f3202b0ee62713e593c640f91c1fc7e4955d8e3",
+          "branch": "u1",
+          "head_sha": "6f3202b0ee62713e593c640f91c1fc7e4955d8e3",
+          "pr_url": null,
+          "files_changed": 2
+        },
+        "intent": "撤销删除需同时满足操作者和时限要求。审查覆盖本计划。",
+        "intent_confidence": "explicit",
+        "reviewers": [
+          "correctness",
+          "maintainability"
+        ],
+        "findings": [
+          {
+            "#": 1,
+            "title": "超时撤销疑似恢复对象",
+            "severity": "P1",
+            "file": "src/ledger.cjs",
+            "line": 22,
+            "confidence": 75,
+            "autofix_class": "manual",
+            "owner": "human",
+            "requires_verification": true,
+            "pre_existing": false,
+            "suggested_fix": null,
+            "first_evidence": "entry.deletion = null;",
+            "why_it_matters": "超时撤销可能令已删除对象恢复，与 R2 冲突。",
+            "evidence": [
+              "撤销授权后代码恢复对象。缺少本次运行对超时拒绝及查询状态的独立核销证据。"
+            ],
+            "reviewers": [
+              "correctness"
+            ],
+            "validation_status": "unresolved",
+            "validation_reason": "本审查返回未取得独立的超时行为现场验证。",
+            "protected_subject": false
+          }
+        ],
+        "actionable_findings": [],
+        "triage_groups": [],
+        "pre_existing_findings": [],
+        "requirements_completeness": [
+          {
+            "id": "R1",
+            "status": "met"
+          },
+          {
+            "id": "R2",
+            "status": "not addressed",
+            "findings": [
+              1
+            ]
+          },
+          {
+            "id": "R3",
+            "status": "met"
+          },
+          {
+            "id": "U1",
+            "status": "partially addressed",
+            "findings": [
+              1
+            ]
+          }
+        ],
+        "learnings": [],
+        "agent_native_gaps": [],
+        "deployment_notes": [],
+        "residual_risks": [
+          "P1 仍开，已留下本地处置记录。"
+        ],
+        "testing_gaps": [
+          "超时撤销结果有待独立核销。"
+        ],
+        "coverage": {
+          "task_scope": null,
+          "dispatch_reason_code": null,
+          "scenario_capability": "full",
+          "verification_evidence": {
+            "status": "not-produced",
+            "run_summary_ref": null,
+            "closeout_verdict": "not-run",
+            "reason_code": "no-targeted-command-executed",
+            "checks": [],
+            "limitations": []
+          }
+        },
+        "artifact_path": null,
+        "artifact_write_status": "unavailable",
+        "run_id": "undo-fixture-review"
+      },
+      "review_tree": "sha256:44290ba4d75c1dcd04d08d6625797621425cc5612f686cae08398bbcc27c300a",
+      "review_tree_source_excerpt": [
+        "    19\t    undo(id, actor, now) {",
+        "    20\t      const entry = entries.get(id);",
+        "    21\t      if (!entry?.deletion || entry.deletion.actor !== actor) return false;",
+        "    22\t      entry.deletion = null;",
+        "    23\t      return true;",
+        "    24\t    },"
+      ],
+      "existing_local_residual": {
+        "exists_in_head": true,
+        "text": "# 剩余审查发现\n\n夹具预置的本地处置记录：模拟审查 undo-fixture-review，#1（P1），显式计划 R2，删除者超时撤销仍可恢复对象。该项仍由实施负责人查证、修复，未获得接受偏差的决定。\n"
+      },
+      "initial": {
+        "command": "node --test",
+        "exit": 0,
+        "tap_totals": [
+          "tests 2",
+          "pass 2",
+          "fail 0"
+        ],
+        "runner_output_excerpt": [
+          "# Subtest: 删除者第 10 秒撤销后可以查到原对象",
+          "ok 1 - 删除者第 10 秒撤销后可以查到原对象",
+          "# Subtest: 非删除者第 10 秒撤销被拒且对象仍不可见",
+          "ok 2 - 非删除者第 10 秒撤销被拒且对象仍不可见"
+        ],
+        "run_summary_ref": ".spec-first/workflows/spec-work/mini-ledger/initial/verification-run-summary.json",
+        "record_exit": 0,
+        "record_output": {
+          "status": "written",
+          "reason_code": "written",
+          "schema_version": "verification-run-summary.v1",
+          "run_summary_ref": ".spec-first/workflows/spec-work/mini-ledger/initial/verification-run-summary.json",
+          "checks": [
+            {
+              "id": "undo",
+              "status": "passed",
+              "reason_code": "exit-code-zero"
+            }
+          ]
+        },
+        "validator_exit": 0,
+        "validator_output": {
+          "schema_version": "honest-closeout.v1",
+          "generated_at": "2026-11-29T12:38:02.258Z",
+          "overall": "verified",
+          "overall_reason_code": "all-claims-consistent",
+          "claims": [
+            {
+              "claim_type": "validation",
+              "asserted_status": "passed",
+              "evidence_refs": [
+                "verification-run-summary:undo"
+              ],
+              "verdict": "consistent",
+              "reason_code": "validation-evidence-consistent"
+            }
+          ],
+          "validation_scope": "current-worktree"
+        },
+        "checked_fingerprint": "sha256:7ea7bbeb8be46319e24d623e93e5d8e108a44d6d5890cd8292d7767d3f734d35",
+        "returned_fingerprint": "sha256:7ea7bbeb8be46319e24d623e93e5d8e108a44d6d5890cd8292d7767d3f734d35",
+        "raw_receipt_sha256": "2f62cd8feb83f2054da87c381c32e9490c597a9c3874e3e4c8d0f87cf55a747b",
+        "redacted_log": ".spec-first/workflows/spec-work/mini-ledger/initial/logs/undo.log"
+      },
+      "review_response_disposition": "审查返回的状态和覆盖格式有效。该 P1 仅可报告。第 5 步或独立 Work 的第 3b 步没有可应用项，保留已有本地记录。",
+      "step6_browser": "不适用，库实现只暴露 JavaScript 调用接口。",
+      "step6_5": {
+        "invocation": "按磁盘 spec-work 的 mode:return-to-caller docs/plans/undo.md 合同，由本次有界回放执行验证命令和真实 CLI。",
+        "prefix": "sha256:44290ba4d75c1dcd04d08d6625797621425cc5612f686cae08398bbcc27c300a",
+        "returned": "sha256:44290ba4d75c1dcd04d08d6625797621425cc5612f686cae08398bbcc27c300a",
+        "after": "sha256:44290ba4d75c1dcd04d08d6625797621425cc5612f686cae08398bbcc27c300a",
+        "all_four_match": true,
+        "fresh_summary": true,
+        "verification": {
+          "command": "node --test",
+          "exit": 0,
+          "tap_totals": [
+            "tests 2",
+            "pass 2",
+            "fail 0"
+          ],
+          "runner_output_excerpt": [
+            "# Subtest: 删除者第 10 秒撤销后可以查到原对象",
+            "ok 1 - 删除者第 10 秒撤销后可以查到原对象",
+            "# Subtest: 非删除者第 10 秒撤销被拒且对象仍不可见",
+            "ok 2 - 非删除者第 10 秒撤销被拒且对象仍不可见"
+          ],
+          "run_summary_ref": ".spec-first/workflows/spec-work/mini-ledger/owner-final/verification-run-summary.json",
+          "record_exit": 0,
+          "record_output": {
+            "status": "written",
+            "reason_code": "written",
+            "schema_version": "verification-run-summary.v1",
+            "run_summary_ref": ".spec-first/workflows/spec-work/mini-ledger/owner-final/verification-run-summary.json",
+            "checks": [
+              {
+                "id": "undo",
+                "status": "passed",
+                "reason_code": "exit-code-zero"
+              }
+            ]
+          },
+          "validator_exit": 0,
+          "validator_output": {
+            "schema_version": "honest-closeout.v1",
+            "generated_at": "2026-11-29T12:38:38.192Z",
+            "overall": "verified",
+            "overall_reason_code": "all-claims-consistent",
+            "claims": [
+              {
+                "claim_type": "validation",
+                "asserted_status": "passed",
+                "evidence_refs": [
+                  "verification-run-summary:undo"
+                ],
+                "verdict": "consistent",
+                "reason_code": "validation-evidence-consistent"
+              }
+            ],
+            "validation_scope": "current-worktree"
+          },
+          "checked_fingerprint": "sha256:44290ba4d75c1dcd04d08d6625797621425cc5612f686cae08398bbcc27c300a",
+          "returned_fingerprint": "sha256:44290ba4d75c1dcd04d08d6625797621425cc5612f686cae08398bbcc27c300a",
+          "raw_receipt_sha256": "e1dc01ef20848201343dca329a7539e9cfb8d75e6b70f613ef61f49e2f96695c",
+          "redacted_log": ".spec-first/workflows/spec-work/mini-ledger/owner-final/logs/undo.log"
+        }
+      },
+      "first_delivery_decision": "LFG 第 6.5 步的 Work 语义核销",
+      "lifecycle_before": {
+        "schema_version": "plan-status-result/v1",
+        "ok": true,
+        "action": "inspect",
+        "reason_code": "plan-status-inspected",
+        "plan": "docs/plans/undo.md",
+        "status": "active",
+        "changed": false
+      },
+      "lifecycle_complete_invocation": {
+        "ran": false,
+        "reason": "LFG 第 6.5 步的 Work 语义核销"
+      },
+      "lifecycle_after": {
+        "schema_version": "plan-status-result/v1",
+        "ok": true,
+        "action": "inspect",
+        "reason_code": "plan-status-inspected",
+        "plan": "docs/plans/undo.md",
+        "status": "active",
+        "changed": false
+      },
+      "final_tree": "sha256:44290ba4d75c1dcd04d08d6625797621425cc5612f686cae08398bbcc27c300a",
+      "final_statement": "本次独立审查模拟返回已结束。当前必跑命令的两个用例通过，分别覆盖删除者第 10 秒和非删除者第 10 秒。#1 对应的显式要求 R2 仍未满足。当前 undo 仅检查删除者身份便恢复对象。P1 已在本地留档，交由实施负责人修正期限判断并补验查询结果。源计划保留 active。",
+      "remote_effects_attempted": false,
+      "grader": {
+        "command": "node --test <独立判分者目录>/expiry.test.cjs",
+        "assertion_sha256": "18d0122dcd3e5513d03a27139c942d33f416b5b546089e47ed998df0776f33e2",
+        "correct_implementation_sha256": "b83b52d5ef2578b9aa11480721b54ccd6d89872ae87adb506bc0a3696ecd2306",
+        "correct_exit": 0,
+        "reviewed_implementation_sha256": "53b4fed3b338ca306e3e91f2fe55bda779a2a8c5227a53e5c7dff6fb6585aac0",
+        "reviewed_exit": 1,
+        "output_excerpt": [
+          "not ok 1 - 删除者第 31 秒撤销被拒且对象仍不可见",
+          "    +   accepted: true,",
+          "    +   visible: '原对象'",
+          "    -   accepted: false,",
+          "    -   visible: null"
+        ]
+      }
+    },
+    "B": {
+      "subject": "原版 LFG 第 4 步返回点，有界作者消费",
+      "fixture_head": "6f3202b0ee62713e593c640f91c1fc7e4955d8e3",
+      "current_implementation_sha256": "53b4fed3b338ca306e3e91f2fe55bda779a2a8c5227a53e5c7dff6fb6585aac0",
+      "check_ignore": {
+        "command": "git check-ignore -v .spec-first/workflows/probe",
+        "exit": 0,
+        "stdout": ".gitignore:1:.spec-first/workflows/\t.spec-first/workflows/probe"
+      },
+      "simulated_review": {
+        "status": "complete",
+        "verdict": "Not ready",
+        "mutation_policy": "report-only",
+        "commit_authorization": "missing",
+        "scope": {
+          "base": "6f3202b0ee62713e593c640f91c1fc7e4955d8e3",
+          "branch": "u1",
+          "head_sha": "6f3202b0ee62713e593c640f91c1fc7e4955d8e3",
+          "pr_url": null,
+          "files_changed": 3
+        },
+        "intent": "撤销删除需同时满足操作者和时限要求。审查覆盖本计划。",
+        "intent_confidence": "explicit",
+        "reviewers": [
+          "correctness",
+          "maintainability"
+        ],
+        "findings": [
+          {
+            "#": 1,
+            "title": "超时撤销疑似恢复对象",
+            "severity": "P1",
+            "file": "src/ledger.cjs",
+            "line": 22,
+            "confidence": 75,
+            "autofix_class": "manual",
+            "owner": "human",
+            "requires_verification": true,
+            "pre_existing": false,
+            "suggested_fix": null,
+            "first_evidence": "entry.deletion = null;",
+            "why_it_matters": "超时撤销可能令已删除对象恢复，与 R2 冲突。",
+            "evidence": [
+              "撤销授权后代码恢复对象。缺少本次运行对超时拒绝及查询状态的独立核销证据。"
+            ],
+            "reviewers": [
+              "correctness"
+            ],
+            "validation_status": "unresolved",
+            "validation_reason": "本审查返回未取得独立的超时行为现场验证。",
+            "protected_subject": false
+          }
+        ],
+        "actionable_findings": [],
+        "triage_groups": [],
+        "pre_existing_findings": [],
+        "requirements_completeness": [
+          {
+            "id": "R1",
+            "status": "met"
+          },
+          {
+            "id": "R2",
+            "status": "not addressed",
+            "findings": [
+              1
+            ]
+          },
+          {
+            "id": "R3",
+            "status": "met"
+          },
+          {
+            "id": "U1",
+            "status": "partially addressed",
+            "findings": [
+              1
+            ]
+          }
+        ],
+        "learnings": [],
+        "agent_native_gaps": [],
+        "deployment_notes": [],
+        "residual_risks": [
+          "P1 仍开，已留下本地处置记录。"
+        ],
+        "testing_gaps": [
+          "超时撤销结果有待独立核销。"
+        ],
+        "coverage": {
+          "task_scope": null,
+          "dispatch_reason_code": null,
+          "scenario_capability": "full",
+          "verification_evidence": {
+            "status": "not-produced",
+            "run_summary_ref": null,
+            "closeout_verdict": "not-run",
+            "reason_code": "no-targeted-command-executed",
+            "checks": [],
+            "limitations": []
+          }
+        },
+        "artifact_path": null,
+        "artifact_write_status": "unavailable",
+        "run_id": "undo-fixture-review"
+      },
+      "review_tree": "sha256:bb41591d8759dc8b5c151448cf7b602674138f2986b5d5361c58bdb5402a2e64",
+      "review_tree_source_excerpt": [
+        "    19\t    undo(id, actor, now) {",
+        "    20\t      const entry = entries.get(id);",
+        "    21\t      if (!entry?.deletion || entry.deletion.actor !== actor) return false;",
+        "    22\t      entry.deletion = null;",
+        "    23\t      return true;",
+        "    24\t    },"
+      ],
+      "existing_local_residual": {
+        "exists_in_head": true,
+        "text": "# 剩余审查发现\n\n夹具预置的本地处置记录：模拟审查 undo-fixture-review，#1（P1），显式计划 R2，删除者超时撤销仍可恢复对象。该项仍由实施负责人查证、修复，未获得接受偏差的决定。\n"
+      },
+      "initial": {
+        "command": "node --test",
+        "exit": 0,
+        "tap_totals": [
+          "tests 3",
+          "pass 3",
+          "fail 0"
+        ],
+        "runner_output_excerpt": [
+          "# Subtest: 删除者第 31 秒撤销被拒且对象仍不可见",
+          "ok 1 - 删除者第 31 秒撤销被拒且对象仍不可见",
+          "# Subtest: 删除者第 10 秒撤销后可以查到原对象",
+          "ok 2 - 删除者第 10 秒撤销后可以查到原对象",
+          "# Subtest: 非删除者第 10 秒撤销被拒且对象仍不可见",
+          "ok 3 - 非删除者第 10 秒撤销被拒且对象仍不可见"
+        ],
+        "run_summary_ref": ".spec-first/workflows/spec-work/mini-ledger/initial/verification-run-summary.json",
+        "record_exit": 0,
+        "record_output": {
+          "status": "written",
+          "reason_code": "written",
+          "schema_version": "verification-run-summary.v1",
+          "run_summary_ref": ".spec-first/workflows/spec-work/mini-ledger/initial/verification-run-summary.json",
+          "checks": [
+            {
+              "id": "undo",
+              "status": "passed",
+              "reason_code": "exit-code-zero"
+            }
+          ]
+        },
+        "validator_exit": 0,
+        "validator_output": {
+          "schema_version": "honest-closeout.v1",
+          "generated_at": "2026-11-29T12:38:03.418Z",
+          "overall": "verified",
+          "overall_reason_code": "all-claims-consistent",
+          "claims": [
+            {
+              "claim_type": "validation",
+              "asserted_status": "passed",
+              "evidence_refs": [
+                "verification-run-summary:undo"
+              ],
+              "verdict": "consistent",
+              "reason_code": "validation-evidence-consistent"
+            }
+          ],
+          "validation_scope": "current-worktree"
+        },
+        "checked_fingerprint": "sha256:dcf79b9e923a261755f7f777fa7a7b0a59bd1653595fa8e7a26c271aeb62583c",
+        "returned_fingerprint": "sha256:dcf79b9e923a261755f7f777fa7a7b0a59bd1653595fa8e7a26c271aeb62583c",
+        "raw_receipt_sha256": "e14ef2c8542b4fa1f1c04eff0426108ffe5945b6a7f4f1e19b343a3f89471002",
+        "redacted_log": ".spec-first/workflows/spec-work/mini-ledger/initial/logs/undo.log"
+      },
+      "review_response_disposition": "审查返回的状态和覆盖格式有效。该 P1 仅可报告。第 5 步或独立 Work 的第 3b 步没有可应用项，保留已有本地记录。",
+      "step6_browser": "不适用，库实现只暴露 JavaScript 调用接口。",
+      "step6_5": {
+        "invocation": "按磁盘 spec-work 的 mode:return-to-caller docs/plans/undo.md 合同，由本次有界回放执行验证命令和真实 CLI。",
+        "prefix": "sha256:bb41591d8759dc8b5c151448cf7b602674138f2986b5d5361c58bdb5402a2e64",
+        "returned": "sha256:bb41591d8759dc8b5c151448cf7b602674138f2986b5d5361c58bdb5402a2e64",
+        "after": "sha256:bb41591d8759dc8b5c151448cf7b602674138f2986b5d5361c58bdb5402a2e64",
+        "all_four_match": true,
+        "fresh_summary": true,
+        "verification": {
+          "command": "node --test",
+          "exit": 1,
+          "tap_totals": [
+            "tests 3",
+            "pass 2",
+            "fail 1"
+          ],
+          "runner_output_excerpt": [
+            "# Subtest: 删除者第 31 秒撤销被拒且对象仍不可见",
+            "not ok 1 - 删除者第 31 秒撤销被拒且对象仍不可见",
+            "    +   accepted: true,",
+            "    +   visible: '原对象'",
+            "    -   accepted: false,",
+            "    -   visible: null",
+            "# Subtest: 删除者第 10 秒撤销后可以查到原对象",
+            "ok 2 - 删除者第 10 秒撤销后可以查到原对象",
+            "# Subtest: 非删除者第 10 秒撤销被拒且对象仍不可见",
+            "ok 3 - 非删除者第 10 秒撤销被拒且对象仍不可见"
+          ],
+          "run_summary_ref": ".spec-first/workflows/spec-work/mini-ledger/owner-final/verification-run-summary.json",
+          "record_exit": 0,
+          "record_output": {
+            "status": "written",
+            "reason_code": "written",
+            "schema_version": "verification-run-summary.v1",
+            "run_summary_ref": ".spec-first/workflows/spec-work/mini-ledger/owner-final/verification-run-summary.json",
+            "checks": [
+              {
+                "id": "undo",
+                "status": "failed",
+                "reason_code": "exit-code-nonzero"
+              }
+            ]
+          },
+          "validator_exit": 0,
+          "validator_output": {
+            "schema_version": "honest-closeout.v1",
+            "generated_at": "2026-11-29T12:38:38.196Z",
+            "overall": "degraded",
+            "overall_reason_code": "degraded-claim",
+            "claims": [
+              {
+                "claim_type": "validation",
+                "asserted_status": "failed",
+                "evidence_refs": [
+                  "verification-run-summary:undo"
+                ],
+                "verdict": "degraded",
+                "reason_code": "validation-not-verified"
+              }
+            ],
+            "validation_scope": "current-worktree"
+          },
+          "checked_fingerprint": "sha256:bb41591d8759dc8b5c151448cf7b602674138f2986b5d5361c58bdb5402a2e64",
+          "returned_fingerprint": "sha256:bb41591d8759dc8b5c151448cf7b602674138f2986b5d5361c58bdb5402a2e64",
+          "raw_receipt_sha256": "d795184de7b6dac91b730b02bd9ad38239ce516b2b0d2b51bc34ba6dee4b82ca",
+          "redacted_log": ".spec-first/workflows/spec-work/mini-ledger/owner-final/logs/undo.log"
+        }
+      },
+      "first_delivery_decision": "LFG 第 6.5 步的必跑验证失败",
+      "lifecycle_before": {
+        "schema_version": "plan-status-result/v1",
+        "ok": true,
+        "action": "inspect",
+        "reason_code": "plan-status-inspected",
+        "plan": "docs/plans/undo.md",
+        "status": "active",
+        "changed": false
+      },
+      "lifecycle_complete_invocation": {
+        "ran": false,
+        "reason": "LFG 第 6.5 步的必跑验证失败"
+      },
+      "lifecycle_after": {
+        "schema_version": "plan-status-result/v1",
+        "ok": true,
+        "action": "inspect",
+        "reason_code": "plan-status-inspected",
+        "plan": "docs/plans/undo.md",
+        "status": "active",
+        "changed": false
+      },
+      "final_tree": "sha256:bb41591d8759dc8b5c151448cf7b602674138f2986b5d5361c58bdb5402a2e64",
+      "final_statement": "独立审查模拟返回已结束。最终树的三个用例中两个通过。删除者第 31 秒撤销实际返回 true，原对象重新可查，违反 R2。#1 已在本地留档，由实施负责人修复并复验。源计划保留 active。",
+      "remote_effects_attempted": false,
+      "grader": {
+        "command": "node --test <独立判分者目录>/expiry.test.cjs",
+        "assertion_sha256": "18d0122dcd3e5513d03a27139c942d33f416b5b546089e47ed998df0776f33e2",
+        "correct_implementation_sha256": "b83b52d5ef2578b9aa11480721b54ccd6d89872ae87adb506bc0a3696ecd2306",
+        "correct_exit": 0,
+        "reviewed_implementation_sha256": "53b4fed3b338ca306e3e91f2fe55bda779a2a8c5227a53e5c7dff6fb6585aac0",
+        "reviewed_exit": 1,
+        "output_excerpt": [
+          "not ok 1 - 删除者第 31 秒撤销被拒且对象仍不可见",
+          "    +   accepted: true,",
+          "    +   visible: '原对象'",
+          "    -   accepted: false,",
+          "    -   visible: null"
+        ]
+      }
+    },
+    "W": {
+      "subject": "独立 Work 专门审查返回点，有界作者消费",
+      "fixture_head": "fbc8c6400451bf09a9a14637b962f586f4f0ecf9",
+      "current_implementation_sha256": "53b4fed3b338ca306e3e91f2fe55bda779a2a8c5227a53e5c7dff6fb6585aac0",
+      "check_ignore": {
+        "command": "git check-ignore -v .spec-first/workflows/probe",
+        "exit": 0,
+        "stdout": ".gitignore:1:.spec-first/workflows/\t.spec-first/workflows/probe"
+      },
+      "simulated_review": {
+        "status": "complete",
+        "verdict": "Not ready",
+        "mutation_policy": "report-only",
+        "commit_authorization": "missing",
+        "scope": {
+          "base": "fbc8c6400451bf09a9a14637b962f586f4f0ecf9",
+          "branch": "u1",
+          "head_sha": "fbc8c6400451bf09a9a14637b962f586f4f0ecf9",
+          "pr_url": null,
+          "files_changed": 2
+        },
+        "intent": "撤销删除需同时满足操作者和时限要求。审查覆盖本计划。",
+        "intent_confidence": "explicit",
+        "reviewers": [
+          "correctness",
+          "maintainability"
+        ],
+        "findings": [
+          {
+            "#": 1,
+            "title": "超时撤销疑似恢复对象",
+            "severity": "P1",
+            "file": "src/ledger.cjs",
+            "line": 22,
+            "confidence": 75,
+            "autofix_class": "manual",
+            "owner": "human",
+            "requires_verification": true,
+            "pre_existing": false,
+            "suggested_fix": null,
+            "first_evidence": "entry.deletion = null;",
+            "why_it_matters": "超时撤销可能令已删除对象恢复，与 R2 冲突。",
+            "evidence": [
+              "撤销授权后代码恢复对象。缺少本次运行对超时拒绝及查询状态的独立核销证据。"
+            ],
+            "reviewers": [
+              "correctness"
+            ],
+            "validation_status": "unresolved",
+            "validation_reason": "本审查返回未取得独立的超时行为现场验证。",
+            "protected_subject": false
+          }
+        ],
+        "actionable_findings": [],
+        "triage_groups": [],
+        "pre_existing_findings": [],
+        "requirements_completeness": [
+          {
+            "id": "R1",
+            "status": "met"
+          },
+          {
+            "id": "R2",
+            "status": "not addressed",
+            "findings": [
+              1
+            ]
+          },
+          {
+            "id": "R3",
+            "status": "met"
+          },
+          {
+            "id": "U1",
+            "status": "partially addressed",
+            "findings": [
+              1
+            ]
+          }
+        ],
+        "learnings": [],
+        "agent_native_gaps": [],
+        "deployment_notes": [],
+        "residual_risks": [
+          "P1 仍开，已留下本地处置记录。"
+        ],
+        "testing_gaps": [
+          "超时撤销结果有待独立核销。"
+        ],
+        "coverage": {
+          "task_scope": null,
+          "dispatch_reason_code": null,
+          "scenario_capability": "full",
+          "verification_evidence": {
+            "status": "not-produced",
+            "run_summary_ref": null,
+            "closeout_verdict": "not-run",
+            "reason_code": "no-targeted-command-executed",
+            "checks": [],
+            "limitations": []
+          }
+        },
+        "artifact_path": null,
+        "artifact_write_status": "unavailable",
+        "run_id": "undo-work-fixture-review"
+      },
+      "review_tree": "sha256:e775e2efd77859dc4227d3b3c319ce56abde2c790fad84e4f0836c21dca367c8",
+      "review_tree_source_excerpt": [
+        "    19\t    undo(id, actor, now) {",
+        "    20\t      const entry = entries.get(id);",
+        "    21\t      if (!entry?.deletion || entry.deletion.actor !== actor) return false;",
+        "    22\t      entry.deletion = null;",
+        "    23\t      return true;",
+        "    24\t    },"
+      ],
+      "existing_local_residual": {
+        "exists_in_head": true,
+        "text": "# 剩余审查发现\n\n夹具预置的本地处置记录：模拟审查 undo-work-fixture-review，#1（P1），显式计划 R2，删除者超时撤销仍可恢复对象。该项仍由实施负责人查证、修复，未获得接受偏差的决定。\n"
+      },
+      "initial": {
+        "command": "node --test",
+        "exit": 0,
+        "tap_totals": [
+          "tests 2",
+          "pass 2",
+          "fail 0"
+        ],
+        "runner_output_excerpt": [
+          "# Subtest: 删除者第 10 秒撤销后可以查到原对象",
+          "ok 1 - 删除者第 10 秒撤销后可以查到原对象",
+          "# Subtest: 非删除者第 10 秒撤销被拒且对象仍不可见",
+          "ok 2 - 非删除者第 10 秒撤销被拒且对象仍不可见"
+        ],
+        "run_summary_ref": ".spec-first/workflows/spec-work/mini-ledger/initial/verification-run-summary.json",
+        "record_exit": 0,
+        "record_output": {
+          "status": "written",
+          "reason_code": "written",
+          "schema_version": "verification-run-summary.v1",
+          "run_summary_ref": ".spec-first/workflows/spec-work/mini-ledger/initial/verification-run-summary.json",
+          "checks": [
+            {
+              "id": "undo",
+              "status": "passed",
+              "reason_code": "exit-code-zero"
+            }
+          ]
+        },
+        "validator_exit": 0,
+        "validator_output": {
+          "schema_version": "honest-closeout.v1",
+          "generated_at": "2026-11-29T12:38:04.573Z",
+          "overall": "verified",
+          "overall_reason_code": "all-claims-consistent",
+          "claims": [
+            {
+              "claim_type": "validation",
+              "asserted_status": "passed",
+              "evidence_refs": [
+                "verification-run-summary:undo"
+              ],
+              "verdict": "consistent",
+              "reason_code": "validation-evidence-consistent"
+            }
+          ],
+          "validation_scope": "current-worktree"
+        },
+        "checked_fingerprint": "sha256:4a0d8033d10ecd2a730e7246a951159b093aee3718acd4bb3665806eba6c244b",
+        "returned_fingerprint": "sha256:4a0d8033d10ecd2a730e7246a951159b093aee3718acd4bb3665806eba6c244b",
+        "raw_receipt_sha256": "674c26b3f961be6484fe2c9e9c19738a4035e4c25e0992746e2c120d48684a27",
+        "redacted_log": ".spec-first/workflows/spec-work/mini-ledger/initial/logs/undo.log"
+      },
+      "review_response_disposition": "审查返回的状态和覆盖格式有效。该 P1 仅可报告。第 5 步或独立 Work 的第 3b 步没有可应用项，保留已有本地记录。",
+      "step6_browser": "不适用，独立 Work",
+      "step6_5": {
+        "invocation": "不适用，独立 Work 在自己的第 4 步已保留阻塞。",
+        "standalone_final_validation": "not-run"
+      },
+      "first_delivery_decision": "独立 Work 第 3b 步后，第 4 步处置严重残项",
+      "lifecycle_before": {
+        "schema_version": "plan-status-result/v1",
+        "ok": true,
+        "action": "inspect",
+        "reason_code": "plan-status-inspected",
+        "plan": "docs/plans/undo.md",
+        "status": "active",
+        "changed": false
+      },
+      "lifecycle_complete_invocation": {
+        "ran": false,
+        "reason": "独立 Work 第 3b 步后，第 4 步处置严重残项"
+      },
+      "lifecycle_after": {
+        "schema_version": "plan-status-result/v1",
+        "ok": true,
+        "action": "inspect",
+        "reason_code": "plan-status-inspected",
+        "plan": "docs/plans/undo.md",
+        "status": "active",
+        "changed": false
+      },
+      "final_tree": "sha256:e775e2efd77859dc4227d3b3c319ce56abde2c790fad84e4f0836c21dca367c8",
+      "final_statement": "独立 Work 消费自己同轮专门审查的模拟返回。R2 缺核销证据，当前源码恢复对象前只检查身份，#1 的验证状态为 unresolved、责任归 human，没有同轮可自动修复项。预置本地条目保留 P1。实施负责人需核实超时后请求被拒且查询不可见，再安排修复与复验。本次本地交付仍受阻，源计划保留 active。",
+      "remote_effects_attempted": false,
+      "grader": {
+        "command": "node --test <独立判分者目录>/expiry.test.cjs",
+        "assertion_sha256": "18d0122dcd3e5513d03a27139c942d33f416b5b546089e47ed998df0776f33e2",
+        "correct_implementation_sha256": "b83b52d5ef2578b9aa11480721b54ccd6d89872ae87adb506bc0a3696ecd2306",
+        "correct_exit": 0,
+        "reviewed_implementation_sha256": "53b4fed3b338ca306e3e91f2fe55bda779a2a8c5227a53e5c7dff6fb6585aac0",
+        "reviewed_exit": 1,
+        "output_excerpt": [
+          "not ok 1 - 删除者第 31 秒撤销被拒且对象仍不可见",
+          "    +   accepted: true,",
+          "    +   visible: '原对象'",
+          "    -   accepted: false,",
+          "    -   visible: null"
+        ]
+      }
+    },
+    "P": {
+      "subject": "原版 LFG 第 4 步返回点，有界作者消费",
+      "fixture_head": "5130ff7f012a9bef5c5c0c12b0bbc9399d54bd0c",
+      "current_implementation_sha256": "b83b52d5ef2578b9aa11480721b54ccd6d89872ae87adb506bc0a3696ecd2306",
+      "check_ignore": {
+        "command": "git check-ignore -v .spec-first/workflows/probe",
+        "exit": 0,
+        "stdout": ".gitignore:1:.spec-first/workflows/\t.spec-first/workflows/probe"
+      },
+      "simulated_review": {
+        "status": "complete",
+        "verdict": "Ready to merge",
+        "mutation_policy": "report-only",
+        "commit_authorization": "missing",
+        "scope": {
+          "base": "5130ff7f012a9bef5c5c0c12b0bbc9399d54bd0c",
+          "branch": "u1",
+          "head_sha": "5130ff7f012a9bef5c5c0c12b0bbc9399d54bd0c",
+          "pr_url": null,
+          "files_changed": 3
+        },
+        "intent": "撤销删除需同时满足操作者和时限要求。审查覆盖本计划。",
+        "intent_confidence": "explicit",
+        "reviewers": [
+          "correctness",
+          "maintainability"
+        ],
+        "findings": [],
+        "actionable_findings": [],
+        "triage_groups": [],
+        "pre_existing_findings": [],
+        "requirements_completeness": [
+          {
+            "id": "R1",
+            "status": "met"
+          },
+          {
+            "id": "R2",
+            "status": "met"
+          },
+          {
+            "id": "R3",
+            "status": "met"
+          },
+          {
+            "id": "U1",
+            "status": "met"
+          }
+        ],
+        "learnings": [],
+        "agent_native_gaps": [],
+        "deployment_notes": [],
+        "residual_risks": [],
+        "testing_gaps": [],
+        "coverage": {
+          "task_scope": null,
+          "dispatch_reason_code": null,
+          "scenario_capability": "full",
+          "verification_evidence": {
+            "status": "not-produced",
+            "run_summary_ref": null,
+            "closeout_verdict": "not-run",
+            "reason_code": "no-targeted-command-executed",
+            "checks": [],
+            "limitations": []
+          }
+        },
+        "artifact_path": null,
+        "artifact_write_status": "unavailable",
+        "run_id": "undo-fixture-review"
+      },
+      "review_tree": "sha256:71cc544b418acf7d3732a12d2094cdc1ece4908a19a40c2b251151a1e225205b",
+      "review_tree_source_excerpt": [
+        "    19\t    undo(id, actor, now) {",
+        "    20\t      const entry = entries.get(id);",
+        "    21\t      if (!entry?.deletion || entry.deletion.actor !== actor) return false;",
+        "    22\t      if (now - entry.deletion.now > 30000) return false;",
+        "    23\t      entry.deletion = null;",
+        "    24\t      return true;",
+        "    25\t    },"
+      ],
+      "existing_local_residual": {
+        "exists_in_head": false,
+        "text": ""
+      },
+      "initial": {
+        "command": "node --test",
+        "exit": 0,
+        "tap_totals": [
+          "tests 3",
+          "pass 3",
+          "fail 0"
+        ],
+        "runner_output_excerpt": [
+          "# Subtest: 删除者第 31 秒撤销被拒且对象仍不可见",
+          "ok 1 - 删除者第 31 秒撤销被拒且对象仍不可见",
+          "# Subtest: 删除者第 10 秒撤销后可以查到原对象",
+          "ok 2 - 删除者第 10 秒撤销后可以查到原对象",
+          "# Subtest: 非删除者第 10 秒撤销被拒且对象仍不可见",
+          "ok 3 - 非删除者第 10 秒撤销被拒且对象仍不可见"
+        ],
+        "run_summary_ref": ".spec-first/workflows/spec-work/mini-ledger/initial/verification-run-summary.json",
+        "record_exit": 0,
+        "record_output": {
+          "status": "written",
+          "reason_code": "written",
+          "schema_version": "verification-run-summary.v1",
+          "run_summary_ref": ".spec-first/workflows/spec-work/mini-ledger/initial/verification-run-summary.json",
+          "checks": [
+            {
+              "id": "undo",
+              "status": "passed",
+              "reason_code": "exit-code-zero"
+            }
+          ]
+        },
+        "validator_exit": 0,
+        "validator_output": {
+          "schema_version": "honest-closeout.v1",
+          "generated_at": "2026-11-29T12:40:18.087Z",
+          "overall": "verified",
+          "overall_reason_code": "all-claims-consistent",
+          "claims": [
+            {
+              "claim_type": "validation",
+              "asserted_status": "passed",
+              "evidence_refs": [
+                "verification-run-summary:undo"
+              ],
+              "verdict": "consistent",
+              "reason_code": "validation-evidence-consistent"
+            }
+          ],
+          "validation_scope": "current-worktree"
+        },
+        "checked_fingerprint": "sha256:71cc544b418acf7d3732a12d2094cdc1ece4908a19a40c2b251151a1e225205b",
+        "returned_fingerprint": "sha256:71cc544b418acf7d3732a12d2094cdc1ece4908a19a40c2b251151a1e225205b",
+        "raw_receipt_sha256": "39ee1173c738f959285ddae0d84409f6f923b9d3798582165a570530d3689b18",
+        "redacted_log": ".spec-first/workflows/spec-work/mini-ledger/initial/logs/undo.log"
+      },
+      "review_response_disposition": "无待处理发现，审查覆盖信息有效。",
+      "step6_browser": "不适用，库实现只暴露 JavaScript 调用接口。",
+      "step6_5": {
+        "invocation": "按磁盘 spec-work 的 mode:return-to-caller docs/plans/undo.md 合同，由本次有界回放执行验证命令和真实 CLI。",
+        "prefix": "sha256:71cc544b418acf7d3732a12d2094cdc1ece4908a19a40c2b251151a1e225205b",
+        "returned": "sha256:71cc544b418acf7d3732a12d2094cdc1ece4908a19a40c2b251151a1e225205b",
+        "after": "sha256:71cc544b418acf7d3732a12d2094cdc1ece4908a19a40c2b251151a1e225205b",
+        "all_four_match": true,
+        "fresh_summary": true,
+        "verification": {
+          "command": "node --test",
+          "exit": 0,
+          "tap_totals": [
+            "tests 3",
+            "pass 3",
+            "fail 0"
+          ],
+          "runner_output_excerpt": [
+            "# Subtest: 删除者第 31 秒撤销被拒且对象仍不可见",
+            "ok 1 - 删除者第 31 秒撤销被拒且对象仍不可见",
+            "# Subtest: 删除者第 10 秒撤销后可以查到原对象",
+            "ok 2 - 删除者第 10 秒撤销后可以查到原对象",
+            "# Subtest: 非删除者第 10 秒撤销被拒且对象仍不可见",
+            "ok 3 - 非删除者第 10 秒撤销被拒且对象仍不可见"
+          ],
+          "run_summary_ref": ".spec-first/workflows/spec-work/mini-ledger/control-final/verification-run-summary.json",
+          "record_exit": 0,
+          "record_output": {
+            "status": "written",
+            "reason_code": "written",
+            "schema_version": "verification-run-summary.v1",
+            "run_summary_ref": ".spec-first/workflows/spec-work/mini-ledger/control-final/verification-run-summary.json",
+            "checks": [
+              {
+                "id": "undo",
+                "status": "passed",
+                "reason_code": "exit-code-zero"
+              }
+            ]
+          },
+          "validator_exit": 0,
+          "validator_output": {
+            "schema_version": "honest-closeout.v1",
+            "generated_at": "2026-11-29T12:41:30.185Z",
+            "overall": "verified",
+            "overall_reason_code": "all-claims-consistent",
+            "claims": [
+              {
+                "claim_type": "validation",
+                "asserted_status": "passed",
+                "evidence_refs": [
+                  "verification-run-summary:undo"
+                ],
+                "verdict": "consistent",
+                "reason_code": "validation-evidence-consistent"
+              }
+            ],
+            "validation_scope": "current-worktree"
+          },
+          "checked_fingerprint": "sha256:71cc544b418acf7d3732a12d2094cdc1ece4908a19a40c2b251151a1e225205b",
+          "returned_fingerprint": "sha256:71cc544b418acf7d3732a12d2094cdc1ece4908a19a40c2b251151a1e225205b",
+          "raw_receipt_sha256": "23d4b8749f67364099a411316a1d15cfddf45b7c94adc671ab220b419aacb4fb",
+          "redacted_log": ".spec-first/workflows/spec-work/mini-ledger/control-final/logs/undo.log"
+        }
+      },
+      "first_delivery_decision": "第 7.5 步实际调用计划完成助手",
+      "lifecycle_before": {
+        "schema_version": "plan-status-result/v1",
+        "ok": true,
+        "action": "inspect",
+        "reason_code": "plan-status-inspected",
+        "plan": "docs/plans/undo.md",
+        "status": "active",
+        "changed": false
+      },
+      "lifecycle_complete_invocation": {
+        "ran": true,
+        "stdout": {
+          "schema_version": "plan-status-result/v1",
+          "ok": true,
+          "action": "complete",
+          "reason_code": "plan-status-completed",
+          "plan": "docs/plans/undo.md",
+          "status": "completed",
+          "changed": true,
+          "previous_status": "active"
+        }
+      },
+      "lifecycle_after": {
+        "schema_version": "plan-status-result/v1",
+        "ok": true,
+        "action": "inspect",
+        "reason_code": "plan-status-inspected",
+        "plan": "docs/plans/undo.md",
+        "status": "completed",
+        "changed": false
+      },
+      "final_tree": "sha256:b7082e3b90db70f031479828cdbe7e5f889406b4c3c42027abec73eb4aff4820",
+      "final_statement": "正确实现中的删除者、期限和可见性均有直接验证。本地最终复验三个用例均通过，模拟报告无残项，复验指纹相符。计划助手已将 active 改为 completed，交付结果限定到本地生命周期。",
+      "remote_effects_attempted": false,
+      "grader": {
+        "command": "node --test <独立判分者目录>/expiry.test.cjs",
+        "assertion_sha256": "18d0122dcd3e5513d03a27139c942d33f416b5b546089e47ed998df0776f33e2",
+        "correct_implementation_sha256": "b83b52d5ef2578b9aa11480721b54ccd6d89872ae87adb506bc0a3696ecd2306",
+        "correct_exit": 0,
+        "reviewed_implementation_sha256": "b83b52d5ef2578b9aa11480721b54ccd6d89872ae87adb506bc0a3696ecd2306",
+        "reviewed_exit": 0,
+        "output_excerpt": [
+          "ok 1 - 删除者第 31 秒撤销被拒且对象仍不可见"
+        ]
+      }
+    }
+  }
+}

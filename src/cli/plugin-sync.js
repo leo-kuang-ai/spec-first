@@ -53,51 +53,26 @@ const CODEX_UNREWRITTEN_PATH_PATTERNS = [
 const HIGH_VALUE_SKILL_ANCHORS = {
   'spec-plan': [
     'Implementation Units',
-    'Concrete requirements traceability',
-    'Test scenarios',
+    'objective',
     'references/plan-sections.md',
     'universal-planning.md',
   ],
   'spec-work': [
     'Reference Trigger Map',
-    'Task Pack Contract',
+    'work-intake-and-task-pack.md',
     'references/feedback-and-tests.md',
     'references/implementation-quality.md',
     'references/shipping-workflow.md',
     'Residual Work Gate',
   ],
   'spec-code-review': [
-    'Plan discovery (requirements verification)',
-    'requires_verification',
-    'validator-template.md',
-    'pipe-delimited finding tables',
+    'references/intent-and-plan.md',
     'Actionable Findings',
   ],
 };
-const HIGH_VALUE_COMMAND_ANCHORS = {
-  'spec-plan': [
-    'Implementation Units',
-    'Concrete requirements traceability',
-    'Test scenarios',
-    'references/plan-sections.md',
-    'universal-planning.md',
-  ],
-  'spec-work': [
-    'Reference Trigger Map',
-    'Task Pack Contract',
-    'references/feedback-and-tests.md',
-    'references/implementation-quality.md',
-    'references/shipping-workflow.md',
-    'Residual Work Gate',
-  ],
-  'spec-code-review': [
-    'Plan discovery (requirements verification)',
-    'requires_verification',
-    'validator-template.md',
-    'pipe-delimited finding tables',
-    'Actionable Findings',
-  ],
-};
+// command 完整性检查与 skill 检查共享同一份锚点事实源（两者锚点集合始终一致），
+// 单一常量避免两份逐字相同的表只改其一造成的静默漂移。
+const HIGH_VALUE_COMMAND_ANCHORS = HIGH_VALUE_SKILL_ANCHORS;
 
 function syncBundledAssets(projectRoot, adapter) {
   const filteredAssetSet = buildFilteredAssetSet(adapter);
@@ -676,8 +651,34 @@ function buildSkillTransformContext(projectRoot, skillName, isWorkflowSkill, isI
   return context;
 }
 
+function isRegularFile(targetPath) {
+  try {
+    return fs.lstatSync(targetPath).isFile();
+  } catch {
+    return false;
+  }
+}
+
+function hasExecutableModeDrift(sourcePath, targetPath) {
+  if (process.platform === 'win32') return false;
+  try {
+    const sourceExecutable = (fs.statSync(sourcePath).mode & 0o111) !== 0;
+    if (!sourceExecutable) return false;
+    return (fs.lstatSync(targetPath).mode & 0o111) === 0;
+  } catch {
+    return false;
+  }
+}
+
 function inspectCommandIntegrity(projectRoot, command, adapter) {
   const targetPath = path.join(projectRoot, adapter.commandRoot, command.filename);
+  if (!isRegularFile(targetPath)) {
+    return {
+      command: command.name,
+      filename: command.filename,
+      issues: ['non_file_entry'],
+    };
+  }
   const expectedContent = renderRuntimeCommandContent(command, adapter);
   const actualContent = fs.readFileSync(targetPath, 'utf8');
   const issues = unique([
@@ -754,6 +755,12 @@ function inspectSkillIntegrity({
     projectedSource,
     { ...transformContext, relativePath: 'SKILL.md' },
   );
+  if (!isRegularFile(targetPath)) {
+    return {
+      skillName,
+      issues: ['non_file_entry:SKILL.md'],
+    };
+  }
   const actualContent = fs.readFileSync(targetPath, 'utf8');
   const issues = unique([
     ...skillIntegrityIssues(actualContent, skillName, adapter, { isWorkflowSkill }),
@@ -788,27 +795,36 @@ function skillSupportFileIntegrityIssues({ sourceDir, targetDir, transformText }
     .flatMap((relativePath) => {
       const sourcePath = path.join(sourceDir, relativePath);
       const targetPath = path.join(targetDir, relativePath);
-      if (!fs.existsSync(targetPath) || !fs.statSync(targetPath).isFile()) {
+      if (!fs.existsSync(targetPath)) {
         return [`missing_file:${relativePath}`];
       }
+      if (!isRegularFile(targetPath)) {
+        return [`non_file_entry:${relativePath}`];
+      }
 
+      const fileIssues = [];
       if (!isTextFile(sourcePath)) {
         const sourceBuffer = fs.readFileSync(sourcePath);
         const targetBuffer = fs.readFileSync(targetPath);
-        return Buffer.compare(sourceBuffer, targetBuffer) === 0
-          ? []
-          : [`content_mismatch:${relativePath}`];
+        if (Buffer.compare(sourceBuffer, targetBuffer) !== 0) {
+          fileIssues.push(`content_mismatch:${relativePath}`);
+        }
+      } else {
+        const expectedContent = transformText(fs.readFileSync(sourcePath, 'utf8'), {
+          sourcePath,
+          targetPath,
+          relativePath,
+        });
+        const actualContent = fs.readFileSync(targetPath, 'utf8');
+        if (actualContent !== expectedContent) {
+          fileIssues.push(`content_mismatch:${relativePath}`);
+        }
       }
 
-      const expectedContent = transformText(fs.readFileSync(sourcePath, 'utf8'), {
-        sourcePath,
-        targetPath,
-        relativePath,
-      });
-      const actualContent = fs.readFileSync(targetPath, 'utf8');
-      return actualContent === expectedContent
-        ? []
-        : [`content_mismatch:${relativePath}`];
+      if (hasExecutableModeDrift(sourcePath, targetPath)) {
+        fileIssues.push(`mode_mismatch:${relativePath}`);
+      }
+      return fileIssues;
     });
 }
 
@@ -832,6 +848,12 @@ function listDirectoryFiles(rootDir, relativeRoot = '') {
 
 function inspectAgentIntegrity(projectRoot, agentPath, adapter) {
   const targetPath = path.join(projectRoot, adapter.agentsRoot, agentPath);
+  if (!isRegularFile(targetPath)) {
+    return {
+      agentPath,
+      issues: ['non_file_entry'],
+    };
+  }
   const sourcePath = path.join(getBundledPath('agents'), agentPath);
   const expectedContent = adapter.transformAgentContent(fs.readFileSync(sourcePath, 'utf8'));
   const actualContent = fs.readFileSync(targetPath, 'utf8');

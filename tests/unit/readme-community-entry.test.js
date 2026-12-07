@@ -76,14 +76,15 @@ describe('README community entry contract', () => {
       'Community',
     ]);
     expect(readme).toContain('把 AI coding 会话变成可信、由项目拥有的变更。');
-    expect(readmeEn).toContain('Turn AI coding sessions into trusted, project-owned changes.');
+    expect(readmeEn).toContain('turns AI coding sessions into trusted, project-owned changes.');
     expect(readmeZhCompat).toBe(readme);
     for (const markdown of [readme, readmeEn, readmeZhCompat]) {
       expect(markdown).toContain('(README.en.md)');
       expect(markdown).toContain('(README.md)');
     }
+    // 中文仍是默认入口，保持更紧的预算；等量内容下英文比中文多约 10% 字节。
     expect(Buffer.byteLength(readme)).toBeLessThanOrEqual(16 * 1024);
-    expect(Buffer.byteLength(readmeEn)).toBeLessThanOrEqual(16 * 1024);
+    expect(Buffer.byteLength(readmeEn)).toBeLessThanOrEqual(18 * 1024);
     expect(Buffer.byteLength(readmeZhCompat)).toBeLessThanOrEqual(16 * 1024);
   });
 
@@ -92,23 +93,24 @@ describe('README community entry contract', () => {
       'npm install -g spec-first',
       'spec-first quickstart',
       'Restart the selected host',
-      'spec-runtime-setup',
-      'spec-brainstorm "Improve CLI onboarding for new users"',
+      'Please use spec-brainstorm: I want to reduce repeated requirements clarification',
       'docs/plans/YYYY-MM-DD-NNN-<type>-<topic>-plan.md',
+      'spec-runtime-setup',
     ]);
     expectOrdered(readme, [
       'npm install -g spec-first',
       'spec-first quickstart',
       '重启已选择的宿主',
-      'spec-runtime-setup',
-      'spec-brainstorm "改进 CLI 新用户 onboarding"',
+      '请使用 spec-brainstorm：我想减少项目中重复出现的需求澄清',
       'docs/plans/YYYY-MM-DD-NNN-<type>-<topic>-plan.md',
+      'spec-runtime-setup',
     ]);
 
     for (const quickstart of [section(readmeEn, 'Quick start'), section(readme, '快速开始')]) {
       expect(quickstart).toContain('Node.js `>=20.0.0`');
       expect(quickstart).toContain('spec-first init --codex -y -u <name> --lang <zh|en>');
-      expect(quickstart).toContain('spec-first doctor --verbose');
+      expect(quickstart).toContain('spec-first doctor');
+      expect(quickstart).toContain('--verbose');
       expect(quickstart).toContain('docs/catalog/runtime-capabilities.md');
       for (const implementationDetail of [
         'Graphify',
@@ -199,7 +201,7 @@ describe('README community entry contract', () => {
       expect(markdown).toContain('[![npm version]');
       expect(markdown).toContain('[![license]');
       expect(markdown).toContain('npm-install-matrix.yml');
-      expect(markdown).toContain('http://spec-first.cn/');
+      expect(markdown).toContain('https://spec-first.cn/');
       expect(markdown).not.toContain('docs/reviews');
       expect(markdown).not.toContain('blob/main');
       expect(markdown).not.toContain('/main/docs/');
@@ -226,5 +228,19 @@ describe('README community entry contract', () => {
       expect(demo).not.toContain('reviews/');
     }
     expect(demoEn).not.toMatch(/[\u3400-\u9fff]/u);
+  });
+
+  test('keeps the intro video entry pointing at the official website', () => {
+    const posterPath = 'docs/assets/readme/intro-video-poster.jpg';
+    for (const markdown of [readme, readmeEn, readmeZhCompat]) {
+      // 封面可点击并跳转官网播放；视频文件由官网仓库拥有，不随 README 或 npm 包分发。
+      expect(markdown).toContain(`](${posterPath})](https://spec-first.cn/)`);
+      expect(markdown).not.toContain('.mp4');
+    }
+    // 与官网封面同一预算：封面只是缩略图，不能膨胀成第二份视频。
+    expect(fs.statSync(path.join(repoRoot, posterPath)).size).toBeLessThanOrEqual(120_000);
+    // npm 页面只渲染随包发布的相对路径图片。
+    const packageJson = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
+    expect(packageJson.files).toContain(posterPath);
   });
 });

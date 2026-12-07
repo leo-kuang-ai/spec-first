@@ -12,7 +12,7 @@ Detect whether the current checkout is already isolated, then create or attach a
 - Does not copy `.env*` files by default; `--copy-env` is an explicit opt-in for workflows that need local env files
 - Detects `mise`/`direnv` configs and prints review commands without changing user trust state
 - Adds `.worktrees` to `.gitignore` if not already ignored
-- Does not modify the main repo checkout — `from-branch` and PR heads are fetched, not checked out
+- Fetches `from-branch` and PR heads without switching the primary checkout branch; setup may update its `.gitignore`
 
 ## Step 0: Detect existing isolation
 
@@ -62,7 +62,7 @@ bash -c 'if [ -n "${CLAUDE_SKILL_DIR:-}" ]; then exec bash "$CLAUDE_SKILL_DIR/sc
 
 Defaults:
 - `from-branch` defaults to origin's default branch (or `main` if that cannot be resolved)
-- The new branch is created at `origin/<from-branch>` (or the local ref if the remote is unavailable)
+- A new branch starts from the latest commit of the remote branch obtained; if the fetch fails, only a locally existing branch with the same name in `refs/heads/` is allowed. Only the old remote cache can fail to create a working tree. Script reports the baseline and verifies the HEAD of the new work tree.
 - `.env*` files are not copied unless `--copy-env` is passed
 
 Examples:
@@ -74,7 +74,7 @@ bash -c 'if [ -n "${CLAUDE_SKILL_DIR:-}" ]; then exec bash "$CLAUDE_SKILL_DIR/sc
 
 After creation, switch to the worktree with `cd .worktrees/<branch-name>`.
 
-The `create` command consumes the same detection function before creating `.worktrees/<branch>` or running `git worktree add`. It refuses `linked-worktree`, `unknown`, `not-git-repo`, `git-query-failed`, and `output-contract-failed` states so this helper cannot create nested or invisible worktrees by bypassing Step 0.
+The `create` command consumes the same detection function before creating `.worktrees/<branch>` or running `git worktree add`. It refuses `linked-worktree`, `unknown`, `not-git-repo`, `git-query-failed`, and `output-contract-failed` states so this helper cannot create nested or invisible worktrees by bypassing Step 0. If the script exits non-zero for any other reason — including a base ref that does not resolve to a commit on an empty/unborn repository (`reason_code=base-ref-unresolvable`) — report the reason and stop. Do not fall back to raw `git worktree add`; a script failure is a contract failure, not permission to bypass the wrapper. This also bars removing the obstacle yourself before retrying — seeding an initial commit on an unborn repository, configuring a remote, or any other repository-state change outside the caller's authorized side effects turns a structured refusal into a silent bypass; return the reason with recovery options and let the caller decide.
 
 ## Isolating an existing ref
 
@@ -101,6 +101,8 @@ Behavior:
 - Already in a linked worktree: check the target out in place unless it is already the current branch; do not create a nested worktree.
 - Target branch already checked out elsewhere: report `already_checked_out branch=<name> path=<path>` and do not create a second checkout.
 
+Before directory, Git, or ignore writes, path checks reject symlinks (including dangling links) in `.worktrees` or target ancestors and reject physical escapes. New-work mode retains nested directories for valid `feat/name` branches; existing-ref slugs remain a single segment. Remote-only branches explicitly create a local tracking branch in both ordinary and linked checkouts; tags and commits use detached mode. On failure, the caller must inspect actual side effects rather than treating a nonzero exit as proof of zero writes.
+
 ## Env File Opt-In
 
 Use `--copy-env` only when the workflow explicitly needs local environment files in the new worktree. The opt-in path works for both `create` and `isolate`: it copies `.env*` files except `.env.example`, `.env.template`, and `.env.sample`, prints only file names, backs up pre-existing destination files, and appends an owner-only `.env-copy.log` containing only timestamp, basename, and byte size. The log contains no absolute path, content-derived hash, or file contents and is added to the worktree git exclude file.
@@ -115,8 +117,9 @@ Use `git` directly — no wrapper is needed and none is provided:
 git worktree list                          # list worktrees
 git worktree remove .worktrees/<branch>    # remove a worktree
 cd .worktrees/<branch>                     # switch to a worktree
-cd "$(git rev-parse --show-toplevel)"      # return to main checkout
 ```
+
+To return to the main checkout, use the non-null `main_worktree_root` from `detect --json` and change to that exact quoted path. If the main checkout is unknown, inspect `git worktree list` before choosing. The current worktree's top-level path is not necessarily the main checkout.
 
 Do not manually copy `.env*` files as a default setup step. If an existing worktree needs env files, recreate it with `--copy-env` or copy files manually only after a human explicitly opts in and records the same file-name-only audit information.
 
@@ -135,13 +138,15 @@ Do not create a new-work worktree for single-task work that can happen on a bran
 
 ## Integration
 
+The caller may choose host-native isolation only when its actual capability and authority are established and it returns equivalent repository/ref/HEAD/path, setup-side-effect and cleanup facts. This helper remains the Git fallback; never infer those guarantees from a host name or tool presence. PR shorthand fetches the base repository's PR ref; it does not establish permission or a push destination for a fork. Before publishing later fixes, the landing owner must verify the current PR head repository, branch and OID, and the exact authorized remote/ref. Do not activate native dispatch or change tracking merely because isolation succeeded.
+
 This helper accepts only a caller-owned isolation contract: caller identity, target repo, target ref or new branch, reason isolation is needed, allowed setup side effects, environment-copy authorization, and the return path consumer. It detects or creates the worktree and returns facts. It never selects an execution engine, dispatches a worker, stages, commits, pushes, opens a PR, or decides cleanup. A worker placed in a linked worktree is edit-and-test only: it must not run `git add`, `git commit`, or any command that writes the shared Git index. A worker sandbox `EPERM` is evidence about that worker only, not host capability evidence.
 
 `spec-dogfood` uses existing-ref mode for a PR or non-current branch: `isolate pr:<number>` or `isolate <branch>`. It consumes `Worktree ready: <path>` or `already_checked_out branch=<name> path=<path>` without switching the primary checkout.
 
 `spec-work` may use new-work or existing-ref mode only after `execution-strategy.md` has locked one target repo and recorded mutation authorization. It owns all implementation and recovery state outside this helper. A linked worktree does not enforce Git-index isolation: before a mutation-capable worker starts, the caller still needs a host receipt that denies writes to the exact Git common directory/index path and filters credential environment. Without it, use `worker_git_index_enforcement_unavailable`, do not dispatch that worker, and continue inline/serial. The returned worktree root becomes the snapshot `worktree_identity.repo_root`; any later identity drift routes back to `spec-work` as `run-source-drifted` rather than causing this helper to recreate, reset, or rerun work.
 
-未来 caller 必须先在其 public owner source 中增加 forward invocation 与 intake contract。本 helper 的 reverse claim 不能单独建立 integration edge。
+The future caller must first add a forward invocation and intake contract in its public owner source. This helper's reverse claim cannot independently establish an integration edge.
 
 ## Troubleshooting
 

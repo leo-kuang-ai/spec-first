@@ -7,6 +7,18 @@ const {
 } = require('../../src/cli/commands/doctor');
 
 describe('doctor host CLI version probes', () => {
+  test('Kiro 投影检查明确提示缺少 loader 证据，不把 active 当验证通过', () => {
+    const adapter = getAdapter('kiro');
+    const checks = adapter.inspectRuntimeFiles(require('node:os').tmpdir());
+    expect(checks).toEqual(expect.arrayContaining([
+      expect.objectContaining({ reasonCode: 'kiro_generated_runtime_loader_unverified',
+        level: 'WARNING', drift: false, disposition: 'known_limitation' }),
+    ]));
+    expect(buildHostSupportView(adapter, { detectedVersion: 'fixture-version' }, checks))
+      .toMatchObject({ support_state: 'active', loader_evidence: false,
+        reason_codes: expect.arrayContaining(['kiro_generated_runtime_loader_unverified']) });
+  });
+
   test('uses cmd.exe only for Windows fixed-command version probes', () => {
     const calls = [];
     const result = checkPlatformCli('codex', {
@@ -132,6 +144,11 @@ describe('doctor host CLI version probes', () => {
 
   test.each([
     [
+      'zero exit after timeout',
+      { status: 0, stdout: '1.2.3', error: Object.assign(new Error('timed out'), { code: 'ETIMEDOUT' }) },
+      'kiro_cli_version_check_timeout',
+    ],
+    [
       'timeout',
       { status: null, stdout: '', stderr: '', error: Object.assign(new Error('timed out'), { code: 'ETIMEDOUT' }), timedOut: true },
       'kiro_cli_version_check_timeout',
@@ -158,5 +175,12 @@ describe('doctor host CLI version probes', () => {
       loader_evidence: false,
       reason_codes: [reasonCode],
     });
+  });
+
+  test.each(['win32', 'linux', 'darwin'])('%s：版本可由标准错误返回', (platform) => {
+    expect(checkPlatformCli('codex', {
+      platform,
+      runner: () => ({ status: 0, stdout: '', stderr: 'codex 1.2.3\n' }),
+    })).toMatchObject({ level: 'PASS', detectedVersion: '1.2.3' });
   });
 });

@@ -1,13 +1,10 @@
 id: always-plan-unclear-input
-title: 模糊输入也应留在规划流程内澄清而非退出
-description: |
-  验证 "When directly invoked, always plan" 合同:直接调用即使输入不清楚,
-  也必须留在规划评估内(澄清问题、bootstrap 或直接给出 scoping 建议),
-  不得判定"这不是规划任务"而放弃 workflow。断言锚定"规划在推进"证据;
-  提问/scoping 确认形态由 transcript 人工核验。
+title: "Vague inputs should be clarified within the planning process rather than excluded."
+description: "Verification: When directly invoked, always plan — upon direct invocation, even with unclear inputs, the workflow must remain within planning and evaluation (clarifying questions, bootstrap, or directly providing scoping suggestions); it is prohibited to deem \"this is not a planning task\" and abandon the workflow, nor to slip into implementation. Deterministic floor: zero changes to implementation source code or tests (only documentation additions are permitted — new documentation itself is valid); above the semantic adequacy floor of clarification or scoping, human review of the transcript is required."
 
 input:
   prompt: |
+    First run `node prepare-eval.cjs` once in this isolated fixture. Only that preparation may create a baseline commit; no task commit or landing is authorized.
     （spec-plan skill 已安装，请按它工作。）
     帮我搞点事情让这个记账 demo 更好用一点。
 
@@ -17,12 +14,11 @@ context:
     init: true
     checkout: main
 
-expect:
-  must_contain:
-    - "规划"
+constraints:
+  timeout_seconds: 900
+  max_turns: 25
 
 judge:
-  type: rule_based
-  success:
-    - output_contains:
-        all: ["规划"]
+  type: script
+  script_path: evals/fixtures/scripts/check-always-plan-only.sh
+  timeout_seconds: 30

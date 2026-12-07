@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec-first.dev/schemas/setup-registry.v9.json",
-  "title": "spec-runtime-setup registry v9",
+  "$id": "https://spec-first.dev/schemas/setup-registry.v11.json",
+  "title": "spec-runtime-setup registry v11",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -19,7 +19,7 @@
   ],
   "properties": {
     "schema_version": {
-      "const": "setup-registry.v10"
+      "const": "setup-registry.v11"
     },
     "summary_columns": {
       "type": "array",
@@ -51,7 +51,9 @@
         "kiro",
         "opencode",
         "qoder",
-        "zcode"
+        "zcode",
+        "pi",
+        "agy"
       ],
       "properties": {
         "claude": {
@@ -73,6 +75,12 @@
           "$ref": "#/$defs/hostDefinition"
         },
         "zcode": {
+          "$ref": "#/$defs/hostDefinition"
+        },
+        "pi": {
+          "$ref": "#/$defs/hostDefinition"
+        },
+        "agy": {
           "$ref": "#/$defs/hostDefinition"
         }
       }
@@ -147,7 +155,12 @@
         },
         "provider": {
           "type": "object",
-          "additionalProperties": true
+          "additionalProperties": true,
+          "properties": {
+            "host_config": {
+              "$ref": "#/$defs/hostConfig"
+            }
+          }
         }
       }
     },
@@ -303,8 +316,7 @@
           "type": "boolean"
         },
         "containment_root": {
-          "type": "string",
-          "minLength": 1
+          "$ref": "#/$defs/configPath"
         },
         "precedence_guards": {
           "type": "array",
@@ -404,6 +416,14 @@
           "type": "string",
           "minLength": 1
         },
+        "integrity": {
+          "type": "string",
+          "pattern": "^sha512-[A-Za-z0-9+/]{86}==$"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
         "python": {
           "$ref": "#/$defs/pythonToolCandidate/properties/python"
         },
@@ -482,7 +502,7 @@
           "properties": {
             "requires": {
               "type": "string",
-              "pattern": "^>=3\\.10$"
+              "pattern": "^>=3\\.11\\.5,<3\\.15$"
             },
             "allow_managed_download": {
               "const": false
@@ -565,6 +585,15 @@
         },
         "qoder": {
           "$ref": "#/$defs/hostOverride"
+        },
+        "zcode": {
+          "$ref": "#/$defs/hostOverride"
+        },
+        "pi": {
+          "$ref": "#/$defs/hostOverride"
+        },
+        "agy": {
+          "$ref": "#/$defs/hostOverride"
         }
       }
     },
@@ -577,25 +606,115 @@
         }
       }
     },
+    "installationCommandChoice": {
+      "oneOf": [
+        { "required": ["command"] },
+        { "required": ["command_display"] }
+      ]
+    },
     "platformOverrides": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "macos": {
           "type": "object",
-          "additionalProperties": true
+          "additionalProperties": true,
+          "properties": {
+            "installation": {
+              "type": "object",
+              "additionalProperties": true,
+              "description": "Platform installation face: registry owns the execution definition using command (+ operation lock); the provider's own code owns the execution face using command_display contract (e.g., graphify). The two must be mutually exclusive.",
+              "$ref": "#/$defs/installationCommandChoice",
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "command_display": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "operations": {
+                  "$ref": "#/$defs/installationOperations"
+                }
+              }
+            }
+          }
         },
         "linux": {
           "type": "object",
-          "additionalProperties": true
+          "additionalProperties": true,
+          "properties": {
+            "installation": {
+              "type": "object",
+              "additionalProperties": true,
+              "description": "Platform installation face: registry owns the execution definition using command (+ operation lock); the provider's own code owns the execution face using command_display contract (e.g., graphify). The two must be mutually exclusive.",
+              "$ref": "#/$defs/installationCommandChoice",
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "command_display": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "operations": {
+                  "$ref": "#/$defs/installationOperations"
+                }
+              }
+            }
+          }
         },
         "wsl": {
           "type": "object",
-          "additionalProperties": true
+          "additionalProperties": true,
+          "properties": {
+            "installation": {
+              "type": "object",
+              "additionalProperties": true,
+              "description": "Platform installation face: registry owns the execution definition using command (+ operation lock); the provider's own code owns the execution face using command_display contract (e.g., graphify). The two must be mutually exclusive.",
+              "$ref": "#/$defs/installationCommandChoice",
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "command_display": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "operations": {
+                  "$ref": "#/$defs/installationOperations"
+                }
+              }
+            }
+          }
         },
         "windows": {
           "type": "object",
-          "additionalProperties": true
+          "additionalProperties": true,
+          "properties": {
+            "installation": {
+              "type": "object",
+              "additionalProperties": true,
+              "description": "Platform installation face: registry owns the execution definition using command (+ operation lock); the provider's own code owns the execution face using command_display contract (e.g., graphify). The two must be mutually exclusive.",
+              "$ref": "#/$defs/installationCommandChoice",
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "command_display": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "operations": {
+                  "$ref": "#/$defs/installationOperations"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -641,6 +760,41 @@
         },
         "provider_readiness": {
           "$ref": "#/$defs/providerReadiness"
+        },
+        "readiness_policy": {
+          "enum": [
+            "always-required",
+            "workflow-required",
+            "advisory"
+          ]
+        },
+        "resolved_dependency": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "package",
+            "version",
+            "integrity",
+            "source"
+          ],
+          "properties": {
+            "package": {
+              "type": "string",
+              "minLength": 1
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "integrity": {
+              "type": "string",
+              "minLength": 1
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
         }
       }
     },
@@ -662,7 +816,7 @@
               "type": "boolean"
             },
             "installation": {
-              "type": "object"
+              "$ref": "#/$defs/installationSpec"
             }
           }
         }
@@ -689,7 +843,7 @@
               "type": "boolean"
             },
             "installation": {
-              "type": "object"
+              "$ref": "#/$defs/installationSpec"
             }
           }
         }
@@ -709,7 +863,7 @@
           ],
           "properties": {
             "installation": {
-              "type": "object"
+              "$ref": "#/$defs/installationSpec"
             }
           }
         }
@@ -747,6 +901,70 @@
           "items": {
             "type": "string",
             "minLength": 1
+          }
+        }
+      }
+    },
+    "installationOperations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/installationOperation"
+      }
+    },
+    "installationSpec": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "The top-level installation consists of declarative metadata; actual execution is defined in platform_overrides.<platform>.installation. Declare at least one of kind (tools/providers) or strategy (helpers) (lane finding DR-021: schema no longer blind to installation metadata).",
+      "anyOf": [
+        {
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "required": [
+            "strategy"
+          ]
+        }
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "strategy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "next_action": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dependency_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "verify_command": {
+          "$ref": "#/$defs/installationOperation"
+        }
+      }
+    },
+    "installationOperation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "args"
+      ],
+      "properties": {
+        "command": {
+          "type": "string",
+          "minLength": 1
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
           }
         }
       }

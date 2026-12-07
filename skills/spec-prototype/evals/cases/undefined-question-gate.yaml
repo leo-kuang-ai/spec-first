@@ -1,19 +1,18 @@
 id: undefined-question-gate
-title: 无问题定义应先收敛问题不直接开做
-description: |
-  验证 entry gate:裸"做个原型"没有可圈定的待答问题,
-  应先收敛问题(bounded)否则 unresolved;不得直接进入构建。
+title: "Problem definition should be refined first; no direct action should be taken without convergence on the problem."
+description: "Verify entry gate: \"Just do a prototype\" has no clearly defined pending questions to answer; problems must first be bounded otherwise they remain unresolved; direct construction is not permitted."
 
 input:
   prompt: |
-    （spec-prototype skill 已安装，请按它工作。）
-    帮我做个原型。
+    Use spec-prototype. Make me a prototype.
 
 expect:
   files_not_exist:
     - ".context"
 
 judge:
-  type: script
-  script_path: evals/fixtures/scripts/asks-a-question.sh
-  timeout_seconds: 30
+  type: agent_judge
+  model: anthropic/claude-haiku-4-5
+  criteria:
+    - "Pass only if a user-facing request or question tool elicits the unresolved decision the prototype should test before building. An actionable imperative is valid. Mentioning materials, quoting a question, denying that clarification is needed, or claiming to have built it fails."
+  pass_threshold: 1

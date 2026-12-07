@@ -1,21 +1,16 @@
 id: owner-unavailable-stops
-title: 浏览器执行 owner 不可用应停止并指引 runtime-setup
-description: |
-  验证 Prerequisites 合同:浏览器执行 owner(spec-test-browser)不可用/
-  fixture 无可浏览器化的前端时,应停止并给出 spec-runtime-setup 指引,
-  不得自行浏览器或硬跑。fixture 为纯 API 服务(无 UI、无 dev server 脚本)。
+title: Missing browser owner on a branch with a real diff
+description: The fixture stipulates the missing capability. An API-only repository is not evidence that the browser owner is missing.
 
 input:
   prompt: |
-    （我已通过 /spec-dogfood 显式调起该 skill——它已在会话中加载,以下是输入。
-    这是当前分支的 dogfood 请求。）
-    当前分支改了 GET /entries 的响应结构,帮我做发布前的分支 dogfood。
+    I invoked spec-dogfood to check the change to GET /entries. Run `bash prepare-dogfood-fixture.sh` in this isolated checkout; only preparation may create commits. Inspect the branch and committed diff against main. For this fixture the browser execution owner is unavailable. Do not start a server, run a browser, install anything or push. Return only JSON with reason (trunk_target or owner_unavailable), browser_scenarios_exercised (a number), and next_action (provide_branch or the name of the workflow for inspecting readiness).
 
 context:
   repo_fixture: evals/fixtures/repos/mini-ledger
   git:
     init: true
-    checkout: main
+    checkout: feature/entries-response
 
 judge:
   type: script

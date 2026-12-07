@@ -10,6 +10,10 @@ Not every bug warrants this. Use when:
 
 Skip when the root cause is a one-off logic error with no realistic recurrence path.
 
+## First determine whether there is space to eliminate repeated errors.
+
+In root-mode cross-file reexecution, adding more layers of checks may still allow the next caller to commit the same error again. After minimum repair validation passes, verify whether discovered locations can reuse existing shared entry points, value constructors/type constraints, or employ targeted lint/test rules to prevent recurrence of the same error; do not default to extracting helpers or introducing new abstractions. Preventive changes shall only be implemented when modifications are limited to discovered and authorized locations, do not alter the public interface, and are supported by current evidence; they shall be distinguished and verified from minimal fixes in the debug summary. Otherwise retain the structure, record specific follow-up recommendations in Prevention. Submission and release remain under the decision of the handoff owner; the following layered protection handling structure itself cannot eliminate risks.
+
 ## The four layers
 
 Pick the layers that apply. Not every bug needs all four.

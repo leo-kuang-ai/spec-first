@@ -27,7 +27,7 @@ validation:
   spec_id: matched | missing | mismatch | not_checked
   source_plan_hash: matched | missing | mismatch | unavailable | not_checked
   hash_tool: available | unavailable
-  source_plan_path: resolved | missing | invalid
+  source_plan_path: resolved | missing | invalid | not_checked
   task_pack_contract: valid | invalid | not_checked
 orientation:
   provider: direct-repo-reads | lsp | mixed | skipped
@@ -52,7 +52,11 @@ Every branch maps to either an output artifact or an explicit no-artifact rule. 
 
 ## Deterministic Validation Rule
 
-Before filling `deterministic_handoff` and the `validation:` block, you must actually run the deterministic CLI and transcribe its result, not assert it from inspection.
+Before reporting `deterministic_handoff: true` or a populated `validation:` block, actually run the deterministic CLI and transcribe its result, not assert it from inspection.
+
+When validation was not performed or produced no usable CLI JSON, use `validation: null` and `deterministic_handoff: false`. Record the precise reason in `orientation.limitations` and `reason`: for example, execution prohibited by the assigned read-only scope, no task artifact on a skip branch, or an observed unavailable command. Do not label a prohibited but unprobed tool `hash_tool: unavailable`, or direct source reading `source_plan_path: resolved` inside a fabricated validation object. Select the existing branch and reason code that fit the actual limitation; a missing proof result never permits executable task-pack handoff.
+
+This is a reporting clarification for the workflow envelope, not a change to the task-pack schema or CLI response. Consumers treat null validation as no deterministic evidence and obtain a real CLI receipt before execution. When valid CLI JSON is available, copy its complete validation object unchanged, including negative or `not_checked` fields; do not replace a real failed result with null.
 
 Run:
 
@@ -81,7 +85,7 @@ Copy `deterministic_handoff` and each `validation` field from the CLI JSON outpu
 
 Use `next_action: review-task-pack` as the decisive handoff recommendation for high-risk task packs.
 
-Choose it when the pack contains `review_gate: required` tasks, touches shared contracts, public workflow prose, source/runtime boundaries, security/release/CI surfaces, or has enough tasks/dependencies that semantic drift or over-splitting would be costly. The output must include one concrete reason and the copy-ready current-host document-review invocation `spec-doc-review mode:headless mutation:report-only output:json roster:full <task-pack-path>` for this task pack. This shared reference owns the handoff semantics, not the per-host entrypoint mapping. `mutation:report-only` 保持 derived artifact byte-preserving；`output:json` 提供可验证的 `task_pack_outcome`；`roster:full` 保留所有 qualified high-risk lenses，三者都不构成 subagent dispatch authority。不得只消费自由文本 `Review complete`。
+Choose it when the pack contains `review_gate: required` tasks, touches shared contracts, public workflow prose, source/runtime boundaries, security/release/CI surfaces, or has enough tasks/dependencies that semantic drift or over-splitting would be costly. The output must include one concrete reason and the copy-ready current-host document-review invocation `spec-doc-review mode:headless mutation:report-only output:json roster:full <task-pack-path>` for this task pack. This shared reference owns the handoff semantics, not the per-host entrypoint mapping. `mutation:report-only` preserves derived artifact byte-for-byte; `output:json` provides a verifiable `task_pack_outcome`; `roster:full` retains all qualified high-risk lenses; none of the three grants subagent dispatch authority. Do not consume free text `Review complete` alone.
 
 For a high-risk pack that resolves to `review-task-pack`, do not dispatch by default. Continue directly into the current host's document review without a separate confirmation step only under all of these conditions:
 
@@ -90,7 +94,7 @@ For a high-risk pack that resolves to `review-task-pack`, do not dispatch by def
 - the current session is an interactive host that exposes the current host's document-review entrypoint,
 - the continuation targets exactly the doc-review of the just-written task pack; do not chain any further workflow, and do not invoke document review through a worker/persona dispatch surface.
 
-When continuing, invoke `spec-doc-review mode:headless mutation:report-only output:json roster:full <task-pack-path>`, then parse exactly one JSON object and report that outcome alongside this envelope。先 fail closed 校验 `output_mode: json`、`mutation_policy: report-only`、`mutation_reason: task-pack-derived-artifact`、`review_status: complete`、`fixes_applied: 0`、`terminal_signal: Review complete`，并确认 `task_pack_outcome.source_plan` 与本次 deterministic receipt 的 `source_plan.path` 相同；任一字段缺失、类型错误或不匹配都按 `incomplete` 停止，不能升级 handoff。只有上述 envelope 合同成立，且 `task_pack_outcome.review_result: passed`、`task_pack_outcome.next_action: spec-work-task-pack`、`task_pack_outcome.deterministic_handoff: true` 与 `task_pack_outcome.task_pack_validity: valid` 同时成立时，当前 envelope 才可把 `semantic_posture` 设为 `reviewed-existing` 并交给 `spec-work`。`blocked` 跟随 outcome 返回 `spec-write-tasks` 或 `spec-plan`；`incomplete` 必须停止，不得升级 handoff。`terminal_signal` 是完整 envelope 的必要字段，但单独的 `Review complete` 永远不是 execution handoff 证据。
+When continuing, invoke `spec-doc-review mode:headless mutation:report-only output:json roster:full <task-pack-path>`, then parse exactly one JSON object and report that outcome alongside this envelope. First perform a fail-closed validation of the following fields: `output_mode: json`, `mutation_policy: report-only`, `mutation_reason: task-pack-derived-artifact`, `review_status: complete`, `fixes_applied: 0`, `terminal_signal: Review complete`; ensure that `task_pack_outcome.source_plan` matches the `source_plan.path` of the current deterministic receipt; if any field is missing, incorrectly typed, or mismatched, terminate with `incomplete` and do not proceed to handoff. The current envelope may set `semantic_posture` to `reviewed-existing` and pass it to `spec-work` only if the above envelope contract is established, and all of the following conditions are simultaneously met: `task_pack_outcome.review_result: passed`, `task_pack_outcome.next_action: spec-work-task-pack`, `task_pack_outcome.deterministic_handoff: true`, and `task_pack_outcome.task_pack_validity: valid`. `blocked` follows outcome to return `spec-write-tasks` or `spec-plan`; `incomplete` must be halted and not escalated handoff. `terminal_signal` is a required field for a complete envelope, but `Review complete` alone is never conclusive evidence of execution handoff.
 
 This is bounded auto-continuation, not general workflow chaining: it covers only the single write-tasks -> doc-review edge for high-risk packs, and `spec-write-tasks` still does not become an orchestrator or execution state machine. Set `dispatch_authorization: authorized` only when the explicit authorization condition is met. When any condition is not met, surface the `review-task-pack` recommendation in the returned envelope, and let the caller decide.
 

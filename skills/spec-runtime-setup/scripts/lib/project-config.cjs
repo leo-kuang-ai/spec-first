@@ -1,5 +1,6 @@
 'use strict';
 
+const { renderCommand } = require('./command-display.cjs');
 const crypto = require('node:crypto');
 const childProcess = require('node:child_process');
 const fs = require('node:fs');
@@ -71,12 +72,9 @@ function isFile(filePath) {
   }
 }
 
-function quoteCommandArgument(value) {
-  return `"${String(value).replaceAll('"', '\\"')}"`;
-}
-
-function projectConfigNextAction(root, flag) {
-  return `spec-runtime-setup --project-config ${flag} --repo ${quoteCommandArgument(root)}`;
+function projectConfigNextAction(root, flag, targetKind) {
+  const targetFlag = targetKind === 'non-git-folder' ? '--folder' : '--repo';
+  return renderCommand(['spec-runtime-setup', '--project-config', flag, targetFlag, root]);
 }
 
 function workspaceRelativePath(root, target) {
@@ -90,6 +88,19 @@ function gitIgnores(root, filePath) {
     { encoding: 'utf8', windowsHide: true },
   );
   return !result.error && result.status === 0;
+}
+
+function assertIgnoreRuleCanBeAdded(root, localPath) {
+  const options = { cwd: root, encoding: 'utf8', windowsHide: true };
+  const tracked = childProcess.spawnSync('git', ['ls-files', '--error-unmatch', '--', localPath], options);
+  if (tracked.status === 0) throw reasonError('local-config-already-tracked', 'Review the tracked local configuration before changing ignore rules.');
+  const matching = childProcess.spawnSync('git', ['check-ignore', '-v', '-z', '--stdin'], { ...options, input: `${localPath}\0` });
+  if (tracked.status !== 1 || ![0, 1].includes(matching.status)) {
+    throw reasonError('local-config-ignore-unverified', 'Git could not verify the effective ignore rules.');
+  }
+  if (matching.stdout.split('\0')[2]?.startsWith('!')) {
+    throw reasonError('local-config-explicitly-included', 'Review the existing Git inclusion rule; setup has not overridden it.');
+  }
 }
 
 function inspectLocalConfigContent(raw, localPath = '.spec-first/config.local.yaml') {
@@ -162,7 +173,7 @@ function inspectLocalConfigContent(raw, localPath = '.spec-first/config.local.ya
   };
 }
 
-function inspectProjectConfig({ repoRoot, templatePath }) {
+function inspectProjectConfig({ repoRoot, templatePath, targetKind }) {
   if (!repoRoot || !isDirectory(repoRoot)) {
     return {
       schema_version: 'project-local-config-status.v1',
@@ -188,7 +199,7 @@ function inspectProjectConfig({ repoRoot, templatePath }) {
   const localValidation = localPresent
     ? inspectLocalConfigContent(fs.readFileSync(localPath, 'utf8'), workspaceRelativePath(root, localPath))
     : null;
-  const gitignore = readIfExists(gitignorePath) || '';
+  if (fs.existsSync(gitignorePath) && !isFile(gitignorePath)) throw reasonError('local-config-ignore-unreadable', 'Expected .gitignore to be a regular file.');
   const legacyMarkdownPresent = isFile(legacyMarkdownPath);
   const exampleStatus = example === null
     ? 'missing'
@@ -196,7 +207,7 @@ function inspectProjectConfig({ repoRoot, templatePath }) {
   let gitignoreStatus = 'not-applicable';
   if (localPresent) {
     gitignoreStatus = gitIgnores(root, localPath) ? 'ignored' : 'missing';
-  } else if (gitignore.split(/\r?\n/).includes(LOCAL_CONFIG_RULE)) {
+  } else if (gitIgnores(root, localPath)) {
     gitignoreStatus = 'ready-for-local-config';
   }
   const status = localValidation && localValidation.status === 'invalid'
@@ -220,7 +231,7 @@ function inspectProjectConfig({ repoRoot, templatePath }) {
       status: exampleStatus,
       next_action: exampleStatus === 'current'
         ? null
-        : projectConfigNextAction(root, '--refresh-example'),
+        : projectConfigNextAction(root, '--refresh-example', targetKind),
     },
     local_config: {
       path: localPath,
@@ -234,7 +245,7 @@ function inspectProjectConfig({ repoRoot, templatePath }) {
       path: gitignorePath,
       status: gitignoreStatus,
       next_action: gitignoreStatus === 'missing'
-        ? projectConfigNextAction(root, '--ensure-gitignore')
+        ? projectConfigNextAction(root, '--ensure-gitignore', targetKind)
         : null,
     },
     legacy_markdown_config: {
@@ -287,7 +298,7 @@ function atomicWriteContained(root, filePath, contents, reasonCode) {
     fs.renameSync(tempPath, target);
     fs.chmodSync(target, existingMode);
   } catch (error) {
-    try { fs.rmSync(tempPath, { force: true }); } catch (_cleanupError) { /* 保留主错误 */ }
+    try { fs.rmSync(tempPath, { force: true }); } catch (_cleanupError) { /* Preserve the original error. */ }
     throw error;
   }
 }
@@ -344,11 +355,14 @@ function applyProjectConfig({ plan, templatePath }) {
         result.project.local_config_gitignore_status = 'not-applicable-non-git-folder';
       } else {
         const current = readIfExists(target) || '';
-        if (current.split(/\r?\n/).includes(LOCAL_CONFIG_RULE)) {
+        const localPath = '.spec-first/config.local.yaml';
+        if (gitIgnores(root, localPath)) {
           result.project.local_config_gitignore_status = 'already-present';
         } else {
+          assertIgnoreRuleCanBeAdded(root, localPath);
           const prefix = current.length > 0 && !current.endsWith('\n') ? `${current}\n` : current;
           atomicWriteContained(root, target, `${prefix}${LOCAL_CONFIG_RULE}\n`, 'gitignore-symlink-escape');
+          if (!gitIgnores(root, localPath)) throw reasonError('local-config-ignore-unverified', 'Git still reports the local configuration as not ignored.');
           result.project.local_config_gitignore_status = 'added';
         }
       }

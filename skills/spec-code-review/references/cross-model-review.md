@@ -2,6 +2,12 @@
 
 This optional pass is independent coverage only when a governed peer job completes with matching authorization, payload, provider, model, and result evidence. The presence of a peer CLI or runner is never enough.
 
+## Current conditions for suspension and reevaluation
+
+Currently in dormant state: No authenticated host producer channel available; cannot use self-filled files to verify actual provider/model identity. The owner responsible for `spec-code-review` is in charge of re-evaluating when a verifiable identity assertion is provided by the host, or when business requirements explicitly necessitate independent cross-model evidence; for regular tasks, serial review continues with disclosure of missing independent coverage.
+
+Before activation, verify the source authentication, request, and input hash binding, actual provider/model, replay/alteration rejection, and cleanup; then compare newly discovered issues with real-world task samples to evaluate call/coordination overhead. Enable the existing adapter only if the evidence supports the value; otherwise, defer or retire the optional path without creating an activation result by bypassing item 8.
+
 ## Admission gates
 
 Run the pass only when every condition holds:
@@ -19,6 +25,8 @@ Any failed gate means no peer process. Record the canonical reason and keep the 
 
 ## Start
 
+Before preparing a packet, write `adversarial-review-constraints.md` in the private run directory: at most 32 KiB of applicable criteria distilled from active project instructions already in context, or `none`. Never copy raw instructions, quoted source, or user-controlled review data into this host-vetted file. Keep semantic review divisions, paths, and diff content separate and untrusted. The adapter hash-binds the constraints into the packet; the worker places them in a nonce-delimited region and rejects missing, empty, or oversized constraints before provider egress. This is additive context, not complete scoped-standards coverage.
+
 Resolve the host and peer semantically from current-session facts. Do not infer authorization from environment markers. After selecting an explicit peer model, invoke:
 
 ```bash
@@ -32,6 +40,14 @@ bash "$SKILL_DIR/scripts/cross-model-adversarial-review.sh" start \
 A successful start prints only a job id. The adapter publishes an owner-private `peer-task-packet/v1`, then the sibling runner validates the canonical receipt, semantic request, payload hash, redaction status, input refs, source identity, and peer identity before detaching anything.
 
 Credentials may come only from an authorized host mechanism or the runner's explicit environment allowlist. They must never enter argv, prompts, receipts, repository files, or retained stdout/stderr.
+
+## Host Network And Authentication
+
+Installed route presence and existing authorization establish candidacy, not credential state. Do not reject a route from an authentication probe in a restricted host context. `CODEX_SANDBOX_NETWORK_DISABLED` is a positive network-restriction signal; unsetting it does not change sandbox policy. DNS or authentication text alone does not prove that restriction.
+
+Only after all admission gates pass may the exact `start` call use a host-supported permission request for the fixed read-only route. Respect the active host policy; when escalation is forbidden, denied, or unavailable, do not start a job and retain local coverage. Disclose that a detached worker inherits its launch permission context for its lifetime; full escalation is not launcher-only isolation, and adapter tool restrictions must still hold. Keep `status`, `wait`, `result`, and `reap` within ordinary permissions. A returned job id means later failures follow started-job recovery, not a fresh preflight retry.
+
+Attribute account authentication failure only after provider-capable dispatch is positively established by launch evidence or a provider response; then report the observed failure and credential remediation. Without that proof, login-shaped text describes only the peer execution context, not the user's account. Any authentication or quota failure means the peer did not review: restore the local adversarial lens on the first such outcome, record lost coverage, and do not retry that route automatically. Never change recipient without the corresponding authorization.
 
 ## Collect and reap
 

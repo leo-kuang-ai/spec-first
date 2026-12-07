@@ -44,7 +44,7 @@ The core fields below are required for executable handoff and are validated by `
 
 ### Human-Readable Frontmatter
 
-These fields improve review and regeneration quality, but current deterministic validation does not prove them:
+These fields improve review and regeneration quality. Validation checks the optional `target_repo` path mechanically; it does not prove the semantic adequacy of these declarations:
 
 | Field | Meaning |
 | --- | --- |
@@ -58,6 +58,14 @@ These fields improve review and regeneration quality, but current deterministic 
 `source_plan_hash` must be produced by `spec-first tasks hash <plan-path> --repo <artifact-root> --json` using canonical source plan body hashing: UTF-8 text, normalized newlines, complete frontmatter removed when present, and the remaining Markdown body hashed without section extraction or whitespace collapsing. Copy the command's artifact-root-relative POSIX `source_plan` field into task-pack metadata; `plan_path` is an absolute compatibility diagnostic, not portable identity.
 
 Resolve both hash and validation operands under the same existing directory passed as `--repo <artifact-root>`. The CLI reports canonical `artifact_root`; validation temporarily also reports same-value `repo_root` as a compatibility alias. Neither field selects the downstream mutation repository.
+
+### Mutation path facts
+
+Task files resolve relative to the selected mutation repository: task `target_repo` overrides task-pack frontmatter, which otherwise inherits source-plan `target_repo`. A declared target must resolve to a Git repository root inside the artifact root; `.` or the artifact root's own basename identifies that root. Missing declarations retain the single-root compatibility interpretation. In a parent workspace, the producer and Work owner must supply the child target explicitly rather than treating this fallback as mutation authority.
+
+Validation checks each file and every existing ancestor with the shared path owner, including future files and dangling links. Git metadata, secret-denied paths, and managed runtime surfaces are not ordinary task source files. The runtime denylist is shared across CLI consumers and includes current OpenCode, ZCode, and Pi surfaces; it does not claim all files under a host directory are generated.
+
+The additive `execution_focus[].resolved_target_repo` receipt field records the actual root used for path checks. Work must reconcile it with the authorized target and current Git identity before mutation. Revalidate if the target declaration, directory/link structure, or checkout changes. These are deterministic path facts, not scope approval, worker isolation, or semantic execution readiness. Same-wave file overlap uses the resolved repository plus file path, so equal relative names in different repositories do not collide.
 
 If the current environment cannot produce a verifiable hash, do not write an executable handoff. A draft/non-executable task pack is allowed only when:
 
@@ -100,7 +108,7 @@ Traceability Matrix makes requirement / source unit / task / validation coverage
 ```md
 | Source | Requirement / Acceptance | Task(s) | Validation |
 | --- | --- | --- | --- |
-| U1 | R1, AE1 | T001, T002 | unit tests + smoke path |
+| U1 | R1 | T001 | Verify current task package is available; expired task packages are rejected |
 ```
 
 Rules:
@@ -146,16 +154,15 @@ Executable task packs must include exactly one fenced JSON block under `## Task 
       "task_id": "T001",
       "source_unit": "U1",
       "requirement_refs": ["R1"],
-      "goal": "Validate task pack identity, freshness, and structure.",
+      "goal": "Validate the source, version, and structure of the task pack.",
       "dependencies": [],
-      "files": ["src/cli/task-pack.js"],
-      "expected_side_effects": ["package-lock.json"],
-      "test_focus": "Valid and stale task pack validation.",
-      "done_signal": "Validator tests pass.",
+      "files": ["src/cli/task-pack.js", "tests/unit/task-pack-command.test.js"],
+      "test_focus": "Check a current task pack and a stale pack whose source plan has changed.",
+      "done_signal": "The current pack passes validation; the stale pack is rejected for execution.",
       "wave": 1,
       "review_gate": "required",
-      "review_focus": "Review task-pack validator compatibility and source-plan boundary.",
-      "stop_if": "Validation requires judging task splitting quality or changing source-plan scope."
+      "review_focus": "Check that valid task packs still pass the new validation.",
+      "stop_if": "Stop if the source plan's scope must change or the validator would have to judge task decomposition."
     }
   ]
 }
@@ -205,31 +212,23 @@ These fields should be added when useful for context compression, review, or wor
 
 ### Recommended Human-Readable Task Card Example
 
-```md
-- T001
-  source_unit: U1
-  goal: Establish the core data structure and boundary contract
-  dependencies: []
-  files:
-    - src/cli/task-pack.js
-    - tests/unit/task-pack-command.test.js
-  expected_side_effects:
-    - package-lock.json
-  requirement_refs:
-    - R1
-  context_refs:
-    - docs/plans/example-plan.md#U2-Task-pack-source-plan-focused-read
-    - skills/spec-work/SKILL.md#Phase-1-Quick-Start
-    - tests/unit/spec-work-contracts.test.js
-  entry_hint: Start with the plan's Requirements and Scope Boundaries
-  test_focus: Minimal happy path for core behavior
-  done_signal: Relevant tests pass and the boundary is stable
-  parallelizable: false
-  risk_note: Core structure drift would affect later tasks
-  review_gate: required
-  review_focus: Check source-plan authority, validator compatibility, and scope expansion risks
-  stop_if: A new public entrypoint, config key, or durable state file is needed but absent from the plan
-  wave: 1
+When writing cards, extract the scope, acceptance, review, and stop conditions from the corresponding JSON task. Before handover, compare the two views; if any differences would alter the executor's actions, correct the card first before handing over. CLI does not validate free text.
+
+```yaml
+task_id: T001
+source_unit: U1
+requirement_refs: [R1]
+goal: Validate the source, version, and structure of the task pack.
+dependencies: []
+files:
+  - src/cli/task-pack.js
+  - tests/unit/task-pack-command.test.js
+test_focus: Check a current task pack and a stale pack whose source plan has changed.
+done_signal: The current pack passes validation; the stale pack is rejected for execution.
+review_gate: required
+review_focus: Check that valid task packs still pass the new validation.
+stop_if: Stop if the source plan's scope must change or the validator would have to judge task decomposition.
+wave: 1
 ```
 
 ## Orientation Evidence

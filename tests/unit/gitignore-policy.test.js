@@ -22,6 +22,9 @@ describe('spec-first gitignore policy', () => {
       '.claude/tasks/',
       '.claude/worktrees/',
       '.qoder/settings.local.json',
+      '.agents/spec-first/agy/mcp-owner-*.json',
+      '.agents/spec-first/agy/mcp-calls.json',
+      '.agents/spec-first/agy/mcp-control.original',
       '.spec-first/*.local.yaml',
       '.spec-first/config.local.yaml',
       '.spec-first/config/*.json',
@@ -116,7 +119,7 @@ describe('spec-first gitignore policy', () => {
     );
     const manual = normalizeLineEndings(
       fs.readFileSync(
-        path.join(REPO_ROOT, 'docs', '05-用户手册', '12-gitignore参考.md'),
+        path.join(REPO_ROOT, 'docs', 'user-guide', '12-gitignore参考.md'),
         'utf8',
       ),
     );

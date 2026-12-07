@@ -14,6 +14,7 @@ const {
   summarizeOperationPlan,
 } = require('../state');
 const { getAdapter, getPlatformDisplayName, getSupportedPlatforms } = require('../adapters');
+const { formatSupportedHostFlags } = require('../helpers/supported-host-flags');
 const { resolveUserLanguage } = require('../cli-lang');
 
 // 用户旅程文案双语；usage/help、legacy state 与 workspace-graph 等技术诊断输出保留英文。
@@ -88,7 +89,7 @@ function runClean(argv, deps = {}) {
   const selectedPlatforms = selectedHostPlatforms(parsed);
   const platformSelected = selectedPlatforms.length > 0;
   if (!platformSelected || parsed.unknown.length > 0) {
-    console.error('Usage: spec-first clean (--claude|--codex|--cursor|--kiro|--qoder|--opencode|--zcode|--pi) [--dry-run]');
+    console.error(`Usage: spec-first clean ${formatSupportedHostFlags('paren')} [--dry-run]`);
     console.error('   or: spec-first clean --workspace-graph [--repos a,b] [--dry-run]');
     return 2;
   }
@@ -103,7 +104,25 @@ function runClean(argv, deps = {}) {
   const messages = CLEAN_MESSAGES[
     (deps.resolveLang || resolveUserLanguage)() === 'en' ? 'en' : 'zh'
   ];
-  const projectRoot = process.cwd();
+  const projectRoot = platform === 'agy' ? fs.realpathSync(process.cwd()) : process.cwd();
+  if (platform === 'agy' && !parsed.dryRun) {
+    const { withAgyConfigLock } = require('../../../skills/spec-runtime-setup/scripts/lib/host-config.cjs');
+    try {
+      return withAgyConfigLock(projectRoot, (apply) => {
+        if (apply) return cleanPlatform(projectRoot, adapter, parsed, messages, apply);
+        console.log(messages.noAssets);
+        return 0;
+      });
+    } catch (error) {
+      console.error(`agy 清理未完成。${error.message}`);
+      return 1;
+    }
+  }
+  return cleanPlatform(projectRoot, adapter, parsed, messages);
+}
+
+function cleanPlatform(projectRoot, adapter, parsed, messages, applyAgyConfig) {
+  const platform = adapter.id;
   let state;
   try {
     state = readState(projectRoot, adapter);
@@ -149,6 +168,7 @@ function runClean(argv, deps = {}) {
   }
 
   const cleanPlan = buildCleanPlan(projectRoot, state, adapter);
+  if (platform === 'agy' && !cleanAgyMcp(projectRoot, parsed.dryRun, applyAgyConfig)) return 1;
   if (parsed.dryRun) {
     printCleanSummary(platform, cleanPlan, { mode: 'dry-run', messages });
     return 0;
@@ -161,6 +181,36 @@ function runClean(argv, deps = {}) {
   console.log(messages.removed(getPlatformDisplayName(platform)));
   console.log('Custom assets outside the spec-first managed set were left untouched.');
   return 0;
+}
+
+function cleanAgyMcp(root, dryRun, applyHostConfig) {
+  const { CONFIG, CONTROL_BACKUP, currentServers, hasControlBackup, hasOwnership } = require('../../../skills/spec-runtime-setup/scripts/lib/agy-project.cjs');
+  try {
+    if (hasControlBackup(root)) throw new Error(`请先复验以恢复项目配置，备份位于 ${CONTROL_BACKUP}`);
+    const servers = currentServers(root);
+    for (const [key, server] of Object.entries(servers)) {
+      if (!server || !hasOwnership(root, key, server)) continue;
+      console.log(`${dryRun ? '将清理' : '清理'} ${CONFIG} · ${key}`);
+      if (dryRun) continue;
+      const configPath = path.join(root, CONFIG);
+      const project = { config_path: configPath, config_format: 'json', scope: 'project' };
+      const result = applyHostConfig({
+        operation: 'remove',
+        target: {
+          ...project, ok: true, authority_confirmed: true, host: 'agy',
+          key, server, containment_root: root, canonical_root: root,
+          resolved_targets: { project },
+        },
+      });
+      if (!result.ok && result.reason_code !== 'host-config-uninstall-conflict') {
+        throw new Error(result.reason_code);
+      }
+    }
+    return true;
+  } catch (error) {
+    console.error(`agy MCP 清理未完成。${error.message}。检查 ${CONFIG} 后重试 spec-first clean --agy。`);
+    return false;
+  }
 }
 
 function tryReadRawManagedState(projectRoot, adapter) {
@@ -547,7 +597,7 @@ function printHelp() {
     '🧹 spec-first clean',
     '',
     '📘 Usage:',
-    '  spec-first clean (--claude|--codex|--cursor|--kiro|--qoder|--opencode|--zcode|--pi) [--dry-run]',
+    `  spec-first clean ${formatSupportedHostFlags('paren')} [--dry-run]`,
     '  spec-first clean --workspace-orphans [--confirm]',
     '  spec-first clean --workspace-graph [--repos a,b] [--dry-run]',
     '',
@@ -555,7 +605,7 @@ function printHelp() {
     'Workspace graph cleanup removes managed per-requirement graph assets (child .codegraph/, exclude block, graphify hooks, workspace graphify-out/, routing markers) without touching host runtime mirrors.',
     '',
     '🔗 Repository:',
-    '  https://github.com/sunrain520/spec-first',
+    '  https://github.com/leo-kuang-ai/spec-first',
   ].join('\n'));
 }
 
@@ -618,6 +668,11 @@ function buildRuntimeCleanupPreview(projectRoot, adapter) {
         ),
     );
   }
+  if (adapter.id === 'agy') {
+    const { projectReceiptPaths } = require('../../../skills/spec-runtime-setup/scripts/lib/agy-project.cjs');
+    operations.push(...projectReceiptPaths(fs.realpathSync(projectRoot)).map((relativePath) =>
+      buildRelativeOperation('remove_file', relativePath, 'agy_mcp_project_receipt')));
+  }
   operations.push(...adapter.planRuntimeFilesRemoval(projectRoot).operations);
 
   return {
@@ -632,13 +687,13 @@ function classifySharedInstructionConsumers(projectRoot, adapter) {
     .filter((platform) => platform !== adapter.id)
     .map((platform) => getAdapter(platform))
     .filter((candidate) => candidate.instructionFile === adapter.instructionFile)
-    .map((candidate) => classifyInstructionConsumer(projectRoot, candidate));
+    .map((candidate) => classifyInstructionConsumer(projectRoot, candidate, adapter));
 }
 
-function classifyInstructionConsumer(projectRoot, adapter) {
+function classifyInstructionConsumer(projectRoot, adapter, cleaningAdapter) {
   const statePath = path.join(projectRoot, adapter.stateFile);
   if (!fs.existsSync(statePath)) {
-    if (hasManagedRuntimeSurface(projectRoot, adapter)) {
+    if (hasManagedRuntimeSurface(projectRoot, adapter, cleaningAdapter)) {
       return {
         platform: adapter.id,
         status: 'uncertain',
@@ -667,14 +722,22 @@ function classifyInstructionConsumer(projectRoot, adapter) {
   }
 }
 
-function hasManagedRuntimeSurface(projectRoot, adapter) {
+function managedRuntimeRoots(adapter) {
   return [...new Set([
     adapter.managedRoot,
     adapter.commandRoot,
     adapter.skillsRoot,
     adapter.workflowsRoot,
     adapter.agentsRoot,
-  ].filter(Boolean))].some((relativePath) => fs.existsSync(path.join(projectRoot, relativePath)));
+  ].filter(Boolean))];
+}
+
+function hasManagedRuntimeSurface(projectRoot, adapter, cleaningAdapter) {
+  const cleaningRoots = new Set(managedRuntimeRoots(cleaningAdapter));
+  // 当前宿主共享的目录不能单独证明另一个无状态宿主仍已安装。
+  return managedRuntimeRoots(adapter)
+    .filter((relativePath) => !cleaningRoots.has(relativePath))
+    .some((relativePath) => fs.existsSync(path.join(projectRoot, relativePath)));
 }
 
 function buildSharedInstructionDiagnostics(adapter, consumers) {
@@ -721,6 +784,7 @@ function printCleanSummary(platform, cleanPlan, { mode, messages = CLEAN_MESSAGE
   const emptyRootCount = cleanPlan.emptyRootPlan.summary.remove_empty_root || 0;
 
   console.log(`${dryRun ? messages.dryRunLabel : messages.applyLabel} (${platform})`);
+  console.log('范围：仅当前项目所选宿主的受管投射；不会卸载 npm 包或宿主插件，也不会删除个人配置。包或插件卸载请使用原安装渠道。');
   console.log(dryRun ? messages.wouldRemove(removeCount) : messages.removing(removeCount));
   for (const operation of cleanPlan.managedPlan.operations) {
     console.log(`  - ${operation.path}`);
@@ -734,7 +798,7 @@ function printCleanSummary(platform, cleanPlan, { mode, messages = CLEAN_MESSAGE
   for (const operation of cleanPlan.runtimeCleanup.operations.filter((entry) => entry.kind === 'update_file')) {
     console.log(`  - ${operation.path}`);
   }
-  for (const diagnostic of cleanPlan.runtimeCleanup.diagnostics || []) {
+  for (const diagnostic of [...(cleanPlan.managedPlan.diagnostics || []), ...(cleanPlan.runtimeCleanup.diagnostics || [])]) {
     console.log(`[${diagnostic.code}] ${diagnostic.message}`);
   }
   if (dryRun) {

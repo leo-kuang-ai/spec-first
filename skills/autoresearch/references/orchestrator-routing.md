@@ -14,7 +14,9 @@
 | `what-to-build` | what should I build, ideas, improvements, PRD, roadmap | dispatch | improve |
 | `decide-design` | which approach, compare options, design decision, architecture choice | dispatch | reason |
 
-Keyword matching is fuzzy — partial matches and synonyms qualify. When a goal matches multiple archetypes, prefer the more specific one (fix-broken over explore; ship-ready over fix-broken if "ship" is explicit). When ambiguous, show the top two candidates in the upfront confirm and let the user choose.
+`classify` returns only keyword-matched facts (advisory JSON with `schema_version: 1`, fields: `status`, `requires_semantic_judgment`, `candidates[{archetype, mode, matched_keywords}]`). It does not output the final archetype/mode, does not handle negations, synonyms, or language understanding; candidate ordering has no priority, and no match returns an empty array. LLM reads the complete target and performs semantic classification based on entry point confirmation, without directly converting keywords into execution decisions.
+
+Compatibility note: The old two-column label/mode text output has been retired; consumers must parse the v1 JSON and perform semantic judgment, and must not write the first candidate into state. In the repository, consumers are assigned to the SKILL's Classify step; the format of the confirmed orchestrator-state remains unchanged.
 
 ## Router Decision Table
 
@@ -25,12 +27,16 @@ The `next-hop` subcommand of `scripts/orchestrate.sh` reads `orchestrator-state.
 | `errors > 0` in last handoff | handoff.json `findings` | `fix` |
 | regression verdict `UNSTABLE` | handoff.json `verdict` | `regression` |
 | `untested_gaps` flagged | handoff.json or units output | `debug` |
+| Consecutive 3 times units unknown | orchestrator-state.json | `BLOCKED` |
 | `pending_verify` true | orchestrator-state.json | `verify` (fresh independent acceptance check) |
-| predicate met | Success predicate command exit/output | `DONE` (exit loop) |
 | hop outcome `blocked` or `failed`, no retry route | orchestrator-state.json | `BLOCKED` (checkpoint + stop) |
+| Failed hop has retry route | orchestrator-state.json | retry route (cannot converge with old predicate) |
+| predicate met, and there are no of the above-mentioned signals to be processed | Success predicate command exit/output | `DONE` (exit loop) |
 | plateau detected | `scripts/orchestrate.sh plateau` | `PLATEAU` (stop + report) |
 | archetype pipeline has remaining steps | preset pipeline sequence | next preset step |
 | all preset steps exhausted, predicate not met | — | `regression` (convergence re-check) |
+
+`verdict` and `next-hop` share the pending signal determination: verify → `PENDING-VERIFY`, BLOCKED → `BLOCKED`, all others corrected/retried route → `INCOMPLETE`. Only the last hop with unresolved failure is blocked; progressed hops after recovery are not permanently blocked by historical failures.
 
 State signals are cheap reads — last `handoff.json` plus the regression verdict field and error count. No re-run of the full suite just to route.
 
@@ -75,7 +81,7 @@ Presets are starting pipelines. The router adapts per cycle from observed state 
 
 ## Glossary
 
-Terms used consistently across this file, SKILL.md, and orchestrator-state.json. Definitions live in CONTEXT.md.
+Terms below are used consistently across this file, SKILL.md, and orchestrator-state.json; this section owns their routing meaning.
 
 | Term | Short meaning |
 |---|---|

@@ -29,8 +29,8 @@ Spawned when the orchestrator identifies relevant patterns in the diff. The orch
 | Persona | Agent | Select when diff touches... |
 |---------|-------|---------------------------|
 | `security` | `security-reviewer` | Auth/tenant/resource authorization, untrusted model/tool/web outputs crossing into a reachable dangerous sink, credential handling, privileged agent/tool actions; not schema-only drift or unreachable dependency advisories |
-| `performance` | `performance-reviewer` | Database queries, ORM calls, loop-heavy data transforms, caching layers, async/concurrent code |
-| `api-contract` | `api-contract-reviewer` | Route definitions, serializer/interface changes, event schemas, exported type signatures, API versioning |
+| `performance` | `performance-reviewer` | Database/ORM query patterns, algorithmic complexity, large-scale transformation, batch processing/fan-out, or caching strategies have specific resource implications; mere async/concurrent execution or caching data structures is insufficient to address them. |
+| `api-contract` | `api-contract-reviewer` | Changes in external consumption such as route/request/response, serializer, event schema, API version, or evidence of downstream calls to public package signature; internal module exports alone are insufficient to trigger. |
 | `frontend-quality` | `frontend-quality-reviewer` | Internal-only diff review for user-visible forms/navigation/components, async state completeness, semantic HTML/ARIA, keyboard/focus, contrast, responsive/layout/motion; semantic activation, not file extension |
 | `data-migration` | `data-migration-reviewer` | Migration files, schema dumps (`db/schema.rb`, `structure.sql`), backfill scripts, data transformations — **not** model/query-only changes without migration artifacts |
 | `reliability` | `reliability-reviewer` | I/O/async failure handling, retry/timeout, correlation propagation, telemetry emission, alert owner/action/runbook, health checks; not pure in-memory transforms |

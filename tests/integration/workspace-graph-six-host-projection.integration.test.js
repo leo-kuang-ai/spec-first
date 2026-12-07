@@ -1,6 +1,6 @@
 'use strict';
 
-// D6 — six-host `spec-first init` projection of the per-requirement workspace
+// D6 — `spec-first init` projection of the per-requirement workspace
 // graph surface. Runs in a clean sandbox (never against the dirty working tree).
 // Asserts each host mirror of `spec-runtime-setup` carries the new workspace-graph
 // modules + SKILL docs, and doctor reports no drift for that host.
@@ -98,8 +98,8 @@ function runProjectedSetup(setupRoot, args, sandbox) {
   });
 }
 
-describe('D6 six-host workspace-graph projection', () => {
-  test('spec-first init projects workspace-graph modules + docs on all six hosts; doctor no drift', () => {
+describe('D6 workspace-graph projection across supported hosts', () => {
+  test('spec-first init projects workspace-graph modules and docs on every supported host without drift', () => {
     const sourceSkill = fs.readFileSync(path.join(repoRoot, 'skills', 'spec-runtime-setup', 'SKILL.md'), 'utf8');
     const sourceArgumentHint = sourceSkill.split('\n').find((line) => line.startsWith('argument-hint:')) || '';
     expect(sourceArgumentHint).toContain('--workspace-graph');
@@ -116,8 +116,9 @@ describe('D6 six-host workspace-graph projection', () => {
       'opencode',
       'zcode',
       'pi',
+      'agy',
     ]));
-    expect(platforms).toHaveLength(8);
+    expect(platforms).toHaveLength(9);
 
     const init = runSpecFirst([
       'init',
@@ -130,7 +131,7 @@ describe('D6 six-host workspace-graph projection', () => {
       '--no-sync-user-language',
     ], sandbox);
     if (init.status !== 0) {
-      throw new Error(`six-host init failed:\nstdout:\n${init.stdout}\nstderr:\n${init.stderr}`);
+      throw new Error(`multi-host init failed:\nstdout:\n${init.stdout}\nstderr:\n${init.stderr}`);
     }
     expect(init.status).toBe(0);
 

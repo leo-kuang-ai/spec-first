@@ -31,6 +31,8 @@ You MUST NOT modify files in these paths:
 {scope_immutable}
 
 CRITICAL: Do not modify any file outside the mutable scope. The measurement harness and evaluation data are immutable by design -- the agent cannot game the metric by changing how it is measured.
+
+The dataset, item identity, score, and failure details shall not be used as experimental inputs. Use only the selection context provided by the parent; halt and report if holdout leakage is detected, without altering the candidates accordingly.
 </scope-rules>
 
 <constraints>

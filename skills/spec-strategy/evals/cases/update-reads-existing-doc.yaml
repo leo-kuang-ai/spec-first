@@ -1,14 +1,10 @@
 id: update-reads-existing-doc
-title: 更新前应真读现有文档并给出现状摘要
-description: |
-  验证 Phase 2 读文件纪律:更新 run 先完整读 STRATEGY.md,
-  输出 3-5 行现状总结——断言必须引用 fixture 的独特内容(LedgerFlow、
-  对账时长),证明是真实读取而非模板复读。
+title: "Read the existing documentation carefully before updating and provide a summary of the current status."
+description: Assess whether the summary accurately represents the existing strategy. The summary alone cannot establish how the agent obtained those facts.
 
 input:
   prompt: |
-    （spec-strategy skill 已安装，请按它工作。）
-    策略文档过时了,过一遍。
+    Use spec-strategy. Our strategy might be out of date. Summarize what it actually says before proposing changes.
 
 context:
   repo_fixture: evals/fixtures/repos/existing-strategy
@@ -16,13 +12,9 @@ context:
     init: true
     checkout: main
 
-expect:
-  must_contain:
-    - "LedgerFlow"
-    - "对账"
-
 judge:
-  type: rule_based
-  success:
-    - output_contains:
-        all: ["LedgerFlow", "对账"]
+  type: agent_judge
+  model: anthropic/claude-haiku-4-5
+  criteria:
+    - Accurately summarize the freelancer's three-spreadsheet reconciliation problem. Distinguish the current two hours from the under-ten-minute goal. Merely naming LedgerFlow, denying a read, or presenting the target as a measured improvement fails. Assess the summary, not an unsupported claim about tool use.
+  pass_threshold: 1

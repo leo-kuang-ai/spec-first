@@ -1,0 +1,47 @@
+{
+  "admission": {
+    "schema_version": "spec-optimize-measurement-admission/v2",
+    "baseline_identity": "sha256:1e4ec512d3ef6b29bd197577798b0fd04a473570bdf73fec87df0f83e060f861",
+    "candidate_identity": "sha256:c959a6f3ece7dc46ad4d08f69d498f4539904c371bcf95d1ac78cc2d33efa9d6",
+    "task_or_corpus_identity": "sha256:c6349fcfb254d75ea54f175c26bb9b2df35c5d59fc0438ddcf09d01c94eb75da",
+    "harness_identity": "sha256:36f08baa4808d1d7750af8daf0ab0cc7a5287422e226b77a6d70e4b87a65a67c",
+    "environment_identity": "sha256:77bf28f77a23e67848d48a0fcda7732f79ead35941cb065fee13307a51f96fcf",
+    "sample_seed": 1202,
+    "metric": {
+      "name": "实际呈给读者的评审指导字节，含追加读取",
+      "direction": "minimize",
+      "aggregation": "median"
+    },
+    "aa_repetitions": 2,
+    "noise_rule": "range-v1",
+    "preregistered_acceptance_threshold": 1024,
+    "noise_ceiling": 1536,
+    "broken_run_policy": {
+      "max_retries": 1,
+      "synthetic_scores": false
+    },
+    "stop_budget": {
+      "max_attempts": 3,
+      "timeout_seconds": 300
+    }
+  },
+  "admission_sha256": "sha256:f0767c7321eb8c9e7b133a2005162e3ab9f56ec65c347cfd5ca0ca1acab9a73f",
+  "aa_attempts": [
+    {
+      "run_id": "01a23578-f0dd-7943-82c7-28c58e865116",
+      "admission_sha256": "sha256:f0767c7321eb8c9e7b133a2005162e3ab9f56ec65c347cfd5ca0ca1acab9a73f",
+      "status": "completed",
+      "result_sha256": "sha256:4f21a359bfa8d4303a093641cd75d971cb5f4d37c77d432cb6337db9d8b9ce2c",
+      "result_ref": "u6-baseline_one-result.json",
+      "score": 89228
+    },
+    {
+      "run_id": "01a2357b-0b5a-7ca2-aea0-00984efe9d3c",
+      "admission_sha256": "sha256:f0767c7321eb8c9e7b133a2005162e3ab9f56ec65c347cfd5ca0ca1acab9a73f",
+      "status": "completed",
+      "result_sha256": "sha256:fa365dd8e835ba0b9232a78b879794a2eb61344ba495528f1a1d8f7e0d6e8aa2",
+      "result_ref": "u6-baseline_two-result.json",
+      "score": 92000
+    }
+  ]
+}

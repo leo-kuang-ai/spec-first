@@ -49,7 +49,7 @@ describe('spec-runtime-setup runner contracts', () => {
     );
 
     expect(reference).toContain(
-      '`--verify-only` / `--refresh-facts` 会重新验证并刷新 setup-owned facts，但不执行安装或 host config 写入。',
+      '`--verify-only` / `--refresh-facts` will re-verify and refresh setup-owned facts, but will not perform installation or host config writes.',
     );
     expect(reference).not.toContain('`--verify-only` only reads facts');
   });
@@ -64,36 +64,38 @@ describe('spec-runtime-setup runner contracts', () => {
       'utf8',
     ));
 
-    expect(skill).toContain('## Default Full Setup Flow');
+    expect(skill).toContain('## Default Diagnostic Flow');
     expect(skill).toContain('--only codegraph,graphify');
     expect(skill).toContain('defaults-active');
     expect(skill).toContain('a pure non-Git directory with no child repos becomes the single folder target');
-    expect(skill).toContain('a non-Git parent with discovered child repos keeps the bounded all-repos behavior');
+    expect(skill).toContain('Parent directory bare / bare --all-repos / --check are all read-only diagnostics; batch installation uses `--installation-only --all-repos`, batch capability uses `--only codegraph,graphify --all-repos`.');
+    expect(skill).toContain('--installation-only --all-repos');
     expect(skill).toContain('`--folder <path>` selects the exact logical project directory and does not require Git');
     expect(skill).toContain('`--repo <path>` must resolve to the exact Git repository root');
     expect(skill).toContain('the folder is never passed to Git-only `init --repo`');
     expect(skill).toContain('`next_action_command={cwd,command,args}`');
     expect(skill).toContain('`first_generation.scope_provenance`');
-    expect(skill).toContain('默认 parent-workspace batch 则从 parent 运行');
+    expect(skill).toContain('When there is no target, the existing resolver distinguishes between single-directory and multi-repo parent directories, and scope expansion is prohibited.');
     expect(registry.providers.filter((entry) => entry.setup_required).map((entry) => entry.id).sort())
       .toEqual(['codegraph', 'graphify']);
     expect(registry.tools.find((entry) => entry.id === 'codegraph')).toMatchObject({ setup_required: true });
     expect(registry.helpers.find((entry) => entry.id === 'ffmpeg')).toMatchObject({
-      baseline_blocking: true,
+      baseline_blocking: false,
+      readiness_policy: 'workflow-required',
       detection: { args: ['-version'] },
     });
   });
 
-  test('裸完整 setup 自动修复 registry managed drift，子集修复仍需显式授权', () => {
+  test('单项目裸调用收敛基线，父目录诊断，配置修复需显式授权', () => {
     const skill = fs.readFileSync(
       path.join(repoRoot, 'skills', 'spec-runtime-setup', 'SKILL.md'),
       'utf8',
     );
 
-    expect(skill).toContain('Bare workflow invocation 本身已授权自动修复 selected target 中 registry 管理的 `host-config-conflict`');
-    expect(skill).toContain('自动携带 `--repair-host-config` 重新 preview 并继续 apply');
+    expect(skill).toContain('bare invocation converges the baseline declared in the registry');
+    expect(skill).not.toContain('自动携带 `--repair-host-config`');
     expect(skill).toContain('Subset / Repair Flow');
-    expect(skill).toContain('Host conflict 仍需独立 `--repair-host-config` 授权');
+    expect(skill).toContain('Host conflict still requires independent `--repair-host-config` authorization');
     expect(skill).not.toContain('只有用户明确要求自动修复时，才追加 `--repair-host-config`');
   });
 
@@ -120,16 +122,22 @@ describe('spec-runtime-setup runner contracts', () => {
 
   test('Runtime Setup docs describe Graphify commit refresh as an explicit project-owner choice', () => {
     const skill = fs.readFileSync(path.join(repoRoot, 'skills', 'spec-runtime-setup', 'SKILL.md'), 'utf8');
-    const manual = fs.readFileSync(path.join(repoRoot, 'docs', '05-用户手册', '12-gitignore参考.md'), 'utf8');
+    const manual = fs.readFileSync(path.join(repoRoot, 'docs', 'user-guide', '12-gitignore参考.md'), 'utf8');
     const boundary = fs.readFileSync(path.join(repoRoot, 'docs', 'contracts', 'source-runtime-customization-boundary.md'), 'utf8');
 
     for (const contents of [skill, manual, boundary]) {
       expect(contents).toContain('git rev-parse --git-path hooks');
       expect(contents).toContain('manual-only');
     }
-    expect(skill).toContain('不运行 hook 命令、不读取外部 hook 内容、不修改 local/global `core.hooksPath`');
-    expect(skill).toContain('不得声称外部 hook 不存在、不会执行或“安装失败”');
-    expect(skill).toContain('不得仅因 unknown 自动追加或执行 `--refresh`');
+    const external = skill.split('\n').find((line) => line.startsWith('- **External hooks:**'));
+    expect(external).toContain('inspect only `post-commit` and `post-checkout` (regular files, at most 1 MiB each)');
+    expect(external).toContain('A post-commit marker and no detected legacy override permit `verified-external` only if inspection is complete');
+    expect(external).toContain('Missing markers, incomplete reads, or a checkout marker alone leave refresh `manual-only`');
+    expect(external).toContain('a detected `GRAPHIFY_OUT=.graphify` override reports `graphify-external-hook-legacy-artifact-override`');
+    expect(external).toContain('Never run `graphify hook status`, execute, modify, copy or chain external hooks, or change `core.hooksPath`');
+    expect(external).toContain('External execution is unverified; `hook_installed` and `hook_verified` stay false');
+    expect(external).toContain('Do not report an absent marker as an absent hook, a failed installation, or proof that Git will not run it');
+    expect(skill).toContain('Never append or run `--refresh` solely because the status is unknown');
     expect(manual).toContain('git config --local core.hooksPath .githooks');
     expect(manual).toContain('仓库级 `core.hooksPath` 会覆盖全局值');
     expect(boundary).toContain('不得把它描述成外部 hook 不存在/安装失败');

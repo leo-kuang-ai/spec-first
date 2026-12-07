@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const agyProject = require('./agy-project.cjs');
 
 const {
   compareMcpSection,
@@ -64,7 +65,8 @@ function hasConfirmedLoadedRootReceipt(authority, targetIdentity) {
     || receipt.verification_status !== 'confirmed'
     || receipt.reason_code !== 'host-authority-loaded-root-bound'
     || receipt.host !== authority.host
-    || receipt.loaded_host !== authority.host
+    || !(receipt.loaded_host === authority.host
+      || (Array.isArray(receipt.surface_hosts) && receipt.surface_hosts.includes(authority.host)))
     || receipt.canonical_entry_name !== 'spec-runtime-setup'
     || path.resolve(receipt.target_identity) !== path.resolve(targetIdentity)
     || receipt.enforcement_status !== 'loaded-root-checked') {
@@ -226,7 +228,10 @@ function containmentRootForTarget(rawPath, scope, target, { repoRoot, homeDir, e
   if (/^(?:~|\$HOME|\$\{HOME\})/.test(rawPath) || scope === 'user') {
     return path.resolve(homeDir);
   }
-  if (path.isAbsolute(rawPath)) return path.parse(path.resolve(rawPath)).root;
+  // Absolute paths are no longer degraded to the file system root (lane finding DR-014: that would make isPathWithin always true,
+  // containment (containment silent failure)A config_path absolute path without explicitly declaring containment_root is always
+  // Refusal; if an absolute path is required, the target must explicitly declare containment_root (see the first branch of the function).
+  if (path.isAbsolute(rawPath)) return null;
   return path.resolve(repoRoot);
 }
 
@@ -303,6 +308,16 @@ function resolveTargetRecord(scope, target, context) {
     return { ok: false, reason_code: 'host-config-target-not-writable', scope };
   }
   return resolved;
+}
+
+function resolveReadOnlyHostConfigTargets({ entry, repoRoot, homeDir = os.homedir(), env = process.env } = {}) {
+  const hostConfig = hostConfigForEntry(entry);
+  if (!hostConfig || !isObject(hostConfig.targets)) return [];
+  const context = {
+    repoRoot: path.resolve(repoRoot), homeDir: path.resolve(homeDir),
+    env: configPathEnvironment(homeDir, env), defaultFormat: hostConfig.config_format || '', requireWritable: false,
+  };
+  return Object.entries(hostConfig.targets).map(([scope, target]) => resolveTargetRecord(scope, target, context));
 }
 
 function resolveHostConfigTarget(options = {}) {
@@ -913,7 +928,7 @@ function acquireConfigLock(options = {}) {
       };
     } catch (error) {
       if (error.code !== 'EEXIST') {
-        try { fs.rmSync(lockPath, { recursive: true, force: true }); } catch (_ignored) { /* 尽力清理 */ }
+        try { fs.rmSync(lockPath, { recursive: true, force: true }); } catch (_ignored) { /* Best-effort cleanup. */ }
         return { ok: false, reason_code: 'host-config-lock-create-failed', error: safeError(error, []) };
       }
       let now = nowFn();
@@ -1028,8 +1043,14 @@ function replaceFile(tempPath, configPath, originalExists, token, options = {}) 
     try {
       if (fs.existsSync(configPath)) fs.rmSync(configPath, { force: true });
       renameWithWindowsRetry(displaced, configPath, options, 'restore-displaced-original');
-    } catch (_ignored) {
-      // 调用方的 backup restore 是最终恢复路径。
+    } catch (restoreError) {
+      // SUP-23 fix: Retain displaced path and restore failed state
+      const recoveryError = new Error('Replacement failed and restore also failed');
+      recoveryError.code = 'REPLACE_AND_RESTORE_FAILED';
+      recoveryError.displaced_path = displaced;
+      recoveryError.original_error = error;
+      recoveryError.restore_error = restoreError;
+      throw recoveryError;
     }
     throw error;
   }
@@ -1157,11 +1178,18 @@ function restoreOriginal({
   faultInjector,
   replace,
   lock,
+  publishedBytes,
 }) {
   invokeFault(faultInjector, 'before-restore', { configPath });
   lock.assertOwned('before-restore');
   assertContainedMutationPath(configPath, target);
+  const assertPublished = () => {
+    if (publishedBytes && (!fs.existsSync(configPath) || !fs.readFileSync(configPath).equals(publishedBytes))) {
+      throw reasonError('agy-mcp-rollback-conflict', '项目 MCP 配置已被外部修改，保留当前内容。');
+    }
+  };
   if (!originalExists) {
+    assertPublished();
     fs.rmSync(configPath, { force: true });
     invokeFault(faultInjector, 'after-restore', { configPath });
     return { status: 'restored' };
@@ -1172,6 +1200,7 @@ function restoreOriginal({
     writeOwnedFile(restoreTemp, originalBytes, originalMode);
     assertContainedMutationPath(configPath, target);
     assertContainedMutationPath(restoreTemp, target);
+    assertPublished();
     replaceFile(restoreTemp, configPath, fs.existsSync(configPath), token, replace);
     assertContainedMutationPath(configPath, target);
     fs.chmodSync(configPath, originalMode);
@@ -1182,7 +1211,22 @@ function restoreOriginal({
   }
 }
 
-function applyHostConfig(options = {}) {
+function withAgyConfigLock(root, action) {
+  const configPath = path.join(root, agyProject.CONFIG);
+  const target = { containment_root: root, canonical_root: root, scope: 'project' };
+  assertContainedMutationPath(`${configPath}.spec-first.lock`, target);
+  if (!fs.existsSync(path.dirname(configPath))) return action(null, null);
+  const lock = acquireConfigLock({ configPath });
+  if (!lock.ok) throw new Error(lock.reason_code);
+  try {
+    return action((options) => applyHostConfig(options, { configPath, lock }), lock);
+  } finally {
+    const release = lock.release();
+    if (release.status !== 'released') throw new Error(release.reason_code);
+  }
+}
+
+function applyHostConfig(options = {}, heldAgyLock = null) {
   const entry = options.entry;
   const target = options.target;
   const operation = options.operation === 'remove' ? 'remove' : 'upsert';
@@ -1191,6 +1235,10 @@ function applyHostConfig(options = {}) {
   }
   const key = configKeyForEntry(entry) || target.key;
   const server = buildServerConfig(entry) || target.server;
+  const agyRoot = target.host === 'agy' && target.scope === 'project'
+    && target.config_path === path.join(target.containment_root, agyProject.CONFIG)
+    ? target.containment_root : null;
+  if (target.host === 'agy' && !agyRoot) return { ok: false, reason_code: 'agy-mcp-target-invalid' };
   if (!key || !server) return { ok: false, reason_code: 'host-config-entry-invalid' };
   const shape = hostConfigForEntry(entry)
     ? resolvedHostConfigShape(hostConfigForEntry(entry))
@@ -1220,7 +1268,7 @@ function applyHostConfig(options = {}) {
     operation,
   });
   if (!initial.ok && initial.reason_code !== 'host-config-conflict') return initial;
-  if (operation === 'upsert' && initial.configured) {
+  if (operation === 'upsert' && initial.configured && !agyRoot) {
     return {
       ...initial,
       ok: true,
@@ -1259,7 +1307,12 @@ function applyHostConfig(options = {}) {
   }
   const createdContainment = validateContainedMutationPath(target.config_path, target);
   if (!createdContainment.ok) return createdContainment;
-  const lock = acquireConfigLock({
+  if (agyRoot) {
+    const lockContainment = validateContainedMutationPath(`${target.config_path}.spec-first.lock`, target);
+    if (!lockContainment.ok) return lockContainment;
+  }
+  const sharedLock = agyRoot && heldAgyLock?.configPath === target.config_path ? heldAgyLock.lock : null;
+  const lock = sharedLock || acquireConfigLock({
     configPath: target.config_path,
     ...(options.lock || {}),
   });
@@ -1272,6 +1325,7 @@ function applyHostConfig(options = {}) {
   let originalBytes = Buffer.alloc(0);
   let originalMode = 0o600;
   let replaced = false;
+  let publishedBytes;
   let preserveBackup = false;
   let transactionOutcome = null;
   const rememberOutcome = (outcome) => {
@@ -1280,6 +1334,18 @@ function applyHostConfig(options = {}) {
   };
   try {
     assertContainedMutationPath(target.config_path, target);
+    if (agyRoot) {
+      lock.assertOwned('agy-project-state');
+      if (agyProject.readProjectJson(agyRoot, `${agyProject.MANAGED}/state.json`)?.platform !== 'agy') {
+        return rememberOutcome({ ok: false, changed: false, reason_code: 'agy-project-not-installed' });
+      }
+      if (agyProject.hasControlBackup(agyRoot)) {
+        return rememberOutcome({ ok: false, changed: false, reason_code: 'agy-mcp-control-recovery-required' });
+      }
+    }
+    if (agyRoot && operation === 'remove' && !agyProject.hasOwnership(agyRoot, key, server)) {
+      return rememberOutcome({ ok: true, changed: false, reason_code: 'agy-mcp-ownership-unconfirmed' });
+    }
     const refreshed = inspectHostConfig({
       entry,
       target,
@@ -1320,6 +1386,19 @@ function applyHostConfig(options = {}) {
       writeOwnedFile(backupPath, originalBytes, 0o600);
     }
     const originalText = originalExists ? originalBytes.toString('utf8') : '';
+    if (agyRoot) {
+      const parsed = parseJsonConfig(originalText, shape.json_container_path);
+      if (!parsed.ok) return rememberOutcome(parsed);
+      const current = jsonValueAtPath(parsed.value, shape.json_container_path)?.[key];
+      if (operation === 'upsert' && current !== undefined && options.overwrite === true
+        && !agyProject.hasOwnership(agyRoot, key, current)) {
+        return rememberOutcome({ ok: false, changed: false, reason_code: 'agy-mcp-user-entry-conflict' });
+      }
+      if ((operation === 'remove' && !exactServerMatches(current, server))
+        || (operation === 'upsert' && current !== undefined && options.overwrite !== true)) {
+        return rememberOutcome({ ok: false, changed: false, reason_code: 'host-config-concurrent-change' });
+      }
+    }
     const mutation = buildMutationText({
       originalText,
       configFormat: target.config_format,
@@ -1348,8 +1427,13 @@ function applyHostConfig(options = {}) {
     lock.assertOwned('before-replace');
     assertContainedMutationPath(target.config_path, target);
     assertContainedMutationPath(tempPath, target);
+    if (agyRoot && (originalExists !== fs.existsSync(target.config_path)
+      || (originalExists && !fs.readFileSync(target.config_path).equals(originalBytes)))) {
+      return rememberOutcome({ ok: false, changed: false, reason_code: 'host-config-concurrent-change' });
+    }
     replaceFile(tempPath, target.config_path, originalExists, token, options.replace);
     replaced = true;
+    if (agyRoot) publishedBytes = Buffer.from(mutation.text);
     assertContainedMutationPath(target.config_path, target);
     fs.chmodSync(target.config_path, originalMode);
     invokeFault(options.faultInjector, 'after-replace', { configPath: target.config_path });
@@ -1372,7 +1456,10 @@ function applyHostConfig(options = {}) {
     }
     invokeFault(options.faultInjector, 'before-commit', { configPath: target.config_path });
     lock.assertOwned('before-commit');
-    if (fs.existsSync(backupPath)) fs.rmSync(backupPath, { force: true });
+    if (agyRoot) {
+      if (operation === 'remove') agyProject.clearOwnership(agyRoot, key);
+      else agyProject.recordOwnership(agyRoot, key, server);
+    }
     return rememberOutcome({
       ...verified,
       ok: true,
@@ -1384,41 +1471,67 @@ function applyHostConfig(options = {}) {
       stale_lock_recovered: lock.stale_lock_recovered,
     });
   } catch (error) {
+    // SUP-23 fix: Handle dual failure (displaced but unable to install or restore)
+    const isDoubleFailure = error.code === 'REPLACE_AND_RESTORE_FAILED';
+    const displaced = isDoubleFailure ? error.displaced_path : null;
+
     let restore = { status: 'not-required' };
-    if (replaced) {
+    if (replaced || isDoubleFailure) {
       try {
-        restore = restoreOriginal({
-          configPath: target.config_path,
-          target,
-          originalExists,
-          originalBytes,
-          originalMode,
-          token,
-          faultInjector: options.faultInjector,
-          replace: options.replace,
-          lock,
-        });
+        if (isDoubleFailure) {
+          // Double failure: Already displaced but not recovered; attempting recovery from the displaced path
+          if (displaced && fs.existsSync(displaced)) {
+            if (agyRoot && fs.existsSync(target.config_path)) {
+              throw reasonError('agy-mcp-rollback-conflict', '项目 MCP 配置已被外部创建，保留当前内容。');
+            }
+            if (fs.existsSync(target.config_path)) fs.rmSync(target.config_path, { force: true });
+            fs.renameSync(displaced, target.config_path);
+            restore = { status: 'success', source: 'displaced-path' };
+          } else {
+            throw new Error('Displaced file not found');
+          }
+        } else {
+          // Normal replacement fails; recover from backup
+          restore = restoreOriginal({
+            configPath: target.config_path,
+            target,
+            originalExists,
+            originalBytes,
+            originalMode,
+            token,
+            faultInjector: options.faultInjector,
+            replace: options.replace,
+            lock,
+            publishedBytes,
+          });
+        }
       } catch (restoreError) {
         const retainedBackupPath = originalExists && fs.existsSync(backupPath) ? backupPath : null;
-        preserveBackup = Boolean(retainedBackupPath);
+        const retainedDisplacedPath = displaced && fs.existsSync(displaced) ? displaced : null;
+        const retainedPath = retainedDisplacedPath || retainedBackupPath;
+        preserveBackup = Boolean(retainedPath);
+        const concurrentEdit = restoreError.reason_code === 'agy-mcp-rollback-conflict';
         const recovery = {
           status: 'manual-required',
-          next_action: retainedBackupPath
-            ? `解决文件系统错误后，将 ${retainedBackupPath} 恢复到 ${target.config_path}。`
+          next_action: concurrentEdit
+            ? `核对 ${target.config_path} 与${retainedPath ? `备份 ${retainedPath}` : '本次配置写入'}，合并需要保留的改动。`
+            : retainedPath
+            ? `解决文件系统错误后，将 ${retainedPath} 恢复到 ${target.config_path}。`
             : `检查 ${target.config_path}；原始宿主配置备份未能保留。`,
         };
         restore = {
           status: 'failed',
           error: safeError(restoreError, secrets),
           backup_path: retainedBackupPath,
+          displaced_path: retainedDisplacedPath,
           recovery,
         };
         return rememberOutcome({
           ok: false,
           changed: true,
-          reason_code: 'host-config-restore-failed',
+          reason_code: concurrentEdit ? restoreError.reason_code : 'host-config-restore-failed',
           restore,
-          backup_path: retainedBackupPath,
+          backup_path: retainedPath,
           recovery,
           error: safeError(error, secrets),
         });
@@ -1435,12 +1548,12 @@ function applyHostConfig(options = {}) {
     const cleanupPaths = preserveBackup ? [tempPath] : [tempPath, backupPath];
     for (const managedPath of cleanupPaths) {
       if (managedPath.includes(`.spec-first.${process.pid}.`) && fs.existsSync(managedPath)) {
-        try { fs.rmSync(managedPath, { force: true }); } catch (_ignored) { /* 尽力清理 */ }
+        try { fs.rmSync(managedPath, { force: true }); } catch (_ignored) { /* Best-effort cleanup. */ }
       }
     }
     let release;
     try {
-      release = lock.release();
+      if (!sharedLock) release = lock.release();
     } catch (error) {
       release = {
         status: 'failed',
@@ -1449,7 +1562,7 @@ function applyHostConfig(options = {}) {
         error: safeError(error, secrets),
       };
     }
-    if (transactionOutcome) {
+    if (transactionOutcome && !sharedLock) {
       transactionOutcome.lock_release_status = release && release.status ? release.status : 'unknown';
       transactionOutcome.lock_release_reason_code = release && release.reason_code
         ? release.reason_code
@@ -1468,4 +1581,6 @@ module.exports = {
   applyHostConfig,
   inspectHostConfig,
   resolveHostConfigTarget,
+  resolveReadOnlyHostConfigTargets,
+  withAgyConfigLock,
 };

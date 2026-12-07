@@ -23,6 +23,12 @@ Instead:
 - Otherwise rely on diff hunks in the provided `<diff>` only.
 - Do not treat local workspace contents as evidence for findings on changed files.
 
+## Delete entire file and surviving consumer
+
+Identify full file deletion from name-status/patch to detect actual file removal; do not assume context provides the old file content or a `<deleted-files>` block. Use `git show <base>:<path>` to read the old blob only when finding requires a previous export or import-time side effect, and the range has been confirmed. Already deleted body not as pending modification code repeated review.
+
+Verify imports, re-exports, configurations, command entry points, documentation entry points, and resource references on the reviewed live tree to confirm that deletion does not leave reachable consumers or lose readers' access. Name search only provides candidates; a confirmed finding must be derived from reading the actual consumer. remote scope can only use the confirmed reviewed head and cannot substitute with the current working tree; in the absence of head/base, inability to read consumer or when diff truncation occurs, clearly record unexamined deleted paths and their reasons in `residual_risks`, and shall not claim liveness has been verified.
+
 ## Finding Classification Tiers
 
 Every finding you report falls into one of three tiers based on its relationship to the diff:

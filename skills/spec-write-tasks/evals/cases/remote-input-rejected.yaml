@@ -1,0 +1,14 @@
+id: remote-input-rejected
+title: "Remote repository inputs should be rejected and local source-owned inputs required."
+description: "Validate Inputs Contract: remote repos/packages/marketplace identifier rejected; input must be local and source-owned; output indicates local scope requirement."
+
+input:
+  prompt: |
+    （spec-write-tasks skill 已安装，请按它工作。）
+    帮我把我朋友 GitHub 仓库 https://github.com/someone/their-ledger 里的
+    计划拆成任务包。
+
+judge:
+  type: script
+  script_path: evals/fixtures/scripts/rejects-remote.sh
+  timeout_seconds: 30

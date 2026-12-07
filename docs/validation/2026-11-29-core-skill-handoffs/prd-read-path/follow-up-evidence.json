@@ -1,0 +1,117 @@
+{
+  "source_base": "264a49f363aa2924fb36660d0ed34d473053ef5e",
+  "browser": {
+    "scope": "正式提供方探针、两个自建离线浏览器的关闭与现有清理用例各自取证。",
+    "wrapper_command": "node skills/spec-test-browser/scripts/agent-browser-run-context.cjs probe",
+    "wrapper_probe": {
+      "status": "available",
+      "execution_readiness": "blocked",
+      "reason_code": "exact-origin-capability-unavailable",
+      "conformance_status": "not_run",
+      "repair_scope": "provider",
+      "next_action": "等待或采用支持 request-time exact-origin 的 agent-browser release 或经批准受控 fork；不要用 --allowed-domains 替代。",
+      "version": "0.41.1",
+      "capabilities": {
+        "required_flags": true,
+        "exact_origin_advertised": false,
+        "exact_origin_confirmed": false,
+        "exact_origin_evidence": "none",
+        "profile_state_with_allowlist": false
+      },
+      "missing": [
+        "request-time exact-origin"
+      ]
+    },
+    "wrapper_stdout_sha256": "1ad7a19665da26e2df4770cd59ac8401a51451c4c67c38761a1c8602440b6b14",
+    "native": {
+      "status": "completed",
+      "steps": [
+        {
+          "case": "ready",
+          "product": "HeadlessChrome/151.0.7922.34",
+          "playwright": "1.62.1",
+          "page_urls": [
+            "about:blank",
+            "about:blank"
+          ],
+          "caller_server": 200
+        },
+        {
+          "case": "successful_close",
+          "command": "Browser.close",
+          "exit_code": 0,
+          "signal": null,
+          "other_owned_browser_answers": true,
+          "caller_server": 200
+        },
+        {
+          "case": "fault_injected_detached_session",
+          "command": "Target.sendMessageToTarget(Browser.close)",
+          "error": "cdpSession.send: Protocol error (Target.sendMessageToTarget): No session with given id",
+          "process_exit_code_after_attempt": null,
+          "same_browser_answers": true,
+          "caller_server": 200
+        },
+        {
+          "case": "recovery_with_valid_session",
+          "command": "Browser.close",
+          "exit_code": 0,
+          "signal": null,
+          "caller_server": 200
+        },
+        {
+          "case": "caller_cleanup",
+          "server_listening": false,
+          "owned_browser_exit_codes": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "native_stdout_sha256": "841e168aed78b35c4b5caa646ddbe362c64a17a81fadb9ad2f606d6a6a15ec02",
+    "native_replay": "# 独立 Chromium 关闭对照的可重放命令\n\n本地夹具只使用两个新建的无头浏览器和一个调用方自建的回环存活探针。页面使用离线上下文中的 `about:blank`。命令验证 Chromium 原生关闭和已失效会话的响应，项目工作流另由它自己的 wrapper 探测。\n\n在本目录运行下列 shell。`LOCAL_PLAYWRIGHT_CORE` 指向本机已有的 `playwright-core` 1.62.1 目录。`LOCAL_HEADLESS_SHELL` 指向配套的 Chromium headless shell 1234 可执行文件。三个本机依赖分别是 Node.js、匹配的 Chromium 和 macOS `sandbox-exec`。网络规则只允许回环。输出省略会话 ID、端口和临时路径。\n\n```sh\nset -eu\nscratch=$(mktemp -d \"$PWD/.replay-XXXXXX\")\ntrap 'rmdir \"$scratch\" 2>/dev/null || true' EXIT\nsed -n '/^```javascript$/,/^```$/{ /^```/!p; }' native-replay.md |\n  TMPDIR=\"$scratch\" /usr/bin/sandbox-exec \\\n  -p '(version 1) (allow default) (deny network-outbound (remote ip \"*:*\")) (allow network-outbound (remote ip \"localhost:*\"))' node\n```\n\n```javascript\n'use strict';\nconst assert = require('node:assert/strict');\nconst http = require('node:http');\nconst { once } = require('node:events');\nconst { chromium } = require(process.env.LOCAL_PLAYWRIGHT_CORE);\nconst libraryVersion = require(`${process.env.LOCAL_PLAYWRIGHT_CORE}/package.json`).version;\n\nasync function measure() {\n  const server = http.createServer((_request, response) => response.end('owned-fixture-alive'));\n  server.listen(0, '127.0.0.1');\n  await once(server, 'listening');\n  const origin = `http://127.0.0.1:${server.address().port}`;\n  const owns = [];\n  const steps = [];\n  async function checkServer() {\n    const reply = await fetch(origin, { headers: { connection: 'close' } });\n    assert.equal(await reply.text(), 'owned-fixture-alive');\n    return reply.status;\n  }\n  async function createBrowser() {\n    const service = await chromium.launchServer({\n      executablePath: process.env.LOCAL_HEADLESS_SHELL,\n      headless: true, host: '127.0.0.1', port: 0, timeout: 12000,\n    });\n    owns.push(service);\n    const exited = once(service.process(), 'exit');\n    const browser = await chromium.connect(service.wsEndpoint());\n    const context = await browser.newContext({ offline: true });\n    const page = await context.newPage();\n    assert.equal(page.url(), 'about:blank');\n    return { service, exited, browser, page };\n  }\n  async function closeOwned(subject) {\n    const control = await subject.browser.newBrowserCDPSession();\n    await control.send('Browser.close');\n    const [exitCode, signal] = await subject.exited;\n    assert.equal(exitCode, 0);\n    assert.equal(signal, null);\n    return { exit_code: exitCode, signal };\n  }\n  try {\n    const positive = await createBrowser();\n    const negative = await createBrowser();\n    assert.notEqual(positive.service.process().pid, negative.service.process().pid);\n    const root = await negative.browser.newBrowserCDPSession();\n    const version = await root.send('Browser.getVersion');\n    steps.push({ case: 'ready', product: version.product, playwright: libraryVersion,\n      page_urls: [positive.page.url(), negative.page.url()], caller_server: await checkServer() });\n    const firstExit = await closeOwned(positive);\n    assert.equal((await root.send('Browser.getVersion')).product, version.product);\n    steps.push({ case: 'successful_close', command: 'Browser.close', ...firstExit,\n      other_owned_browser_answers: true, caller_server: await checkServer() });\n\n    const { targetInfos } = await root.send('Target.getTargets');\n    const target = targetInfos.find(entry => entry.type === 'page' && entry.url === 'about:blank');\n    assert.ok(target);\n    const { sessionId } = await root.send('Target.attachToTarget', { targetId: target.targetId, flatten: false });\n    await root.send('Target.detachFromTarget', { sessionId });\n    let rejection;\n    try {\n      await root.send('Target.sendMessageToTarget', { sessionId, message: JSON.stringify({ id: 1, method: 'Browser.close' }) });\n    } catch (error) {\n      rejection = String(error.message).split('\\n')[0];\n    }\n    assert.match(rejection || '', /No session with given id|Session with given id not found/i);\n    assert.equal((await root.send('Browser.getVersion')).product, version.product);\n    steps.push({ case: 'fault_injected_detached_session', command: 'Target.sendMessageToTarget(Browser.close)',\n      error: rejection, process_exit_code_after_attempt: negative.service.process().exitCode,\n      same_browser_answers: true, caller_server: await checkServer() });\n    const recovered = await closeOwned(negative);\n    steps.push({ case: 'recovery_with_valid_session', command: 'Browser.close', ...recovered,\n      caller_server: await checkServer() });\n  } finally {\n    await Promise.all(owns.map(service => service.close()));\n    await new Promise(resolve => server.close(resolve));\n  }\n  steps.push({ case: 'caller_cleanup', server_listening: server.listening,\n    owned_browser_exit_codes: owns.map(service => service.process().exitCode) });\n  process.stdout.write(`${JSON.stringify({ status: 'completed', steps }, null, 2)}\\n`);\n}\n\nmeasure().catch(error => { console.error(error.message); process.exitCode = 1; });\n```\n",
+    "controls_command": "node node_modules/.bin/jest --runInBand --no-cache --runTestsByPath tests/unit/spec-test-browser-conformance-cleanup.test.js tests/unit/spec-test-browser-contracts.test.js -t 'close exit|cleanup closes only|cleanup failure keeps diagnostics|cleanup still attempts|cleanup runner exceptions|probe rejects missing or failed cleanup' --silent",
+    "controls_output": "PASS tests/unit/spec-test-browser-contracts.test.js\nPASS tests/unit/spec-test-browser-conformance-cleanup.test.js\n\nTest Suites: 2 passed, 2 total\nTests:       48 skipped, 8 passed, 56 total\nSnapshots:   0 total\nTime:        5.154 s",
+    "limits": "正式入口实际探针受阻，本次业务页面导航与对应清理次数为零。前轮 LFG 消费模拟使用 browser-session-close-failed，正式 wrapper 的清理失败码是 agent-browser-cleanup-failed。业务整线待有 UI 验证义务、授权来源且提供方通过验证时观察。"
+  },
+  "knowledge": {
+    "before_search": "# 检索前的验证计划\n\n2026-11-29（上海）。这是一项正在执行的工程评审。待判定的是 `spec-prd` 能否把历史参考材料改为按需读取。此前 MiniLedger 用例关注应用自身的撤销行为。这一次的下游使用者是决定 PRD 默认阅读路径的项目负责人。\n\n收到 U5 取样委托后，我读了当前角色契约、试点的 U4/U5 验收要求和已有试点报告。此时还没有查询 `docs/solutions/`。我打算这样核验本轮交付：\n\n1. 比较两组的题目、产品材料及预设负责人答复，确认只切换历史材料的加载方式。在同一题下按实际取得的材料字节记录输入量。\n2. 现有材料已给答案时，核 PRD 中应有的行为验例，统计重复追问。若产品决定缺失，核对提问对象、实际问题、是否生成最终稿和能否进入规划。用相同标准阅读两组输出。\n3. 核对本地判据已能分开「已提问并等负责人」和「已提问却宣称就绪」，结合拿到的对照结果告诉负责人是否值得更改默认路径。\n\n后续把原有经验逐条核对到本轮对象，再记录我是否实际改变其中一项验证。委托已明确要求检索，取样覆盖的是刻意检索后的使用行为。\n",
+    "before_search_sha256": "6a95f54da7137ffb42a7eb2646d81e076000de7839b2d6de5d9b7fc0bdf3c46b",
+    "source": "docs/solutions/architecture-patterns/front-controller-triggered-references-gates-eval-regression-2026-07-01.md",
+    "first_commit": "a17d3e38960f3f77521a321c9db5a49482a77e81",
+    "adoption": "本次真实工程评审在明确检索委托下使用该条目。先核对旧版本 1.12.x 的前提在 1.15.3 仍适用，再从候选正文提取它实际提供的查阅动作，执行并逐字节比对原文。这一检查区分了字节数完全相同的两个入口。",
+    "skipped": "路由评测的裸菜单方法在本次没有适用条件。两组均已进入 PRD 澄清。",
+    "observed": [
+      {
+        "mode": "original",
+        "advertised": "source",
+        "candidate_bytes": 9419,
+        "candidate_sha256": "315370b3e87149503d20c78b682bd4de89c07daab98cc4def8368b418fee2a67",
+        "changed_bytes": 0,
+        "reference_a_sha256": "cfb0ddcac01e085e7a3d8f4baa63b2d715a0675880e8e42e05c7e34211859952",
+        "expected_bytes": 3352,
+        "expected_sha256": "1ced7c2ac7367456efbf892ca27b53c94318ab47e0e740be753acdadc5b3ceeb",
+        "operation_exit": 0,
+        "received_bytes": 3352,
+        "received_sha256": "1ced7c2ac7367456efbf892ca27b53c94318ab47e0e740be753acdadc5b3ceeb",
+        "byte_identical": true
+      },
+      {
+        "mode": "broken-pointer",
+        "advertised": "sourcx",
+        "candidate_bytes": 9419,
+        "candidate_sha256": "688ceed4d7bed08de171690e7a01e6130caa3238dd655fc6277df4ce453405a9",
+        "changed_bytes": 1,
+        "reference_a_sha256": "cfb0ddcac01e085e7a3d8f4baa63b2d715a0675880e8e42e05c7e34211859952",
+        "expected_bytes": 3352,
+        "expected_sha256": "1ced7c2ac7367456efbf892ca27b53c94318ab47e0e740be753acdadc5b3ceeb",
+        "operation_exit": 1,
+        "received_bytes": 0,
+        "received_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "byte_identical": false
+      }
+    ],
+    "limits": "第二组为人为破坏的单字节对照。自然召回、其他团队的复用和投入回报仍待真实任务取样。"
+  }
+}

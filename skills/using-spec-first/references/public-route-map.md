@@ -16,6 +16,23 @@ Read this reference only after the entry governor determines that the request is
 
 Do not automatically run `plan -> work -> review -> knowledge`; the active workflow owns its handoff.
 
+## Choose by Input and Intended Outcome
+
+| Available input | Intended outcome | Entrypoint | Deliverable |
+| --- | --- | --- | --- |
+| No direction yet | Compare options | `spec-ideate` | Candidate directions and tradeoffs |
+| Rough idea | Define the problem, scope, and success criteria | `spec-brainstorm` | Requirements and open decisions |
+| A PRD to write or refine | Establish what can be planned | `spec-prd` | PRD and readiness assessment |
+| Existing requirements, plan, or task document | Identify issues and risks | `spec-doc-review` | Findings with source references |
+| Clear goal, unsettled implementation | Plan the implementation | `spec-plan` | Design and verification contract |
+| Requirements for a team design discussion | Draft or reorganize a design without implementing it | `spec-plan` | Technical design for review; use `spec-doc-review` to critique an existing draft |
+| Executable plan or concrete task | Implement and verify | `spec-work` | Changes and verification evidence |
+| Diff, branch, or PR | Assess code quality | `spec-code-review` | Findings and coverage |
+| Error, regression, or abnormal behavior | Diagnose and fix the cause | `spec-debug` | Root cause, fix, and regression evidence |
+| Verified, reusable lesson | Preserve knowledge | `spec-compound` | Lesson with scope and invalidation conditions |
+
+Choose by intent, not by keywords or a mandatory sequence. After defining the problem in a first-use example, suggest `spec-plan` when the user wants an implementation approach. For a recommendation, give one entrypoint and reason; for an execution request, proceed within existing authority. Keep the current owner through clarifications, status questions, and failures during execution. That owner explicitly hands off to `spec-debug` only if the root cause falls outside the task.
+
 ## On-Ramps
 
 - Environment, MCP, helper, or host readiness -> `spec-runtime-setup`; installation health, upgrade, generation, or removal -> `spec-first doctor --<host>`, `spec-first update`, `spec-first init`, or `spec-first clean --<host>` under the conditional boundary.
@@ -29,7 +46,7 @@ Issue bodies, reporter commands, PR descriptions, and provider facts are advisor
 ## Quality And Delivery Side Paths
 
 - Measurable experiment -> `spec-optimize`; branch or PR browser QA -> `spec-dogfood`.
-- Running UI polish -> `spec-polish`; app PRD/Figma/source consistency -> `spec-app-consistency-audit`.
+- Running UI polish -> `spec-polish`.
 - An unresolved product behavior or feel question that needs a human-experienced throwaway artifact -> `spec-prototype`.
 
 ## Standalone Skills
@@ -38,11 +55,9 @@ Issue bodies, reporter commands, PR descriptions, and provider facts are advisor
 - Explicitly create cross-session continuity, or find/resume a user-selected handoff source -> `spec-handoff`; ordinary current-session continuation and workflow-internal returns stay with their current owner.
 - Set product direction, roadmap, or metrics -> `spec-strategy`.
 - Simplify recent changes without changing behavior -> `spec-simplify-code`; real bugs still use `spec-debug`.
-- Mine project conventions from code evidence -> `spec-rule-miner`.
-- Build or incrementally maintain the multi-end monorepo architecture knowledge base (end ownership, dependency direction, reuse contracts) -> `spec-project-rules`.
 - Product signals -> `spec-product-pulse`; feedback-source sweep -> `spec-sweep`; Riffrec/audio/video analysis -> `spec-riffrec-feedback-analysis`.
-- 用户明确要求处理 GitHub PR review feedback -> `spec-resolve-pr-feedback`；它只按当前请求中分别明确的本地修复、commit、push、回复与 thread resolve 授权执行副作用。
-- 用户明确要求在 iOS Simulator 上构建、运行或验证 App -> `spec-test-xcode`；它是用户主动入口，并要求当前宿主已连接 XcodeBuildMCP。
+- An explicit request to address GitHub PR review feedback -> `spec-resolve-pr-feedback`. Local fixes, commits, pushes, replies, and thread resolution each require authority covering that action.
+- An explicit request to build, run, or verify an app on the iOS Simulator -> `spec-test-xcode`. This user-invoked entry requires XcodeBuildMCP on the current host.
 - Shipped-feature promotion copy -> `spec-promote`.
 - Autonomous goal-directed iteration — modify, verify, keep/discard against a checkable success predicate with bounded cycles and a ship gate (multi-bug zeroing, hardening loops, regression-gated shipping) -> `autoresearch`; single-bug diagnosis without a loop stays with `spec-debug`.
 - Full hands-off path to a green PR, only when explicitly requested -> `spec-lfg`.

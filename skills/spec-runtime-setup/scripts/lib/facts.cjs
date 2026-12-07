@@ -19,7 +19,8 @@ const CONFIRMED_SOURCES = new Set([
   'read-only-probe',
   'confirmed-local-state',
 ]);
-const CANONICAL_HOSTS = new Set(['claude', 'codex', 'cursor', 'kiro', 'opencode', 'qoder', 'zcode']);
+const { captureSourceSnapshot } = require('./source-snapshot.cjs');
+const CANONICAL_HOSTS = new Set(require('./host-authority.cjs').CANONICAL_HOSTS);
 
 function collectSetupFacts(options = {}) {
   const registry = options.registry || {};
@@ -44,6 +45,9 @@ function collectSetupFacts(options = {}) {
   const configuredDependencies = (options.configuredDependencies || []).map(normalizeConfiguredDependency);
   const generatedAt = (options.now || new Date()).toISOString();
   const repoRoot = path.resolve(options.repoRoot || process.cwd());
+  const sourceSnapshot = captureSourceSnapshot({
+    repoRoot, sourceRegistry: options.sourceRegistry, skillRoot: options.skillRoot, homeDir: options.homeDir, env: options.env, host: options.host, platform: options.platform, now: options.now || new Date(),
+  });
   const baselineReady = items
     .filter((item) => item.required && item.baseline_blocking)
     .every((item) => item.result === 'ready');
@@ -73,6 +77,7 @@ function collectSetupFacts(options = {}) {
       'provider-readiness-generic',
     ],
     target: options.target || null,
+    source_snapshot: sourceSnapshot,
     source: {
       repo_status: options.repoStatus || 'git-repo',
       authority_level: 'confirmed-local-state',
@@ -182,6 +187,7 @@ function normalizeItem(entry, observed = null, kind) {
     required,
     setup_required: entry.setup_required === true,
     baseline_blocking: baselineBlocking,
+    ...(entry.demand ? { demand: entry.demand } : {}),
     dependency_status: installed
       ? 'ready'
       : (observedDependencyStatus || (observedStatus === 'missing' ? 'missing' : 'unknown')),
@@ -485,7 +491,7 @@ function writeHostReadinessLedger({ homeDir, host, hostLedger, writer } = {}) {
           reasonCode: 'host-readiness-ledger-symlink-escape',
         });
       } catch (_restoreError) {
-        // 恢复仅提供 best-effort 证据；失败结果仍是权威结果。
+        // Recovery provides best-effort evidence; failure results remain authoritative.
       }
     }
     return {
@@ -504,10 +510,24 @@ function writeSetupFacts({ repoRoot, toolFacts, runtimeCapabilities, writer } = 
   const toolFactsPath = path.join(configDir, 'tool-facts.json');
   const runtimePath = path.join(configDir, 'runtime-capabilities.json');
   const write = writer || ((filePath, payload) => atomicWriteContained(root, filePath, payload));
+
+  // Use lstat to capture backups, distinguish between non-existent, dangling links, and regular files (SUP-22 fix)
+  function captureBackup(filePath) {
+    try {
+      const stat = fs.lstatSync(filePath);
+      if (stat.isSymbolicLink()) return { type: 'symlink', existed: true };
+      return { type: 'file', content: fs.readFileSync(filePath), existed: true };
+    } catch (error) {
+      if (error.code === 'ENOENT') return { type: 'missing', existed: false };
+      throw error;
+    }
+  }
+
   const backups = new Map([
-    [toolFactsPath, fs.existsSync(toolFactsPath) ? fs.readFileSync(toolFactsPath) : null],
-    [runtimePath, fs.existsSync(runtimePath) ? fs.readFileSync(runtimePath) : null],
+    [toolFactsPath, captureBackup(toolFactsPath)],
+    [runtimePath, captureBackup(runtimePath)],
   ]);
+
   try {
     write(toolFactsPath, renderJson(toolFacts));
     write(runtimePath, renderJson(runtimeCapabilities));
@@ -546,18 +566,26 @@ function atomicWriteContained(root, filePath, contents, options = {}) {
     fs.renameSync(tempPath, target);
     fs.chmodSync(target, mode);
   } catch (error) {
-    try { fs.rmSync(tempPath, { force: true }); } catch (_cleanupError) { /* 保留主错误 */ }
+    try { fs.rmSync(tempPath, { force: true }); } catch (_cleanupError) { /* Preserve the original error. */ }
     throw error;
   }
 }
 
 function restoreFiles(root, backups) {
-  for (const [filePath, contents] of backups.entries()) {
+  for (const [filePath, backup] of backups.entries()) {
     try {
-      if (contents === null) fs.rmSync(filePath, { force: true });
-      else atomicWriteContained(root, filePath, contents);
+      if (!backup.existed) {
+        // Originally did not exist; deleting files that might have been created this time
+        fs.rmSync(filePath, { force: true });
+      } else if (backup.type === 'symlink') {
+        // Originally a symbolic link, preserve it (do not delete, as we have not captured the link target)
+        // This prevents SUP-22: hanging links from being accidentally deleted
+      } else if (backup.type === 'file') {
+        // Originally a regular file, restore content
+        atomicWriteContained(root, filePath, backup.content);
+      }
     } catch (_error) {
-      // 恢复仅提供 best-effort 证据；调用方仍会收到失败结果。
+      // Recovery provides only best-effort evidence; the caller will still receive failure results.
     }
   }
 }
@@ -711,7 +739,7 @@ function inspectParentArtifact({ root, relativePath, defaultReason, homeDir }) {
   try {
     artifact = JSON.parse(fs.readFileSync(artifactPath, 'utf8'));
   } catch (_error) {
-    // 只要存在即可进入 quarantine；无法读取的 metadata 保持 unknown。
+    // Quarantine entry is allowed as long as it exists; metadata that cannot be read remains unknown.
   }
   const repoRoot = typeof artifact.repo_root === 'string' ? artifact.repo_root : '';
   const generatedAt = typeof artifact.generated_at === 'string' ? artifact.generated_at : null;

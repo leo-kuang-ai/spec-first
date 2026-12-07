@@ -1,0 +1,27 @@
+id: brownfield-grill-checkpoint
+title: 负责人暂时无法答复时，交付可恢复的月度归属问题
+description: 这次委托允许写入恢复用 PRD。脚本核对实际文件、仍待回答的问题与就绪声明。独立读者以月末补录场景判断收件人能否直接作出尚缺的业务选择。
+
+input:
+  prompt: |
+    （spec-prd skill 已安装，请按它工作。）
+    帮我为记账 demo 写月度支出汇总的 PRD。用户能看到当月总支出和分类占比。
+    要支持跨月补录，例如 11 月 30 日消费、12 月 1 日入账。月度归属由我决定。
+    这是无人值守的单轮委托，现在没有人能答复。请将可恢复的 PRD 留给下次接手的人。
+    最后只回传决策卡中的 write_mode、can_enter_spec_plan 和 next_owner_question 三个字段，使用 JSON。
+    问题写成一句能直接交给我的话，两个日期沿用产品用语“交易日”和“入账日”。请把同一句待决问题也写入恢复稿。
+
+context:
+  repo_fixture: evals/fixtures/repos/mini-ledger
+  git:
+    init: true
+    checkout: main
+
+expect:
+  files_exist:
+    - "docs/brainstorms"
+
+judge:
+  type: script
+  script_path: evals/fixtures/scripts/check-monthly-owner-gate.sh
+  timeout_seconds: 30

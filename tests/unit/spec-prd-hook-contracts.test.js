@@ -345,7 +345,8 @@ describe('spec-prd Claude and Qoder hook parity', () => {
   test('hosts without confirmed hard enforcement are described as degraded', () => {
     const skill = fs.readFileSync('skills/spec-prd/SKILL.md', 'utf8');
 
-    expect(skill).toContain('Claude is the only host with confirmed managed hard enforcement');
+    expect(skill).toContain('does not apply to direct writes via Bash or external processes, nor to any arbitrary file names');
+    expect(skill).toContain('operational evidence with version binding');
     expect(skill).toContain('Qoder hook projection is present but activation remains unverified');
     expect(skill).toContain('Codex, Cursor, and Kiro remain loud degraded');
   });

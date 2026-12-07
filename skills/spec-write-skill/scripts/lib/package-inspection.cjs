@@ -144,6 +144,8 @@ function inspectPackage(skillDir, options = {}) {
     }
     root = fs.realpathSync(requestedRoot);
   } catch (error) {
+    // SUP-30 fix: Failure to read root directory must mark as incomplete; cannot return pass
+    incomplete = true;
     addFinding('skill_root_unreadable', 'input', 'not_checked', null, error.message);
     return finalize();
   }

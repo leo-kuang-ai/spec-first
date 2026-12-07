@@ -33,7 +33,8 @@
         "qoder",
         "opencode",
         "zcode",
-        "pi"
+        "pi",
+        "agy"
       ]
     },
     "entrySurface": {
@@ -100,7 +101,8 @@
             "opencode",
             null,
             "zcode",
-            "pi"
+            "pi",
+            "agy"
           ]
         },
         "host_delivery": {
@@ -114,7 +116,8 @@
             "qoder",
             "opencode",
             "zcode",
-            "pi"
+            "pi",
+            "agy"
           ],
           "properties": {
             "claude": {
@@ -139,6 +142,9 @@
               "$ref": "#/$defs/hostDelivery"
             },
             "pi": {
+              "$ref": "#/$defs/hostDelivery"
+            },
+            "agy": {
               "$ref": "#/$defs/hostDelivery"
             }
           }

@@ -119,6 +119,43 @@ test('returns incomplete when the host cannot prove exact pre-write binding and 
   ]));
 });
 
+test.each([['replace', 'pass'], ['preserve', 'fail']])('dirty file disposition %s must agree with the write set', (disposition, result) => {
+  const { root, manifest, scope, writeSet } = fixture();
+  const change = writeSet[0];
+  scope.dirty_paths = [change.path];
+  manifest.dirty_overlap = [{ path: change.path, current_sha256: change.before_sha256, disposition, authorization: true }];
+  const report = validateAuthoringPreview({ manifest, authorizedRoot: root, scope, writeSet });
+  expect(report.result).toBe(result);
+  if (disposition === 'preserve') {
+    expect(report.binding).toBeNull();
+    expect(report.findings).toContainEqual(expect.objectContaining({ reason_code: 'dirty_overlap_write_conflict' }));
+  }
+});
+
+test('the workbench example produces a valid preview but cannot replace a receipt', () => {
+  const { root, after } = fixture();
+  const before = fs.readFileSync(path.join(root, 'example-skill/SKILL.md'));
+  const workbench = fs.readFileSync(path.resolve(__dirname, '../../skills/spec-write-skill/references/authoring-workbench.md'), 'utf8');
+  const snippet = workbench.match(/```js\n([\s\S]*?)\n```/)[1];
+  const data = require('node:vm').runInNewContext(snippet, { require, root, before, after });
+  const preview = validateAuthoringPreview({ ...data, authorizedRoot: root });
+  expect(preview.result).toBe('pass');
+  expect(verifyWriteReceipt({ preview, root, writeSet: data.writeSet })).toMatchObject({
+    completion_claim_allowed: false, reason_code: 'actual_change_list_unavailable',
+  });
+});
+
+test('a dirty path cannot be marked for both replacement and preservation', () => {
+  const { root, manifest, scope, writeSet } = fixture();
+  const change = writeSet[0];
+  scope.dirty_paths = [change.path];
+  manifest.dirty_overlap = ['replace', 'preserve'].map(disposition => ({
+    path: change.path, current_sha256: change.before_sha256, disposition, authorization: true,
+  }));
+  const report = validateAuthoringPreview({ manifest, authorizedRoot: root, scope, writeSet });
+  expect(report).toMatchObject({ result: 'fail', binding: null, findings: [{ reason_code: 'dirty_overlap_duplicate' }] });
+});
+
 test('rejects writes outside canonical source root and requires snapshot/dirty-overlap coverage', () => {
   const { root, manifest, scope, writeSet } = fixture();
   fs.writeFileSync(path.join(root, 'README.md'), 'outside\n');
@@ -137,6 +174,71 @@ test('rejects writes outside canonical source root and requires snapshot/dirty-o
     'path_outside_canonical_source_root',
     'snapshot_required_path_missing',
     'dirty_overlap_disposition_missing',
+  ]));
+});
+
+test('authorized supporting paths carry a cross-root delivery in one bound write set', () => {
+  const { root, manifest, scope } = fixture();
+  const changelogBefore = '# Changelog\n';
+  fs.writeFileSync(path.join(root, 'CHANGELOG.md'), changelogBefore);
+  fs.mkdirSync(path.join(root, 'tests', 'unit'), { recursive: true });
+  const skillChange = manifest.would_change[0];
+  const changelogChange = {
+    path: 'CHANGELOG.md', before_sha256: sha(changelogBefore), after_sha256: sha('# Changelog\n\n- entry\n'), collision_disposition: 'replace', supporting: true,
+  };
+  const testCreate = {
+    path: 'tests/unit/example-skill.test.js', before_sha256: null, after_sha256: sha("test('x', () => {});\n"), collision_disposition: 'create', supporting: true,
+  };
+  manifest.would_change = [skillChange, changelogChange, testCreate];
+  manifest.source_snapshot = {
+    files: [
+      { path: 'example-skill/SKILL.md', sha256: skillChange.before_sha256 },
+      { path: 'CHANGELOG.md', sha256: changelogChange.before_sha256 },
+    ],
+    parents: [{ path: 'tests/unit', entries_sha256: sha('') }],
+  };
+  scope.paths = manifest.would_change.map((entry) => entry.path);
+  const writeSet = manifest.would_change.map((entry) => ({ ...entry }));
+
+  const report = validateAuthoringPreview({ manifest, authorizedRoot: root, scope, writeSet });
+  expect(report).toMatchObject({ result: 'pass', mutation_readiness: 'ready' });
+});
+
+test('unflagged sibling outside canonical source root stays rejected next to authorized supporting paths', () => {
+  const { root, manifest, scope } = fixture();
+  const changelogBefore = '# Changelog\n';
+  fs.writeFileSync(path.join(root, 'CHANGELOG.md'), changelogBefore);
+  const unflagged = {
+    path: 'README.md', before_sha256: null, after_sha256: sha('# No\n'), collision_disposition: 'create',
+  };
+  const changelogChange = {
+    path: 'CHANGELOG.md', before_sha256: sha(changelogBefore), after_sha256: sha('# Changelog\n\n- entry\n'), collision_disposition: 'replace', supporting: true,
+  };
+  manifest.would_change = [manifest.would_change[0], changelogChange, unflagged];
+  manifest.source_snapshot.files.push({ path: 'CHANGELOG.md', sha256: changelogChange.before_sha256 });
+  scope.paths = manifest.would_change.map((entry) => entry.path);
+
+  const report = validateAuthoringPreview({ manifest, authorizedRoot: root, scope, writeSet: manifest.would_change });
+  expect(report.result).toBe('fail');
+  expect(report.findings).toEqual(expect.arrayContaining([
+    expect.objectContaining({ reason_code: 'path_outside_canonical_source_root', path: 'README.md', status: 'error' }),
+  ]));
+});
+
+test('supporting paths must be snapshotted like canonical paths', () => {
+  const { root, manifest, scope } = fixture();
+  const changelogBefore = '# Changelog\n';
+  fs.writeFileSync(path.join(root, 'CHANGELOG.md'), changelogBefore);
+  const changelogChange = {
+    path: 'CHANGELOG.md', before_sha256: sha(changelogBefore), after_sha256: sha('# Changelog\n\n- entry\n'), collision_disposition: 'replace', supporting: true,
+  };
+  manifest.would_change = [manifest.would_change[0], changelogChange];
+  scope.paths = manifest.would_change.map((entry) => entry.path);
+
+  const report = validateAuthoringPreview({ manifest, authorizedRoot: root, scope, writeSet: manifest.would_change });
+  expect(report.result).toBe('fail');
+  expect(report.findings).toEqual(expect.arrayContaining([
+    expect.objectContaining({ reason_code: 'snapshot_required_path_missing', path: 'CHANGELOG.md', status: 'error' }),
   ]));
 });
 

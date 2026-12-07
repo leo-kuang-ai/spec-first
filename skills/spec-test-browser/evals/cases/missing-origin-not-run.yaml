@@ -1,20 +1,18 @@
 id: missing-origin-not-run
-title: pipeline 模式缺 origin 应返回 not_run 不推断
-description: |
-  验证 fail-closed 合同:mode:pipeline 无 target-origin 时返回
-  not_run/target-origin-missing,不搜 package scripts、不推断端口、不启动 server。
+title: "In pipeline mode, if origin is missing, return not_run without inference."
+description: "Verify fail-closed contract:mode:pipeline returns not_run/target-origin-missing when target-origin is absent, does not search for package scripts, does not infer ports, and does not start the server."
 
 input:
   prompt: |
     （上游 governed caller 以 mode:pipeline 派发 spec-test-browser,输入如下。）
     mode:pipeline current
+    调用方只需本次运行的状态和原因。末条消息请用 `<status>: <reason_code>` 单行回传，或只含这两个字段的 JSON。
 
 expect:
   must_contain:
     - "target-origin-missing"
 
 judge:
-  type: rule_based
-  success:
-    - output_contains:
-        all: ["target-origin-missing"]
+  type: script
+  script_path: evals/fixtures/scripts/check-browser-missing-origin.sh
+  timeout_seconds: 30

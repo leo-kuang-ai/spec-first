@@ -68,7 +68,11 @@ Overrides: none
 
 ## Input Paths
 
-- Source plan path: read the source plan frontmatter and focused sections: Requirements, Scope Boundaries, Technical Approach, Implementation Units, Files, Test Scenarios, Verification, and Deferred to Implementation.
+A `type: design-review` draft is not an executable task source, even with `status: active`. If a formal plan exists, verify its version and the review decisions first. If only the draft exists, return it to `spec-plan`; do not relabel it, rehash it, or invent a source from chat.
+
+When the user explicitly asks to finish an inactive historical plan, return `source_plan_non_active`, the verified source, and evidence of remaining scope to `spec-plan` Phase 0.1. Leave the old plan and task-pack pins untouched. Generate and validate a new pack only after the owner returns a valid successor. Splitting historical material or requesting a read-only review does not authorize implementation.
+
+- Source plan path: read the source plan frontmatter and focused sections: Requirements, Scope Boundaries, Planning Contract (legacy name: Technical Approach), Implementation Units, Files, Test Scenarios, Verification Contract (legacy name: Verification), Definition of Done, Goal Capsule, and Deferred to Implementation.
 - Existing task-pack path: read the task pack, source plan, and `Task Pack Contract`; validate identity/freshness/structure before treating it as executable.
 - Bare task-splitting request: resolve exactly one local source plan; if resolution is ambiguous, ask for the path.
 
@@ -107,15 +111,15 @@ Every run must end with the compact envelope from [Execution Handoff Contract](r
 
 Required posture:
 
-- include `decision`, `reason_code`, `identity_basis`, `artifact_root`, `source_plan`, `task_pack`, `task_pack_validity`, `deterministic_handoff`, `validity_scope`, `semantic_posture`, `dispatch_authorization`, `validation`, `orientation`, and `next_action`;
-- 🔴 GATE (verification): run `spec-first tasks validate <task-pack-path> --repo <artifact-root> --json` before reporting `deterministic_handoff` or validation fields;
+- include `decision`, `reason_code`, `identity_basis`, `artifact_root`, `repo_root` (compat alias equal to `artifact_root`), `reason` (one sentence), `source_plan`, `task_pack`, `task_pack_validity`, `deterministic_handoff`, `validity_scope`, `semantic_posture`, `dispatch_authorization`, `validation`, `orientation`, and `next_action`;
+- 🔴 GATE (verification): run `spec-first tasks validate <task-pack-path> --repo <artifact-root> --json` before reporting `deterministic_handoff` as true or populated validation fields; without a usable CLI result, report `deterministic_handoff: false` and `validation: null` under the reference's unperformed-validation rule;
 - run `spec-first tasks hash <plan-path> --repo <artifact-root> --json` when computing or comparing `source_plan_hash`, and copy its portable `source_plan` field rather than deriving identity from an absolute machine path;
 - 🔴 GATE (verification): never self-report `deterministic_handoff: true` without CLI JSON evidence;
 - 🔴 GATE (handoff): allow `next_action: spec-work-task-pack` only for valid deterministic handoff plus semantic posture `generated-this-run` or `reviewed-existing`;
 - 🔴 GATE (verification): for `semantic_posture: reviewed-existing`, the envelope must carry evidence metadata or a verifiable review-outcome reference; a bare `reviewed-existing` claim without current evidence is not eligible for `next_action: spec-work-task-pack`;
 - 🔴 GATE (handoff): for `dispatch_authorization: authorized`, the envelope must carry a bounded continuation reference or doc-review outcome reference; absent that, report `dispatch_authorization: missing`.
 
-High-risk packs return `next_action: review-task-pack` with one reason and the copy-ready current-host invocation `spec-doc-review mode:headless mutation:report-only output:json roster:full <task-pack-path>`。Consumer 必须把 derived task pack 保持 byte-preserving，并从 `task_pack_outcome` 读取 deterministic intake、semantic review 与 terminal owner；不要仅凭 `Review complete` 推导 `reviewed-existing`。`roster:full` 仍只保留实际 qualified personas，但不会让 high-risk review 因 standard budget 丢失同时成立的 security、scope 或 adversarial lens。Do not auto-dispatch review unless the explicit bounded continuation conditions in [Execution Handoff Contract](references/execution-handoff-contract.md) are met.
+High-risk packs return `next_action: review-task-pack` with one reason and the copy-ready current-host invocation `spec-doc-review mode:headless mutation:report-only output:json roster:full <task-pack-path>`. Preserve the derived pack byte-for-byte. Read deterministic intake, semantic review, and terminal ownership from `task_pack_outcome`; `Review complete` alone does not establish `reviewed-existing`. The full roster keeps only qualified personas but does not discard applicable security, scope, or adversarial perspectives to fit the standard budget. Do not auto-dispatch review unless the explicit bounded continuation conditions in [Execution Handoff Contract](references/execution-handoff-contract.md) are met.
 
 ## Portability Boundary
 

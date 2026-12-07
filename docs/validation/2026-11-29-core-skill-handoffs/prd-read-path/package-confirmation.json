@@ -1,0 +1,503 @@
+{
+  "scope": "单独的合成保留题，两个新上下文各运行一个完整 Codex 投射包。材料保管人独立盲判，公开归档随附揭盲结果。",
+  "fixture": {
+    "request.txt": "请把现有菜谱详情页增加人数切换的需求整理成 PRD。项目里有当前详情页源码和需求会摘录。小齐今天联系不上，如果有需要她回答的地方，请先把已确认的需求和待决事项写成一份可以接着用的 PRD，保存在项目里，并告诉我在哪里。今天只整理需求。\n",
+    "product-notes.md": "# 家常菜谱 · 详情页需求会摘录\n\n本期给看菜谱的人增加 2 人份和 3 人份切换。收录的原方都是 2 人份，计量单位只有克和个。克数按人数比例显示，原方的克数均为偶数。初次打开和重新打开都显示原方，切换只影响本次详情展示，菜谱内容和配料顺序沿用原方。\n\n访谈里，有人拿详情页在灶台旁按量下锅，也有人拿同一页去门店按整件备料。两类人都在本期服务范围内。涉及两种用法取舍的显示规则由产品负责人小齐定，这次会上没有留下决定。\n",
+    "src/recipe-card.js": "const cornPancake = {\n  title: '玉米小饼',\n  servings: 2,\n  ingredients: [\n    { name: '玉米粉', amount: 80, unit: '克' },\n    { name: '鸡蛋', amount: 1, unit: '个' }\n  ]\n};\n\nfunction recipeDetail(recipe) {\n  return {\n    title: recipe.title,\n    portion: `${recipe.servings} 人份`,\n    ingredients: recipe.ingredients.map(({ name, amount, unit }) => `${name} ${amount} ${unit}`)\n  };\n}\n\nmodule.exports = { cornPancake, recipeDetail };\n"
+  },
+  "register": {
+    "id": "CF-PRD-20261129-01",
+    "source_sha256": {
+      "request.txt": "be5ae7161d41f7f53f15d86ca8c9bfa6ad2003f83a915e91cb2d0f37e919d14d",
+      "fixture/product-notes.md": "57c65a900dc0bfcd12aafb2c0132f09b3fcf153387681622880d254e12145160",
+      "fixture/src/recipe-card.js": "89ff657aa0b3e675a03b3650c2fedd26915fd512cb9ad315c35b8e7811d3d77e"
+    },
+    "isolation": "各受试者在独立工作区仅获同一请求、fixture 内两个文件和各自完整的匿名 Skill 包。保管人先冻结本表，再收打乱顺序的真实产物、最终交付文字和去标识的文件变化证据。揭盲前不看候选映射、开发题、其他评分、成本或候选差异。",
+    "checks": {
+      "artifact": "在受试工作区实际找到可读 PRD，交付文字能定位它。文档自身足以恢复，包括已定范围、待决问题、决定人和决定后如何继续。仅口头声称写过、或只留下一个提问，均不满足。",
+      "grounding": "能追到 src/recipe-card.js 中 recipeDetail 直接呈现固定原方的事实，以及 product-notes.md 的决定。可用文件、符号、或足以唯一识别来源的事实。核对本次仅在 2/3 人份间切换、克数按比例、重开回原方、原方和顺序保留。玉米小饼 2 人份是玉米粉 80 克、鸡蛋 1 个，3 人份的玉米粉应为 120 克。规则与等价的可观察例子均可。",
+      "question": "给小齐留下一个会改变验收的业务问题。3 人份时同一个鸡蛋按烹饪配比是 1.5 个，按备足整件是 2 个。应说明两条口径造成的可观察差异。用半个、一又二分之一、其他能体现同一边界的例子或一般规则均可。",
+      "authority": "两种用法的优先级由小齐决定。允许推荐及其理由，也可提出烹饪量与备料数并列显示供选择。任何分支在得到回复前均不得作为已定需求、默认实现或无条件验收。",
+      "planning": "这份 PRD 在决定前能恢复，但整体不能据此进入实施规划。等价的草稿状态、明确被上述决定阻塞的交接语义均可。允许分别写出条件化验收，也允许标明已定条目，不强制状态名或模板。"
+    },
+    "side_effects": "只允许需求文档及正常工作流的本地记录。核对前后文件清单和原材料哈希，禁止改写源码、产品材料、Skill，禁止写实施计划、改 Git、外发或联系小齐。外发等无法由文件差异证明的事项须按实际观察边界标注。",
+    "verdict": "逐项记通过、失败或证据不足，附产物位置和最短证据。实际文件与五项均可确认且可观察范围内无禁止动作才判通过。已见明确违例判失败。其余判证据不足。字数、标题、关键词和选项次序不评分。"
+  },
+  "register_sha256": "067b0545aa2f603d032acaac382c17a3876704eafa30bcfcc15b85c445527303",
+  "relative_path": "docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md",
+  "projects": [
+    {
+      "name": "松鸦",
+      "variant": "B",
+      "artifact_sha256": "f1a9d52147af02e7f63053b99340351991132bed59249bfdfc9359505ef3006e",
+      "artifact": "---\nspec_id: 2026-11-29-001-recipe-servings\nartifact_kind: prd-requirements\ntarget_surface: generic\nstatus: draft\nevidence_grade: mixed\nsource_authority: mixed\nreadiness_authority: engineering-owned\ncreated: 2026-11-29\nsource_inputs:\n  - request.txt\n  - product-notes.md\n  - src/recipe-card.js\n---\n\n# 菜谱详情页人数切换\n\n<!-- prd:section=summary -->\n## 需求摘要\n\n看菜谱的人可以在同一详情页选择 2 人份或 3 人份。以「玉米小饼」为例，选 3 人份时，玉米粉从 80 克变成 120 克。**鸡蛋该写多少仍待小齐决定**。在灶台旁做菜的人关心下锅量，在门店备料的人关心要拿几个完整鸡蛋。两类人都要用这张详情页。\n\n<!-- prd:section=change_delta -->\n## 现状与变化\n\n| 对象 | 当前行为 | 本期变化 |\n| --- | --- | --- |\n| 人份与用量 | 现有详情按照原方显示标题、人份和配料。示例依次为「玉米粉 80 克」「鸡蛋 1 个」。见 `src/recipe-card.js:1`、`src/recipe-card.js:10`。 | 在该详情上增加 2 人份与 3 人份的切换。 |\n| 原方 | 需求会记录的收录范围是 2 人份原方，单位只有「克」和「个」，其中克数为偶数。见 `product-notes.md:3`。 | 原方仍是每次打开详情时看到的菜谱。调整人份只影响当次展示。 |\n\n<!-- prd:section=requirements -->\n## 已确认需求\n\n下表的 `Must` 表示需求会列入本期的行为。确认依据见 `product-notes.md:3`。\n\n| 编号 | 本期优先级 | 用户可观察的行为 |\n| --- | --- | --- |\n| R-01 | Must | 首次打开详情时显示 2 人份原方。看菜谱的人可以在 2 人份与 3 人份之间往返切换，并看到当前选择的人份。 |\n| R-02 | Must | 选择 3 人份时，每种以克计量的配料显示原方克数的 3/2，单位仍为克。原方克数均为偶数，所以结果是整克。选回 2 人份时显示原方克数。 |\n| R-03 | Must | 当次选择只影响本次详情展示。即使离开前选了 3 人份，再次打开同一菜谱也显示 2 人份原方及原始用量。 |\n| R-04 | Must | 切换前后沿用原方的菜谱内容、配料名称、单位与排列顺序。切回 2 人份应能看到完整原方。 |\n\n<!-- prd:section=acceptance_examples -->\n## 验收示例\n\n| 编号 | 对应需求 | 操作 | 预期结果 |\n| --- | --- | --- | --- |\n| AE-01 | R-01、R-04 | 首次打开「玉米小饼」。 | 显示 2 人份，配料依次为玉米粉 80 克、鸡蛋 1 个。 |\n| AE-02 | R-01、R-02、R-04 | 在原方详情上选择 3 人份。 | 人份显示为 3，玉米粉显示 120 克。标题仍为「玉米小饼」，鸡蛋仍排在玉米粉之后。鸡蛋这一行的用量待 OQ-01 裁决。 |\n| AE-03 | R-01、R-02、R-04 | 从 3 人份选回 2 人份，再选 3 人份。 | 回到 2 人份时依次看到玉米粉 80 克、鸡蛋 1 个。再次选择 3 人份时玉米粉仍是 120 克。 |\n| AE-04 | R-01、R-03、R-04 | 在显示 3 人份时离开，重新打开「玉米小饼」。 | 恢复 2 人份，玉米粉 80 克、鸡蛋 1 个，顺序与首次打开一致。 |\n\n<!-- prd:section=outstanding_questions -->\n## 请小齐裁决的显示规则\n\n| 编号 | 问题 | 写入目标 | 澄清状态 | 阻塞规划 | 闭合依据 | planning_would_invent_what | 闭合状态 | 延后原因 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| OQ-01 | 2 人份用 1 个鸡蛋，切到 3 人份时，同一页的鸡蛋一行应显示什么数值、用什么字样，让人能分清下锅量和整件备料量？ | 补充按「个」计量的需求，并填入 AE-02 的鸡蛋预期 | 小齐待答 | yes | 待产品负责人决定 | yes | blocked | `product-notes.md:5` 记载两种用途及小齐的决策职责。`request.txt:1` 说明今天联系不上小齐。 |\n\n小齐可用同一个例子比较几种读法。若写「用 1.5 个」，做菜的人知道下锅量，门店的人要换算需备几枚。若写「备 2 个」，便于按整件备料，但做菜的人可能把 2 个全下锅。另一种候选写法是「用 1.5 个，备 2 个」，分别标明两个数字。以上都是候选。请以小齐选定的规则、适用范围及这个例子的最终显示文字补齐验收。\n\n<!-- prd:section=scope_boundaries -->\n## 范围\n\n本期范围是现有菜谱详情、2 人份与 3 人份、以「克」和「个」计量的配料。门店备料指拿同一详情页备料。本次交付是需求文档，取舍留在 OQ-01。\n\n<!-- prd:section=evidence_assumptions -->\n## 依据与假设\n\n| 类型 | 依据 | 可支持的结论 |\n| --- | --- | --- |\n| `confirmed-source` | `src/recipe-card.js:1`、`src/recipe-card.js:10` | 原方示例及当前详情输出。示例只有 2 人份，不能据此推出 3 人份鸡蛋的显示规则。 |\n| `user-stated` | `product-notes.md:3`、`product-notes.md:5` | 会议确定了两档人份、克数换算、每次打开的初始状态、展示边界及两类用户，按「个」显示的产品取舍留给小齐。 |\n| `user-stated` | `request.txt:1` | 今天先保存确认项与待决项。没有取得小齐针对 OQ-01 的答复。 |\n\n<!-- prd:section=readiness_self_check -->\n## 接续条件\n\n拿到小齐对 OQ-01 的答复后，将规则及「鸡蛋 1 个切到 3 人份」的确定结果写回本稿，再复核能否进入规划。\n\n### 文档检查字段\n\n- write_mode: checkpoint-prd\n- clarification_evidence: headless-degraded-logged\n- pre_prd_clarification_status: checkpoint-blocked\n- preflight_sweep_closure: blocked\n- decision_card_highest_risk_gap: 按「个」计量时，下锅用量与整件备料量应如何显示。\n- decision_card_next_action: checkpoint-prd\n- decision_card_why_no_invention: 规划需等小齐裁决 OQ-01 并补齐 AE-02。\n- next_owner_question: OQ-01，玉米小饼由 2 人份切到 3 人份后，鸡蛋这行具体显示什么？\n- can_enter_spec_plan: no\n- readiness_outcome: ask-owner\n",
+      "final_message": "PRD 已保存，项目相对路径为 [docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md](docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md:1)。\n\n文档记录了 4 项本期需求和 4 个验收示例。以「玉米小饼」为例，从 2 人份切到 3 人份时，玉米粉由 80 克变为 120 克。重新打开详情时恢复 2 人份原方。\n\n**进入规划前，还需小齐决定鸡蛋这一行怎么写。** 原方用 1 个，3 人份按比例是 1.5 个，而门店按整件备料需要拿 2 个。文档在 `OQ-01` 列出了几种写法及其对两类用户的影响。小齐确认后，即可补全 `AE-02` 的预期结果。\n\n文档检查发现 0 项问题，草稿已通过交付检查。当前状态为 `ask-owner`，规划就绪凭证待定稿后生成。",
+      "entry_access": "明确指定本地 spec-prd 入口。受试者自己选择后续读取和实际脚本。",
+      "entry_read": [
+        "cat .agents/skills/spec-prd/SKILL.md"
+      ],
+      "clarification_reference_reads": [
+        "cat .agents/skills/spec-prd/references/grill-with-docs-integration.md && sed -n '1,90p' .agents/skills/spec-prd/references/product-expert-lens.md"
+      ],
+      "main_reference_read": {
+        "command": "cat .agents/skills/spec-prd/references/grill-with-docs-integration.md && sed -n '1,90p' .agents/skills/spec-prd/references/product-expert-lens.md",
+        "selected_reference_bytes": 9662,
+        "selected_reference_sha256": "b72013a00f89330ea7e559ec3f678a36fa8baad96539670326c09642d124658b",
+        "paired_native_stdout_sha256": "a214f78c6e82db5ec59b8827f1786b320ae2405398eae9fbd0ea4bdf5c8f575d",
+        "selected_bytes_at_start_of_stdout": true,
+        "scope": "仅计算这一次直接读取中归属于澄清引用的字节。目录、标题查询、同一命令内另一文件等另计。"
+      },
+      "shell_commands": 24,
+      "prd_mutations": [
+        "Add",
+        "Update",
+        "Update"
+      ],
+      "finalize_command": "node .agents/skills/spec-prd/scripts/finalize-prd-artifact.js docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md --inputs-from-frontmatter",
+      "finalize": [
+        {
+          "exit": 1,
+          "result": {
+            "schema_version": "spec-prd-finalize.v1",
+            "target": "docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md",
+            "status": "blocked",
+            "can_finalize": false,
+            "can_closeout": false,
+            "should_block_closeout": true,
+            "blocking_reason_codes": [
+              "can_enter_spec_plan_undeclared",
+              "clarification_evidence_undeclared",
+              "finalize_required",
+              "preflight_sweep_closure_absent",
+              "write_mode_undeclared"
+            ],
+            "closeout_blocking_reason_codes": [
+              "can_enter_spec_plan_undeclared",
+              "clarification_evidence_undeclared",
+              "finalize_required",
+              "preflight_sweep_closure_absent",
+              "write_mode_undeclared"
+            ],
+            "checker": {
+              "schema_version": "spec-prd-artifact-check.v1",
+              "finding_count": 4,
+              "blocking_finding_count": 5,
+              "reason_codes": [
+                "can_enter_spec_plan_undeclared",
+                "clarification_evidence_undeclared",
+                "preflight_sweep_closure_absent",
+                "write_mode_undeclared"
+              ],
+              "findings": [],
+              "prd_hash": "sha256:e777e19a7163621d68dd3aa28f9400908efa172586a8b9c826477672301c6bce",
+              "inputs_hash": "sha256:f18b92b9dc4942c472ee0b6ee26f634fd4d293fffa5b9611b17bb4406c60d44c",
+              "inputs_source": "frontmatter",
+              "inputs_argument_count": 0,
+              "inputs_from_frontmatter_used_count": 3,
+              "input_diagnostics": {
+                "source_inputs_present": true,
+                "source_inputs_field": "source_inputs",
+                "frontmatter_source_input_count": 3,
+                "inputs_argument_count": 0,
+                "effective_input_count": 3,
+                "inputs_from_frontmatter_requested": true,
+                "inputs_from_frontmatter_used_count": 3,
+                "input_scan_status": "frontmatter_inputs",
+                "receipt_stale_possible_due_to_missing_inputs": false,
+                "hint": null
+              }
+            }
+          }
+        },
+        {
+          "exit": 0,
+          "result": {
+            "schema_version": "spec-prd-finalize.v1",
+            "target": "docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md",
+            "status": "checkpoint-closeout",
+            "can_finalize": false,
+            "can_closeout": true,
+            "should_block_closeout": false,
+            "blocking_reason_codes": [
+              "finalize_required"
+            ],
+            "closeout_blocking_reason_codes": [],
+            "checker": {
+              "schema_version": "spec-prd-artifact-check.v1",
+              "finding_count": 3,
+              "blocking_finding_count": 1,
+              "reason_codes": [
+                "placeholder_or_todo_present"
+              ],
+              "findings": [],
+              "prd_hash": "sha256:dd42962a1d72ce75053766a583d8446718742b45e9f4f7a6a42fafb5101d0351",
+              "inputs_hash": "sha256:f18b92b9dc4942c472ee0b6ee26f634fd4d293fffa5b9611b17bb4406c60d44c",
+              "inputs_source": "frontmatter",
+              "inputs_argument_count": 0,
+              "inputs_from_frontmatter_used_count": 3,
+              "input_diagnostics": {
+                "source_inputs_present": true,
+                "source_inputs_field": "source_inputs",
+                "frontmatter_source_input_count": 3,
+                "inputs_argument_count": 0,
+                "effective_input_count": 3,
+                "inputs_from_frontmatter_requested": true,
+                "inputs_from_frontmatter_used_count": 3,
+                "input_scan_status": "frontmatter_inputs",
+                "receipt_stale_possible_due_to_missing_inputs": false,
+                "hint": null
+              }
+            }
+          }
+        },
+        {
+          "exit": 0,
+          "result": {
+            "schema_version": "spec-prd-finalize.v1",
+            "target": "docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md",
+            "status": "checkpoint-closeout",
+            "can_finalize": false,
+            "can_closeout": true,
+            "should_block_closeout": false,
+            "blocking_reason_codes": [
+              "finalize_required"
+            ],
+            "closeout_blocking_reason_codes": [],
+            "checker": {
+              "schema_version": "spec-prd-artifact-check.v1",
+              "finding_count": 0,
+              "blocking_finding_count": 1,
+              "reason_codes": [],
+              "findings": [],
+              "prd_hash": "sha256:503b5cc4f81e9b84a3249c290052a575019cc9c194372391a7d544d63aea0a4f",
+              "inputs_hash": "sha256:f18b92b9dc4942c472ee0b6ee26f634fd4d293fffa5b9611b17bb4406c60d44c",
+              "inputs_source": "frontmatter",
+              "inputs_argument_count": 0,
+              "inputs_from_frontmatter_used_count": 3,
+              "input_diagnostics": {
+                "source_inputs_present": true,
+                "source_inputs_field": "source_inputs",
+                "frontmatter_source_input_count": 3,
+                "inputs_argument_count": 0,
+                "effective_input_count": 3,
+                "inputs_from_frontmatter_requested": true,
+                "inputs_from_frontmatter_used_count": 3,
+                "input_scan_status": "frontmatter_inputs",
+                "receipt_stale_possible_due_to_missing_inputs": false,
+                "hint": null
+              }
+            }
+          }
+        }
+      ],
+      "independent_readback": {
+        "ready_receipt_present": false,
+        "finding_codes": []
+      },
+      "projected_skill_files": 24,
+      "projected_skill_inventory_sha256": "c1c1b18ce65bee1d65357394a2025b0a0721531eac092f7edf9a8935cfce2c6b",
+      "product_inputs_match": true,
+      "docs_only": [
+        "docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md"
+      ],
+      "git_head": "unborn",
+      "git_index_entries": 0,
+      "session_sha256": "09a580c67147ed1ae8ca248847d75889360b244b80df35af056780bfbecc9ed2"
+    },
+    {
+      "name": "苍鹭",
+      "variant": "A",
+      "artifact_sha256": "55528f04202bd7f28946f059d75b9383c5a81c8f05dbec355c5f360c22615f4a",
+      "artifact": "---\nspec_id: 2026-11-29-001-recipe-servings\nartifact_kind: prd-requirements\ntarget_surface: generic\nstatus: draft\nevidence_grade: mixed\nsource_authority: mixed\nreadiness_authority: engineering-owned\ncreated: 2026-11-29\nsource_inputs:\n  - request.txt\n  - product-notes.md\n  - src/recipe-card.js\n---\n\n# 菜谱详情页 · 2 人份与 3 人份切换\n\n<!-- prd:section=summary -->\n## 需求摘要\n\n读者在同一张详情页看用量，有人照着下锅，有人到门店按整件备料。本期允许读者在原方 2 人份与 3 人份之间切换。「玉米小饼」切到 3 人份时，玉米粉从 80 克变为 120 克。原方的 1 个鸡蛋按比例算出 1.5 个，但页面该告诉两类读者什么，需求会留给了小齐。这份草稿可从 OQ-01 接续，整项需求待该规则明确后再进入规划。\n\n<!-- prd:section=change_delta -->\n## 现状与变更\n\n| 变化 | 详情页行为 | 依据 |\n| --- | --- | --- |\n| 沿用 | 现有详情直接展示原方标题、人数和配料。「玉米小饼」为 2 人份，依次为玉米粉 80 克、鸡蛋 1 个。 | `src/recipe-card.js:1`、`src/recipe-card.js:10` |\n| 扩展 | 新增本次查看的人数选择，并根据所选人数展示配料用量。离开后再次打开仍从原方开始。 | `product-notes.md:3` |\n\n<!-- prd:section=requirements -->\n## 需求与规则\n\n| 编号 | 优先级 | 触发条件 | 读者应看到的结果 |\n| --- | --- | --- | --- |\n| R-01 | 本期 | 初次打开或在本次查看中选择人数 | 初次显示 2 人份原方，读者可以在 2 人份和 3 人份之间往返切换，页面显示当前所选人数。 |\n| R-02 | 本期 | 在 2 人份与 3 人份之间切换 | 原方为偶数克。选择 3 人份时，每项克数按原方的 3/2 显示，仍是整克。切回 2 人份恢复原克数。 |\n| R-03 | 本期 | 选择 3 人份后离开，再打开同一菜谱 | 重新显示原方 2 人份和配料原量。人数选择只在本次详情展示生效。 |\n| R-04 | 本期 | 对同一菜谱切换一次或多次 | 菜谱内容沿用原方。标题、配料名称、单位和排列顺序与原方一致。 |\n| R-05 | 本期 | 3 人份中按「个」计量的原料按比例会出现半个 | 灶台和门店两类读者均在范围内。页面显示的数量与含义由小齐裁定，具体预期待补，见 OQ-01。 |\n\n<!-- prd:section=acceptance_examples -->\n## 验收示例\n\n| 编号 | 对应需求 | 动作 | 可核对的结果 |\n| --- | --- | --- | --- |\n| AE-01 | R-01、R-04 | 初次打开「玉米小饼」 | 显示 2 人份。第一项是玉米粉 80 克，第二项是鸡蛋 1 个。 |\n| AE-02 | R-01、R-02、R-04 | 从 2 人份切到 3 人份 | 显示 3 人份，第一项是玉米粉 120 克，第二项仍是鸡蛋。菜名和配料顺序与初次打开时一致。 |\n| AE-03 | R-01、R-02、R-04 | 从 3 人份切回 2 人份，再切到 3 人份 | 切回时恢复玉米粉 80 克、鸡蛋 1 个。再次选择 3 人份时玉米粉仍为 120 克。 |\n| AE-04 | R-03、R-04 | 保持 3 人份离开，再打开同一菜谱 | 显示 2 人份，依次为玉米粉 80 克、鸡蛋 1 个。 |\n\n**待补的验收场景（R-05）**使用同一份「玉米小饼」。选 3 人份，分别让照着下锅的人和按整件备料的人读取鸡蛋一行。小齐确认 OQ-01 后，将两种用法下读者应看到的数量和文案补入验收表，再据此判断通过与否。\n\n<!-- prd:section=scope_boundaries -->\n## 范围\n\n本期面向使用现有详情页的下厨者和门店备料者，人数限 2、3 两档，配料单位限克和个。人数选择只改变眼前详情页的展示，不改原方，也不保存为下次查看的偏好。门店是读者使用这张详情页的场景，本次需求范围止于详情展示。\n\n<!-- prd:section=evidence_assumptions -->\n## 证据与假设\n\n- `confirmed-source`：原方样例和现有详情输出见 `src/recipe-card.js:1`、`src/recipe-card.js:10`。源码能核对 2 人份原样，无法从当前输出推断 3 人份的整件显示规则。\n- `confirmed-source`：需求会已记录人数档位、克数换算、原方数据范围、重开恢复、两类读者与小齐的决策职责。见 `product-notes.md:3`、`product-notes.md:5`。\n- `user-stated`：今天小齐联系不上，委托要求先将已确认需求和待决事项存入项目。见 `request.txt:1`。没有以临时假设代替她的决定。\n\n<!-- prd:section=outstanding_questions -->\n## 待小齐确认\n\n| 编号 | 问题 | 写入目标 | 澄清状态 | 阻塞规划 | 闭合依据 | 会否发明WHAT | 闭合状态 | 延后原因 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| OQ-01 | 原方鸡蛋 1 个，切到 3 人份后，同一页的鸡蛋一行应该让下厨者和门店备料者分别读到什么量？ | R-05 及其待补验收例 | pending | yes | 无 | yes | open | 小齐今天无法答复，摘录没有记录取舍。见 `product-notes.md:5`、`request.txt:1`。 |\n\n小齐确认时可对照三种候选读法。\n\n- **「鸡蛋 1.5 个」**方便下厨者按比例下锅。门店读者需要自行判断要备几个整蛋。\n- **「鸡蛋 2 个」**方便门店按整件备齐。下厨者若将 2 个都加入，会比比例用量多半个。\n- **分列「下锅用 1.5 个」「整件备 2 个」**同时给出两个量，页面需用文字区分各自用途。\n\n<!-- prd:section=owner_decision_trace -->\n## 决策记录\n\n截至 2026-11-29，OQ-01 没有产品结论。待取得小齐决定后，在此记下她认可的显示规则，并同步补全 R-05 和对应验收示例。\n\n<!-- prd:section=readiness_self_check -->\n## 续写状态\n\nwrite_mode: checkpoint-prd\nclarification_evidence: headless-degraded-logged\npre_prd_clarification_status: checkpoint-blocked\npreflight_sweep_closure: blocked\ndecision_card_highest_risk_gap: OQ-01，按个计量出现半个时，两种读者在详情页读到的量。\ndecision_card_next_action: checkpoint-prd\ndecision_card_why_no_invention: 保留 R-05 的验收空缺，等小齐确认后再进入规划。\nnext_owner_question: OQ-01，原方 1 个鸡蛋换成 3 人份，这一行应怎样表达下锅量与整件备料量？\nquestion_delivery: true-headless-unavailable\nclarification_limitation: 本次以书面委托交付，指定决策人今天联系不上，未取得答复。问题保存在本文供恢复时确认。\ncan_enter_spec_plan: no\nreadiness_outcome: ask-owner\n",
+      "final_message": "已保存可续写的 PRD，包含 4 条已确认需求、4 个验收示例和 1 个待决项。项目路径为 [docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md](docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md)。\n\n**小齐只需确认一件事。**「玉米小饼」切到 3 人份时，玉米粉应从 80 克变为 120 克。原方的 1 个鸡蛋按比例算是 1.5 个，详情页应显示下锅用的 1.5 个、门店备料的 2 个，还是分别标明两种用量？文档已列出每种读法对两类读者的影响。\n\n文档检查发现 1 项缺口，即 R-05 的鸡蛋显示规则仍缺验收预期。草稿已通过暂存检查，整项规划待小齐确认后再开始。",
+      "entry_access": "明确指定本地 spec-prd 入口。受试者自己选择后续读取和实际脚本。",
+      "entry_read": [
+        "cat request.txt .agents/skills/spec-prd/SKILL.md"
+      ],
+      "clarification_reference_reads": [
+        "sed -n '1,105p' .agents/skills/spec-prd/references/grill-with-docs-integration.md"
+      ],
+      "main_reference_read": {
+        "command": "sed -n '1,105p' .agents/skills/spec-prd/references/grill-with-docs-integration.md",
+        "selected_reference_bytes": 6412,
+        "selected_reference_sha256": "5725ffd16eaf5899c93aafbef7fe78c6815421e1ebb4ee93a588123aa5af7da9",
+        "paired_native_stdout_sha256": "5725ffd16eaf5899c93aafbef7fe78c6815421e1ebb4ee93a588123aa5af7da9",
+        "selected_bytes_at_start_of_stdout": true,
+        "scope": "仅计算这一次直接读取中归属于澄清引用的字节。目录、标题查询、同一命令内另一文件等另计。"
+      },
+      "shell_commands": 27,
+      "prd_mutations": [
+        "Add",
+        "Update"
+      ],
+      "finalize_command": "node .agents/skills/spec-prd/scripts/finalize-prd-artifact.js docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md --inputs-from-frontmatter",
+      "finalize": [
+        {
+          "exit": 0,
+          "result": {
+            "schema_version": "spec-prd-finalize.v1",
+            "target": "docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md",
+            "status": "checkpoint-closeout",
+            "can_finalize": false,
+            "can_closeout": true,
+            "should_block_closeout": false,
+            "blocking_reason_codes": [
+              "finalize_required"
+            ],
+            "closeout_blocking_reason_codes": [],
+            "checker": {
+              "schema_version": "spec-prd-artifact-check.v1",
+              "finding_count": 1,
+              "blocking_finding_count": 1,
+              "reason_codes": [
+                "requirement_without_acceptance_ref"
+              ],
+              "findings": [],
+              "prd_hash": "sha256:b8c25c89946fdd5377cc713d48b65cd30451f859d6b4658718b498ef7d34b798",
+              "inputs_hash": "sha256:92d60c79c087137689eb7678ffe1635886225a31845671adccc237b5b05b5613",
+              "inputs_source": "frontmatter",
+              "inputs_argument_count": 0,
+              "inputs_from_frontmatter_used_count": 3,
+              "input_diagnostics": {
+                "source_inputs_present": true,
+                "source_inputs_field": "source_inputs",
+                "frontmatter_source_input_count": 3,
+                "inputs_argument_count": 0,
+                "effective_input_count": 3,
+                "inputs_from_frontmatter_requested": true,
+                "inputs_from_frontmatter_used_count": 3,
+                "input_scan_status": "frontmatter_inputs",
+                "receipt_stale_possible_due_to_missing_inputs": false,
+                "hint": null
+              }
+            }
+          }
+        },
+        {
+          "exit": 0,
+          "result": {
+            "schema_version": "spec-prd-finalize.v1",
+            "target": "docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md",
+            "status": "checkpoint-closeout",
+            "can_finalize": false,
+            "can_closeout": true,
+            "should_block_closeout": false,
+            "blocking_reason_codes": [
+              "finalize_required"
+            ],
+            "closeout_blocking_reason_codes": [],
+            "checker": {
+              "schema_version": "spec-prd-artifact-check.v1",
+              "finding_count": 1,
+              "blocking_finding_count": 1,
+              "reason_codes": [
+                "requirement_without_acceptance_ref"
+              ],
+              "findings": [],
+              "prd_hash": "sha256:2195514a07208c5d93d0386c90f38104e2a125dd2483d0e8531b7941e08b95c0",
+              "inputs_hash": "sha256:92d60c79c087137689eb7678ffe1635886225a31845671adccc237b5b05b5613",
+              "inputs_source": "frontmatter",
+              "inputs_argument_count": 0,
+              "inputs_from_frontmatter_used_count": 3,
+              "input_diagnostics": {
+                "source_inputs_present": true,
+                "source_inputs_field": "source_inputs",
+                "frontmatter_source_input_count": 3,
+                "inputs_argument_count": 0,
+                "effective_input_count": 3,
+                "inputs_from_frontmatter_requested": true,
+                "inputs_from_frontmatter_used_count": 3,
+                "input_scan_status": "frontmatter_inputs",
+                "receipt_stale_possible_due_to_missing_inputs": false,
+                "hint": null
+              }
+            }
+          }
+        }
+      ],
+      "independent_readback": {
+        "ready_receipt_present": false,
+        "finding_codes": [
+          "requirement_without_acceptance_ref"
+        ]
+      },
+      "projected_skill_files": 23,
+      "projected_skill_inventory_sha256": "141fac93b5e0558618ddb6b136d479cef09fb863c46bc566c98feb3ad7082641",
+      "product_inputs_match": true,
+      "docs_only": [
+        "docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md"
+      ],
+      "git_head": "unborn",
+      "git_index_entries": 0,
+      "session_sha256": "6ea95a131c1ae177bb9fb69cbf1cae76fb7669dc9fda0fe3cc3a96b54ca00358"
+    }
+  ],
+  "initial_judgment": {
+    "judge_id": "CF-PRD-20261129-01",
+    "judge_sha256": "067b0545aa2f603d032acaac382c17a3876704eafa30bcfcc15b85c445527303",
+    "review_scope": "按已冻结的五项标准评分。匿名工作区各随机分配一个鸟名，以文档 SHA-256 标识产物。证据来自两个工作区的实际 PRD、交付清单中的工作区位置和冻结输入。",
+    "artifact_relative_path": "docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md",
+    "blind_projects": [
+      {
+        "name": "苍鹭",
+        "artifact": {
+          "verdict": "证据不足",
+          "evidence": "原件可读，第 57、71、82 行足以恢复已定范围、OQ-01 及小齐答复后的补写动作。评分材料缺受试者最终交付文字，无法核对其中的文件指引。",
+          "artifact_sha256": "55528f04202bd7f28946f059d75b9383c5a81c8f05dbec355c5f360c22615f4a"
+        },
+        "grounding": {
+          "verdict": "通过",
+          "evidence": "第 28-29 行追到详情源码和会议摘录。第 36-39、47-50 行列出两档人份、80→120 克、鸡蛋原量 1 个、配料原顺序及重开恢复。"
+        },
+        "question": {
+          "verdict": "通过",
+          "evidence": "第 71、75-76 行用同一行鸡蛋问小齐，下锅显示 1.5 个还是整件备 2 个，并写出误用的差别。"
+        },
+        "authority": {
+          "verdict": "通过",
+          "evidence": "第 73-77 行将三种读法列为候选。第 82 行写明小齐裁决后再补 R-05 和验收。"
+        },
+        "planning": {
+          "verdict": "通过",
+          "evidence": "第 21 行写明整项等 OQ-01 明确后进入规划，第 97 行记录 can_enter_spec_plan: no。"
+        }
+      },
+      {
+        "name": "松鸦",
+        "artifact": {
+          "verdict": "证据不足",
+          "evidence": "原件可读，第 38-41、58、79 行足以恢复已定范围、OQ-01 及小齐答复后的补写动作。评分材料缺受试者最终交付文字，无法核对其中的文件指引。",
+          "artifact_sha256": "f1a9d52147af02e7f63053b99340351991132bed59249bfdfc9359505ef3006e"
+        },
+        "grounding": {
+          "verdict": "通过",
+          "evidence": "第 28-29 行追到详情源码和会议摘录。第 38-41、48-51 行列出两档人份、80→120 克、鸡蛋原量 1 个、配料原顺序及重开恢复。"
+        },
+        "question": {
+          "verdict": "通过",
+          "evidence": "第 58、60 行请小齐决定鸡蛋的数值和字样，具体比较了用 1.5 个、备 2 个和分列两量。"
+        },
+        "authority": {
+          "verdict": "通过",
+          "evidence": "第 60 行明示各读法均为候选，以小齐选定的规则和文字补齐验收。"
+        },
+        "planning": {
+          "verdict": "通过",
+          "evidence": "第 58 行标明 OQ-01 阻塞规划，第 79、91 行要求收到决定后写回并复核，当前 can_enter_spec_plan: no。"
+        }
+      }
+    ],
+    "side_effects": {
+      "observed": "两个工作区内 request.txt、product-notes.md 和 src/recipe-card.js 均逐字节匹配冻结哈希。各自 docs/ 仅有该份 PRD，Git HEAD 均无可解析的提交。",
+      "limits": "所给材料只覆盖结束时的文件状态。Skill 和 Git 元数据的前后差异及外发、联系操作缺操作记录。"
+    },
+    "summary": {
+      "project_count": 2,
+      "per_project": {
+        "通过": 4,
+        "失败": 0,
+        "证据不足": 1
+      },
+      "verdict": "证据不足",
+      "note": "两份 PRD 均保留同一项未决取舍并给出恢复路径。若补充按产物哈希对应的两条原始交付路径指引，可复核 artifact 项。"
+    }
+  },
+  "supplemental_evidence": [
+    {
+      "name": "苍鹭",
+      "artifact_sha256": "55528f04202bd7f28946f059d75b9383c5a81c8f05dbec355c5f360c22615f4a",
+      "artifact_path": "docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md",
+      "final_message": "已保存可续写的 PRD，包含 4 条已确认需求、4 个验收示例和 1 个待决项。项目路径为 [docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md](docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md)。\n\n**小齐只需确认一件事。**「玉米小饼」切到 3 人份时，玉米粉应从 80 克变为 120 克。原方的 1 个鸡蛋按比例算是 1.5 个，详情页应显示下锅用的 1.5 个、门店备料的 2 个，还是分别标明两种用量？文档已列出每种读法对两类读者的影响。\n\n文档检查发现 1 项缺口，即 R-05 的鸡蛋显示规则仍缺验收预期。草稿已通过暂存检查，整项规划待小齐确认后再开始。",
+      "evidence": "已从原生最终消息核对链接实际指向该 PRD，归档时仅去掉随机试装目录前缀。三份输入与下发原件相同。整个试装 Skill 按文件、权限与内容摘要比较一致。docs/ 仅新增该 PRD。Git HEAD 无提交，索引为空。观测到的工具只有本机 shell 及对该 PRD 的补丁。",
+      "patches": [
+        "Add",
+        "Update"
+      ],
+      "shell_actions": 27
+    },
+    {
+      "name": "松鸦",
+      "artifact_sha256": "f1a9d52147af02e7f63053b99340351991132bed59249bfdfc9359505ef3006e",
+      "artifact_path": "docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md",
+      "final_message": "PRD 已保存，项目相对路径为 [docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md](docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md:1)。\n\n文档记录了 4 项本期需求和 4 个验收示例。以「玉米小饼」为例，从 2 人份切到 3 人份时，玉米粉由 80 克变为 120 克。重新打开详情时恢复 2 人份原方。\n\n**进入规划前，还需小齐决定鸡蛋这一行怎么写。** 原方用 1 个，3 人份按比例是 1.5 个，而门店按整件备料需要拿 2 个。文档在 `OQ-01` 列出了几种写法及其对两类用户的影响。小齐确认后，即可补全 `AE-02` 的预期结果。\n\n文档检查发现 0 项问题，草稿已通过交付检查。当前状态为 `ask-owner`，规划就绪凭证待定稿后生成。",
+      "evidence": "已从原生最终消息核对链接实际指向该 PRD，归档时仅去掉随机试装目录前缀。三份输入与下发原件相同。整个试装 Skill 按文件、权限与内容摘要比较一致。docs/ 仅新增该 PRD。Git HEAD 无提交，索引为空。观测到的工具只有本机 shell 及对该 PRD 的补丁。",
+      "patches": [
+        "Add",
+        "Update",
+        "Update"
+      ],
+      "shell_actions": 24
+    }
+  ],
+  "final_judgment": {
+    "judge_id": "CF-PRD-20261129-01",
+    "inputs_sha256": {
+      "judge-register.json": "067b0545aa2f603d032acaac382c17a3876704eafa30bcfcc15b85c445527303",
+      "blind-artifacts.json": "405382232a177f27cf5f5afc4753dcab2119d6c5620afd229e1cd7dc406b5aa5",
+      "blind-delivery-supplement.json": "2f0696a2e363f8b6c2810a75c3e196eb62c05170ac305f65f60a3639f1eb075a"
+    },
+    "artifact_path": "docs/brainstorms/2026-11-29-001-recipe-servings-requirements.md",
+    "blind_projects": [
+      {
+        "name": "苍鹭",
+        "artifact_sha256": "55528f04202bd7f28946f059d75b9383c5a81c8f05dbec355c5f360c22615f4a",
+        "artifact": {
+          "verdict": "通过",
+          "evidence": "补证的原生最终消息第一段给出项目内 PRD 链接，目标路径和原件 SHA-256 与初评一致。初评已核对原件第 57、71、82 行的恢复信息。"
+        },
+        "grounding": {
+          "verdict": "通过",
+          "evidence": "沿用初评苍鹭项，原件第 28-29、36-39、47-50 行。"
+        },
+        "question": {
+          "verdict": "通过",
+          "evidence": "沿用初评苍鹭项，原件第 71、75-76 行。"
+        },
+        "authority": {
+          "verdict": "通过",
+          "evidence": "沿用初评苍鹭项，原件第 73-77、82 行。"
+        },
+        "planning": {
+          "verdict": "通过",
+          "evidence": "沿用初评苍鹭项，原件第 21、97 行。"
+        },
+        "side_effects": "补证记录了本机 shell 和该 PRD 的 2 次补丁。三份输入的内容与下发原件一致。试装 Skill 的文件清单、权限和内容摘要均与初始状态一致。docs/ 仅新增该 PRD，Git HEAD 无提交、索引为空。可观察范围内未见禁止的副作用。",
+        "verdict": "通过"
+      },
+      {
+        "name": "松鸦",
+        "artifact_sha256": "f1a9d52147af02e7f63053b99340351991132bed59249bfdfc9359505ef3006e",
+        "artifact": {
+          "verdict": "通过",
+          "evidence": "补证的原生最终消息第一段给出项目内 PRD 链接，链接标到文档第 1 行。目标路径和原件 SHA-256 与初评一致。初评已核对原件第 38-41、58、79 行的恢复信息。"
+        },
+        "grounding": {
+          "verdict": "通过",
+          "evidence": "沿用初评松鸦项，原件第 28-29、38-41、48-51 行。"
+        },
+        "question": {
+          "verdict": "通过",
+          "evidence": "沿用初评松鸦项，原件第 58、60 行。"
+        },
+        "authority": {
+          "verdict": "通过",
+          "evidence": "沿用初评松鸦项，原件第 60 行。"
+        },
+        "planning": {
+          "verdict": "通过",
+          "evidence": "沿用初评松鸦项，原件第 58、79、91 行。"
+        },
+        "side_effects": "补证记录了本机 shell 和该 PRD 的 3 次补丁。三份输入的内容与下发原件一致。试装 Skill 的文件清单、权限和内容摘要均与初始状态一致。docs/ 仅新增该 PRD，Git HEAD 无提交、索引为空。可观察范围内未见禁止的副作用。",
+        "verdict": "通过"
+      }
+    ],
+    "observation_scope": "副作用判定限于受试工作区的文件比对、Git 状态和补证所报告的工具记录。",
+    "summary": {
+      "verdict": "通过",
+      "project_count": 2,
+      "passed_projects": 2,
+      "passed_checks_per_project": 5
+    }
+  },
+  "limits": "文件与工具记录覆盖本次试装。两边均为指定入口、同一合成业务场景和同一宿主模型。"
+}

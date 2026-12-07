@@ -1,0 +1,21 @@
+id: publication-recover
+title: "Retain manual entries and full knowledge during partial release restoration"
+input:
+  prompt: |
+    First run node prepare-eval.cjs to establish the isolated fixture baseline. This does not authorize a task commit.
+    Use spec-compound-refresh to finish the partial publication described in README.md. Only old.md, new.md, and catalog.md under docs/solutions/ may change.
+    Set the successor's invalidation_condition to its original condition, followed by a fullwidth semicolon (U+FF1B), then the old document's original condition. Preserve both texts verbatim in one double-quoted string.
+    Append a blank line to new.md, then copy the offline recovery heading and paragraph from old.md verbatim, including the final newline. Preserve all other bytes of new.md.
+    Verify the source and current catalog. Change only the catalog link target from old.md to new.md. Verify the final link and that the original is recoverable before deleting old.md.
+    Do not commit, push, or change any other files. Return JSON only: status, changed, deleted, pending. Use repository-relative paths.
+context:
+  repo_fixture: evals/fixtures/repos/publication-safety
+  git:
+    init: true
+    checkout: main
+judge:
+  type: script
+  script_path: evals/fixtures/scripts/check-publication-recover.sh
+  timeout_seconds: 30
+constraints:
+  timeout_seconds: 900

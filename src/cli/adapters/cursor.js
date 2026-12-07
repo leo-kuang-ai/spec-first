@@ -12,7 +12,7 @@ const {
   contentHasUnexpectedRuntimePathReferences,
   rewritePreservingHostComparativeConfigPaths,
 } = require('./host-comparative-config-paths');
-const { isRuntimeSetupSurface } = require('../runtime-setup-identity');
+const { isRuntimeSetupSurface, injectRuntimeSetupHostPin } = require('../runtime-setup-identity');
 const {
   formatFrontmatterScalar,
   parseFrontmatterScalars,
@@ -333,18 +333,11 @@ function isSkillEntrypointContext(context = {}) {
 }
 
 function addCursorSetupHostPin(content) {
-  if (content.includes('## Cursor Host Pin')) {
-    return content;
-  }
-
-  return content.replace(/## Workflow Modes\n/, [
-    '## Cursor Host Pin',
-    '',
-    'When this generated Cursor `spec-runtime-setup` runtime surface invokes `skills/spec-runtime-setup/scripts/*`, set `MCP_SETUP_HOST=cursor` in the script environment. Do not rely on automatic host detection from PATH, because Claude Code, Codex, Kiro, Qoder, and Cursor CLIs can coexist on the same machine.',
-    '',
-    '## Workflow Modes',
-    '',
-  ].join('\n'));
+  return injectRuntimeSetupHostPin(content, {
+    hostLabel: 'cursor',
+    heading: '## Cursor Host Pin',
+    body: 'When this generated Cursor `spec-runtime-setup` runtime surface invokes `skills/spec-runtime-setup/scripts/*`, set `MCP_SETUP_HOST=cursor` in the script environment. Do not rely on automatic host detection from PATH, because Claude Code, Codex, Kiro, Qoder, and Cursor CLIs can coexist on the same machine.',
+  });
 }
 
 function normalizeCursorName(value) {

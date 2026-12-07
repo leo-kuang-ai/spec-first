@@ -9,23 +9,28 @@ description: Standalone entry governor for spec-first. Use before substantial wo
 
 ## Workflow Contract Summary
 
-- **输入：** 当前用户意图、已有 workflow 状态、artifact 类型、失败/环境信号与项目级路由规则。
-- **输出：** 恰好一个 public `spec-*` workflow、standalone skill、terminal command 或 Direct Lane 入口；进入后立即把控制权交给该 owner。
-- **硬出口：** 入口选择不授权 mutation、verification claim、runtime maintenance、handoff、knowledge promotion、commit 或 landing；低置信且会改变 route 时最多询问一个问题。
-- **权威：** 用户意图与项目 source rules 决定 route；本 skill 只做语义路由，不创建 workflow state 或执行下游工作。
-- **消费者：** 当前用户、所有 public workflow、standalone skill 与 host runtime entrypoint。
+- **Input:** User intent, current workflow, artifact type, failure or environment signals, and project routing rules.
+- **Output:** Hand control to one public workflow, standalone skill, command, or Direct Lane. The route map also defines `runtime-maintenance` and bounded source review.
+- **Authority:** User intent and project source govern routing. Selection authorizes no downstream work, commit, or landing and creates no state.
+- **Consumers:** The user, public workflows, standalone skills, and host entrypoints.
 
 ## Fast Paths
 
 - Continue an active public workflow or bounded worker; do not restart routing.
-- Use the Direct Lane only for current-context explanations, lightweight facts, one-off how-to explanations, command-output explanations, narrow lookups, one user-supplied document, or a single low-risk edit whose target, change, and root cause are already clear.
+- Use the Direct Lane only for current-context explanations, lightweight facts, command-output explanations, narrow lookups, one user-supplied document, or a single clearly scoped low-risk edit.
 - Do **not** use the Direct Lane when the request includes document review/critique, a failure/error/stack trace, environment/setup/runtime concerns, an explicit workflow name, handoff/context reset, knowledge promotion, or an unresolved build goal, target user, success/acceptance criterion, or mutually exclusive implementation direction. If a Direct Lane task expands to multi-file behavior, architecture, governance, runtime, an unknown root cause, or a sensitive surface, stop and route again.
 
 ## Route Selection
 
+These rules also apply when loaded standalone. Route failures, regressions, flakes, errors, or explicit fix requests to `spec-debug`, never Direct Lane. In an active workflow, the current owner handles failures and hands off only when they exceed its scope. Honor an explicitly named workflow. Route PR feedback to `spec-resolve-pr-feedback`, a green-PR request to `spec-lfg`, external adoption decisions to `spec-pov`, and cross-session handoffs to `spec-handoff`.
+
+Hosts may shorten descriptions. Use the loaded instructions and route map for triggers, exclusions, and authority; length alone proves neither truncation nor misrouting.
+
 For every request outside the fast paths, and to validate an explicit public route or answer “what next?”, read [Public Route Map](references/public-route-map.md). Select exactly one entrypoint; do not automatically chain the flow. Prefer readiness, failure, or review routes when they match; otherwise use immediate intent and artifact type. **Checkpoint — ask:** at low confidence, ask at most one route-changing question, then stop and wait for the answer before routing further.
 
 For active work, announce one localized line equivalent to `Entering <entrypoint>: <one concrete reason>`, then follow the selected route. If a standalone skill is user-invoked only, recommend it and wait. For recommendation-only requests, return exactly one recommendation and wait:
+
+Route missing required capabilities to `spec-runtime-setup`. If an optional capability is unavailable, disclose the limitation and continue. Do not automatically chain requirements to execution.
 
 ```text
 Recommended entrypoint: <spec-*, standalone skill, or terminal command>
@@ -33,10 +38,12 @@ Reason: <one concrete reason>
 Next action: <one action the user can take now>
 ```
 
-Use the repository's configured user language. **Checkpoint — wait:** after any recommendation, stop and yield; enter the recommended entrypoint only after the user asks to continue.
+Use the repository's configured user language. **Checkpoint — wait:** For recommendation-only, comparison, or next-step requests, give one entry and reason, then wait. When explicitly requested to execute, continue under existing authorization unless a route-changing fact or new side-effect authorization is missing.
+
+For the first substantive result, identify host, target, entrypoint, time, outcome, source, and unfinished work. A welcome message, route recommendation, setup receipt, or file alone does not prove success. Do not create example files or automatically commit, release, or promote knowledge. The current owner retains the existing authorization.
 
 ## Exit Boundaries
 
 Hard exit gates cover mutation, verification claims, source/runtime, handoff/context reset, and knowledge promotion. A route match never authorizes an exit. Never claim verification or completion without traceable evidence, and never fabricate tests, refreshes, evals, or routing evidence. Modify source-of-truth surfaces, never generated host runtime; scripts/tools prepare deterministic facts while LLMs judge semantic adequacy.
 
-Before runtime maintenance, scenario-fingerprint interpretation, worker dispatch, the Codex startup reminder, ordinary-context exclusions, handoff/context reset, knowledge promotion, or any parent multi-repo write, test, autofix, or commit, read [Conditional Routing Boundaries](references/conditional-routing-boundaries.md) and apply the matching section.
+Before project-intelligence use, runtime maintenance, scenario-fingerprint interpretation, worker dispatch, the Codex startup reminder, ordinary-context exclusions, handoff/context reset, knowledge promotion, or any parent multi-repo write, test, autofix, or commit, read [Conditional Routing Boundaries](references/conditional-routing-boundaries.md) and apply the matching section.

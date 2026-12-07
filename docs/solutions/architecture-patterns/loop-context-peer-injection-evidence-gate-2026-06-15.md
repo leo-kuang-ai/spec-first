@@ -47,16 +47,14 @@ P0-2（spec-work 加 review→work handoff gate）。两项看似「接线非新
    「findings 没丢，只降级了交叉验证」。且 `ai-reviewer-capability-borrowing-gates-2026-06-09.md`
    已显式拒绝为本地单会话 CLI 借鉴「增量复审/carry findings forward」，判定痛点未证实。
 2. **宿主商品化门（部分撞）：** P0-1（per-turn/活跃 peer 注入）依赖 per-turn hook，
-   撞角色契约 §7「不重建宿主正在商品化的 primitive」，已 defer。P1-3 的活跃-peer 字段
+   依据当时的宿主职责边界暂缓。相应的现行原则见项目角色契约 §2、§4。P1-3 的活跃-peer 字段
    （`last_heartbeat_at`/`status:active`）是 P0-1 语义泄漏。
 3. **已有原语覆盖门（部分撞）：** spec-work 已有 Summary-First Handoff 消费 review
    artifact；spec-sessions 已有 output_schema 透传机制。P0-2/P1-3 的真实增量比「填空白」小。
 
 ## Why This Matters
 
-- **「接线非新建 + 成本低」不豁免证据门。** 廉价不等于该做；按 §10，证据不足时正确动作是
-  带重启条件的 reasoned-defer，不是先建地基。便宜的 speculative infrastructure 仍是 latent
-  capability，不是 clearer boundary。
+- **便宜的接线也需要实际使用者。** 该轮审查选择暂缓并留下重启条件。复用这一决定时，应按当前消费者和复发证据重估。[项目角色契约](../../methodology/结构化项目角色契约.md)
 - **地基先行陷阱：** P1-3 的主机器消费者是已 defer 的 P0-1。为「可能永不 ship 的消费者」
   建命名 schema = speculative generality。先建地基、再找用例，方向反了。
 - **论证错位识别法：** P0-2 的 motivating 痛点是「跨会话丢失」，但其确定性牙齿只够到

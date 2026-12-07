@@ -6,9 +6,11 @@ user-invocable: false
 
 # Git Commit
 
-Create a single, well-crafted git commit from the current working tree changes.
+Create scoped logical commit(s) that explain the outcome of the authorized changes.
 
 ## Invocation And Authorization Boundary
+
+**Branch Lock Before Staging:** Read the current branch and default branch facts first; if the current branch is `main`, `master`, or the resolved default branch, do not perform a `git add` operation before handling the branch. Only after being authorized and successfully creating or switching to a non-default branch that has been confirmed can you proceed to stage and commit. If branch authorization is missing or the probe fails, the index and worktree are retained and a blocking error is returned. Step 4 is still responsible for specific branch operations. Submit information using the `-F` file; each Git operation is executed separately and its result is checked, and failures cannot be masked by chaining commands.
 
 This is an internal-only helper. A public workflow may delegate here only after the current user or a visible upstream handoff has established `commit_authorization: authorized` for the intended run-owned paths. Record branch authority separately:
 
@@ -19,7 +21,11 @@ branch_mutation_authorization: authorized | missing
 
 `workflow invocation does not authorize commit`; tool permission, a dirty tree, a branch name, or successful verification are execution facts, not authority. Explicit commit authorization does not imply branch mutation authorization. When any commit intent is expressed while commit authorization is missing, stop before branch mutation, staging, or commit and return `commit_authorization_missing`. When a checkout or new branch is needed but branch authority is missing, stop before that Git mutation and return `branch_mutation_authorization_missing` or obtain approval for the exact branch action. A pure status question about uncommitted changes (no commit intent expressed) does not trigger this gate: answer the query directly, mutate nothing, and do not stage or commit.
 
-This helper owns commit composition and the authorized commit checkpoint only. It does not own push, PR creation/update, plan lifecycle, or unrelated dirty paths. If branch creation would be required, obtain explicit approval for that concrete branch mutation before creating it.
+Consume the caller's owned paths, explicit `exclude:<paths>`, known unit context and verified hunk-isolation strategy. Exclusions win over an overlapping owned-path list; report them as left uncommitted. A changed-file list does not prove ownership.
+
+When no verified isolation strategy exists, you may return a concrete proposal for caller validation. Label it unverified and perform no staging or commit until its preservation checks pass. A proposed procedure is not an execution receipt; use the shared precommit and recovery boundaries in the `spec-commit-push-pr` shared reference — resolve `references/commit-and-push.md` from the currently installed `spec-commit-push-pr` skill directory (in this repo, `skills/spec-commit-push-pr/references/commit-and-push.md`). Consume only its precommit and recovery boundaries from this helper; its default-branch branch-creation flow governs the `spec-commit-push-pr` pipeline, not this helper — branch creation here follows Step 4 below.
+
+This helper owns commit composition and the authorized commit checkpoint only. It does not own push, PR creation/update, plan lifecycle, or unrelated dirty paths. If branch creation is required, consume existing authority for that exact branch action; obtain approval only when it is missing.
 
 ## Context
 
@@ -53,11 +59,11 @@ The remote default branch value returns something like `origin/main`. Strip the 
 gh repo view --json defaultBranchRef --jq '.defaultBranchRef.name'
 ```
 
-If both fail, fall back to `main`.
+If both fail, keep the default unresolved; do not assume `main`. Missing default metadata blocks an action that depends on identifying the default branch. An explicitly caller-confirmed existing non-default feature branch can remain the commit target when the immediate branch recheck matches that exact target and no checkout, branch creation or publication is requested. A feature-like name alone is not confirmation; known `main`, `master` and resolved default branches still follow Step 4. Report the unresolved metadata without inventing it. Target GitHub metadata at the confirmed repository, including its host when needed.
 
 If the git status from the context above shows a clean working tree (no staged, modified, or untracked files), report that there is nothing to commit and stop.
 
-If the current branch from the context above is empty, the repository is in detached HEAD state. Explain that a branch is required if the user wants this work attached to a branch. When `branch_mutation_authorization: missing`, ask whether to create the exact proposed feature branch now and do not run checkout first. Use the platform's blocking question tool: `AskUserQuestion` in Claude Code (call `ToolSearch` with `select:AskUserQuestion` first if its schema isn't loaded) or `request_user_input` in Codex. Fall back to presenting options in chat only when no blocking tool exists in the harness or the call errors (e.g., Codex edit modes) — not because a schema load is required. Never silently skip the question.
+If the current branch from the context above is empty, the repository is in detached HEAD state. Explain that a branch is required if the user wants this work attached to a branch. When `branch_mutation_authorization: missing`, ask whether to create the exact proposed feature branch now and do not run checkout first. Use the platform's blocking question tool: the host's blocking question tool already in the current tool list, matched by capability (if a matching tool is listed but unloaded, load it through the host's tool-discovery primitive). Fall back to presenting options in chat only when no such tool is in the list or a real question call errors. Never silently skip the question.
 
 - If the user authorizes the displayed branch creation, set `branch_mutation_authorization: authorized`, derive the name from the change content, create it with `git checkout -b <branch-name>`, then run `git branch --show-current` again and use that result as the current branch name for the rest of the workflow.
 - If the user declines, continue with the detached HEAD commit.
@@ -87,32 +93,35 @@ If the current branch from the context above is `main`, `master`, or the resolve
 
 Derive the branch name from the change content, validate it, and create it from the current HEAD so uncommitted work and any local-only commits stay attached to the new branch:
 
-```bash
-BRANCH_NAME="<branch-name>"
-git check-ref-format --branch "$BRANCH_NAME"
-git checkout -b "$BRANCH_NAME"
+Run these as separate argv calls, stopping on an invalid name or failed checkout:
+
+```text
+git check-ref-format --branch <branch-name>
+git checkout --no-overwrite-ignore -b <branch-name>
 git branch --show-current
 ```
 
 Use the confirmed branch name for the rest of the workflow. If the branch already exists, derive a safe unique name and retry once. If branch creation still fails, stop before staging and report the failure; do not commit on the default branch.
 
 Write the commit message:
+
+Preserve the authors and trailers on existing commits. If you port a branch, PR, or patch without landing it under its original author, copy the source author and existing co-author identities into `Co-authored-by: Name <email>` trailers. If an email is unavailable, credit the name in the body without guessing. Distinguish a direct port from a reference or independent rewriting; reading upstream material does not establish co-authorship. This rule does not authorize rewriting history.
+
 - **Subject line**: Concise, imperative mood, focused on *why* not *what*. Follow the convention determined in Step 2.
 - **Body** (when needed): Add a body separated by a blank line for non-trivial changes. Explain motivation, trade-offs, or anything a future reader would need. Omit the body for obvious single-purpose changes.
 
-For each commit group, stage specific files by name over `git add -A` or `git add .` to avoid accidentally including sensitive files (.env, credentials) or unrelated changes. Write the message to a temp file and commit with `-F` so multi-line bodies are preserved without shell interpolation:
+When exactly one implementation unit is already known and actually owns this commit, append its U-ID, such as `(U3)`. Omit it for mixed-unit or unclear scope; do not search for a plan just to invent a label.
 
-```bash
-COMMIT_MSG=$(mktemp "${TMPDIR:-/tmp}/spec-commit-message.XXXXXX")
-cat > "$COMMIT_MSG" <<'EOF'
-type(scope): subject line here
+For each group, stage specific owned files rather than `git add -A` or `git add .`. Write the full message literally with the native file-write tool into a private temporary file outside the repository. Pass its path as one argument; message content must never pass through shell interpolation. Run stage and commit as separate argv calls:
 
-Optional body explaining why this change was made,
-not just what changed.
-EOF
-git add file1 file2 file3
-git commit -F "$COMMIT_MSG"
+```text
+git add -- file1 file2 file3
+git commit -F <message-file> -- file1 file2 file3
 ```
+
+Git's normal message cleanup still applies. Read back the actual commit message and included paths, then remove only this run's temporary file after success or preservation of necessary failure evidence. Never silently stage an excluded path or turn mixed-hunk ownership into a whole-file commit.
+
+Verify owned paths against the staged content before submission. An explicit path commit preserves the staging status of other files but commits the working tree content of the specified paths, without retaining hunk selections within the files. If the same file has been modified by other tasks or users, a hunk/index isolation scheme verified by the calling party must be used, or the group submission must be aborted. Do not reset or stash the user's staged area; adhere to the shared reference defined by `spec-commit-push-pr` (parse `references/commit-and-push.md` from the currently installed `spec-commit-push-pr` skill directory), maintaining the same boundary as described in Step 2 (precommit/recovery boundary, excluding the branch-creation workflow).
 
 ### Step 5: Confirm
 
