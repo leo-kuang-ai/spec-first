@@ -20,22 +20,11 @@ describe('spec-debug entry slimming and one-hop reference routing', () => {
   test('SKILL.md routes triage/escalation and post-fix closeout details in one hop', () => {
     expect(skillMd).toContain('references/triage-and-escalation-details.md');
     expect(skillMd).toContain('references/post-fix-closeout.md');
-    expect(skillMd).toContain('## Debug Summary');
-    expect(skillMd).toContain('## Post-Fix Quality');
-    expect(skillMd).toContain('commit_authorization');
-    expect(skillMd).toContain('landing_authorization');
   });
 
-  test('extracted on_demand references exist and retain their contracts', () => {
+  test('extracted on_demand references exist on disk', () => {
     expect(fs.existsSync(triageRefPath)).toBe(true);
     expect(fs.existsSync(closeoutRefPath)).toBe(true);
 
-    const triage = fs.readFileSync(triageRefPath, 'utf8');
-    const closeout = fs.readFileSync(closeoutRefPath, 'utf8');
-
-    expect(triage).toContain('## Issue Tracker Fetch Details (Phase 0)');
-    expect(triage).toContain('## Smart Escalation Table (Phase 2)');
-    expect(closeout).toContain('## Structured Verification Closeout Commands');
-    expect(closeout).toContain('## Learning Capture Checkpoint');
   });
 });

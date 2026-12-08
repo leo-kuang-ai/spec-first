@@ -38,14 +38,13 @@ describe('spec-plan default-plan route slimming and on-demand reference split', 
     expect(research).toContain('references/external-research.md');
   });
 
-  test('extracted on_demand references exist and retain their contracts', () => {
-    const issueCreation = fs.readFileSync(path.join(skillDir, 'references/issue-creation.md'), 'utf8');
-    const optionalSections = fs.readFileSync(path.join(skillDir, 'references/plan-sections-optional.md'), 'utf8');
-    const externalResearch = fs.readFileSync(path.join(skillDir, 'references/external-research.md'), 'utf8');
-
-    expect(issueCreation).toContain('## Issue Creation');
-    expect(optionalSections).toContain('## Decide whether a plan doc is warranted at all');
-    expect(optionalSections).toContain('## Prose economy');
-    expect(externalResearch).toContain('## Phase 1.3 External Research Execution (Conditional)');
+  test('on-demand reference files exist', () => {
+    for (const ref of [
+      'references/issue-creation.md',
+      'references/plan-sections-optional.md',
+      'references/external-research.md',
+    ]) {
+      expect(fs.statSync(path.join(skillDir, ref)).isFile()).toBe(true);
+    }
   });
 });

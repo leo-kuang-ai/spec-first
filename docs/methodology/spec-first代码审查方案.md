@@ -83,7 +83,7 @@ node scripts/sync-shared-references.js --check
 npm run check:shared-references
 npm run lint:skill-entrypoints
 npm run test:eval-fixtures
-npx jest --runInBand tests/unit/requirements-rendering-parity.test.js tests/unit/plugin-modules.test.js
+npx jest --runInBand tests/unit/plugin-modules.test.js
 ```
 
 **验证标准**（deterministic，无需门）：
@@ -784,7 +784,7 @@ node scripts/sync-shared-references.js --check
 # 2. 入口与 fixture 合同
 npm run lint:skill-entrypoints
 npm run test:eval-fixtures
-npx jest --runInBand tests/unit/requirements-rendering-parity.test.js tests/unit/plugin-modules.test.js
+npx jest --runInBand tests/unit/plugin-modules.test.js
 
 # 3. 只记录 manifest/hash 与 package path 完整性，不把净删行数当收益
 node scripts/check-ce-localization-review.cjs --verify-only

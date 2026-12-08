@@ -180,8 +180,6 @@ flowchart TD
 
 ## 仓库会留下什么
 
-### 项目会留下什么
-
 ```text
 docs/
   ideation/      spec-ideate 的方向探索
@@ -194,7 +192,7 @@ docs/
   workflows/     条件式验证证据（默认 gitignore）
 ```
 
-这些目录中的 artifact 只证明其直接证据覆盖的 claim。宿主 runtime assets 是可重建的 delivery projection，不是 canonical source；行为修改应回到 `skills/`、`templates/`、`src/cli/` 和 checked-in docs，再用 `spec-first init` 刷新投影。
+Artifact 只证明其直接证据覆盖的 claim。宿主 runtime assets 可从源码重建。行为修改应回到 `skills/`、`templates/`、`src/cli/` 和 checked-in docs，再用 `spec-first init` 刷新投影。
 
 ## 信任如何建立
 

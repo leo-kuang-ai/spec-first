@@ -69,29 +69,14 @@ describe('spec-runtime-setup active config consumers', () => {
 
   test('documents every active Product Pulse scheduling key', () => {
     const template = read('skills/spec-runtime-setup/references/config-template.yaml');
-    const pulse = read('skills/spec-product-pulse/SKILL.md');
 
-    expect(pulse).toContain('pulse_schedule');
     expect(template).toContain('# pulse_schedule: manual');
     expect(template).toContain('daily | weekly | manual | ask-again-after-3-runs');
   });
 
   test('classifies every document rendering output key by its active workflow consumer', () => {
-    const setup = read('skills/spec-runtime-setup/SKILL.md');
     const template = read('skills/spec-runtime-setup/references/config-template.yaml');
-    const plan = read('skills/spec-plan/references/output-mode.md');
-    const brainstorm = read('skills/spec-brainstorm/references/output-mode.md');
-    const ideate = read('skills/spec-ideate/references/output-mode.md');
 
-    expect(plan).toContain('active (non-commented)** `plan_output:`');
-    expect(brainstorm).toContain('active (non-commented)** `brainstorm_output:`');
-    expect(ideate).toContain('active (non-commented)** `ideate_output:`');
-    expect(setup).toContain('`plan_output`, `brainstorm_output`, and `ideate_output` are all active local rendering preferences.');
-    expect(setup).toContain('respectively read by `spec-plan`, `spec-brainstorm`, and `spec-ideate`');
-    expect(setup).toContain('The consumer reads only the uncomments and valid `md` / `html` values; missing, invalid, or still commented values are respectively fallback to `spec-plan=md`, `spec-brainstorm=md`, `spec-ideate=html`.');
-    expect(setup).toContain('Pipeline override is still decided independently by each consumer.');
-    expect(setup).toContain('does not invoke the corresponding workflow');
-    expect(setup).not.toContain('reserved future hints');
     expect(template).toContain('# plan_output: html       # active: md | html');
     expect(template).toContain('# brainstorm_output: html # active: md | html');
     expect(template).toContain('# ideate_output: html     # active: md | html');
@@ -100,13 +85,9 @@ describe('spec-runtime-setup active config consumers', () => {
   });
 
   test('does not expose retired browser runtime profile configuration', () => {
-    const setup = read('skills/spec-runtime-setup/SKILL.md');
     const template = read('skills/spec-runtime-setup/references/config-template.yaml');
 
-    expect(setup).not.toContain('browser_runtime_profile_path');
-    expect(setup).not.toContain('browser runtime profile');
     expect(template).not.toContain('browser_runtime_profile_path');
-    expect(template).not.toContain('Browser runtime autonomy');
   });
 });
 

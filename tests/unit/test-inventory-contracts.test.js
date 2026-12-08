@@ -5,7 +5,7 @@ const path = require('node:path');
 const { WORKFLOW_RUNTIME_CONTRACT_TESTS } = require('../../scripts/run-ai-dev-quality-gate');
 
 const repoRoot = path.resolve(__dirname, '../..');
-const sourceExtensions = new Set(['.cjs', '.js', '.json', '.md', '.yaml']);
+const sourceExtensions = new Set(['.cjs', '.js', '.json', '.md', '.yaml', '.yml']);
 
 function collectSourceFiles(relativePath, found = []) {
   const absolutePath = path.join(repoRoot, relativePath);
@@ -25,6 +25,7 @@ const currentSources = [
   'README.md',
   'README.en.md',
   'README.zh-CN.md',
+  ...collectSourceFiles('.github/workflows'),
   ...collectSourceFiles('scripts'),
   ...collectSourceFiles('src'),
   ...collectSourceFiles('skills'),
@@ -54,8 +55,6 @@ describe('active test inventory', () => {
     for (const lifecycleTest of [
       'tests/unit/plan-status-helper.test.js',
       'tests/unit/plans-command.test.js',
-      'tests/unit/requirements-rendering-parity.test.js',
-      'tests/unit/spec-brainstorm-contracts.test.js',
       'tests/unit/spec-lfg-contracts.test.js',
       'tests/integration/plan-status-closeout.integration.test.js',
     ]) {

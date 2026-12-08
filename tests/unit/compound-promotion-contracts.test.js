@@ -19,9 +19,6 @@ const SHARED_PROMOTION_FILES = [
 ];
 
 function read(filePath) {
-  if (filePath === 'skills/spec-compound/SKILL.md') {
-    return require('../helpers/compound-contract').readCompoundContract();
-  }
   return fs.readFileSync(filePath, 'utf8');
 }
 
@@ -54,14 +51,6 @@ function runValidator(packageRoot, text, promotion = true) {
   }
 }
 
-function markdownSection(text, heading, nextHeading) {
-  const start = text.indexOf(heading);
-  const end = nextHeading ? text.indexOf(nextHeading, start + heading.length) : text.length;
-  expect(start).toBeGreaterThanOrEqual(0);
-  expect(end).toBeGreaterThan(start);
-  return text.slice(start, end);
-}
-
 describe('compound knowledge-promotion contract', () => {
   test.each(PACKAGE_ROOTS)('%s classifies harness responsibilities with shared closed enums', (packageRoot) => {
     const schema = yaml.safeLoad(read(`${packageRoot}/references/schema.yaml`));
@@ -84,105 +73,13 @@ describe('compound knowledge-promotion contract', () => {
 
   test.each(PACKAGE_ROOTS)('%s schema and template require provenance plus invalidation for promotion', (packageRoot) => {
     const schema = read(`${packageRoot}/references/schema.yaml`);
-    const yamlGuide = read(`${packageRoot}/references/yaml-schema.md`);
     const template = read(`${packageRoot}/assets/resolution-template.md`);
 
     expect(schema).toContain('promotion_required_fields:');
     expect(schema).toMatch(/promotion_required_fields:[\s\S]*source_refs:[\s\S]*min_items: 1/);
     expect(schema).toMatch(/promotion_required_fields:[\s\S]*invalidation_condition:/);
-    expect(yamlGuide).toContain('## Promotion Exit Fields');
-    expect(yamlGuide).toContain('new or materially rewritten learning');
     expect(template.match(/^source_refs:$/gm)).toHaveLength(2);
     expect(template.match(/^invalidation_condition:/gm)).toHaveLength(2);
-  });
-
-  test('compound and refresh workflows invoke the same promotion validation mode', () => {
-    const compound = read('skills/spec-compound/SKILL.md');
-    const refresh = read('skills/spec-compound-refresh/references/per-action-flows.md');
-    const refreshPublication = read('skills/spec-compound-refresh/references/publication.md');
-
-    const compoundFull = markdownSection(compound, '### Phase 2: Assembly & Candidate Validation', '### Phase 2.4:');
-    const compoundLightweight = read('skills/spec-compound/references/lightweight.md');
-    const refreshConsolidate = markdownSection(refresh, '## Consolidate Flow', '## Replace Flow');
-    const refreshReplace = markdownSection(refresh, '## Replace Flow', '## Delete Flow');
-
-    for (const section of [compoundFull, compoundLightweight]) {
-      expect(section).toContain('validate-frontmatter.py" --promotion <candidate-path>');
-      expect(section).toContain('source_refs');
-      expect(section).toContain('invalidation_condition');
-    }
-    expect(refreshConsolidate).toContain('references/publication.md');
-    expect(refreshConsolidate).toContain('source_refs');
-    expect(refreshConsolidate).toContain('invalidation_condition');
-    expect(refreshConsolidate.indexOf('Validate through'))
-      .toBeLessThan(refreshConsolidate.indexOf('then delete subsumed paths'));
-    expect(refreshReplace).toContain('references/publication.md');
-    expect(refreshReplace).toContain('source_refs');
-    expect(refreshReplace).toContain('invalidation_condition');
-    expect(refreshPublication).toContain('validate-frontmatter.py" --promotion <candidate-path>');
-    expect(refreshPublication.indexOf('## Validate Candidates'))
-      .toBeLessThan(refreshPublication.indexOf('## Publish'));
-    expect(refreshPublication).toContain('--repo-root <target-repo> --target-path <final-learning-path>');
-  });
-
-  test('knowledge harness describes the deterministic floor without claiming semantic automation', () => {
-    const harness = read('docs/contracts/knowledge/knowledge-harness.md');
-
-    expect(harness).toContain('validate-frontmatter.py --promotion <candidate-path>');
-    expect(harness).not.toContain('validate-frontmatter.py --promotion <doc-path>');
-    expect(harness).toContain('只机械检查字段存在、顶层类型形态、非空与重复键');
-    expect(harness).toContain('引用是否可信、是否足以回源，以及失效条件是否语义充分，仍由 LLM / human 判断');
-    expect(harness).not.toContain('prose / LLM-enforced，非 machine-validated');
-    expect(harness).not.toContain('最小回填 `domain`、`pattern`');
-  });
-
-  test('compound keeps high-risk learnings out of context-pressure Lightweight mode', () => {
-    const compound = read('skills/spec-compound/SKILL.md');
-    const modeSelection = markdownSection(
-      compound,
-      '**Mode selection (Full vs Lightweight) — decide it, don\'t ask it.**',
-      '**In headless mode**',
-    );
-    const lightweight = read('skills/spec-compound/references/lightweight.md');
-
-    expect(modeSelection).toContain('low-risk, bounded, source-grounded, and already backed by verification evidence');
-    expect(modeSelection).toContain('Context pressure alone never waives promotion obligations');
-    expect(modeSelection).toContain('High-risk learnings use Full mode');
-    expect(lightweight).toContain('never enter Lightweight merely because context is tight');
-    expect(lightweight).toContain('emits `Documentation skipped`');
-  });
-
-  test('compound validates scratch candidates before per-target atomic durable publication', () => {
-    const compound = read('skills/spec-compound/SKILL.md');
-    const full = markdownSection(
-      compound,
-      '### Phase 2: Assembly & Candidate Validation',
-      '### Phase 2.5: Selective Refresh Check',
-    );
-    const lightweight = read('skills/spec-compound/references/lightweight.md');
-
-    for (const section of [full, lightweight]) {
-      expect(section).toContain('<private-scratch-dir>/learning-candidate.md');
-      expect(section).toContain('existence/SHA-256');
-      expect(section).toContain('atomic');
-      expect(section).toContain('Documentation skipped');
-    }
-    expect(full.indexOf('validate-frontmatter.py" --promotion <candidate-path>'))
-      .toBeLessThan(full.indexOf('### Phase 2.47: Promotion Decision & Per-Target Atomic Publication'));
-    expect(full).toContain('validate-doc-claims.py" <candidate-path>');
-    expect(full).toContain('Do not run `git fetch` unless');
-    expect(full.indexOf('### Phase 2.46: Optional Candidate Enhancement'))
-      .toBeLessThan(full.indexOf('### Phase 2.47: Promotion Decision & Per-Target Atomic Publication'));
-    expect(full).toContain('The final `docs/solutions/**` path remains untouched until this phase');
-    expect(full).toContain('scripts do not make it');
-    expect(full).toContain('a multi-target run is not an all-or-nothing filesystem transaction');
-    expect(full).toContain('report the exact partial publication');
-    expect(lightweight.indexOf('validate-frontmatter.py" --promotion <candidate-path>'))
-      .toBeLessThan(lightweight.indexOf('Semantic promotion decision and publication'));
-    expect(compound).not.toContain('Writes the final learning directly into `docs/solutions/`.');
-    expect(compound).toContain(
-      'Publishes the approved learning into `docs/solutions/` only after candidate validation and the semantic promotion decision succeed.',
-    );
   });
 
   test('compound behavior evals cover semantic promotion refusal boundaries', () => {

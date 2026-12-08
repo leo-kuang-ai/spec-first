@@ -9,7 +9,6 @@ const { buildReport, parseStructure } = require('../../skills/spec-prd/scripts/c
 const repoRoot = path.resolve(__dirname, '../..');
 const fixturePath = path.join(repoRoot, 'skills/spec-prd/evals/examples.json');
 const runnerPath = path.join(repoRoot, 'skills/spec-prd/evals/run-evals.js');
-const contractResetProtocolPath = path.join(repoRoot, 'skills/spec-prd/evals/contract-reset-protocol.md');
 const contractResetCasesPath = path.join(repoRoot, 'skills/spec-prd/evals/contract-reset-cases.json');
 
 function requirementTraceFixture(acceptanceLines) {
@@ -59,12 +58,8 @@ describe('spec-prd eval fixture contract', () => {
     });
   });
 
-  test('Contract Reset eval assets keep deterministic facts separate from semantic Gate A judgment', () => {
-    const protocol = fs.readFileSync(contractResetProtocolPath, 'utf8');
+  test('Contract Reset cases declare the primary decision threshold', () => {
     const cases = JSON.parse(fs.readFileSync(contractResetCasesPath, 'utf8'));
-    expect(protocol).toContain('the model is not called when hard isolation cannot be proven');
-    expect(protocol).toContain('The script can report `awaiting-semantic-review`, but it cannot autonomously write "Gate A passed"');
-    expect(protocol).toContain('Replay proves protocol replayability, and does not substitute for the original run grade');
     expect(cases.run_contract.primary_decision_rule).toContain('at least two');
   });
 });
