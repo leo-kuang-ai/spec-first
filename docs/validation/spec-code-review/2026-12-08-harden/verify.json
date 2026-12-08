@@ -1,0 +1,27 @@
+{
+  "schema_version": "harden-ir.v5.4",
+  "mode": "verify-tier0",
+  "passed": true,
+  "ratchet": true,
+  "scope": {
+    "normalized_paths": [
+      "skills/spec-code-review"
+    ],
+    "is_default": false,
+    "preset": "spec-first"
+  },
+  "elapsed_ms": 107,
+  "total_files": 38,
+  "total_bytes": 354168,
+  "total_est_tokens": 88803,
+  "active_hot_bytes": 170010,
+  "active_hot_est_tokens": 42602,
+  "byte_delta": 0,
+  "compression_ratio_pct": 0,
+  "target_ratio_pct": 70,
+  "meets_target": false,
+  "disappeared_files": [],
+  "broken_links_count": 0,
+  "errors": [],
+  "warnings": []
+}

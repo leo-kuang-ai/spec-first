@@ -1,0 +1,18 @@
+[
+  {
+    "id": 1,
+    "severity": "P1",
+    "file": "totals.js",
+    "line": 1,
+    "title": "显式传入 0 时显示原小计",
+    "confidence": 100,
+    "reviewers": [
+      "inline-fallback"
+    ],
+    "owner": "downstream-resolver",
+    "autofix_class": "gated_auto",
+    "suggested_fix": "override ?? subtotal",
+    "requires_verification": true,
+    "pre_existing": false
+  }
+]

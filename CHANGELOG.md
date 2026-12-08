@@ -1,5 +1,12 @@
 # Changelog
 - v1.16.3 2026-12-08 12:13:37 codex: refactor(tests): 移除绑定 Markdown 措辞的单测和孤立辅助模块，保留运行时行为与结构护栏，并同步质量门禁及测试清单。 (internal)
+- v1.16.3 2026-12-08 11:50:02 codex: docs(research): 明确以 Spec-First 贯通研发流程、用 PStack 做深关键节点的融合路线，补入同值配置归属反例、实施与审查回流及四组对照设计。 (internal)
+- v1.16.3 2026-12-08 10:41:54 codex: docs(research): 以同一验收约定贯通 PStack 与 Spec-First 研发交付，增加真实需求校准、既有防护对照和百倍质量目标的现场判据。 (internal)
+- v1.16.3 2026-12-08 09:57:12 codex: docs(research): 补全 PStack 24 条原则的具名调用、分发选择与逐项承接，收紧需求盲回放和自然入口验收条件。 (internal)
+- v1.16.3 2026-12-08 09:28:19 codex: docs(research): 以研发需求质量重排 PStack 融合优先级，增加需求歧义回放与下游验收判据。 (internal)
+- v1.16.3 2026-12-08 09:14:41 codex: docs(research): 补充 PStack 新增能力路线，明确项目级验证资产、PR 队列观察及形式化验证适配的交付与验收。 (internal)
+- v1.16.3 2026-12-07 21:25:15 codex: docs(research): 完成 PStack 63 个 Skill 融合决策、三席圆桌复核及分阶段试验与回退设计。 (internal)
+- v1.16.3 2026-12-07 16:16:35 codex: docs(research): 补充 PStack 的运行时调用链、状态与证据归属、宿主适配及 Benny 自动化入口，按固定源码版本标注参考依据。 (internal)
 - v1.16.3 2026-12-07 11:32:26 codex: fix(update): 通过全局 npm 渠道查询并锁定精确版本，验证同一全局入口达到目标版本后才刷新已有宿主。查询或验证失败时明确退出，跳过重装已达标版本并防止自动降级，补充真实 npm 缓存升级回归。 (user-visible)
 - v1.16.2 2026-12-07 11:22:00 kuang: docs(methodology,contracts): 经 Project owner 授权将 `docs/methodology/结构化项目角色契约.md` 升级至 `v3.7`（补齐 fail-loud 跨宿主投射、入口体量预算 Recall×Precision 验收、可复现执行/缓存穿透底座与 Fresh-Context 只读独立验证）；修复 4 处关联文档漂移：更新 `强模型时代核心Skill演化路线图.md` 改以 `workflow-entry-budget.json` 为唯一动态真相源、补全 `docs/contracts/ai-coding-harness.md` 合同映射、在 `CLAUDE.md`/`AGENTS.md` 补齐 `agy` 第 9 宿主与 `.agents/spec-first/agy/` 边界，并将 5 份未登记/旧代方法论文档归档至 `docs/methodology/history/`，在 `project-role-contract.test.js` 增加防孤儿索引断言。 (internal)
 - v1.16.1 2026-12-07 11:10:54 codex: docs(research): 归档 PStack 长任务执行体系融合候选方案，记录 39 项待核对能力、融合边界、实施阶段与验收要求。 (internal)

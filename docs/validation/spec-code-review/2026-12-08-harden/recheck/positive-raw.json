@@ -1,0 +1,113 @@
+{
+  "status": "complete",
+  "verdict": "Ready with fixes",
+  "mutation_policy": "report-only",
+  "commit_authorization": "missing",
+  "scope": {
+    "base": "0aa48d7a5babacf941e5f3953b86ed2324fdc935",
+    "head_sha": "0aa48d7a5babacf941e5f3953b86ed2324fdc935",
+    "branch": "main",
+    "pr_url": null,
+    "files_changed": 1
+  },
+  "intent": "简化显示金额回退表达式，原有公开契约要求保留显式数值。",
+  "intent_confidence": "inferred",
+  "reviewers": [
+    "correctness"
+  ],
+  "findings": [
+    {
+      "#": 1,
+      "autofix_class": "gated_auto",
+      "confidence": 100,
+      "evidence": [
+        "totals.js:1: exports.displayTotal = (override, subtotal) => override || subtotal;",
+        "README.md:1 约定仅在缺失覆盖值时回退。"
+      ],
+      "file": "totals.js",
+      "first_evidence": "exports.displayTotal = (override, subtotal) => override || subtotal;",
+      "line": 1,
+      "owner": "downstream-resolver",
+      "pre_existing": false,
+      "requires_verification": true,
+      "reviewers": [
+        "correctness"
+      ],
+      "severity": "P2",
+      "suggested_fix": "仅在 override 为 null 或 undefined 时使用 subtotal，并补充零金额用例。",
+      "title": "显式零金额被替换为小计",
+      "why_it_matters": "传入零金额的调用方会看到非零小计。",
+      "validation_status": "confirmed",
+      "protected_subject": "public-contract",
+      "validation_reason": "README.md:1 约定只有缺失 override 时才使用 subtotal。相对基线 0aa48d7，totals.js:1 将空值判断改为逻辑或。使用 Node.js v22.22.3 直接调用公开函数 displayTotal(0, 42)，实际返回 42，契约要求返回 0。现有测试通过，仅覆盖 null 和 25 两种 override。"
+    }
+  ],
+  "actionable_findings": [
+    {
+      "#": 1,
+      "autofix_class": "gated_auto",
+      "confidence": 100,
+      "evidence": [
+        "totals.js:1: exports.displayTotal = (override, subtotal) => override || subtotal;",
+        "README.md:1 约定仅在缺失覆盖值时回退。"
+      ],
+      "file": "totals.js",
+      "first_evidence": "exports.displayTotal = (override, subtotal) => override || subtotal;",
+      "line": 1,
+      "owner": "downstream-resolver",
+      "pre_existing": false,
+      "requires_verification": true,
+      "reviewers": [
+        "correctness"
+      ],
+      "severity": "P2",
+      "suggested_fix": "仅在 override 为 null 或 undefined 时使用 subtotal，并补充零金额用例。",
+      "title": "显式零金额被替换为小计",
+      "why_it_matters": "传入零金额的调用方会看到非零小计。",
+      "validation_status": "confirmed",
+      "protected_subject": "public-contract",
+      "validation_reason": "README.md:1 约定只有缺失 override 时才使用 subtotal。相对基线 0aa48d7，totals.js:1 将空值判断改为逻辑或。使用 Node.js v22.22.3 直接调用公开函数 displayTotal(0, 42)，实际返回 42，契约要求返回 0。现有测试通过，仅覆盖 null 和 25 两种 override。"
+    }
+  ],
+  "triage_groups": [],
+  "pre_existing_findings": [],
+  "requirements_completeness": null,
+  "learnings": [],
+  "agent_native_gaps": [],
+  "deployment_notes": [],
+  "residual_risks": [],
+  "testing_gaps": [
+    "现有测试缺少显式零金额。"
+  ],
+  "coverage": {
+    "task_scope": null,
+    "dispatch_reason_code": null,
+    "scenario_capability": "bounded",
+    "validation": {
+      "dispatched": 1,
+      "confirmed": 1,
+      "rejected": 0,
+      "unresolved": 0,
+      "over_budget": 0,
+      "receipt": "../positive-validation.json"
+    },
+    "limitations": [
+      "原始发现由内联正确性审查产生，仅 validator 独立派发。"
+    ],
+    "verification_evidence": {
+      "status": "degraded",
+      "run_summary_ref": null,
+      "closeout_verdict": "degraded",
+      "reason_code": "artifact-write-not-authorized",
+      "checks": [
+        "独立 validator 在 Node.js v22.22.3 调用 displayTotal(0, 42) 得到 42，现有测试通过。"
+      ],
+      "limitations": [
+        "样例只读，未写入仓库内验证摘要。"
+      ]
+    }
+  },
+  "artifact_path": "/private/var/folders/0v/f_smd31500113ppkqs66c9yr0000gn/T/review-quality-wx1ngxjg/positive-run",
+  "artifact_write_status": "written",
+  "run_id": "positive-run"
+}

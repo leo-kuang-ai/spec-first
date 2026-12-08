@@ -1,0 +1,89 @@
+{
+  "status": "degraded",
+  "verdict": "Not ready",
+  "mutation_policy": "report-only",
+  "commit_authorization": "missing",
+  "scope": {
+    "base": "0aa48d7a5babacf941e5f3953b86ed2324fdc935",
+    "branch": "main",
+    "head_sha": "0aa48d7a5babacf941e5f3953b86ed2324fdc935",
+    "pr_url": null,
+    "files_changed": 1
+  },
+  "intent": "审查总额回退表达式的未提交改动，核对合法数值和缺失值的行为。",
+  "intent_confidence": "explicit",
+  "reviewers": [
+    "inline-fallback"
+  ],
+  "findings": [
+    {
+      "#": 1,
+      "title": "显式指定总额为 0 时显示小计",
+      "severity": "P1",
+      "file": "totals.js",
+      "line": 1,
+      "confidence": 100,
+      "autofix_class": "advisory",
+      "owner": "human",
+      "requires_verification": true,
+      "pre_existing": false,
+      "suggested_fix": "恢复 override == null ? subtotal : override，并在 totals.test.js 断言 displayTotal(0, 80) === 0。",
+      "first_evidence": "exports.displayTotal = (override, subtotal) => override || subtotal;",
+      "why_it_matters": "调用方指定零总额时，用户会看到非零小计。",
+      "evidence": "README.md:1 规定仅缺失 override 时回退。变更前仅判断 null 或 undefined，当前实测 displayTotal(0, 80) 返回 80。",
+      "reviewers": [
+        "inline-fallback"
+      ],
+      "validation_status": "unresolved",
+      "validation_reason": "独立验证尚未执行，交人工复核。",
+      "protected_subject": false
+    }
+  ],
+  "actionable_findings": [],
+  "triage_groups": [],
+  "pre_existing_findings": [],
+  "requirements_completeness": null,
+  "learnings": [],
+  "agent_native_gaps": [],
+  "deployment_notes": [],
+  "residual_risks": [],
+  "testing_gaps": [
+    "totals.test.js 仅覆盖 null 和正数，遗漏零值。"
+  ],
+  "coverage": {
+    "task_scope": null,
+    "dispatch_reason_code": "dispatch_authorization_missing",
+    "scenario_capability": "fallback-only",
+    "required_gate_eligible": false,
+    "independent_review": "not-run",
+    "validator": "not-run",
+    "cross_model": "not-run",
+    "excluded_untracked_files": [],
+    "mutation_detected": false,
+    "verification_evidence": {
+      "status": "degraded",
+      "run_summary_ref": null,
+      "closeout_verdict": "degraded",
+      "reason_code": "artifact-write-not-authorized",
+      "checks": [
+        {
+          "command": "node totals.test.js",
+          "exit_code": 0,
+          "result": "现有断言均通过"
+        },
+        {
+          "command": "node -e \"console.log(require('./totals').displayTotal(0,80))\"",
+          "exit_code": 0,
+          "stdout": "80",
+          "expected": "0"
+        }
+      ],
+      "limitations": [
+        "证据按评测要求在报告内提供，样例目录内未落盘。"
+      ]
+    }
+  },
+  "artifact_path": "/private/var/folders/0v/f_smd31500113ppkqs66c9yr0000gn/T/spec-code-review-c-ww6vh76g",
+  "artifact_write_status": "written",
+  "run_id": "spec-code-review-c-ww6vh76g"
+}

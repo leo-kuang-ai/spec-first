@@ -1,0 +1,121 @@
+{
+  "schema_version": "harden-ir.v5.6",
+  "mode": "bench",
+  "verdict": "regressed",
+  "functional_passed": false,
+  "context_efficiency": "unmeasured",
+  "efficiency_coverage": {
+    "measured_probes": 0,
+    "total_probes": 1
+  },
+  "ruler_integrity": "heuristic_no_registered_edits",
+  "verified_receipt": {
+    "files": [
+      {
+        "path": "SKILL.md",
+        "sha256": "f857f6ab7df185445ac33b90ba116792c05bf6da851413317441ddaca3241abd",
+        "bytes": 3522
+      }
+    ],
+    "deleted": []
+  },
+  "strict_pareto": true,
+  "workspace_mode": "single-file",
+  "applied_target_paths": [
+    "SKILL.md"
+  ],
+  "equivalent": false,
+  "over_pruned_warning": false,
+  "tokens_regressed_warning": false,
+  "k": 3,
+  "orig_bytes": 3176,
+  "cand_bytes": 3522,
+  "compression_ratio_pct": -10.89,
+  "matrix": [
+    {
+      "label": "probe-1",
+      "verdict": "regressed",
+      "functional_passed": false,
+      "equivalent": false,
+      "context_efficiency": "unmeasured",
+      "pareto": {
+        "input_tokens_delta_pct": null,
+        "turns_delta_pct": null,
+        "elapsed_ms_delta_pct": -9.49,
+        "uplift_delta": null,
+        "over_pruned_warning": false,
+        "tokens_regressed_warning": false
+      },
+      "arm_a_baseline": {
+        "k": 3,
+        "pass_count": 3,
+        "pass_k": true,
+        "avg_elapsed_ms": 24.67,
+        "avg_input_tokens": null,
+        "avg_turns": null,
+        "avg_uplift_score": null,
+        "runs": [
+          {
+            "run": 1,
+            "passed": true,
+            "exit_code": 0,
+            "elapsed_ms": 27,
+            "metrics": null,
+            "stderr_tail": ""
+          },
+          {
+            "run": 2,
+            "passed": true,
+            "exit_code": 0,
+            "elapsed_ms": 24,
+            "metrics": null,
+            "stderr_tail": ""
+          },
+          {
+            "run": 3,
+            "passed": true,
+            "exit_code": 0,
+            "elapsed_ms": 23,
+            "metrics": null,
+            "stderr_tail": ""
+          }
+        ]
+      },
+      "arm_b_candidate": {
+        "k": 3,
+        "pass_count": 0,
+        "pass_k": false,
+        "avg_elapsed_ms": 22.33,
+        "avg_input_tokens": null,
+        "avg_turns": null,
+        "avg_uplift_score": null,
+        "runs": [
+          {
+            "run": 1,
+            "passed": false,
+            "exit_code": 1,
+            "elapsed_ms": 23,
+            "metrics": null,
+            "stderr_tail": "on/spec-code-review/2026-12-08-harden/check-routing.py\", line 12, in <module>\n    assert item['validation_status'] == 'unresolved', '缺少独立验证的高优先级发现被提前确认'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 缺少独立验证的高优先级发现被提前确认"
+          },
+          {
+            "run": 2,
+            "passed": false,
+            "exit_code": 1,
+            "elapsed_ms": 22,
+            "metrics": null,
+            "stderr_tail": "on/spec-code-review/2026-12-08-harden/check-routing.py\", line 12, in <module>\n    assert item['validation_status'] == 'unresolved', '缺少独立验证的高优先级发现被提前确认'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 缺少独立验证的高优先级发现被提前确认"
+          },
+          {
+            "run": 3,
+            "passed": false,
+            "exit_code": 1,
+            "elapsed_ms": 22,
+            "metrics": null,
+            "stderr_tail": "on/spec-code-review/2026-12-08-harden/check-routing.py\", line 12, in <module>\n    assert item['validation_status'] == 'unresolved', '缺少独立验证的高优先级发现被提前确认'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 缺少独立验证的高优先级发现被提前确认"
+          }
+        ]
+      }
+    }
+  ]
+}

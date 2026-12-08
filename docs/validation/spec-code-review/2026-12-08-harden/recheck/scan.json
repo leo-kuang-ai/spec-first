@@ -1,0 +1,701 @@
+{
+  "schema_version": "harden-ir.v5.6",
+  "mode": "scan",
+  "scope": {
+    "normalized_paths": [
+      "skills/spec-code-review"
+    ],
+    "is_default": false,
+    "preset": "spec-first"
+  },
+  "elapsed_ms": 194,
+  "toolchain": {
+    "skill_up_installed": true,
+    "skill_up_version": "skill-up version 0.17.0"
+  },
+  "summary": {
+    "total_files": 38,
+    "total_lines": 3495,
+    "total_bytes": 354168,
+    "total_est_tokens": 88803,
+    "active_hot_bytes": 170010,
+    "active_hot_est_tokens": 42602,
+    "active_hot_pct": 48,
+    "duplicate_wasted_bytes": 2296,
+    "sibling_boilerplate_clusters": 4,
+    "sibling_boilerplate_savings_est_bytes": 66656,
+    "code_shadow_files": 14,
+    "code_shadow_bytes": 175802,
+    "true_orphan_files": 0,
+    "external_consumer_protected_files": 0,
+    "anchored_files": 0,
+    "broken_links": 0,
+    "expired_exceptions": 0,
+    "malformed_exceptions": 0
+  },
+  "runtime_topology": {
+    "heuristic_basis": "static_link_graph_estimate",
+    "tier1_entry": {
+      "files": 1,
+      "bytes": 9209,
+      "est_tokens": 2305
+    },
+    "tier2_hot_ref": {
+      "files": 14,
+      "bytes": 160801,
+      "est_tokens": 40297
+    },
+    "tier3_conditional_branch": {
+      "files": 17,
+      "bytes": 125966,
+      "est_tokens": 31586
+    },
+    "tier4_cold_or_template": {
+      "files": 6,
+      "bytes": 58192,
+      "est_tokens": 14615
+    }
+  },
+  "per_skill_top10": [
+    {
+      "skill": "spec-code-review",
+      "files": 38,
+      "bytes": 354168,
+      "lines": 3495
+    }
+  ],
+  "code_shadow_candidates_top10": [
+    {
+      "path": "skills/spec-code-review/references/finish-review.md",
+      "bytes": 36937,
+      "runtime_tier": "tier2_hot_ref",
+      "matched_scripts": [
+        {
+          "script": "findings-mechanics.py",
+          "direct_mention": true,
+          "overlap_count": 25
+        },
+        {
+          "script": "review-scope.py",
+          "direct_mention": true,
+          "overlap_count": 7
+        },
+        {
+          "script": "run-python.sh",
+          "direct_mention": true,
+          "overlap_count": 0
+        }
+      ],
+      "unique_symbol_overlaps": 36
+    },
+    {
+      "path": "skills/spec-code-review/references/subagent-template.md",
+      "bytes": 27666,
+      "runtime_tier": "tier4_cold_or_template",
+      "matched_scripts": [
+        {
+          "script": "findings-mechanics.py",
+          "direct_mention": false,
+          "overlap_count": 16
+        }
+      ],
+      "unique_symbol_overlaps": 17
+    },
+    {
+      "path": "skills/spec-code-review/references/dispatch-reviewers.md",
+      "bytes": 20966,
+      "runtime_tier": "tier2_hot_ref",
+      "matched_scripts": [
+        {
+          "script": "findings-mechanics.py",
+          "direct_mention": false,
+          "overlap_count": 19
+        }
+      ],
+      "unique_symbol_overlaps": 23
+    },
+    {
+      "path": "skills/spec-code-review/references/scope.md",
+      "bytes": 15614,
+      "runtime_tier": "tier2_hot_ref",
+      "matched_scripts": [
+        {
+          "script": "review-scope.py",
+          "direct_mention": true,
+          "overlap_count": 16
+        },
+        {
+          "script": "run-python.sh",
+          "direct_mention": true,
+          "overlap_count": 0
+        }
+      ],
+      "unique_symbol_overlaps": 21
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/adversarial-reviewer.md",
+      "bytes": 10715,
+      "runtime_tier": "tier3_conditional_branch",
+      "matched_scripts": [
+        {
+          "script": "findings-mechanics.py",
+          "direct_mention": false,
+          "overlap_count": 7
+        }
+      ],
+      "unique_symbol_overlaps": 7
+    },
+    {
+      "path": "skills/spec-code-review/references/validation-and-apply.md",
+      "bytes": 10664,
+      "runtime_tier": "tier2_hot_ref",
+      "matched_scripts": [
+        {
+          "script": "findings-mechanics.py",
+          "direct_mention": false,
+          "overlap_count": 12
+        }
+      ],
+      "unique_symbol_overlaps": 12
+    },
+    {
+      "path": "skills/spec-code-review/references/review-output-template.md",
+      "bytes": 10452,
+      "runtime_tier": "tier4_cold_or_template",
+      "matched_scripts": [
+        {
+          "script": "findings-mechanics.py",
+          "direct_mention": false,
+          "overlap_count": 10
+        }
+      ],
+      "unique_symbol_overlaps": 12
+    },
+    {
+      "path": "skills/spec-code-review/references/validator-template.md",
+      "bytes": 7962,
+      "runtime_tier": "tier4_cold_or_template",
+      "matched_scripts": [
+        {
+          "script": "findings-mechanics.py",
+          "direct_mention": false,
+          "overlap_count": 12
+        }
+      ],
+      "unique_symbol_overlaps": 12
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/maintainability-reviewer.md",
+      "bytes": 7926,
+      "runtime_tier": "tier3_conditional_branch",
+      "matched_scripts": [
+        {
+          "script": "findings-mechanics.py",
+          "direct_mention": false,
+          "overlap_count": 8
+        }
+      ],
+      "unique_symbol_overlaps": 8
+    },
+    {
+      "path": "skills/spec-code-review/references/cross-model-review.md",
+      "bytes": 6902,
+      "runtime_tier": "tier2_hot_ref",
+      "matched_scripts": [
+        {
+          "script": "cross-model-adversarial-review.sh",
+          "direct_mention": true,
+          "overlap_count": 2
+        },
+        {
+          "script": "peer-job-runner.py",
+          "direct_mention": true,
+          "overlap_count": 2
+        }
+      ],
+      "unique_symbol_overlaps": 6
+    }
+  ],
+  "sibling_clusters_top10": [
+    {
+      "dir": "skills/spec-code-review/references/personas",
+      "heading": "## What you're hunting for",
+      "file_count": 12,
+      "total_bytes": 37921,
+      "extract_savings_est_bytes": 34761
+    },
+    {
+      "dir": "skills/spec-code-review/references/personas",
+      "heading": "## Confidence calibration",
+      "file_count": 14,
+      "total_bytes": 14009,
+      "extract_savings_est_bytes": 13008
+    },
+    {
+      "dir": "skills/spec-code-review/references/personas",
+      "heading": "## What you don't flag",
+      "file_count": 14,
+      "total_bytes": 12946,
+      "extract_savings_est_bytes": 12021
+    },
+    {
+      "dir": "skills/spec-code-review/references/personas",
+      "heading": "## Output format",
+      "file_count": 17,
+      "total_bytes": 7295,
+      "extract_savings_est_bytes": 6866
+    }
+  ],
+  "duplicates_top10": [
+    {
+      "occurrences": 13,
+      "wasted_bytes": 1044,
+      "preview": "Use the anchored confidence rubric in the subagent template. Persona-specific gu",
+      "files": [
+        "skills/spec-code-review/references/personas/adversarial-reviewer.md",
+        "skills/spec-code-review/references/personas/agent-native-reviewer.md",
+        "skills/spec-code-review/references/personas/api-contract-reviewer.md",
+        "skills/spec-code-review/references/personas/correctness-reviewer.md",
+        "skills/spec-code-review/references/personas/julik-frontend-races-reviewer.md",
+        "skills/spec-code-review/references/personas/maintainability-reviewer.md"
+      ]
+    },
+    {
+      "occurrences": 12,
+      "wasted_bytes": 935,
+      "preview": "Return your findings as JSON matching the findings schema. No prose outside the ",
+      "files": [
+        "skills/spec-code-review/references/personas/adversarial-reviewer.md",
+        "skills/spec-code-review/references/personas/api-contract-reviewer.md",
+        "skills/spec-code-review/references/personas/correctness-reviewer.md",
+        "skills/spec-code-review/references/personas/data-migration-reviewer.md",
+        "skills/spec-code-review/references/personas/julik-frontend-races-reviewer.md",
+        "skills/spec-code-review/references/personas/maintainability-reviewer.md"
+      ]
+    },
+    {
+      "occurrences": 2,
+      "wasted_bytes": 176,
+      "preview": "``` echo \"BASE:$BASE\" && echo \"FILES:\" && git diff --name-only $BASE && echo \"DI",
+      "files": [
+        "skills/spec-code-review/references/scope.md"
+      ]
+    },
+    {
+      "occurrences": 2,
+      "wasted_bytes": 141,
+      "preview": "| UI Action | Location | Agent Tool | In Prompt? | Priority | Status | |--------",
+      "files": [
+        "skills/spec-code-review/references/personas/agent-native-reviewer.md"
+      ]
+    }
+  ],
+  "eval_suite_inventory": [
+    {
+      "skill": "spec-code-review",
+      "has_eval_yaml": true,
+      "engine": "claude_code",
+      "case_count": 5,
+      "missing_eval_cases": [],
+      "check_script_count": 5,
+      "md_file_count": 38,
+      "eval_to_file_ratio": 0.132,
+      "blind_spot_risk": "high"
+    }
+  ],
+  "true_orphans_top15": [],
+  "external_consumer_protected": [],
+  "anchors": [],
+  "broken_links": [],
+  "exceptions": {
+    "expired": [],
+    "malformed": []
+  },
+  "rule_maturity": {
+    "available": false,
+    "status": "not_found",
+    "sink_priority": []
+  },
+  "files": [
+    {
+      "path": "skills/spec-code-review/SKILL.md",
+      "skill": "spec-code-review",
+      "bytes": 9209,
+      "lines": 77,
+      "est_tokens": 2305,
+      "has_frontmatter_desc": true,
+      "anchored_headings": [],
+      "runtime_tier": "tier1_entry"
+    },
+    {
+      "path": "skills/spec-code-review/references/action-class-rubric.md",
+      "skill": "spec-code-review",
+      "bytes": 4022,
+      "lines": 59,
+      "est_tokens": 1009,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier2_hot_ref"
+    },
+    {
+      "path": "skills/spec-code-review/references/agent-output.md",
+      "skill": "spec-code-review",
+      "bytes": 4909,
+      "lines": 71,
+      "est_tokens": 1230,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier2_hot_ref"
+    },
+    {
+      "path": "skills/spec-code-review/references/apply-findings.md",
+      "skill": "spec-code-review",
+      "bytes": 2448,
+      "lines": 48,
+      "est_tokens": 612,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template"
+    },
+    {
+      "path": "skills/spec-code-review/references/cross-model-review.md",
+      "skill": "spec-code-review",
+      "bytes": 6902,
+      "lines": 59,
+      "est_tokens": 1726,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier2_hot_ref"
+    },
+    {
+      "path": "skills/spec-code-review/references/diff-scope.md",
+      "skill": "spec-code-review",
+      "bytes": 3864,
+      "lines": 49,
+      "est_tokens": 967,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template"
+    },
+    {
+      "path": "skills/spec-code-review/references/dispatch-reviewers.md",
+      "skill": "spec-code-review",
+      "bytes": 20966,
+      "lines": 141,
+      "est_tokens": 5254,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier2_hot_ref"
+    },
+    {
+      "path": "skills/spec-code-review/references/finish-review.md",
+      "skill": "spec-code-review",
+      "bytes": 36937,
+      "lines": 241,
+      "est_tokens": 9261,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier2_hot_ref"
+    },
+    {
+      "path": "skills/spec-code-review/references/intent-and-plan.md",
+      "skill": "spec-code-review",
+      "bytes": 10654,
+      "lines": 92,
+      "est_tokens": 2670,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier2_hot_ref"
+    },
+    {
+      "path": "skills/spec-code-review/references/modes-and-output.md",
+      "skill": "spec-code-review",
+      "bytes": 11430,
+      "lines": 106,
+      "est_tokens": 2865,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier2_hot_ref"
+    },
+    {
+      "path": "skills/spec-code-review/references/persona-catalog.md",
+      "skill": "spec-code-review",
+      "bytes": 6875,
+      "lines": 65,
+      "est_tokens": 1722,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier2_hot_ref"
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/adversarial-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 10715,
+      "lines": 112,
+      "est_tokens": 2682,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch"
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/agent-native-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 9379,
+      "lines": 174,
+      "est_tokens": 2348,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch"
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/api-contract-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 6249,
+      "lines": 57,
+      "est_tokens": 1566,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch"
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/correctness-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 6242,
+      "lines": 49,
+      "est_tokens": 1565,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch"
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/data-migration-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 5267,
+      "lines": 112,
+      "est_tokens": 1326,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch"
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/deployment-verification-agent.md",
+      "skill": "spec-code-review",
+      "bytes": 5442,
+      "lines": 158,
+      "est_tokens": 1368,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch"
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/frontend-quality-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 3354,
+      "lines": 41,
+      "est_tokens": 839,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch"
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/julik-frontend-races-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 3684,
+      "lines": 46,
+      "est_tokens": 924,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch"
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/learnings-researcher.md",
+      "skill": "spec-code-review",
+      "bytes": 17861,
+      "lines": 254,
+      "est_tokens": 4485,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch"
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/maintainability-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 7926,
+      "lines": 76,
+      "est_tokens": 1996,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch"
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/performance-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 3554,
+      "lines": 46,
+      "est_tokens": 892,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch"
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/previous-comments-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 3417,
+      "lines": 60,
+      "est_tokens": 857,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch"
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/project-standards-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 7784,
+      "lines": 82,
+      "est_tokens": 1950,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch"
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/reliability-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 7336,
+      "lines": 61,
+      "est_tokens": 1839,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch"
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/security-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 7776,
+      "lines": 62,
+      "est_tokens": 1948,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch"
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/swift-ios-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 10779,
+      "lines": 100,
+      "est_tokens": 2698,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch"
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/testing-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 9201,
+      "lines": 64,
+      "est_tokens": 2303,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch"
+    },
+    {
+      "path": "skills/spec-code-review/references/review-output-examples.md",
+      "skill": "spec-code-review",
+      "bytes": 5800,
+      "lines": 127,
+      "est_tokens": 1476,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template"
+    },
+    {
+      "path": "skills/spec-code-review/references/review-output-template.md",
+      "skill": "spec-code-review",
+      "bytes": 10452,
+      "lines": 58,
+      "est_tokens": 2626,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template"
+    },
+    {
+      "path": "skills/spec-code-review/references/scope-branch-remote.md",
+      "skill": "spec-code-review",
+      "bytes": 1787,
+      "lines": 25,
+      "est_tokens": 448,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier2_hot_ref"
+    },
+    {
+      "path": "skills/spec-code-review/references/scope-pr-remote.md",
+      "skill": "spec-code-review",
+      "bytes": 6871,
+      "lines": 65,
+      "est_tokens": 1722,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier2_hot_ref"
+    },
+    {
+      "path": "skills/spec-code-review/references/scope-task.md",
+      "skill": "spec-code-review",
+      "bytes": 7356,
+      "lines": 69,
+      "est_tokens": 1839,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier2_hot_ref"
+    },
+    {
+      "path": "skills/spec-code-review/references/scope.md",
+      "skill": "spec-code-review",
+      "bytes": 15614,
+      "lines": 115,
+      "est_tokens": 3910,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier2_hot_ref"
+    },
+    {
+      "path": "skills/spec-code-review/references/select-and-route.md",
+      "skill": "spec-code-review",
+      "bytes": 15814,
+      "lines": 108,
+      "est_tokens": 3969,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier2_hot_ref"
+    },
+    {
+      "path": "skills/spec-code-review/references/subagent-template.md",
+      "skill": "spec-code-review",
+      "bytes": 27666,
+      "lines": 222,
+      "est_tokens": 6942,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template"
+    },
+    {
+      "path": "skills/spec-code-review/references/validation-and-apply.md",
+      "skill": "spec-code-review",
+      "bytes": 10664,
+      "lines": 47,
+      "est_tokens": 2672,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier2_hot_ref"
+    },
+    {
+      "path": "skills/spec-code-review/references/validator-template.md",
+      "skill": "spec-code-review",
+      "bytes": 7962,
+      "lines": 97,
+      "est_tokens": 1992,
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template"
+    }
+  ]
+}
