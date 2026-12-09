@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
- * harden-ir.cjs (v6.0) — 3D Skill Radar, Hardened Verify, Multi-File Bench & Order-Preserving Section Bisect
+ * harden-ir.cjs (v6.4) — 3D Skill Radar, Hardened Verify, Multi-File Bench & Order-Preserving Section Bisect
  *
  * Zero external dependencies (Node.js >= 20 CommonJS).
  *
  * Usage:
  *   node "$SKILL_DIR/scripts/harden-ir.cjs" scan [--repo <dir>] [--scope <p1,p2>] [--preset spec-first|generic] [--json]
- *   node "$SKILL_DIR/scripts/harden-ir.cjs" verify --tier 0 [--repo <dir>] [--baseline <scan.json>] [--bench-receipt <bench.json>] [--scope <p1,p2>] [--target <70>] [--enforce-target] [--ratchet] [--json]
- *   node "$SKILL_DIR/scripts/harden-ir.cjs" bench (--orig <f> --cand <f> [--repo <dir> --target-rel <rel>] | --repo <dir> --cand-dir <dir>) --cmd "[label=]<cmd>" [--cmd ...] [--ruler-paths <p1,p2>] [--allow-eval-edits] [--k <3>] [--strict-pareto] [--json]
- *   node "$SKILL_DIR/scripts/harden-ir.cjs" bisect --orig <f> --cand <f> --cmd "[label=]<cmd>" [--cmd ...] [--repo <dir> --target-rel <rel>] [--k <3>] [--strict-pareto] [--drill-threshold <1024>] [--max-drill-level <1|2|3>] [--out <f>] [--json]
+ *   node "$SKILL_DIR/scripts/harden-ir.cjs" verify --tier 0 [--repo <dir>] [--baseline <scan.json>] [--bench-receipt <bench.json>] [--allow-modified-ruler] [--allow-pass-regression] [--scope <p1,p2>] [--target <70>] [--enforce-target] [--ratchet] [--ratchet-on hot|total|both] [--json]
+ *   node "$SKILL_DIR/scripts/harden-ir.cjs" bench (--orig <f> --cand <f> [--repo <dir> --target-rel <rel>] | --repo <dir> --cand-dir <dir>) --cmd "[label::]<cmd>" [--cmd ...] [--ruler-paths <p1,p2>] [--allow-eval-edits] [--allow-pass-regression] [--k <3>] [--pass-threshold <k>] [--pareto-tolerance <5>] [--timeout-ms <1800000>] [--keep-outputs-dir <dir>] [--strict-pareto] [--json]
+ *   node "$SKILL_DIR/scripts/harden-ir.cjs" bisect --orig <f> --cand <f> --cmd "[label::]<cmd>" [--cmd ...] [--repo <dir> --target-rel <rel>] [--ruler-paths <p1,p2>] [--k <3>] [--pass-threshold <k>] [--pareto-tolerance <5>] [--timeout-ms <1800000>] [--strict-pareto] [--drill-threshold <1024>] [--max-drill-level <1|2|3>] [--out <f>] [--json]
  *   node "$SKILL_DIR/scripts/harden-ir.cjs" audit-gen [--repo <dir>] [--scope <p1,p2>] [--json]
  */
 
@@ -20,17 +20,24 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 
-const SCHEMA_VERSION = 'harden-ir.v6.0';
-const RULER_PATH_RE = /(?:^|\/)(?:evals|tests?|__tests__|spec)(?:\/|$)|(?:^|\/)(?:check-[^/]+|check)\.(?:sh|js|cjs|mjs|py)$/i;
-const COPY_EXCLUDE_DIRS = new Set(['.git', 'node_modules', 'dist', 'build', '.next', 'coverage', '.cache', 'out']);
+const SCHEMA_VERSION = 'harden-ir.v6.4';
 const DEFAULT_DRILL_THRESHOLD = 1024;
+const DEFAULT_TIMEOUT_MS = 1800000;
+const DEFAULT_PARETO_TOLERANCE_PCT = 5;
 const OVER_PRUNE_TURNS_PCT = 20;
+const SPAWN_MAX_BUFFER = 20 * 1024 * 1024;
 const ANCHOR_MARKER = '<!-- HIGH_LEVERAGE_ANCHOR -->';
 const ANCHOR_LINE_RE = /^\s*<!--\s*HIGH_LEVERAGE_ANCHOR\s*-->\s*$/;
 const FRONTMATTER_RE = /^(---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$))/;
 const EXCEPTION_RE = /harden-exception\s*:\s*([^\n]+)/gi;
 const METRICS_RE_G = /HARDEN_METRICS:\s*(\{[^\n]+\})/g;
-const MIRROR_DIRS = new Set(['.claude', '.codex', '.cursor', '.agents', '.kiro', '.qoder', '.zcode', '.pi', '.git', 'node_modules']);
+const RULER_PATH_RE = /(?:^|\/)(?:evals|tests?|__tests__|spec)(?:\/|$)|(?:^|\/)(?:check-[^/]+|check)\.(?:sh|js|cjs|mjs|py)$/i;
+const MIRROR_DIRS = new Set(['.claude', '.codex', '.cursor', '.agents', '.kiro', '.qoder', '.zcode', '.pi', '.opencode', '.git', 'node_modules']);
+const ALWAYS_EXCLUDE_DIRS = new Set([
+  ...MIRROR_DIRS,
+  '.codegraph', 'graphify-out', '.spec-first', '.skill-up-workspaces', '.archive',
+]);
+const TOP_LEVEL_BUILD_DIRS = new Set(['dist', 'build', '.next', 'coverage', '.cache', 'out']);
 const CODE_STOPWORDS = new Set([
   'return', 'import', 'export', 'default', 'function', 'string', 'number', 'boolean',
   'object', 'length', 'format', 'output', 'result', 'results', 'status', 'errors',
@@ -38,14 +45,33 @@ const CODE_STOPWORDS = new Set([
   'stdout', 'stderr', 'system', 'python', 'exists', 'isfile', 'append', 'extend',
 ]);
 
-const sha256 = (s) => crypto.createHash('sha256').update(s, 'utf8').digest('hex');
+const sha256 = (s) => Buffer.isBuffer(s) ? crypto.createHash('sha256').update(s).digest('hex') : crypto.createHash('sha256').update(String(s || ''), 'utf8').digest('hex');
 const toPosix = (p) => p.split(path.sep).join('/');
+const normalizeRelPath = (p) => toPosix(path.posix.normalize(toPosix(String(p || '').trim()))).replace(/^\.\//, '');
 const byteLen = (s) => Buffer.byteLength(s || '', 'utf8');
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
-function readJsonSafe(filePath, label = 'json') {
+function readBufferSafe(filePath) {
   try {
-    return { ok: true, data: JSON.parse(fs.readFileSync(filePath, 'utf8')) };
+    const st = fs.statSync(filePath);
+    if (!st.isFile()) return { ok: false, error: `not_a_file: ${filePath}` };
+    return { ok: true, buffer: fs.readFileSync(filePath) };
+  } catch (err) {
+    return { ok: false, error: `read_failed: ${filePath} (${String(err.message || err)})` };
+  }
+}
+
+function readTextSafe(filePath) {
+  const rb = readBufferSafe(filePath);
+  if (!rb.ok) return rb;
+  return { ok: true, content: rb.buffer.toString('utf8'), buffer: rb.buffer };
+}
+
+function readJsonSafe(filePath, label = 'json') {
+  const rf = readTextSafe(filePath);
+  if (!rf.ok) return { ok: false, error: `invalid_${label}: ${rf.error}` };
+  try {
+    return { ok: true, data: JSON.parse(rf.content) };
   } catch (err) {
     return { ok: false, error: `invalid_${label}: ${String(err.message || err)}` };
   }
@@ -74,9 +100,6 @@ function estimateTokens(str) {
   return Math.ceil(ascii / 4 + nonAscii * 1.2);
 }
 
-/**
- * Prevents symlink-escape writes/deletes inside tmpDir by checking existing path segments with lstatSync.
- */
 function assertNoSymlinkEscape(rootDir, targetPath) {
   const absRoot = fs.realpathSync(path.resolve(rootDir));
   const rel = path.relative(path.resolve(rootDir), path.resolve(targetPath));
@@ -88,8 +111,7 @@ function assertNoSymlinkEscape(rootDir, targetPath) {
     cur = path.join(cur, part);
     if (!fs.existsSync(cur)) {
       try {
-        const lst = fs.lstatSync(cur);
-        if (lst.isSymbolicLink()) throw new Error(`symlink_escape_blocked: dangling symlink "${rel}"`);
+        if (fs.lstatSync(cur).isSymbolicLink()) throw new Error(`symlink_escape_blocked: dangling symlink "${rel}"`);
       } catch (err) {
         if (err && err.code !== 'ENOENT') throw err;
       }
@@ -109,13 +131,15 @@ function writeFileAtomic(targetPath, content) {
   const abs = path.resolve(targetPath);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   const tmp = path.join(path.dirname(abs), `.${path.basename(abs)}.harden-tmp-${process.pid}-${Date.now()}`);
-  fs.writeFileSync(tmp, content, 'utf8');
-  fs.renameSync(tmp, abs);
+  try {
+    fs.writeFileSync(tmp, content, 'utf8');
+    fs.renameSync(tmp, abs);
+  } catch (err) {
+    try { fs.rmSync(tmp, { force: true }); } catch { /* ignore */ }
+    throw err;
+  }
 }
 
-/**
- * CommonMark fenced code block state tracker: supports both backtick (```) and tilde (~~~) fences (length >= 3).
- */
 function updateFenceState(line, state) {
   const m = line.match(/^\s*(`{3,}|~{3,})(.*)$/);
   if (!m) return { toggled: false, state };
@@ -131,6 +155,23 @@ function updateFenceState(line, state) {
     return { toggled: true, state: null };
   }
   return { toggled: false, state };
+}
+
+/**
+ * Strips fenced code blocks (``` and ~~~) and inline backtick spans so examples never trigger links or exception lints.
+ */
+function stripFencesAndInlineCode(content, { keepInline = false, stripHtmlComments = false } = {}) {
+  let fence = null;
+  const out = [];
+  for (const line of (content || '').split(/\r?\n/)) {
+    const upd = updateFenceState(line, fence);
+    fence = upd.state;
+    if (upd.toggled || fence) continue;
+    out.push(keepInline ? line : line.replace(/`[^`\n]+`/g, ''));
+  }
+  let res = out.join('\n');
+  if (stripHtmlComments) res = res.replace(/<!--[\s\S]*?-->/g, '');
+  return res;
 }
 
 function hasRealAnchor(content) {
@@ -188,10 +229,11 @@ function collectCanonicalMarkdown(repoRoot, scopePaths, preset) {
   const files = new Set();
   const defaults = preset === 'generic' ? ['AGENTS.md', 'CLAUDE.md', 'skills', '.cursor/rules'] : ['AGENTS.md', 'CLAUDE.md', 'skills'];
   for (const target of (scopePaths.length > 0 ? scopePaths : defaults).map((s) => path.resolve(repoRoot, s))) {
-    if (!fs.existsSync(target)) continue;
-    const st = fs.statSync(target);
-    if (st.isFile() && (target.endsWith('.md') || target.endsWith('.mdc'))) files.add(target);
-    else if (st.isDirectory()) walkFiles(target, { excludeEvals: true, exts: ['.md', '.mdc'] }).forEach((f) => files.add(f));
+    try {
+      const st = fs.statSync(target);
+      if (st.isFile() && (target.endsWith('.md') || target.endsWith('.mdc'))) files.add(target);
+      else if (st.isDirectory()) walkFiles(target, { excludeEvals: true, exts: ['.md', '.mdc'] }).forEach((f) => files.add(f));
+    } catch { /* skip dangling symlinks or inaccessible targets */ }
   }
   return [...files].sort();
 }
@@ -212,35 +254,70 @@ function splitByHeadingLevel(content, level = 2) {
   return chunks.map((body, idx) => {
     const first = (body.split(/\r?\n/)[0] || '').trim();
     const heading = idx === 0 && !first.startsWith(prefix) ? (level === 2 ? '<frontmatter-and-intro>' : '<section-preamble>') : first;
-    return { index: idx, level, heading, bytes: byteLen(body), lines: body.split(/\r?\n/).length, has_anchor: hasRealAnchor(body), body };
+    return {
+      index: idx,
+      uid: `${idx}::${heading}`,
+      level,
+      heading,
+      bytes: byteLen(body),
+      lines: body.split(/\r?\n/).length,
+      has_anchor: hasRealAnchor(body),
+      body,
+    };
   });
 }
 
 function extractMarkdownRefs(content, filePath, repoRoot) {
+  const hotLinks = new Set();
   const refs = new Set();
   const broken = [];
   const dir = path.dirname(filePath);
-  for (const m of content.matchAll(/\[[^\]]*\]\(([^)#\s]+)(?:#[^)\s]*)?\)/g)) {
+  const relSelf = toPosix(path.relative(repoRoot, filePath));
+  const skillMatch = relSelf.match(/^(skills\/[^/]+)\//);
+  const skillRoot = skillMatch ? path.join(repoRoot, skillMatch[1]) : null;
+
+  // Strip fences, inline backticks, AND HTML comments before checking markdown [text](target) links
+  const cleanForLinks = stripFencesAndInlineCode(content, { keepInline: false, stripHtmlComments: true });
+  for (const m of cleanForLinks.matchAll(/\[[^\]]*\]\(([^)#\s]+)(?:#[^)\s]*)?\)/g)) {
     const raw = m[1];
     if (/^(https?:|mailto:|data:|#)/i.test(raw)) continue;
     const resolved = path.resolve(dir, raw);
     const rel = toPosix(path.relative(repoRoot, resolved));
+    hotLinks.add(rel);
     refs.add(rel);
-    if (!fs.existsSync(resolved)) broken.push({ from: toPosix(path.relative(repoRoot, filePath)), target: raw, resolved: rel });
+    if (!fs.existsSync(resolved)) broken.push({ from: relSelf, target: raw, resolved: rel });
   }
-  for (const m of content.matchAll(/`((?:references|assets|scripts|skills|docs)\/[A-Za-z0-9._/-]+\.md)`/g)) {
+  // Also recognize explicit `references/...md` or `assets/...md` backtick directives outside fenced blocks & HTML comments
+  const nonFenceNoComments = stripFencesAndInlineCode(content, { keepInline: true, stripHtmlComments: true });
+  for (const m of nonFenceNoComments.matchAll(/`((?:references|assets)\/[A-Za-z0-9._/-]+\.md)`/g)) {
     const raw = m[1];
-    const hit = fs.existsSync(path.resolve(dir, raw)) ? path.resolve(dir, raw) : (fs.existsSync(path.resolve(repoRoot, raw)) ? path.resolve(repoRoot, raw) : null);
+    const candidates = [path.resolve(dir, raw), path.resolve(repoRoot, raw)];
+    if (skillRoot) candidates.push(path.resolve(skillRoot, raw));
+    const hit = candidates.find((c) => fs.existsSync(c));
+    if (hit) {
+      const rel = toPosix(path.relative(repoRoot, hit));
+      hotLinks.add(rel);
+      refs.add(rel);
+    }
+  }
+  // Passive mentions (including inline backticks & HTML comments) protect against false orphans without inflating tier2_hot_ref
+  const nonFenceAll = stripFencesAndInlineCode(content, { keepInline: true, stripHtmlComments: false });
+  for (const m of nonFenceAll.matchAll(/([A-Za-z0-9._/-]+\.md)\b/g)) {
+    const raw = m[1];
+    const candidates = [path.resolve(dir, raw), path.resolve(repoRoot, raw)];
+    if (skillRoot) candidates.push(path.resolve(skillRoot, raw));
+    const hit = candidates.find((c) => fs.existsSync(c));
     if (hit) refs.add(toPosix(path.relative(repoRoot, hit)));
   }
-  return { refs: [...refs], broken };
+  return { refs: [...refs], hotLinks: [...hotLinks], broken };
 }
 
 function scanInlineExceptions(content, relPath) {
   const today = todayIso();
   const expired = [];
   const malformed = [];
-  for (const m of content.matchAll(EXCEPTION_RE)) {
+  const stripped = stripFencesAndInlineCode(content, { keepInline: false });
+  for (const m of stripped.matchAll(EXCEPTION_RE)) {
     const raw = m[1].trim();
     const exp = raw.match(/expires=(\d{4}-\d{2}-\d{2})/);
     if (!exp || !/reason=[^;\s]+/.test(raw) || !/approved-by=[^;\s]+/.test(raw)) malformed.push({ file: relPath, annotation: raw });
@@ -254,34 +331,34 @@ function extractScriptSymbols(txt) {
   for (const m of txt.matchAll(/\b(?:def|function)\s+([a-zA-Z_][a-zA-Z0-9_]{4,40})\s*\(/g)) {
     if (!CODE_STOPWORDS.has(m[1].toLowerCase())) syms.add(m[1]);
   }
-  for (const m of txt.matchAll(/["'`](--[a-z][a-z0-9-]{2,32})["'`]/g)) syms.add(m[1]);
-  for (const m of txt.matchAll(/["']([a-z][a-z0-9]*(?:_[a-z0-9]+)+|[a-z][a-z0-9]*(?:-[a-z0-9]+)+)["']/g)) {
+  for (const m of txt.matchAll(/["']([a-z][a-z0-9]*(?:_[a-z0-9]+)+)["']/g)) {
     if (m[1].length >= 6 && m[1].length <= 42 && !CODE_STOPWORDS.has(m[1])) syms.add(m[1]);
   }
   for (const m of txt.matchAll(/["'](P[0-3]|gated_auto|manual|advisory|fail_closed|read_only)["']/g)) syms.add(m[1]);
   return syms;
 }
 
+/**
+ * Queries rule-maturity via official CLI contract (`spec-first internal rule-maturity list --json`)
+ * instead of reading private storage files or assuming `shadow_hits` semantics.
+ */
 function loadRuleMaturity(repoRoot) {
-  const p = path.join(repoRoot, '.spec-first', 'governance', 'rule-maturity.json');
-  if (!fs.existsSync(p)) return { available: false, status: 'not_found', sink_priority: [] };
   try {
-    const raw = JSON.parse(fs.readFileSync(p, 'utf8'));
-    const records = Array.isArray(raw) ? raw : (raw && typeof raw === 'object' && Array.isArray(raw.records) ? raw.records : null);
-    if (!records) return { available: false, status: 'incompatible_schema', error: 'expected array or { records: [...] }', sink_priority: [] };
-    return {
-      available: true,
-      status: 'ok',
-      format: Array.isArray(raw) ? 'array' : 'store_object',
-      total_rules: records.length,
-      sink_priority: records
-        .filter((r) => r && Array.isArray(r.shadow_hits) && r.shadow_hits.length >= 2)
-        .map((r) => ({ rule_id: r.rule_id, stage: r.stage || 'shadow', shadow_hit_count: r.shadow_hits.length }))
-        .sort((a, b) => b.shadow_hit_count - a.shadow_hit_count),
-    };
-  } catch (err) {
-    return { available: false, status: 'corrupt', error: String(err.message || err), sink_priority: [] };
-  }
+    const localBin = path.join(repoRoot, 'bin', 'spec-first.js');
+    const proc = fs.existsSync(localBin)
+      ? spawnSync(process.execPath, [localBin, 'internal', 'rule-maturity', 'list', '--repo', repoRoot, '--json'], { encoding: 'utf8', timeout: 5000 })
+      : spawnSync('spec-first', ['internal', 'rule-maturity', 'list', '--repo', repoRoot, '--json'], { encoding: 'utf8', timeout: 5000 });
+    if (proc.status === 0 && proc.stdout) {
+      const parsed = JSON.parse(proc.stdout);
+      const rules = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.rules) ? parsed.rules : (Array.isArray(parsed.records) ? parsed.records : []));
+      if ((parsed && parsed.status === 'empty') || rules.length === 0) {
+        return { available: false, status: 'empty', total_rules: 0 };
+      }
+      const cliStatus = parsed && parsed.status === 'degraded' ? 'degraded_via_cli' : 'ok_via_cli';
+      return { available: true, status: cliStatus, total_rules: rules.length };
+    }
+  } catch { /* ignore */ }
+  return { available: false, status: 'cli_unavailable_or_empty' };
 }
 
 function detectSkillUpCli() {
@@ -304,27 +381,29 @@ function inspectEvalSuites(repoRoot, skills, perSkill) {
     }
     const yml = path.join(evalsDir, 'eval.yaml');
     let engine = null;
-    const yamlCases = [];
     const missingYamlCases = [];
     const validYamlCases = [];
-    if (fs.existsSync(yml)) {
-      const txt = fs.readFileSync(yml, 'utf8');
+    const ymlRead = readTextSafe(yml);
+    if (ymlRead.ok) {
+      const txt = ymlRead.content;
       const em = txt.match(/engine:\s*\r?\n\s*name:\s*([A-Za-z0-9._-]+)/);
       if (em) engine = em[1];
       for (const cm of txt.matchAll(/-\s+(evals\/[^\s]+\.ya?ml)/g)) {
         const relCase = cm[1];
         const absCase = path.join(repoRoot, 'skills', skill, relCase);
-        if (fs.existsSync(absCase) && fs.statSync(absCase).isFile() && fs.readFileSync(absCase, 'utf8').trim().length >= 30) {
-          validYamlCases.push(relCase);
-        } else {
-          missingYamlCases.push(relCase);
-        }
+        const cr = readTextSafe(absCase);
+        if (cr.ok && cr.content.trim().length >= 30) validYamlCases.push(relCase);
+        else missingYamlCases.push(relCase);
       }
     }
     const all = walkFiles(evalsDir, { excludeEvals: false });
-    const hasEvalYaml = fs.existsSync(yml);
+    const hasEvalYaml = ymlRead.ok;
     const checkScriptCount = all.filter((f) => path.basename(f).startsWith('check-') && f.endsWith('.sh')).length;
-    const nonEmptyCaseFiles = all.filter((f) => f.includes(`${path.sep}cases${path.sep}`) && /\.ya?ml$/.test(f) && fs.readFileSync(f, 'utf8').trim().length >= 30);
+    const nonEmptyCaseFiles = all.filter((f) => {
+      if (!f.includes(`${path.sep}cases${path.sep}`) || !/\.ya?ml$/.test(f)) return false;
+      const cr = readTextSafe(f);
+      return cr.ok && cr.content.trim().length >= 30;
+    });
     const rawCaseCount = Math.max(validYamlCases.length, nonEmptyCaseFiles.length);
     const executableCaseCount = (hasEvalYaml || checkScriptCount > 0) ? rawCaseCount : 0;
     const ratio = Number((executableCaseCount / Math.max(1, mdCount)).toFixed(3));
@@ -342,11 +421,12 @@ function inspectEvalSuites(repoRoot, skills, perSkill) {
   }).sort((a, b) => b.md_file_count - a.md_file_count);
 }
 
-function classifyRuntimeTier(rel, linkedFromEntry) {
+function classifyRuntimeTier(rel, hotLinkedFromEntry) {
   const bn = path.basename(rel).toLowerCase();
   if (bn === 'skill.md' || rel === 'CLAUDE.md' || rel === 'AGENTS.md') return 'tier1_entry';
-  if (linkedFromEntry) return 'tier2_hot_ref';
   if (/\/(personas|agents|overlays)\//.test(rel)) return 'tier3_conditional_branch';
+  if (/(examples?|templates?|rubrics?|catalogs?|appendix|glossary|cold|archive)/i.test(bn)) return 'tier4_cold_or_template';
+  if (hotLinkedFromEntry) return 'tier2_hot_ref';
   return 'tier4_cold_or_template';
 }
 
@@ -369,9 +449,12 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first' }) {
   let totalLines = 0;
   let totalEstTokens = 0;
 
+  const scanWarnings = [];
   for (const full of mdFiles) {
     const rel = toPosix(path.relative(repoRoot, full));
-    const content = fs.readFileSync(full, 'utf8');
+    const rf = readTextSafe(full);
+    if (!rf.ok) { scanWarnings.push(rf.error); continue; }
+    const content = rf.content;
     const bytes = byteLen(content);
     const lines = content.split(/\r?\n/).length;
     const estTokens = estimateTokens(content);
@@ -392,12 +475,12 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first' }) {
     perSkill[group].lines += lines;
 
     const isEntry = path.basename(rel) === 'SKILL.md' || group === '<root>';
-    const { refs, broken } = extractMarkdownRefs(content, full, repoRoot);
+    const { refs, hotLinks, broken } = extractMarkdownRefs(content, full, repoRoot);
     for (const r of refs) {
       if (!incomingRefs.has(r)) incomingRefs.set(r, []);
       incomingRefs.get(r).push(rel);
-      if (isEntry) entryLinkedSet.add(r);
     }
+    if (isEntry) for (const hl of hotLinks) entryLinkedSet.add(hl);
     allBrokenLinks.push(...broken);
 
     for (const rawPara of content.split(/\n\s*\n/)) {
@@ -430,12 +513,12 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first' }) {
       bytes,
       lines,
       est_tokens: estTokens,
+      sha256: sha256(content),
       has_frontmatter_desc: Boolean(fm && /^\s*description\s*:/m.test(fm[1])),
       anchored_headings: anchoredHeadings,
     });
   }
 
-  // Repo-wide incoming refs + SKILL.md outgoing links (fixes BOTH P2-1 cross-skill orphans AND single-file active_hot_bytes!)
   const repoIncomingRefs = new Map(incomingRefs);
   const repoEntryLinked = new Set(entryLinkedSet);
   const slugs = new Set();
@@ -443,15 +526,20 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first' }) {
   const allRepoMd = normalizedScope.length > 0 ? collectCanonicalMarkdown(repoRoot, [], preset) : mdFiles;
   for (const full of allRepoMd) {
     const rel = toPosix(path.relative(repoRoot, full));
-    const txt = mdContents.has(rel) ? mdContents.get(rel) : fs.readFileSync(full, 'utf8');
+    let txt = mdContents.get(rel);
+    if (txt === undefined) {
+      const rf = readTextSafe(full);
+      if (!rf.ok) { scanWarnings.push(rf.error); continue; }
+      txt = rf.content;
+    }
     if (normalizedScope.length > 0 && !mdContents.has(rel)) {
       const isEntry = path.basename(rel) === 'SKILL.md' || !rel.startsWith('skills/');
-      const { refs } = extractMarkdownRefs(txt, full, repoRoot);
+      const { refs, hotLinks } = extractMarkdownRefs(txt, full, repoRoot);
       for (const r of refs) {
         if (!repoIncomingRefs.has(r)) repoIncomingRefs.set(r, []);
         repoIncomingRefs.get(r).push(rel);
-        if (isEntry) repoEntryLinked.add(r);
       }
+      if (isEntry) for (const hl of hotLinks) repoEntryLinked.add(hl);
     }
     if (rel.endsWith('SKILL.md') || /(catalog|dispatch|route|registry|persona|agent|index|selector)/i.test(path.basename(rel))) {
       for (const h of txt.matchAll(/`([a-z0-9][a-z0-9-]{3,60})`/g)) slugs.add(h[1]);
@@ -460,19 +548,33 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first' }) {
     }
   }
 
+  // Scope-bounded code scanning (P1 #13: never fail a scoped skill verify on unrelated src/ scripts)
   const codeMdRefs = new Set();
   const codeExpired = [];
   const codeMalformed = [];
-  for (const cf of [
-    ...walkFiles(path.join(repoRoot, 'src'), { exts: ['.js', '.cjs', '.mjs', '.ts', '.json'] }),
-    ...walkFiles(path.join(repoRoot, 'scripts'), { exts: ['.js', '.cjs', '.mjs', '.py', '.sh'] }),
-    ...walkFiles(path.join(repoRoot, 'skills'), { exts: ['.js', '.cjs', '.py', '.sh'] }),
-  ]) {
-    const txt = fs.readFileSync(cf, 'utf8');
-    for (const m of txt.matchAll(/([a-zA-Z0-9._-]+\.md)\b/g)) codeMdRefs.add(m[1]);
-    const exc = scanInlineExceptions(txt, toPosix(path.relative(repoRoot, cf)));
-    codeExpired.push(...exc.expired);
-    codeMalformed.push(...exc.malformed);
+  const inScopeCodeDirs = normalizedScope.length === 0
+    ? [path.join(repoRoot, 'src'), path.join(repoRoot, 'scripts'), path.join(repoRoot, 'skills')]
+    : [...new Set(normalizedScope.map((s) => {
+        const sm = toPosix(s).match(/^(skills\/[^/]+)(?:\/|$)/);
+        return path.resolve(repoRoot, sm ? sm[1] : s);
+      }))];
+  const codeFileEntries = [];
+  const seenCodePaths = new Set();
+  for (const cdir of inScopeCodeDirs) {
+    for (const cf of walkFiles(cdir, { exts: ['.js', '.cjs', '.mjs', '.ts', '.py', '.sh', '.json'] })) {
+      const relCf = toPosix(path.relative(repoRoot, cf));
+      const rf = readTextSafe(cf);
+      if (!rf.ok) { scanWarnings.push(rf.error); continue; }
+      const txt = rf.content;
+      if (!seenCodePaths.has(relCf) && !relCf.endsWith('.json')) {
+        seenCodePaths.add(relCf);
+        codeFileEntries.push({ path: relCf, sha256: sha256(txt), bytes: byteLen(txt) });
+      }
+      for (const m of txt.matchAll(/([a-zA-Z0-9._-]+\.md)\b/g)) codeMdRefs.add(m[1]);
+      const exc = scanInlineExceptions(txt, relCf);
+      codeExpired.push(...exc.expired);
+      codeMalformed.push(...exc.malformed);
+    }
   }
 
   const skillsInScope = Object.keys(perSkill);
@@ -481,10 +583,9 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first' }) {
     if (sk === '<root>') continue;
     const sdir = path.join(repoRoot, 'skills', sk, 'scripts');
     if (!fs.existsSync(sdir)) continue;
-    const sc = walkFiles(sdir, { exts: ['.py', '.js', '.cjs', '.mjs', '.sh'] }).map((f) => ({
-      name: path.basename(f),
-      symbols: extractScriptSymbols(fs.readFileSync(f, 'utf8')),
-    }));
+    const sc = walkFiles(sdir, { exts: ['.py', '.js', '.cjs', '.mjs', '.sh'] })
+      .map((f) => { const rf = readTextSafe(f); return rf.ok ? { name: path.basename(f), symbols: extractScriptSymbols(rf.content) } : null; })
+      .filter(Boolean);
     if (sc.length > 0) skillScriptsMap.set(sk, sc);
   }
 
@@ -492,6 +593,7 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first' }) {
   const externalProtected = [];
   const codeShadow = [];
   const runtimeTopology = {
+    heuristic_basis: 'static_link_graph_estimate',
     tier1_entry: { files: 0, bytes: 0, est_tokens: 0 },
     tier2_hot_ref: { files: 0, bytes: 0, est_tokens: 0 },
     tier3_conditional_branch: { files: 0, bytes: 0, est_tokens: 0 },
@@ -571,7 +673,7 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first' }) {
       expired_exceptions: codeExpired.length + mdExpired.length,
       malformed_exceptions: codeMalformed.length + mdMalformed.length,
     },
-    runtime_topology: { heuristic_basis: 'static_link_graph_estimate', ...runtimeTopology },
+    runtime_topology: runtimeTopology,
     per_skill_top10: Object.entries(perSkill).map(([skill, s]) => ({ skill, ...s })).sort((a, b) => b.bytes - a.bytes).slice(0, 10),
     code_shadow_candidates_top10: codeShadow.sort((a, b) => b.bytes - a.bytes).slice(0, 10),
     sibling_clusters_top10: siblingBoilerplate.slice(0, 10),
@@ -583,13 +685,31 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first' }) {
     broken_links: allBrokenLinks.slice(0, 20),
     exceptions: { expired: [...codeExpired, ...mdExpired], malformed: [...codeMalformed, ...mdMalformed] },
     rule_maturity: loadRuleMaturity(repoRoot),
+    warnings: scanWarnings,
+    code_files: codeFileEntries,
     files: fileEntries,
   };
 }
 
-function runVerifyTier0({ repoRoot, baselinePath, benchReceiptPath = '', scopePaths, targetRatio, ratchet, enforceTarget = false, preset }) {
+function runVerifyTier0({
+  repoRoot,
+  baselinePath,
+  benchReceiptPath = '',
+  allowModifiedRuler = false,
+  allowPassRegression = false,
+  scopePaths,
+  targetRatio,
+  ratchet,
+  ratchetOn = 'hot',
+  enforceTarget = false,
+  preset,
+}) {
   const errors = [];
   const warnings = [];
+  if (!fs.existsSync(repoRoot) || !fs.statSync(repoRoot).isDirectory()) {
+    return { exitCode: 2, output: { schema_version: SCHEMA_VERSION, mode: 'verify-tier0', passed: false, errors: [`repo_not_found: ${repoRoot}`] } };
+  }
+  if (ratchet && !baselinePath) warnings.push('ratchet_without_baseline: --ratchet has no effect without --baseline');
   let effectiveScope = normalizeScopePaths(repoRoot, scopePaths);
   let effectivePreset = preset;
   let base = null;
@@ -620,22 +740,43 @@ function runVerifyTier0({ repoRoot, baselinePath, benchReceiptPath = '', scopePa
   for (const mf of current.exceptions.malformed) errors.push(`malformed_exception: ${mf.file}`);
 
   let byteDelta = null;
+  let hotByteDelta = null;
   let compressionRatioPct = null;
+  let hotCompressionRatioPct = null;
   let meetsTarget = null;
   const disappearedFiles = [];
+  const changedOrAddedFiles = [];
 
   if (base) {
     const baseBytes = (base.summary && base.summary.total_bytes) || 0;
+    const baseHotBytes = (base.summary && base.summary.active_hot_bytes) || 0;
+    const baseHotTokens = (base.summary && base.summary.active_hot_est_tokens) || 0;
     const baseDup = (base.summary && base.summary.duplicate_wasted_bytes) || 0;
     byteDelta = current.summary.total_bytes - baseBytes;
+    hotByteDelta = current.summary.active_hot_bytes - baseHotBytes;
+    const hotTokenDelta = current.summary.active_hot_est_tokens - baseHotTokens;
     if (baseBytes > 0 && current.summary.total_files > 0) {
       compressionRatioPct = Number((((baseBytes - current.summary.total_bytes) * 100) / baseBytes).toFixed(2));
-      meetsTarget = compressionRatioPct >= targetRatio;
     }
+    if (baseHotTokens > 0 && current.summary.total_files > 0) {
+      hotCompressionRatioPct = Number((((baseHotTokens - current.summary.active_hot_est_tokens) * 100) / baseHotTokens).toFixed(2));
+    } else if (baseHotBytes > 0 && current.summary.total_files > 0) {
+      hotCompressionRatioPct = Number((((baseHotBytes - current.summary.active_hot_bytes) * 100) / baseHotBytes).toFixed(2));
+    }
+    const primaryRatio = ratchetOn === 'total' ? compressionRatioPct : (hotCompressionRatioPct !== null ? hotCompressionRatioPct : compressionRatioPct);
+    meetsTarget = primaryRatio !== null ? primaryRatio >= targetRatio : null;
+
     if (ratchet) {
-      if (current.summary.total_bytes > baseBytes) errors.push(`ratchet_bloat: +${byteDelta} B`);
+      if ((ratchetOn === 'hot' || ratchetOn === 'both') && baseHotTokens > 0 && current.summary.active_hot_est_tokens > baseHotTokens) {
+        errors.push(`ratchet_hot_bloat: +${hotTokenDelta} est_tokens (+${hotByteDelta} B)`);
+      }
+      if ((ratchetOn === 'total' || ratchetOn === 'both') && current.summary.total_bytes > baseBytes) {
+        errors.push(`ratchet_total_bloat: +${byteDelta} B`);
+      }
       if (current.summary.duplicate_wasted_bytes > baseDup) errors.push(`ratchet_duplicates: +${current.summary.duplicate_wasted_bytes - baseDup} B`);
     }
+
+    const baseByPath = new Map((base.files || []).map((f) => [f.path, f]));
     const curByPath = new Map((current.files || []).map((f) => [f.path, f]));
     for (const bf of base.files || []) {
       const cf = curByPath.get(bf.path);
@@ -645,12 +786,74 @@ function runVerifyTier0({ repoRoot, baselinePath, benchReceiptPath = '', scopePa
         if (bf.has_frontmatter_desc && path.basename(bf.path) === 'SKILL.md') errors.push(`skill_entry_deleted: ${bf.path}`);
         continue;
       }
+      if (bf.sha256 && cf.sha256 && bf.sha256 !== cf.sha256) changedOrAddedFiles.push(cf.path);
       if (bf.has_frontmatter_desc && !cf.has_frontmatter_desc) errors.push(`frontmatter_description_lost: ${bf.path}`);
       const lost = (bf.anchored_headings || []).filter((h) => !(cf.anchored_headings || []).includes(h));
       if (lost.length > 0) errors.push(`anchor_lost: ${bf.path} lost [${lost.join(', ')}]`);
     }
+    for (const cf of current.files || []) {
+      if (!baseByPath.has(cf.path)) changedOrAddedFiles.push(cf.path);
+    }
+    const baseCodeByPath = new Map((base.code_files || []).map((f) => [f.path, f]));
+    const curCodeByPath = new Map((current.code_files || []).map((f) => [f.path, f]));
+    for (const bc of base.code_files || []) {
+      const cc = curCodeByPath.get(bc.path);
+      if (!cc) disappearedFiles.push(bc.path);
+      else if (bc.sha256 !== cc.sha256) changedOrAddedFiles.push(cc.path);
+    }
+    for (const cc of current.code_files || []) {
+      if (!baseCodeByPath.has(cc.path)) changedOrAddedFiles.push(cc.path);
+    }
+    // Anti-tier-manipulation: detect renaming to cold suffix (-catalog), delinking hot refs without cutting bytes, or moving identical content out to docs/ or evals/
+    const tierManipulations = [];
+    const curBySha = new Map();
+    for (const cf of current.files || []) {
+      if (!curBySha.has(cf.sha256)) curBySha.set(cf.sha256, []);
+      curBySha.get(cf.sha256).push(cf.path);
+    }
+    const isHotTier = (t) => t === 'tier1_entry' || t === 'tier2_hot_ref';
+    let outOfScopeShaMap = null;
+    const getOutOfScopeShaMap = () => {
+      if (outOfScopeShaMap) return outOfScopeShaMap;
+      outOfScopeShaMap = new Map();
+      for (const od of ['docs', 'evals']) {
+        const oFull = path.join(repoRoot, od);
+        if (!fs.existsSync(oFull)) continue;
+        for (const f of walkFiles(oFull, { excludeDirs: ALWAYS_EXCLUDE_DIRS, excludeEvals: false, exts: ['.md', '.mdc'] })) {
+          const rb = readBufferSafe(f);
+          if (rb.ok) {
+            const h = sha256(rb.buffer);
+            if (!outOfScopeShaMap.has(h)) outOfScopeShaMap.set(h, toPosix(path.relative(repoRoot, f)));
+          }
+        }
+      }
+      return outOfScopeShaMap;
+    };
+    for (const bf of base.files || []) {
+      if (!isHotTier(bf.runtime_tier)) continue;
+      const cf = curByPath.get(bf.path);
+      if (cf) {
+        if (!isHotTier(cf.runtime_tier) && cf.bytes >= bf.bytes * 0.9) {
+          tierManipulations.push(`delinked_without_reduction: ${bf.path} (${bf.runtime_tier} -> ${cf.runtime_tier}, ${bf.bytes}B -> ${cf.bytes}B)`);
+        }
+      } else {
+        const sameShaPaths = (curBySha.get(bf.sha256) || []).filter((p) => !baseByPath.has(p));
+        const coldRename = sameShaPaths.find((p) => {
+          const cf2 = curByPath.get(p);
+          return cf2 && !isHotTier(cf2.runtime_tier);
+        });
+        if (coldRename) {
+          tierManipulations.push(`renamed_to_cold_tier: ${bf.path} -> ${coldRename}`);
+        } else {
+          const movedOut = getOutOfScopeShaMap().get(bf.sha256);
+          if (movedOut) tierManipulations.push(`moved_out_of_scope: ${bf.path} -> ${movedOut}`);
+        }
+      }
+    }
+    for (const tm of tierManipulations) errors.push(`tier_manipulation_detected: ${tm}`);
+
     if (disappearedFiles.length > 0) warnings.push(`disappeared_baseline_files (${disappearedFiles.length}): ${disappearedFiles.slice(0, 6).join(', ')}`);
-    if (enforceTarget && meetsTarget === false) errors.push(`target_not_met: ${compressionRatioPct}% < ${targetRatio}%`);
+    if (enforceTarget && meetsTarget === false) errors.push(`target_not_met: ${primaryRatio}% < ${targetRatio}%`);
   }
 
   let receiptVerified = null;
@@ -661,40 +864,119 @@ function runVerifyTier0({ repoRoot, baselinePath, benchReceiptPath = '', scopePa
       receiptVerified = false;
     } else {
       const parsedRec = readJsonSafe(absRec, 'bench_receipt');
-      if (!parsedRec.ok) { errors.push(parsedRec.error); receiptVerified = false; } else {
-      const recDoc = parsedRec.data;
-      const receipt = recDoc.verified_receipt;
-      if (!receipt || !Array.isArray(receipt.files)) {
-        errors.push('bench_receipt_invalid: missing verified_receipt.files');
+      if (!parsedRec.ok) {
+        errors.push(parsedRec.error);
         receiptVerified = false;
       } else {
+        const recDoc = parsedRec.data;
+        const receipt = recDoc.verified_receipt;
         let allMatch = true;
-        if (recDoc.mode === 'bench' && recDoc.verdict !== 'verified_equivalent') {
-          errors.push(`bench_receipt_not_equivalent: receipt verdict is ${recDoc.verdict}`);
+        if (recDoc.mode === 'bench') {
+          const okVerdict = recDoc.verdict === 'verified_equivalent'
+            || (allowModifiedRuler && recDoc.verdict === 'passed_with_modified_ruler')
+            || (allowPassRegression && recDoc.verdict === 'passed_with_pass_regression');
+          if (!okVerdict) { errors.push(`bench_receipt_not_equivalent: verdict is ${recDoc.verdict}`); allMatch = false; }
+          if (allowPassRegression && recDoc.verdict === 'passed_with_pass_regression') {
+            warnings.push('accepted_pass_regression: candidate pass_count < baseline pass_count');
+          }
+        } else if (recDoc.mode === 'bisect') {
+          const okStatus = ['all_cuts_passed', 'bisected_and_repaired'].includes(recDoc.status)
+            || (allowModifiedRuler && recDoc.status === 'passed_with_modified_ruler');
+          if (recDoc.final_verified !== true || !okStatus) {
+            errors.push(`bisect_receipt_not_verified: status=${recDoc.status}, final_verified=${recDoc.final_verified}`);
+            allMatch = false;
+          }
+        } else {
+          errors.push(`bench_receipt_unsupported_mode: ${recDoc.mode}`);
           allMatch = false;
         }
-        for (const item of receipt.files) {
-          const full = safeResolveInside(repoRoot, item.path);
-          if (!fs.existsSync(full)) {
-            errors.push(`receipt_file_missing: ${item.path}`);
-            allMatch = false;
-          } else {
-            const actualHash = sha256(fs.readFileSync(full, 'utf8'));
-            if (actualHash !== item.sha256) {
-              errors.push(`receipt_hash_mismatch: ${item.path} (expected ${item.sha256.slice(0, 12)}, got ${actualHash.slice(0, 12)})`);
+
+        if (!receipt || !Array.isArray(receipt.files) || (receipt.files.length === 0 && (!Array.isArray(receipt.deleted) || receipt.deleted.length === 0))) {
+          errors.push('bench_receipt_empty: missing verified_receipt.files/deleted');
+          allMatch = false;
+        } else {
+          const receiptFileSet = new Set();
+          const receiptDelSet = new Set((Array.isArray(receipt.deleted) ? receipt.deleted : []).map(normalizeRelPath));
+          for (const item of receipt.files) {
+            try {
+              if (!item || typeof item.path !== 'string' || typeof item.sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(item.sha256)) {
+                errors.push(`receipt_entry_malformed: ${JSON.stringify(item)}`);
+                allMatch = false;
+                continue;
+              }
+              const full = safeResolveInside(repoRoot, item.path);
+              receiptFileSet.add(normalizeRelPath(item.path));
+              if (!fs.existsSync(full)) {
+                errors.push(`receipt_file_missing: ${item.path}`);
+                allMatch = false;
+              } else {
+                const rf = readBufferSafe(full);
+                if (!rf.ok) {
+                  errors.push(`receipt_file_unreadable: ${item.path}`);
+                  allMatch = false;
+                } else if (sha256(rf.buffer) !== item.sha256) {
+                  errors.push(`receipt_hash_mismatch: ${item.path}`);
+                  allMatch = false;
+                }
+              }
+            } catch (err) {
+              errors.push(`receipt_path_invalid: ${String(err.message || err)}`);
               allMatch = false;
             }
           }
-        }
-        for (const delRel of receipt.deleted || []) {
-          const full = safeResolveInside(repoRoot, delRel);
-          if (fs.existsSync(full)) {
-            errors.push(`receipt_deleted_file_still_present: ${delRel}`);
-            allMatch = false;
+          for (const delRel of receiptDelSet) {
+            try {
+              const full = safeResolveInside(repoRoot, delRel);
+              if (fs.existsSync(full)) {
+                errors.push(`receipt_deleted_file_still_present: ${delRel}`);
+                allMatch = false;
+              }
+            } catch (err) {
+              errors.push(`receipt_deleted_path_invalid: ${String(err.message || err)}`);
+              allMatch = false;
+            }
+          }
+          // P1 #4 fix: verify every ruler_hashes entry still matches disk!
+          if (receipt.ruler_hashes && typeof receipt.ruler_hashes === 'object') {
+            for (const [rp, expectedHash] of Object.entries(receipt.ruler_hashes)) {
+              try {
+                const full = safeResolveInside(repoRoot, normalizeRelPath(rp));
+                if (!fs.existsSync(full)) {
+                  errors.push(`receipt_ruler_missing: ${rp}`);
+                  allMatch = false;
+                } else {
+                  const rf = readBufferSafe(full);
+                  if (!rf.ok) {
+                    errors.push(`receipt_ruler_unreadable: ${rp}`);
+                    allMatch = false;
+                  } else if (sha256(rf.buffer) !== expectedHash) {
+                    errors.push(`receipt_ruler_mismatch: ${rp} modified after bench`);
+                    allMatch = false;
+                  }
+                }
+              } catch (err) {
+                errors.push(`receipt_ruler_invalid: ${String(err.message || err)}`);
+                allMatch = false;
+              }
+            }
+          }
+          // P0 #1 fix: every file changed/added/deleted vs baseline MUST be covered by the receipt!
+          if (base) {
+            const uncoveredChanged = changedOrAddedFiles.filter((p) => !receiptFileSet.has(p));
+            const uncoveredDeleted = disappearedFiles.filter((p) => !receiptDelSet.has(p));
+            if (uncoveredChanged.length > 0) {
+              errors.push(`receipt_uncovered_changes: [${uncoveredChanged.join(', ')}] modified outside bench receipt`);
+              allMatch = false;
+            }
+            if (uncoveredDeleted.length > 0) {
+              errors.push(`receipt_uncovered_deletions: [${uncoveredDeleted.join(', ')}] deleted outside bench receipt`);
+              allMatch = false;
+            }
+          } else {
+            warnings.push('bench_receipt_without_baseline: verified listed hashes only; pass --baseline to verify no uncovered changes');
           }
         }
         receiptVerified = allMatch;
-      }
       }
     }
   }
@@ -707,6 +989,7 @@ function runVerifyTier0({ repoRoot, baselinePath, benchReceiptPath = '', scopePa
       mode: 'verify-tier0',
       passed,
       ratchet,
+      ratchet_on: ratchetOn,
       scope: current.scope,
       elapsed_ms: current.elapsed_ms,
       total_files: current.summary.total_files,
@@ -715,7 +998,9 @@ function runVerifyTier0({ repoRoot, baselinePath, benchReceiptPath = '', scopePa
       active_hot_bytes: current.summary.active_hot_bytes,
       active_hot_est_tokens: current.summary.active_hot_est_tokens,
       byte_delta: byteDelta,
+      hot_byte_delta: hotByteDelta,
       compression_ratio_pct: compressionRatioPct,
+      hot_compression_ratio_pct: hotCompressionRatioPct,
       target_ratio_pct: targetRatio,
       meets_target: meetsTarget,
       disappeared_files: disappearedFiles,
@@ -727,7 +1012,7 @@ function runVerifyTier0({ repoRoot, baselinePath, benchReceiptPath = '', scopePa
   };
 }
 
-function prepareSanitizedWorkspace({ content = null, overlayRepo = '', targetRel = '', fileOverrides = null, deletedRels = null } = {}) {
+function prepareSanitizedWorkspace({ content = null, overlayRepo = '', targetRel = '', fileOverrides = null, deletedRels = null, overlayExclude = [] } = {}) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ws-run-'));
   let targetPath = path.join(tmpDir, 'SKILL.md');
   try {
@@ -736,19 +1021,70 @@ function prepareSanitizedWorkspace({ content = null, overlayRepo = '', targetRel
       const realSrcRepo = fs.realpathSync(srcRepo);
       fs.cpSync(srcRepo, tmpDir, {
         recursive: true,
+        verbatimSymlinks: true,
         filter: (src) => {
-          if (COPY_EXCLUDE_DIRS.has(path.basename(src))) return false;
+          const abs = path.resolve(src);
+          if (abs === srcRepo) return true;
+          const base = path.basename(abs);
+          if (ALWAYS_EXCLUDE_DIRS.has(base)) return false;
+          if (path.dirname(abs) === srcRepo && TOP_LEVEL_BUILD_DIRS.has(base)) return false;
+          if (overlayExclude.length > 0) {
+            const relFromRoot = toPosix(path.relative(srcRepo, abs));
+            if (overlayExclude.some((ex) => relFromRoot === ex || relFromRoot.startsWith(`${ex}/`))) return false;
+          }
           try {
-            if (fs.lstatSync(src).isSymbolicLink()) {
+            const st = fs.lstatSync(src);
+            // P0 #3 fix: skip sockets, FIFOs, block/char devices!
+            if (st.isSymbolicLink()) {
               const targetReal = fs.realpathSync(src);
-              if (targetReal !== realSrcRepo && !targetReal.startsWith(`${realSrcRepo}${path.sep}`)) return false;
+              return targetReal === realSrcRepo || targetReal.startsWith(`${realSrcRepo}${path.sep}`);
             }
-          } catch { return false; }
-          return true;
+            return st.isDirectory() || st.isFile();
+          } catch {
+            return false;
+          }
         },
       });
+      const realTmpDir = fs.realpathSync(tmpDir);
       const srcNm = path.join(srcRepo, 'node_modules');
-      if (fs.existsSync(srcNm)) { try { fs.symlinkSync(srcNm, path.join(tmpDir, 'node_modules'), 'dir'); } catch { /* ignore */ } }
+      const realSrcNm = fs.existsSync(srcNm) ? fs.realpathSync(srcNm) : null;
+      if (realSrcNm) { try { fs.symlinkSync(realSrcNm, path.join(realTmpDir, 'node_modules'), 'dir'); } catch { /* ignore */ } }
+      // Rewrite any absolute internal symlinks using canonical realTmpDir so macOS /var vs /private/var never skews path.relative
+      (function sanitizeSymlinks(dir) {
+        let entries;
+        try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+        for (const e of entries) {
+          if (e.name === 'node_modules') continue;
+          const full = path.join(dir, e.name);
+          if (e.isSymbolicLink()) {
+            let rawTarget = '';
+            try { rawTarget = fs.readlinkSync(full); } catch { continue; }
+            let resolved = null;
+            try { resolved = fs.realpathSync(full); } catch {
+              // Dangling symlink (e.g. pointing into excluded .archive) -> unlink safely instead of throwing ENOENT
+              try { fs.unlinkSync(full); } catch { /* ignore */ }
+              continue;
+            }
+            const isInsideTmp = resolved === realTmpDir || resolved.startsWith(`${realTmpDir}${path.sep}`);
+            const isInsideNm = realSrcNm && (resolved === realSrcNm || resolved.startsWith(`${realSrcNm}${path.sep}`));
+            if (path.isAbsolute(rawTarget)) {
+              if (resolved === realSrcRepo || resolved.startsWith(`${realSrcRepo}${path.sep}`)) {
+                const relInside = path.relative(realSrcRepo, resolved);
+                const newTarget = path.join(realTmpDir, relInside);
+                const relLink = path.relative(path.dirname(full), newTarget) || '.';
+                fs.unlinkSync(full);
+                fs.symlinkSync(relLink, full);
+              } else if (!isInsideTmp && !isInsideNm) {
+                fs.unlinkSync(full);
+              }
+            } else if (!isInsideTmp && !isInsideNm) {
+              fs.unlinkSync(full);
+            }
+          } else if (e.isDirectory()) {
+            sanitizeSymlinks(full);
+          }
+        }
+      }(realTmpDir));
       if (targetRel) {
         targetPath = safeResolveInside(tmpDir, targetRel);
         assertNoSymlinkEscape(tmpDir, targetPath);
@@ -768,7 +1104,7 @@ function prepareSanitizedWorkspace({ content = null, overlayRepo = '', targetRel
       for (const rel of deletedRels) {
         const dest = safeResolveInside(tmpDir, rel);
         assertNoSymlinkEscape(tmpDir, dest);
-        if (fs.existsSync(dest)) fs.rmSync(dest, { force: true });
+        if (fs.existsSync(dest)) fs.rmSync(dest, { recursive: true, force: true });
       }
     }
     return { tmpDir, targetPath };
@@ -781,33 +1117,100 @@ function prepareSanitizedWorkspace({ content = null, overlayRepo = '', targetRel
 const avgOf = (arr) => { const n = arr.filter((v) => typeof v === 'number' && Number.isFinite(v)); return n.length ? Number((n.reduce((a, b) => a + b, 0) / n.length).toFixed(2)) : null; };
 const deltaPct = (a, b) => (a === null || b === null || a === 0 ? null : Number((((b - a) * 100) / a).toFixed(2)));
 
-function runProbe(spec, cmd, k) {
+/**
+ * Extracts aggregate input_tokens & turns from a skill-up result.json if written into outputDir.
+ */
+function extractMetricsFromSkillUpOutDir(outDir) {
+  if (!outDir || !fs.existsSync(outDir)) return null;
+  const candidates = [];
+  const direct = path.join(outDir, 'result.json');
+  if (fs.existsSync(direct)) candidates.push(direct);
+  const extra = walkFiles(outDir, { excludeDirs: new Set(), excludeEvals: false, exts: ['.json'] })
+    .filter((f) => path.basename(f) === 'result.json' && f !== direct)
+    .sort((a, b) => {
+      try { return fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs; } catch { return 0; }
+    });
+  candidates.push(...extra);
+  for (const rf of candidates) {
+    const parsed = readJsonSafe(rf, 'result_json');
+    if (!parsed.ok || !Array.isArray(parsed.data.case_results) || parsed.data.case_results.length === 0) continue;
+    let tokSum = 0; let tokCnt = 0; let turnSum = 0; let turnCnt = 0;
+    for (const c of parsed.data.case_results) {
+      const tok = typeof c.input_tokens === 'number' ? c.input_tokens : (typeof c.tokens === 'number' ? c.tokens : (c.usage && typeof c.usage.input_tokens === 'number' ? c.usage.input_tokens : null));
+      const trn = c.grading && typeof c.grading.turns_executed === 'number' ? c.grading.turns_executed : (typeof c.turns_executed === 'number' ? c.turns_executed : (typeof c.turns === 'number' ? c.turns : null));
+      if (tok !== null) { tokSum += tok; tokCnt += 1; }
+      if (trn !== null) { turnSum += trn; turnCnt += 1; }
+    }
+    if (tokCnt > 0 || turnCnt > 0) {
+      return {
+        input_tokens: tokCnt > 0 ? Math.round(tokSum / tokCnt) : null,
+        turns: turnCnt > 0 ? Number((turnSum / turnCnt).toFixed(2)) : null,
+      };
+    }
+  }
+  return null;
+}
+
+function runProbe(spec, cmd, k, { passThreshold = k, timeoutMs = DEFAULT_TIMEOUT_MS, keepOutputsDir = '', armLabel = 'run', probeLabel = 'probe' } = {}) {
   const runs = [];
   for (let i = 0; i < k; i += 1) {
     const { tmpDir, targetPath } = prepareSanitizedWorkspace(spec);
+    const metricsFile = path.join(os.tmpdir(), `harden-metrics-${process.pid}-${Date.now()}-${i}.json`);
+    const outputDir = keepOutputsDir
+      ? path.join(path.resolve(keepOutputsDir), `${probeLabel}-${armLabel}-run${i + 1}`)
+      : path.join(os.tmpdir(), `harden-out-${process.pid}-${Date.now()}-${i}`);
+    fs.rmSync(outputDir, { recursive: true, force: true });
+    fs.mkdirSync(outputDir, { recursive: true });
     try {
       const t0 = Date.now();
-      const metricsFile = path.join(os.tmpdir(), `harden-metrics-${process.pid}-${Date.now()}-${i}.json`);
-      const proc = spawnSync(cmd, { shell: true, cwd: tmpDir, env: { ...process.env, HARDEN_TARGET_FILE: targetPath, HARDEN_WORKSPACE: tmpDir, HARDEN_METRICS_FILE: metricsFile }, encoding: 'utf8', timeout: 180000 });
+      const proc = spawnSync(cmd, {
+        shell: true,
+        cwd: tmpDir,
+        env: {
+          ...process.env,
+          HARDEN_TARGET_FILE: targetPath,
+          HARDEN_WORKSPACE: tmpDir,
+          HARDEN_METRICS_FILE: metricsFile,
+          HARDEN_OUTPUT_DIR: outputDir,
+        },
+        encoding: 'utf8',
+        timeout: timeoutMs,
+        maxBuffer: SPAWN_MAX_BUFFER,
+      });
       let metrics = null;
       if (fs.existsSync(metricsFile)) {
-        try { metrics = JSON.parse(fs.readFileSync(metricsFile, 'utf8')); } catch { /* ignore */ }
+        const pm = readJsonSafe(metricsFile, 'metrics');
+        if (pm.ok) metrics = pm.data;
         fs.rmSync(metricsFile, { force: true });
       }
+      if (!metrics) metrics = extractMetricsFromSkillUpOutDir(outputDir);
       if (!metrics) {
         const matches = [...(proc.stdout || '').matchAll(METRICS_RE_G)];
         if (matches.length > 0) { try { metrics = JSON.parse(matches[matches.length - 1][1]); } catch { /* ignore */ } }
       }
-      runs.push({ run: i + 1, passed: proc.status === 0, exit_code: proc.status, elapsed_ms: Date.now() - t0, metrics, stderr_tail: (proc.stderr || '').trim().slice(-240) });
+      runs.push({
+        run: i + 1,
+        passed: proc.status === 0 && !proc.error,
+        timed_out: Boolean(proc.error && proc.error.code === 'ETIMEDOUT'),
+        exit_code: proc.status,
+        spawn_error: proc.error ? String(proc.error.message || proc.error) : null,
+        elapsed_ms: Date.now() - t0,
+        output_dir: keepOutputsDir ? outputDir : null,
+        metrics,
+        stderr_tail: (proc.stderr || '').trim().slice(-400),
+      });
     } finally {
-      fs.rmSync(tmpDir, { recursive: true, force: true });
+      try { fs.rmSync(metricsFile, { force: true }); } catch { /* ignore */ }
+      try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch { /* ignore */ }
+      if (!keepOutputsDir) { try { fs.rmSync(outputDir, { recursive: true, force: true }); } catch { /* ignore */ } }
     }
   }
   const passCount = runs.filter((r) => r.passed).length;
   return {
     k,
+    pass_threshold: passThreshold,
     pass_count: passCount,
-    pass_k: passCount === k,
+    pass_k: passCount >= passThreshold,
     avg_elapsed_ms: avgOf(runs.map((r) => r.elapsed_ms)),
     avg_input_tokens: avgOf(runs.map((r) => r.metrics && r.metrics.input_tokens)),
     avg_turns: avgOf(runs.map((r) => r.metrics && r.metrics.turns)),
@@ -816,25 +1219,29 @@ function runProbe(spec, cmd, k) {
   };
 }
 
+/**
+ * Parses `[label::]cmd` cleanly, and only accepts legacy `label=cmd` when label is lowercase `[a-z][a-z0-9.-]*`
+ * (never splits uppercase ENV=val like `CI=true node check.js`!).
+ */
 function parseLabeledCmd(raw, idx) {
-  const m = raw.match(/^([A-Za-z0-9._-]+)=(.+)$/);
-  return m && !m[1].includes(' ') && !m[1].startsWith('-') ? { label: m[1], cmd: m[2].trim() } : { label: `probe-${idx + 1}`, cmd: raw };
+  const dbl = raw.match(/^([A-Za-z0-9._-]+)::([\s\S]+)$/);
+  if (dbl) return { label: dbl[1], cmd: dbl[2].trim() };
+  return { label: `probe-${idx + 1}`, cmd: raw };
 }
 
-function runProbeSuite(spec, parsedCmds, k, { shortCircuit = false } = {}) {
+function runProbeSuite(spec, parsedCmds, k, opts = {}) {
+  const { shortCircuit = false, passThreshold = k, ...rest } = opts;
   const details = [];
   let allPassed = true;
   for (const { label, cmd } of parsedCmds) {
-    const res = runProbe(spec, cmd, k);
+    const res = runProbe(spec, cmd, k, { passThreshold, probeLabel: label, ...rest });
     details.push({ label, ...res });
     if (!res.pass_k) { allPassed = false; if (shortCircuit) break; }
   }
   return { all_passed: allPassed, details };
 }
 
-function isRulerPath(rel) {
-  return RULER_PATH_RE.test(toPosix(rel));
-}
+function isRulerPath(rel) { return RULER_PATH_RE.test(toPosix(rel)); }
 
 function matchesExplicitRuler(rel, rulerPaths) {
   const p = toPosix(rel);
@@ -856,19 +1263,19 @@ function loadCandDir(repoRoot, candDir, { allowEvalEdits = false, rulerPaths = [
   if (fs.existsSync(delFile)) {
     const parsedDel = readJsonSafe(delFile, 'harden_deleted_json');
     if (!parsedDel.ok) throw new Error(parsedDel.error);
-    const arr = parsedDel.data;
-    if (Array.isArray(arr)) arr.forEach((r) => { const rel = toPosix(String(r)); safeResolveInside(absRepo, rel); deletedRels.add(rel); });
+    if (!Array.isArray(parsedDel.data)) throw new Error('invalid_harden_deleted_json: expected JSON array of relative paths');
+    parsedDel.data.forEach((r) => { const rel = toPosix(String(r)); safeResolveInside(absRepo, rel); deletedRels.add(rel); });
   }
   for (const full of walkFiles(absCand, { excludeEvals: false })) {
     const rel = toPosix(path.relative(absCand, full));
     if (rel === '.harden-deleted.json') continue;
     safeResolveInside(absRepo, rel);
-    fileOverrides.set(rel, fs.readFileSync(full, 'utf8'));
+    const rf = readTextSafe(full);
+    if (!rf.ok) throw new Error(rf.error);
+    fileOverrides.set(rel, rf.content);
   }
   const touched = [...new Set([...fileOverrides.keys(), ...deletedRels])].sort();
-  if (touched.length === 0) {
-    throw new Error(`empty_candidate_patch: "${candDir}" contains 0 modified or deleted candidate files`);
-  }
+  if (touched.length === 0) throw new Error(`empty_candidate_patch: "${candDir}" contains 0 modified or deleted candidate files`);
   let origBytes = 0;
   let candBytes = 0;
   for (const rel of touched) {
@@ -879,31 +1286,34 @@ function loadCandDir(repoRoot, candDir, { allowEvalEdits = false, rulerPaths = [
   const normRulers = normalizeScopePaths(absRepo, rulerPaths);
   const rulerTouched = touched.filter((rel) => isRulerPath(rel) || matchesExplicitRuler(rel, normRulers));
   if (rulerTouched.length > 0 && !allowEvalEdits) {
-    throw new Error(`ruler_tampering_blocked: candidate patch modifies protected ruler/eval files [${rulerTouched.join(', ')}]; keep the ruler independent or pass --allow-eval-edits`);
+    throw new Error(`ruler_tampering_blocked: candidate patch modifies protected ruler/eval files [${rulerTouched.join(', ')}]`);
   }
   const rulerIntegrity = rulerTouched.length > 0
-    ? 'tampered_allowed'
+    ? 'modified_by_candidate'
     : (normRulers.length > 0 ? 'explicit_paths_locked' : 'heuristic_no_registered_edits');
-  return { fileOverrides, deletedRels, touched, rulerTouched, independentRuler: rulerTouched.length === 0, rulerIntegrity, origBytes, candBytes };
+  return { fileOverrides, deletedRels, touched, rulerTouched, rulerIntegrity, origBytes, candBytes };
 }
 
-function evaluateProbePair(armA, armB, { strictPareto = false, independentRuler = true } = {}) {
+function evaluateProbePair(armA, armB, { strictPareto = false, rulerIntegrity = 'heuristic_no_registered_edits', paretoTolerancePct = DEFAULT_PARETO_TOLERANCE_PCT, allowPassRegression = false } = {}) {
   const turnsDelta = deltaPct(armA.avg_turns, armB.avg_turns);
   const tokensDelta = deltaPct(armA.avg_input_tokens, armB.avg_input_tokens);
   const turnsOverPruned = turnsDelta !== null && turnsDelta > OVER_PRUNE_TURNS_PCT;
-  const tokensRegressed = tokensDelta !== null && tokensDelta > 0;
+  const tokensRegressed = tokensDelta !== null && tokensDelta > paretoTolerancePct;
+  const tokensImproved = tokensDelta !== null && tokensDelta < -paretoTolerancePct;
   const metricsDroppedOnCand = (armA.avg_input_tokens !== null && armB.avg_input_tokens === null) || (armA.avg_turns !== null && armB.avg_turns === null);
+
   let contextEfficiency = 'unmeasured';
   if (tokensDelta !== null || turnsDelta !== null) {
     if (turnsOverPruned || tokensRegressed) contextEfficiency = 'regressed';
-    else if ((tokensDelta !== null && tokensDelta < 0) || (turnsDelta !== null && turnsDelta < 0)) contextEfficiency = 'improved';
+    else if (tokensImproved || (turnsDelta !== null && turnsDelta < -paretoTolerancePct)) contextEfficiency = 'improved';
     else contextEfficiency = 'unchanged';
   }
 
   let verdict = 'verified_equivalent';
   if (!armA.pass_k) verdict = 'baseline_invalid';
-  else if (!armB.pass_k) verdict = 'regressed';
-  else if (!independentRuler) verdict = 'unverified_shared_ruler';
+  else if (!armB.pass_k || (!allowPassRegression && armB.pass_count < armA.pass_count)) verdict = 'regressed';
+  else if (rulerIntegrity === 'modified_by_candidate') verdict = 'passed_with_modified_ruler';
+  else if (allowPassRegression && armB.pass_count < armA.pass_count) verdict = 'passed_with_pass_regression';
   else if (strictPareto && metricsDroppedOnCand) verdict = 'metrics_missing_on_candidate';
   else if (strictPareto && turnsOverPruned) verdict = 'over_pruned';
   else if (strictPareto && tokensRegressed) verdict = 'efficiency_regressed';
@@ -924,56 +1334,204 @@ function evaluateProbePair(armA, armB, { strictPareto = false, independentRuler 
   };
 }
 
-function runBench({ origPath, candPath, candDir, cmds, k, overlayRepo, targetRel, rulerPaths = [], strictPareto = false, allowEvalEdits = false }) {
+function collectAutoRulerPaths(repoRoot, touchedPaths = []) {
+  const absRepo = path.resolve(repoRoot);
+  const found = new Set();
+  const skillRoots = new Set();
+  for (const tp of touchedPaths) {
+    const m = toPosix(tp).match(/^(skills\/[^/]+)(?:\/|$)/);
+    if (m) skillRoots.add(m[1]);
+  }
+  const scanDirs = [];
+  if (skillRoots.size > 0) {
+    for (const sr of skillRoots) {
+      scanDirs.push(path.join(absRepo, sr));
+      const assetsDir = path.join(absRepo, sr, 'assets');
+      if (fs.existsSync(assetsDir)) {
+        for (const f of walkFiles(assetsDir, { excludeDirs: ALWAYS_EXCLUDE_DIRS, excludeEvals: false, exts: ['.json'] })) {
+          found.add(toPosix(path.relative(absRepo, f)));
+        }
+      }
+    }
+    for (const top of ['tests', '__tests__', 'evals']) {
+      const td = path.join(absRepo, top);
+      if (fs.existsSync(td)) scanDirs.push(td);
+    }
+  } else {
+    for (const top of ['tests', '__tests__', 'evals', 'spec', 'scripts']) {
+      const td = path.join(absRepo, top);
+      if (fs.existsSync(td)) scanDirs.push(td);
+    }
+  }
+  for (const sd of scanDirs) {
+    if (!fs.existsSync(sd)) continue;
+    for (const full of walkFiles(sd, { excludeDirs: ALWAYS_EXCLUDE_DIRS, excludeEvals: false })) {
+      const rel = toPosix(path.relative(absRepo, full));
+      if (isRulerPath(rel)) found.add(rel);
+    }
+  }
+  return [...found].sort();
+}
+
+function hashRulerPaths(repoRoot, rulerPaths, { fileOverrides = null, deletedRels = null, touchedPaths = [], autoDiscover = true } = {}) {
+  if (!repoRoot) return {};
+  const absRepo = path.resolve(repoRoot);
+  const normExplicit = Array.isArray(rulerPaths) ? rulerPaths.filter(Boolean) : [];
+  const candidates = new Set();
+  for (const rp of normExplicit) {
+    const normRp = normalizeRelPath(rp);
+    const full = safeResolveInside(absRepo, normRp);
+    if (!fs.existsSync(full)) continue;
+    const st = fs.statSync(full);
+    if (st.isFile()) candidates.add(toPosix(path.relative(absRepo, full)));
+    else if (st.isDirectory()) {
+      for (const f of walkFiles(full, { excludeDirs: ALWAYS_EXCLUDE_DIRS, excludeEvals: false })) {
+        candidates.add(toPosix(path.relative(absRepo, f)));
+      }
+    }
+  }
+  if (autoDiscover) {
+    for (const rel of collectAutoRulerPaths(absRepo, touchedPaths)) candidates.add(rel);
+  }
+  if (fileOverrides) {
+    for (const rel of fileOverrides.keys()) {
+      if (isRulerPath(rel) || matchesExplicitRuler(rel, normalizeScopePaths(absRepo, normExplicit))) {
+        candidates.add(rel);
+      }
+    }
+  }
+  const out = {};
+  for (const rel of [...candidates].sort()) {
+    if (deletedRels && deletedRels.has(rel)) continue;
+    if (fileOverrides && fileOverrides.has(rel)) {
+      out[rel] = sha256(fileOverrides.get(rel));
+      continue;
+    }
+    const rf = readBufferSafe(path.resolve(absRepo, rel));
+    if (rf.ok) out[rel] = sha256(rf.buffer);
+  }
+  return out;
+}
+
+function runBench({
+  origPath,
+  candPath,
+  candDir,
+  cmds,
+  k,
+  passThreshold = k,
+  paretoTolerancePct = DEFAULT_PARETO_TOLERANCE_PCT,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  keepOutputsDir = '',
+  overlayRepo,
+  targetRel,
+  rulerPaths = [],
+  strictPareto = false,
+  allowEvalEdits = false,
+  allowPassRegression = false,
+  overlayExclude = [],
+}) {
   if (!cmds || cmds.length === 0) return { exitCode: 2, output: { status: 'rejected', error: 'at least one --cmd is required' } };
+  const parsedCmds = cmds.map((raw, idx) => parseLabeledCmd(raw, idx));
+  if (parsedCmds.some((c) => !c.cmd || !c.cmd.trim())) {
+    return { exitCode: 2, output: { schema_version: SCHEMA_VERSION, mode: 'bench', status: 'rejected', error: 'empty --cmd is not allowed' } };
+  }
   const isPatchSet = Boolean(candDir);
   if (isPatchSet && !overlayRepo) return { exitCode: 2, output: { status: 'rejected', error: '--cand-dir requires --repo <dir>' } };
   if (!isPatchSet && (!origPath || !candPath)) return { exitCode: 2, output: { status: 'rejected', error: 'provide (--orig & --cand) or (--repo & --cand-dir)' } };
-
   if (!isPatchSet && overlayRepo && !targetRel) {
-    return { exitCode: 2, output: { schema_version: SCHEMA_VERSION, mode: 'bench', status: 'rejected', error: '--repo with --orig/--cand requires --target-rel <rel> to guarantee candidate overrides the repo target' } };
+    return { exitCode: 2, output: { schema_version: SCHEMA_VERSION, mode: 'bench', status: 'rejected', error: '--repo with --orig/--cand requires --target-rel <rel>' } };
   }
 
-  let origBytes = 0; let candBytes = 0; let specA; let specB; let workspaceMode; let appliedTargetPaths = []; let independentRuler = true; let rulerIntegrity = rulerPaths.length > 0 ? 'explicit_paths_locked' : 'heuristic_no_registered_edits'; let verifiedReceipt = { files: [], deleted: [] };
+  let origBytes = 0; let candBytes = 0; let specA; let specB; let workspaceMode; let appliedTargetPaths = [];
+  let rulerIntegrity = 'single_file_unregistered';
+  let verifiedReceipt = { files: [], deleted: [] };
   try {
     if (isPatchSet) {
       const ps = loadCandDir(overlayRepo, candDir, { allowEvalEdits, rulerPaths });
-      ({ origBytes, candBytes, independentRuler, rulerIntegrity } = ps);
+      ({ origBytes, candBytes, rulerIntegrity } = ps);
       appliedTargetPaths = ps.touched;
-      verifiedReceipt = { files: [...ps.fileOverrides.entries()].map(([p, body]) => ({ path: p, sha256: sha256(body), bytes: byteLen(body) })), deleted: [...ps.deletedRels].sort() };
-      specA = { overlayRepo };
-      specB = { overlayRepo, fileOverrides: ps.fileOverrides, deletedRels: ps.deletedRels };
+      verifiedReceipt = {
+        timestamp: new Date().toISOString(),
+        k,
+        pass_threshold: passThreshold,
+        cmds,
+        ruler_hashes: hashRulerPaths(overlayRepo, rulerPaths, {
+          fileOverrides: allowEvalEdits ? ps.fileOverrides : null,
+          deletedRels: allowEvalEdits ? ps.deletedRels : null,
+          touchedPaths: ps.touched,
+        }),
+        files: [...ps.fileOverrides.entries()].map(([p, body]) => ({ path: p, sha256: sha256(body), bytes: byteLen(body) })),
+        deleted: [...ps.deletedRels].sort(),
+      };
+      specA = { overlayRepo, overlayExclude };
+      specB = { overlayRepo, fileOverrides: ps.fileOverrides, deletedRels: ps.deletedRels, overlayExclude };
       workspaceMode = 'multi-file-patchset-no-git';
     } else {
-      if (overlayRepo && targetRel) safeResolveInside(overlayRepo, targetRel);
-      const origC = fs.readFileSync(path.resolve(origPath), 'utf8');
-      const candC = fs.readFileSync(path.resolve(candPath), 'utf8');
+      if (targetRel) targetRel = normalizeRelPath(targetRel);
+      if (overlayRepo && targetRel) {
+        safeResolveInside(overlayRepo, targetRel);
+        if (isRulerPath(targetRel) || matchesExplicitRuler(targetRel, normalizeScopePaths(overlayRepo, rulerPaths))) {
+          if (!allowEvalEdits) throw new Error(`ruler_tampering_blocked: --target-rel "${targetRel}" targets a protected ruler file`);
+          rulerIntegrity = 'modified_by_candidate';
+        } else {
+          rulerIntegrity = rulerPaths.length > 0 ? 'explicit_paths_locked' : 'heuristic_no_registered_edits';
+        }
+      }
+      const origRf = readTextSafe(path.resolve(origPath));
+      if (!origRf.ok) throw new Error(origRf.error);
+      const candRf = readTextSafe(path.resolve(candPath));
+      if (!candRf.ok) throw new Error(candRf.error);
+      const origC = origRf.content;
+      const candC = candRf.content;
       origBytes = byteLen(origC); candBytes = byteLen(candC);
-      specA = { content: origC, overlayRepo, targetRel };
-      specB = { content: candC, overlayRepo, targetRel };
+      specA = { content: origC, overlayRepo, targetRel, overlayExclude };
+      specB = { content: candC, overlayRepo, targetRel, overlayExclude };
       workspaceMode = overlayRepo && targetRel ? 'repo-overlay-no-git' : 'single-file';
       appliedTargetPaths = [targetRel || 'SKILL.md'];
-      verifiedReceipt = { files: [{ path: targetRel || 'SKILL.md', sha256: sha256(candC), bytes: candBytes }], deleted: [] };
+      verifiedReceipt = {
+        timestamp: new Date().toISOString(),
+        k,
+        pass_threshold: passThreshold,
+        cmds,
+        ruler_hashes: overlayRepo ? hashRulerPaths(overlayRepo, rulerPaths, {
+          fileOverrides: allowEvalEdits && targetRel ? new Map([[targetRel, candC]]) : null,
+          touchedPaths: [targetRel],
+        }) : {},
+        files: [{ path: targetRel || 'SKILL.md', sha256: sha256(candC), bytes: candBytes }],
+        deleted: [],
+      };
     }
   } catch (err) {
     return { exitCode: 2, output: { schema_version: SCHEMA_VERSION, mode: 'bench', status: 'rejected', error: String(err.message || err) } };
   }
 
-  const matrix = cmds.map((raw, idx) => {
-    const { label, cmd } = parseLabeledCmd(raw, idx);
-    const armA = runProbe(specA, cmd, k);
-    const armB = runProbe(specB, cmd, k);
-    const ev = evaluateProbePair(armA, armB, { strictPareto, independentRuler });
+  const runId = `${new Date().toISOString().replace(/[:.]/g, '-')}-${process.pid}`;
+  const effectiveKeepOutputsDir = keepOutputsDir ? path.join(path.resolve(keepOutputsDir), runId) : '';
+  const matrix = parsedCmds.map(({ label, cmd }) => {
+    const armA = runProbe(specA, cmd, k, { passThreshold, timeoutMs, keepOutputsDir: effectiveKeepOutputsDir, armLabel: 'armA', probeLabel: label });
+    const armB = runProbe(specB, cmd, k, { passThreshold, timeoutMs, keepOutputsDir: effectiveKeepOutputsDir, armLabel: 'armB', probeLabel: label });
+    const ev = evaluateProbePair(armA, armB, { strictPareto, rulerIntegrity, paretoTolerancePct, allowPassRegression });
     return { label, ...ev, arm_a_baseline: armA, arm_b_candidate: armB };
   });
 
   const hasInvalid = matrix.some((m) => m.verdict === 'baseline_invalid');
   const hasReg = matrix.some((m) => m.verdict === 'regressed');
-  const hasSharedRuler = matrix.some((m) => m.verdict === 'unverified_shared_ruler');
   const hasMetricsMissing = matrix.some((m) => m.verdict === 'metrics_missing_on_candidate');
   const hasOverPrunedFail = matrix.some((m) => m.verdict === 'over_pruned');
   const hasEffReg = matrix.some((m) => m.verdict === 'efficiency_regressed');
-  const topVerdict = hasInvalid ? 'baseline_invalid' : (hasReg ? 'regressed' : (hasSharedRuler ? 'unverified_shared_ruler' : (hasMetricsMissing ? 'metrics_missing_on_candidate' : (hasOverPrunedFail ? 'over_pruned' : (hasEffReg ? 'efficiency_regressed' : 'verified_equivalent')))));
+  const hasModRuler = matrix.some((m) => m.verdict === 'passed_with_modified_ruler');
+  const hasPassReg = matrix.some((m) => m.verdict === 'passed_with_pass_regression');
+
+  const topVerdict = hasInvalid ? 'baseline_invalid'
+    : (hasReg ? 'regressed'
+      : (hasMetricsMissing ? 'metrics_missing_on_candidate'
+        : (hasOverPrunedFail ? 'over_pruned'
+          : (hasEffReg ? 'efficiency_regressed'
+            : (hasModRuler ? 'passed_with_modified_ruler'
+              : (hasPassReg ? 'passed_with_pass_regression' : 'verified_equivalent'))))));
+  if (hasPassReg) verifiedReceipt.allow_pass_regression = true;
+
   const effStates = matrix.map((m) => m.context_efficiency);
   const measuredProbes = effStates.filter((s) => s !== 'unmeasured').length;
   const totalProbes = matrix.length;
@@ -983,8 +1541,11 @@ function runBench({ origPath, candPath, candDir, cmds, k, overlayRepo, targetRel
   else if (measuredProbes < totalProbes) topEff = effStates.includes('improved') ? 'partially_improved' : 'partially_measured';
   else topEff = effStates.includes('improved') ? 'improved' : 'unchanged';
 
+  const passOk = topVerdict === 'verified_equivalent'
+    || (allowEvalEdits && topVerdict === 'passed_with_modified_ruler')
+    || (allowPassRegression && topVerdict === 'passed_with_pass_regression');
   return {
-    exitCode: hasInvalid ? 2 : (topVerdict === 'verified_equivalent' ? 0 : 1),
+    exitCode: hasInvalid ? 2 : (passOk ? 0 : 1),
     output: {
       schema_version: SCHEMA_VERSION,
       mode: 'bench',
@@ -993,30 +1554,33 @@ function runBench({ origPath, candPath, candDir, cmds, k, overlayRepo, targetRel
       context_efficiency: topEff,
       efficiency_coverage: { measured_probes: measuredProbes, total_probes: totalProbes },
       ruler_integrity: rulerIntegrity,
-      verified_receipt: verifiedReceipt,
       strict_pareto: strictPareto,
+      pareto_tolerance_pct: paretoTolerancePct,
       workspace_mode: workspaceMode,
+      kept_outputs_dir: effectiveKeepOutputsDir || null,
       applied_target_paths: appliedTargetPaths,
       equivalent: topVerdict === 'verified_equivalent',
       over_pruned_warning: matrix.some((m) => m.pareto.over_pruned_warning),
       tokens_regressed_warning: matrix.some((m) => m.pareto.tokens_regressed_warning),
       k,
+      pass_threshold: passThreshold,
       orig_bytes: origBytes,
       cand_bytes: candBytes,
       compression_ratio_pct: origBytes > 0 ? Number((((origBytes - candBytes) * 100) / origBytes).toFixed(2)) : 0,
+      verified_receipt: verifiedReceipt,
       matrix,
     },
   };
 }
 
-function assembleSections(origSecs, candByH, extras, kept, overrides, anchors) {
+function assembleSections(origSecs, candByUid, extras, kept, overrides, anchors) {
   const parts = [];
   for (const s of origSecs) {
-    if (overrides && overrides.has(s.heading)) parts.push(overrides.get(s.heading));
-    else if (kept.has(s.heading)) { if (candByH.has(s.heading)) parts.push(candByH.get(s.heading).body); }
-    else parts.push(anchors.has(s.heading) ? stampAnchor(s.body) : s.body);
+    if (overrides && overrides.has(s.uid)) parts.push(overrides.get(s.uid));
+    else if (kept.has(s.uid)) { if (candByUid.has(s.uid)) parts.push(candByUid.get(s.uid).body); }
+    else parts.push(anchors.has(s.uid) ? stampAnchor(s.body) : s.body);
   }
-  for (const ex of extras) if (kept.has(`+NEW:${ex.heading}`)) parts.push(ex.body);
+  for (const ex of extras) if (kept.has(`+NEW:${ex.uid}`)) parts.push(ex.body);
   return parts.join('');
 }
 
@@ -1056,18 +1620,13 @@ function splitParagraphBlocks(content) {
   return blocks.map((body, index) => ({ index, preview: body.trim().replace(/\s+/g, ' ').slice(0, 64), bytes: byteLen(body), body }));
 }
 
-/**
- * Order-preserving paragraph restoration: inserts restored original block(s) right after
- * their nearest preceding surviving neighbor (or after frontmatter/heading) instead of dumping at EOF.
- */
 function insertBlocksInOrder(origBlocks, candBlock, restoreIdxs, withAnchors) {
   let out = candBlock || '';
   const sorted = [...restoreIdxs].sort((a, b) => a - b);
   for (const idx of sorted) {
     const raw = origBlocks[idx].body;
-    const chunk = withAnchors ? stampAnchor(raw) : raw;
+    let chunk = withAnchors ? stampAnchor(raw) : raw;
     let insertAt = -1;
-    // Find nearest preceding original block that exists in current output
     for (let j = idx - 1; j >= 0; j -= 1) {
       const probe = origBlocks[j].body.trim();
       if (!probe) continue;
@@ -1081,10 +1640,28 @@ function insertBlocksInOrder(origBlocks, candBlock, restoreIdxs, withAnchors) {
       const sep2 = after.startsWith('\n') || after === '' ? '' : '\n';
       out = before + sep1 + chunk + sep2 + after;
     } else {
-      // Place after YAML frontmatter or leading heading if present
+      // P0 fix: when restoring block 0 with matching heading, replace ONLY candidate's first paragraph block under that heading so intermediate rewritten blocks are preserved!
+      const rawHeadingM = raw.match(/^(#{1,6}\s[^\n]+)\r?\n/);
+      const outHeadingM = out.match(/^((?:---\r?\n[\s\S]*?\r?\n---\r?\n)?#{1,6}\s[^\n]+\r?\n)/);
+      if (idx === 0 && rawHeadingM && outHeadingM && outHeadingM[1].trim().endsWith(rawHeadingM[1].trim())) {
+        const headPrefix = outHeadingM[1];
+        const bodyWithoutHeading = raw.slice(rawHeadingM[0].length);
+        const anchoredBody = withAnchors ? stampAnchor(bodyWithoutHeading) : bodyWithoutHeading;
+        const outBlocks = splitParagraphBlocks(out);
+        if (outBlocks.length > 1 && outBlocks[0].body.startsWith(headPrefix)) {
+          const tail = outBlocks.slice(1).map((b) => b.body).join('');
+          const sep = anchoredBody.endsWith('\n\n') || !tail ? '' : (anchoredBody.endsWith('\n') ? '\n' : '\n\n');
+          out = headPrefix + anchoredBody + sep + tail;
+        } else {
+          const restAfterHead = out.slice(headPrefix.length);
+          const sep = anchoredBody.endsWith('\n') || !restAfterHead ? '' : '\n';
+          out = headPrefix + anchoredBody + sep + restAfterHead;
+        }
+        continue;
+      }
       const fm = out.match(FRONTMATTER_RE);
-      const h = !fm ? out.match(/^(#{1,6}\s[^\n]*\r?\n)/) : null;
-      const anchorEnd = fm ? fm[1].length : (h ? h[1].length : 0);
+      const hm = out.slice(fm ? fm[1].length : 0).match(/^(#{1,6}\s[^\n]*\r?\n)/);
+      const anchorEnd = (fm ? fm[1].length : 0) + (hm ? hm[1].length : 0);
       if (anchorEnd > 0) {
         const before = out.slice(0, anchorEnd);
         const after = out.slice(anchorEnd);
@@ -1097,138 +1674,311 @@ function insertBlocksInOrder(origBlocks, candBlock, restoreIdxs, withAnchors) {
   return out;
 }
 
+function alignParagraphSlots(origBlocks, candBlocks) {
+  const n = origBlocks.length;
+  const m = candBlocks.length;
+  const oKeys = origBlocks.map((b) => b.body.trim());
+  const cKeys = candBlocks.map((b) => b.body.trim());
+  const dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i -= 1) {
+    for (let j = m - 1; j >= 0; j -= 1) {
+      dp[i][j] = oKeys[i] && oKeys[i] === cKeys[j]
+        ? 1 + dp[i + 1][j + 1]
+        : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+  const anchors = [];
+  let i = 0; let j = 0;
+  while (i < n && j < m) {
+    if (oKeys[i] && oKeys[i] === cKeys[j]) {
+      anchors.push([i, j]);
+      i += 1; j += 1;
+    } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+      i += 1;
+    } else {
+      j += 1;
+    }
+  }
+  anchors.push([n, m]);
+
+  const slots = [];
+  let oi = 0; let ci = 0;
+  for (const [ai, aj] of anchors) {
+    const origSlice = origBlocks.slice(oi, ai);
+    const candSlice = candBlocks.slice(ci, aj);
+    if (origSlice.length > 0 && candSlice.length > 0) {
+      if (origSlice.length === candSlice.length) {
+        for (let k = 0; k < origSlice.length; k += 1) {
+          slots.push({
+            id: `slot-${slots.length}`,
+            kind: 'replace',
+            origText: origSlice[k].body,
+            candText: candSlice[k].body,
+            preview: origSlice[k].preview,
+            origBytes: origSlice[k].bytes,
+          });
+        }
+      } else {
+        const origText = origSlice.map((b) => b.body).join('');
+        const candText = candSlice.map((b) => b.body).join('');
+        slots.push({
+          id: `slot-${slots.length}`,
+          kind: 'replace_group',
+          origText,
+          candText,
+          preview: origSlice[0].preview,
+          origBytes: byteLen(origText),
+        });
+      }
+    } else if (origSlice.length > 0) {
+      for (const ob of origSlice) {
+        slots.push({
+          id: `slot-${slots.length}`,
+          kind: 'deleted',
+          origText: ob.body,
+          candText: '',
+          preview: ob.preview,
+          origBytes: ob.bytes,
+        });
+      }
+    } else if (candSlice.length > 0) {
+      const candText = candSlice.map((b) => b.body).join('');
+      slots.push({
+        id: `slot-${slots.length}`,
+        kind: 'inserted',
+        origText: '',
+        candText,
+        preview: candSlice[0].preview,
+        origBytes: 0,
+      });
+    }
+    if (ai < n && aj < m) {
+      slots.push({
+        id: `anchor-${slots.length}`,
+        kind: 'anchor',
+        origText: origBlocks[ai].body,
+        candText: candBlocks[aj].body,
+        preview: origBlocks[ai].preview,
+        origBytes: origBlocks[ai].bytes,
+      });
+    }
+    oi = ai + 1;
+    ci = aj + 1;
+  }
+  return slots;
+}
+
+function assembleAlignedParagraphs(slots, keptIds, withAnchors) {
+  return slots.map((s) => {
+    if (s.kind === 'anchor') return s.origText;
+    if (keptIds.has(s.id)) return s.candText;
+    if (!s.origText) return '';
+    return withAnchors ? stampAnchor(s.origText) : s.origText;
+  }).join('');
+}
+
 function bisectParagraphLevel(origBlock, candBlock, testWithBlock) {
   const origBlocks = splitParagraphBlocks(origBlock);
+  const candBlocks = splitParagraphBlocks(candBlock || '');
   if (origBlocks.length <= 1) return { text: stampAnchor(origBlock), reverted: [{ preview: origBlock.trim().slice(0, 64), bytes: byteLen(origBlock) }] };
-  const missing = origBlocks.filter((b) => b.body.trim().length > 0 && !candBlock.includes(b.body.trim())).map((b) => b.index);
-  if (missing.length <= 1) return { text: stampAnchor(origBlock), reverted: [{ preview: origBlock.trim().slice(0, 64), bytes: byteLen(origBlock) }] };
 
-  const { reverted: mustRestore } = binaryResolve(missing, (subset, alreadyDropped) => {
-    const dropSet = new Set([...alreadyDropped, ...subset]);
-    const keepRestore = missing.filter((idx) => !dropSet.has(idx));
-    return testWithBlock(insertBlocksInOrder(origBlocks, candBlock, keepRestore, false));
+  const slots = alignParagraphSlots(origBlocks, candBlocks);
+  const mutableIds = slots.filter((s) => s.kind !== 'anchor').map((s) => s.id);
+  if (mutableIds.length <= 1) return { text: stampAnchor(origBlock), reverted: [{ preview: origBlock.trim().slice(0, 64), bytes: byteLen(origBlock) }] };
+
+  const { kept, reverted } = binaryResolve(mutableIds, (subset, alreadyKept) => {
+    const tryKept = new Set([...alreadyKept, ...subset]);
+    return testWithBlock(assembleAlignedParagraphs(slots, tryKept, false));
   });
 
-  if (mustRestore.size === 0 || mustRestore.size === missing.length) {
+  if (reverted.size === 0 || reverted.size === mutableIds.length) {
     return { text: stampAnchor(origBlock), reverted: [{ preview: origBlock.trim().slice(0, 64), bytes: byteLen(origBlock) }] };
   }
-  const merged = insertBlocksInOrder(origBlocks, candBlock, [...mustRestore], true);
+  const merged = assembleAlignedParagraphs(slots, kept, true);
   if (testWithBlock(merged)) {
-    return { text: merged, reverted: [...mustRestore].sort((a, b) => a - b).map((i) => ({ preview: origBlocks[i].preview, bytes: origBlocks[i].bytes })) };
+    const revList = slots.filter((s) => reverted.has(s.id)).map((s) => ({ preview: s.preview, bytes: s.origBytes }));
+    return { text: merged, reverted: revList };
   }
   return { text: stampAnchor(origBlock), reverted: [{ preview: origBlock.trim().slice(0, 64), bytes: byteLen(origBlock) }] };
 }
 
 /**
- * Hierarchical L1 (##) -> L2 (###) -> L3 (order-preserving paragraph block) bisect.
- * Preserves fine granularity on monolithic blocks (e.g., 15 KB scope.md) without rolling back whole blocks.
+ * Matches candidate sections to original sections by occurrence order for duplicate headings (P2 #18 fix).
  */
-function runBisect({ origPath, candPath, cmds, k = 3, outPath, overlayRepo, targetRel, strictPareto = false, drillThreshold = DEFAULT_DRILL_THRESHOLD, maxDrillLevel = 3 }) {
-  if (overlayRepo && !targetRel) return { exitCode: 2, output: { schema_version: SCHEMA_VERSION, mode: 'bisect', status: 'rejected', error: '--repo with --orig/--cand requires --target-rel <rel>' } };
+function mapSectionsByOccurrence(origSecs, candSecs) {
+  const candQueues = new Map();
+  for (const cs of candSecs) {
+    if (!candQueues.has(cs.heading)) candQueues.set(cs.heading, []);
+    candQueues.get(cs.heading).push(cs);
+  }
+  const candByUid = new Map();
+  const matchedCand = new Set();
+  for (const os of origSecs) {
+    const q = candQueues.get(os.heading);
+    if (q && q.length > 0) {
+      const cs = q.shift();
+      candByUid.set(os.uid, cs);
+      matchedCand.add(cs.uid);
+    }
+  }
+  const extras = candSecs.filter((cs) => !matchedCand.has(cs.uid));
+  return { candByUid, extras };
+}
+
+function runBisect({
+  origPath,
+  candPath,
+  cmds,
+  k = 3,
+  passThreshold = k,
+  paretoTolerancePct = DEFAULT_PARETO_TOLERANCE_PCT,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  outPath,
+  overlayRepo,
+  targetRel,
+  rulerPaths = [],
+  allowEvalEdits = false,
+  strictPareto = false,
+  allowPassRegression = false,
+  overlayExclude = [],
+  drillThreshold = DEFAULT_DRILL_THRESHOLD,
+  maxDrillLevel = 3,
+}) {
+  if (targetRel) targetRel = normalizeRelPath(targetRel);
   if (!origPath || !candPath || !cmds || cmds.length === 0) {
     return { exitCode: 2, output: { status: 'rejected', error: '--orig, --cand, and at least one --cmd are required' } };
   }
-  try { if (overlayRepo && targetRel) safeResolveInside(overlayRepo, targetRel); }
+  if (overlayRepo && !targetRel) return { exitCode: 2, output: { schema_version: SCHEMA_VERSION, mode: 'bisect', status: 'rejected', error: '--repo with --orig/--cand requires --target-rel <rel>' } };
+  try {
+    if (overlayRepo && targetRel) {
+      safeResolveInside(overlayRepo, targetRel);
+      if (!allowEvalEdits && (isRulerPath(targetRel) || matchesExplicitRuler(targetRel, normalizeScopePaths(overlayRepo, rulerPaths)))) {
+        throw new Error(`ruler_tampering_blocked: --target-rel "${targetRel}" targets a protected ruler file`);
+      }
+    }
+  }
   catch (err) { return { exitCode: 2, output: { schema_version: SCHEMA_VERSION, mode: 'bisect', status: 'rejected', error: String(err.message) } }; }
 
   const parsedCmds = cmds.map((raw, idx) => parseLabeledCmd(raw, idx));
-  const origContent = fs.readFileSync(path.resolve(origPath), 'utf8');
-  const candContent = fs.readFileSync(path.resolve(candPath), 'utf8');
+  if (parsedCmds.some((c) => !c.cmd || !c.cmd.trim())) {
+    return { exitCode: 2, output: { schema_version: SCHEMA_VERSION, mode: 'bisect', status: 'rejected', error: 'empty --cmd is not allowed' } };
+  }
+  const origRf = readTextSafe(path.resolve(origPath));
+  if (!origRf.ok) return { exitCode: 2, output: { schema_version: SCHEMA_VERSION, mode: 'bisect', status: 'rejected', error: origRf.error } };
+  const candRf = readTextSafe(path.resolve(candPath));
+  if (!candRf.ok) return { exitCode: 2, output: { schema_version: SCHEMA_VERSION, mode: 'bisect', status: 'rejected', error: candRf.error } };
+  const origContent = origRf.content;
+  const candContent = candRf.content;
   const origBytes = byteLen(origContent);
+  const bisectRulerModified = Boolean(overlayRepo && targetRel && allowEvalEdits && (isRulerPath(targetRel) || matchesExplicitRuler(targetRel, normalizeScopePaths(overlayRepo, rulerPaths))));
+  const bisectRulerIntegrity = bisectRulerModified ? 'modified_by_candidate' : 'heuristic_no_registered_edits';
 
-  const baseSuite = runProbeSuite({ content: origContent, overlayRepo, targetRel }, parsedCmds, k);
+  try {
+  const baseSuite = runProbeSuite({ content: origContent, overlayRepo, targetRel, overlayExclude }, parsedCmds, k, { passThreshold, timeoutMs, armLabel: 'orig' });
   if (!baseSuite.all_passed) {
     return { exitCode: 2, output: { schema_version: SCHEMA_VERSION, mode: 'bisect', status: 'baseline_invalid', written: false, k, baseline_suite: baseSuite.details } };
   }
-  const suiteAccepted = (suiteDetails) => suiteDetails.every((candDet, i) => evaluateProbePair(baseSuite.details[i], candDet, { strictPareto }).equivalent);
+  const suiteAccepted = (suiteDetails) => suiteDetails.every((candDet, i) => {
+    const ev = evaluateProbePair(baseSuite.details[i], candDet, { strictPareto, paretoTolerancePct, allowPassRegression, rulerIntegrity: bisectRulerIntegrity });
+    return ev.equivalent || (allowEvalEdits && ev.verdict === 'passed_with_modified_ruler');
+  });
 
-  const candSuite = runProbeSuite({ content: candContent, overlayRepo, targetRel }, parsedCmds, k);
+  const candSuite = runProbeSuite({ content: candContent, overlayRepo, targetRel, overlayExclude }, parsedCmds, k, { passThreshold, timeoutMs, armLabel: 'cand' });
   if (suiteAccepted(candSuite.details)) {
     if (outPath) writeFileAtomic(outPath, candContent);
     const cb = byteLen(candContent);
-    return { exitCode: 0, output: { schema_version: SCHEMA_VERSION, mode: 'bisect', status: 'all_cuts_passed', strict_pareto: strictPareto, applied_target_paths: [targetRel || 'SKILL.md'], verified_receipt: { files: [{ path: targetRel || 'SKILL.md', sha256: sha256(candContent), bytes: cb }], deleted: [] }, written: Boolean(outPath), k, orig_bytes: origBytes, final_bytes: cb, compression_ratio_pct: origBytes ? Number((((origBytes - cb) * 100) / origBytes).toFixed(2)) : 0, final_verified: true, final_suite: candSuite.details } };
+    return {
+      exitCode: 0,
+      output: {
+        schema_version: SCHEMA_VERSION,
+        mode: 'bisect',
+        status: bisectRulerModified ? 'passed_with_modified_ruler' : 'all_cuts_passed',
+        strict_pareto: strictPareto,
+        applied_target_paths: [targetRel || 'SKILL.md'],
+        verified_receipt: { timestamp: new Date().toISOString(), k, pass_threshold: passThreshold, cmds, ruler_hashes: overlayRepo ? hashRulerPaths(overlayRepo, rulerPaths, { fileOverrides: bisectRulerModified ? new Map([[targetRel, candContent]]) : null, touchedPaths: [targetRel] }) : {}, files: [{ path: targetRel || 'SKILL.md', sha256: sha256(candContent), bytes: cb }], deleted: [] },
+        written: Boolean(outPath),
+        k,
+        orig_bytes: origBytes,
+        final_bytes: cb,
+        compression_ratio_pct: origBytes ? Number((((origBytes - cb) * 100) / origBytes).toFixed(2)) : 0,
+        final_verified: true,
+        final_suite: candSuite.details,
+      },
+    };
   }
 
   const fastTest = (text) => {
-    const s = runProbeSuite({ content: text, overlayRepo, targetRel }, parsedCmds, 1, { shortCircuit: true });
+    const s = runProbeSuite({ content: text, overlayRepo, targetRel, overlayExclude }, parsedCmds, 1, { passThreshold: 1, shortCircuit: true, timeoutMs });
     return s.all_passed && suiteAccepted(s.details);
   };
   const origSecs = splitByHeadingLevel(origContent, 2);
   const candSecs = splitByHeadingLevel(candContent, 2);
-  const origSet = new Set(origSecs.map((s) => s.heading));
-  const candByH = new Map(candSecs.map((s) => [s.heading, s]));
-  const extras = candSecs.filter((s) => !origSet.has(s.heading));
+  const { candByUid, extras } = mapSectionsByOccurrence(origSecs, candSecs);
   const changed = [
-    ...origSecs.filter((s) => !candByH.has(s.heading) || candByH.get(s.heading).body !== s.body).map((s) => s.heading),
-    ...extras.map((e) => `+NEW:${e.heading}`),
+    ...origSecs.filter((s) => !candByUid.has(s.uid) || candByUid.get(s.uid).body !== s.body).map((s) => s.uid),
+    ...extras.map((e) => `+NEW:${e.uid}`),
   ];
 
-  const { kept, reverted } = binaryResolve(changed, (sub, cur) => fastTest(assembleSections(origSecs, candByH, extras, new Set([...cur, ...sub]), null, new Set())));
+  const { kept, reverted } = binaryResolve(changed, (sub, cur) => fastTest(assembleSections(origSecs, candByUid, extras, new Set([...cur, ...sub]), null, new Set())));
 
-  // Hierarchical L2 (###) -> L3 (order-preserving paragraph) drill-down
   const overrides = new Map();
   const anchors = new Set();
   const revertedLabels = [];
   const drillTrace = [];
   for (const u of reverted) {
     if (u.startsWith('+NEW:')) continue;
-    const origSec = origSecs.find((s) => s.heading === u);
-    const candSec = candByH.get(u);
+    const origSec = origSecs.find((s) => s.uid === u);
+    const candSec = candByUid.get(u);
     const candSecBody = candSec ? candSec.body : '';
-    const testSec = (secBody) => { const ov = new Map(overrides); ov.set(u, secBody); return fastTest(assembleSections(origSecs, candByH, extras, kept, ov, anchors)); };
+    const testSec = (secBody) => { const ov = new Map(overrides); ov.set(u, secBody); return fastTest(assembleSections(origSecs, candByUid, extras, kept, ov, anchors)); };
 
     if (maxDrillLevel >= 2 && origSec.bytes > drillThreshold) {
       const origSubs = splitByHeadingLevel(origSec.body, 3);
       if (origSubs.length >= 2) {
         const candSubs = splitByHeadingLevel(candSecBody, 3);
-        const subOrigSet = new Set(origSubs.map((s) => s.heading));
-        const subCandByH = new Map(candSubs.map((s) => [s.heading, s]));
-        const subExtras = candSubs.filter((s) => !subOrigSet.has(s.heading));
+        const { candByUid: subCandByUid, extras: subExtras } = mapSectionsByOccurrence(origSubs, candSubs);
         const subChanged = [
-          ...origSubs.filter((s) => !subCandByH.has(s.heading) || subCandByH.get(s.heading).body !== s.body).map((s) => s.heading),
-          ...subExtras.map((e) => `+NEW:${e.heading}`),
+          ...origSubs.filter((s) => !subCandByUid.has(s.uid) || subCandByUid.get(s.uid).body !== s.body).map((s) => s.uid),
+          ...subExtras.map((e) => `+NEW:${e.uid}`),
         ];
-        const subRes = binaryResolve(subChanged, (sub, cur) => testSec(assembleSections(origSubs, subCandByH, subExtras, new Set([...cur, ...sub]), null, new Set())));
+        const subRes = binaryResolve(subChanged, (sub, cur) => testSec(assembleSections(origSubs, subCandByUid, subExtras, new Set([...cur, ...sub]), null, new Set())));
         const subOverrides = new Map();
         const subAnchors = new Set();
         for (const su of subRes.reverted) {
           if (su.startsWith('+NEW:')) continue;
-          const origSub = origSubs.find((s) => s.heading === su);
-          const candSub = subCandByH.get(su);
+          const origSub = origSubs.find((s) => s.uid === su);
+          const candSub = subCandByUid.get(su);
           if (maxDrillLevel >= 3 && origSub && origSub.bytes > drillThreshold) {
-            const testSub = (b) => { const sov = new Map(subOverrides); sov.set(su, b); return testSec(assembleSections(origSubs, subCandByH, subExtras, subRes.kept, sov, subAnchors)); };
+            const testSub = (b) => { const sov = new Map(subOverrides); sov.set(su, b); return testSec(assembleSections(origSubs, subCandByUid, subExtras, subRes.kept, sov, subAnchors)); };
             const pRes = bisectParagraphLevel(origSub.body, candSub ? candSub.body : '', testSub);
             subOverrides.set(su, pRes.text);
-            drillTrace.push({ level: 'L1->L2->L3', section: u, subsection: su, orig_bytes: origSub.bytes, repaired_bytes: byteLen(pRes.text), reverted_blocks: pRes.reverted });
-            pRes.reverted.forEach((rb) => revertedLabels.push(`${u} > ${su} > "${rb.preview}"`));
+            drillTrace.push({ level: 'L1->L2->L3', section: origSec.heading, subsection: origSub.heading, orig_bytes: origSub.bytes, repaired_bytes: byteLen(pRes.text), reverted_blocks: pRes.reverted });
+            pRes.reverted.forEach((rb) => revertedLabels.push(`${origSec.heading} > ${origSub.heading} > "${rb.preview}"`));
           } else {
             subAnchors.add(su);
-            drillTrace.push({ level: 'L1->L2', section: u, subsection: su, orig_bytes: origSub.bytes, repaired_bytes: origSub.bytes });
-            revertedLabels.push(`${u} > ${su}`);
+            drillTrace.push({ level: 'L1->L2', section: origSec.heading, subsection: origSub.heading, orig_bytes: origSub.bytes, repaired_bytes: origSub.bytes });
+            revertedLabels.push(`${origSec.heading} > ${origSub.heading}`);
           }
         }
-        const drilled = assembleSections(origSubs, subCandByH, subExtras, subRes.kept, subOverrides, subAnchors);
-        if (byteLen(drilled) < origSec.bytes && testSec(drilled)) {
-          overrides.set(u, drilled);
-          continue;
-        }
+        const drilled = assembleSections(origSubs, subCandByUid, subExtras, subRes.kept, subOverrides, subAnchors);
+        if (byteLen(drilled) < origSec.bytes && testSec(drilled)) { overrides.set(u, drilled); continue; }
       }
       if (maxDrillLevel >= 3) {
         const pRes = bisectParagraphLevel(origSec.body, candSecBody, testSec);
         if (byteLen(pRes.text) < origSec.bytes && testSec(pRes.text)) {
           overrides.set(u, pRes.text);
-          drillTrace.push({ level: 'L1->L3', section: u, orig_bytes: origSec.bytes, repaired_bytes: byteLen(pRes.text), reverted_blocks: pRes.reverted });
-          pRes.reverted.forEach((rb) => revertedLabels.push(`${u} > "${rb.preview}"`));
+          drillTrace.push({ level: 'L1->L3', section: origSec.heading, orig_bytes: origSec.bytes, repaired_bytes: byteLen(pRes.text), reverted_blocks: pRes.reverted });
+          pRes.reverted.forEach((rb) => revertedLabels.push(`${origSec.heading} > "${rb.preview}"`));
           continue;
         }
       }
     }
     anchors.add(u);
-    revertedLabels.push(u);
+    revertedLabels.push(origSec.heading);
   }
 
-  const repaired = assembleSections(origSecs, candByH, extras, kept, overrides, anchors);
-  const finalSuite = runProbeSuite({ content: repaired, overlayRepo, targetRel }, parsedCmds, k);
+  const repaired = assembleSections(origSecs, candByUid, extras, kept, overrides, anchors);
+  const finalSuite = runProbeSuite({ content: repaired, overlayRepo, targetRel, overlayExclude }, parsedCmds, k, { passThreshold, timeoutMs, armLabel: 'repaired' });
   const finalAccepted = finalSuite.all_passed && suiteAccepted(finalSuite.details);
   let written = false;
   if (finalAccepted && outPath) { writeFileAtomic(outPath, repaired); written = true; }
@@ -1239,10 +1989,10 @@ function runBisect({ origPath, candPath, cmds, k = 3, outPath, overlayRepo, targ
     output: {
       schema_version: SCHEMA_VERSION,
       mode: 'bisect',
-      status: finalAccepted ? 'bisected_and_repaired' : 'residual_failure',
+      status: finalAccepted ? (bisectRulerModified ? 'passed_with_modified_ruler' : 'bisected_and_repaired') : 'residual_failure',
       strict_pareto: strictPareto,
       applied_target_paths: [targetRel || 'SKILL.md'],
-      verified_receipt: { files: [{ path: targetRel || 'SKILL.md', sha256: sha256(repaired), bytes: fb }], deleted: [] },
+      verified_receipt: { timestamp: new Date().toISOString(), k, pass_threshold: passThreshold, cmds, ruler_hashes: overlayRepo ? hashRulerPaths(overlayRepo, rulerPaths, { fileOverrides: bisectRulerModified ? new Map([[targetRel, repaired]]) : null, touchedPaths: [targetRel] }) : {}, files: [{ path: targetRel || 'SKILL.md', sha256: sha256(repaired), bytes: fb }], deleted: [] },
       written,
       k,
       orig_bytes: origBytes,
@@ -1255,6 +2005,9 @@ function runBisect({ origPath, candPath, cmds, k = 3, outPath, overlayRepo, targ
       final_suite: finalSuite.details,
     },
   };
+  } catch (err) {
+    return { exitCode: 2, output: { schema_version: SCHEMA_VERSION, mode: 'bisect', status: 'rejected', error: String(err.message || err) } };
+  }
 }
 
 function runAuditGen(opts) {
@@ -1279,33 +2032,128 @@ function runAuditGen(opts) {
 
 function parseArgs(argv) {
   const args = argv.slice(2);
-  const opts = { cmd: args[0] || '--help', repoRoot: process.cwd(), overlayRepo: '', targetRel: '', scopePaths: [], preset: 'spec-first', tier: 0, baselinePath: '', benchReceiptPath: '', rulerPaths: [], targetRatio: 70, ratchet: false, enforceTarget: false, strictPareto: false, allowEvalEdits: false, origPath: '', candPath: '', candDir: '', cmds: [], outPath: '', k: 3, drillThreshold: DEFAULT_DRILL_THRESHOLD, maxDrillLevel: 3, json: false, errors: [] };
+  const opts = {
+    cmd: args[0] || '--help',
+    repoRoot: process.cwd(),
+    overlayRepo: '',
+    targetRel: '',
+    scopePaths: [],
+    preset: 'spec-first',
+    tier: 0,
+    baselinePath: '',
+    benchReceiptPath: '',
+    allowModifiedRuler: false,
+    rulerPaths: [],
+    targetRatio: 70,
+    ratchet: false,
+    ratchetOn: 'hot',
+    enforceTarget: false,
+    strictPareto: false,
+    paretoTolerancePct: DEFAULT_PARETO_TOLERANCE_PCT,
+    allowEvalEdits: false,
+    allowPassRegression: false,
+    overlayExclude: [],
+    origPath: '',
+    candPath: '',
+    candDir: '',
+    cmds: [],
+    outPath: '',
+    keepOutputsDir: '',
+    timeoutMs: DEFAULT_TIMEOUT_MS,
+    k: 3,
+    passThreshold: null,
+    drillThreshold: DEFAULT_DRILL_THRESHOLD,
+    maxDrillLevel: 3,
+    json: false,
+    errors: [],
+  };
   for (let i = 1; i < args.length; i += 1) {
     const a = args[i];
+    const needVal = (flag) => {
+      if (i + 1 >= args.length || args[i + 1].startsWith('--')) {
+        opts.errors.push(`missing value for ${flag}`);
+        return null;
+      }
+      i += 1;
+      return args[i];
+    };
     if (a === '--json') opts.json = true;
     else if (a === '--ratchet') opts.ratchet = true;
+    else if (a === '--ratchet-on') {
+      const v = needVal(a); if (v === null) continue;
+      if (!['hot', 'total', 'both'].includes(v)) opts.errors.push(`invalid --ratchet-on: "${v}" (expected hot|total|both)`);
+      else opts.ratchetOn = v;
+    }
     else if (a === '--enforce-target') opts.enforceTarget = true;
     else if (a === '--strict-pareto') opts.strictPareto = true;
+    else if (a === '--pareto-tolerance') {
+      const raw = needVal(a); if (raw === null) continue; const n = Number(raw);
+      if (!Number.isFinite(n) || n < 0) opts.errors.push('invalid --pareto-tolerance: expected non-negative number');
+      else opts.paretoTolerancePct = n;
+    }
     else if (a === '--allow-eval-edits') opts.allowEvalEdits = true;
-    else if (a === '--repo') { const v = path.resolve(args[++i] || ''); opts.repoRoot = v; opts.overlayRepo = v; }
-    else if (a === '--target-rel') opts.targetRel = args[++i] || '';
-    else if (a === '--scope') opts.scopePaths = (args[++i] || '').split(',').map((s) => s.trim()).filter(Boolean);
-    else if (a === '--preset') opts.preset = args[++i] || 'spec-first';
-    else if (a === '--tier') opts.tier = Number(args[++i]);
-    else if (a === '--baseline') opts.baselinePath = args[++i] || '';
-    else if (a === '--bench-receipt') opts.benchReceiptPath = args[++i] || '';
-    else if (a === '--ruler-paths') opts.rulerPaths = (args[++i] || '').split(',').map((s) => s.trim()).filter(Boolean);
-    else if (a === '--target') opts.targetRatio = Number(args[++i]);
-    else if (a === '--orig') opts.origPath = args[++i] || '';
-    else if (a === '--cand') opts.candPath = args[++i] || '';
-    else if (a === '--cand-dir') opts.candDir = args[++i] || '';
-    else if (a === '--cmd') opts.cmds.push(args[++i] || '');
-    else if (a === '--out') opts.outPath = args[++i] || '';
-    else if (a === '--k') opts.k = Math.max(1, Number(args[++i]) || 3);
-    else if (a === '--drill-threshold') opts.drillThreshold = Math.max(128, Number(args[++i]) || DEFAULT_DRILL_THRESHOLD);
-    else if (a === '--max-drill-level') opts.maxDrillLevel = Math.min(3, Math.max(1, Number(args[++i]) || 3));
+    else if (a === '--allow-modified-ruler') opts.allowModifiedRuler = true;
+    else if (a === '--allow-pass-regression') opts.allowPassRegression = true;
+    else if (a === '--overlay-exclude') { const raw = needVal(a); if (raw !== null) opts.overlayExclude = raw.split(',').map((s) => normalizeRelPath(s)).filter(Boolean); }
+    else if (a === '--repo') { const raw = needVal(a); if (raw === null) continue; const v = path.resolve(raw); opts.repoRoot = v; opts.overlayRepo = v; }
+    else if (a === '--target-rel') { const raw = needVal(a); if (raw !== null) opts.targetRel = raw; }
+    else if (a === '--scope') { const raw = needVal(a); if (raw !== null) opts.scopePaths = raw.split(',').map((s) => s.trim()).filter(Boolean); }
+    else if (a === '--ruler-paths') { const raw = needVal(a); if (raw !== null) opts.rulerPaths = raw.split(',').map((s) => s.trim()).filter(Boolean); }
+    else if (a === '--preset') {
+      const v = needVal(a); if (v === null) continue;
+      if (!['spec-first', 'generic'].includes(v)) opts.errors.push(`invalid --preset: "${v}"`);
+      else opts.preset = v;
+    }
+    else if (a === '--tier') {
+      const raw = needVal(a); if (raw === null) continue; const n = Number(raw);
+      if (!Number.isInteger(n) || n < 0) opts.errors.push('invalid --tier: expected integer >= 0');
+      else opts.tier = n;
+    }
+    else if (a === '--baseline') { const raw = needVal(a); if (raw !== null) opts.baselinePath = raw; }
+    else if (a === '--bench-receipt') { const raw = needVal(a); if (raw !== null) opts.benchReceiptPath = raw; }
+    else if (a === '--target') {
+      const raw = needVal(a); if (raw === null) continue; const n = Number(raw);
+      if (!Number.isFinite(n) || n < 0 || n > 100) opts.errors.push('invalid --target: expected number in 0..100');
+      else opts.targetRatio = n;
+    }
+    else if (a === '--orig') { const raw = needVal(a); if (raw !== null) opts.origPath = raw; }
+    else if (a === '--cand') { const raw = needVal(a); if (raw !== null) opts.candPath = raw; }
+    else if (a === '--cand-dir') { const raw = needVal(a); if (raw !== null) opts.candDir = raw; }
+    else if (a === '--cmd') {
+      const v = needVal(a); if (v === null) continue;
+      if (!v || !v.trim()) opts.errors.push('empty --cmd is not allowed');
+      else opts.cmds.push(v);
+    }
+    else if (a === '--out') { const raw = needVal(a); if (raw !== null) opts.outPath = raw; }
+    else if (a === '--keep-outputs-dir') { const raw = needVal(a); if (raw !== null) opts.keepOutputsDir = raw; }
+    else if (a === '--timeout-ms') {
+      const raw = needVal(a); if (raw === null) continue; const n = Number(raw);
+      if (!Number.isFinite(n) || n < 1000) opts.errors.push('invalid --timeout-ms: expected number >= 1000');
+      else opts.timeoutMs = n;
+    }
+    else if (a === '--k') {
+      const raw = needVal(a); if (raw === null) continue; const n = Number(raw);
+      if (!Number.isInteger(n) || n < 1) opts.errors.push('invalid --k: expected integer >= 1');
+      else opts.k = n;
+    }
+    else if (a === '--pass-threshold') {
+      const raw = needVal(a); if (raw === null) continue; const n = Number(raw);
+      if (!Number.isInteger(n) || n < 1) opts.errors.push('invalid --pass-threshold: expected integer >= 1');
+      else opts.passThreshold = n;
+    }
+    else if (a === '--drill-threshold') {
+      const raw = needVal(a); if (raw === null) continue; const n = Number(raw);
+      if (!Number.isFinite(n) || n < 1) opts.errors.push('invalid --drill-threshold: expected number >= 1');
+      else opts.drillThreshold = n;
+    }
+    else if (a === '--max-drill-level') {
+      const raw = needVal(a); if (raw === null) continue; const n = Number(raw);
+      if (!Number.isInteger(n) || n < 1 || n > 3) opts.errors.push('invalid --max-drill-level: expected 1|2|3');
+      else opts.maxDrillLevel = n;
+    }
     else opts.errors.push(`unknown argument: ${a}`);
   }
+  if (opts.passThreshold === null || opts.passThreshold > opts.k) opts.passThreshold = opts.k;
   return opts;
 }
 
@@ -1326,4 +2174,22 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { runScan, runVerifyTier0, runBench, runBisect, runAuditGen, splitByHeadingLevel, hasRealAnchor, stampAnchor, safeResolveInside, assertNoSymlinkEscape, estimateTokens, loadRuleMaturity };
+module.exports = {
+  runScan,
+  runVerifyTier0,
+  runBench,
+  runBisect,
+  runAuditGen,
+  splitByHeadingLevel,
+  splitParagraphBlocks,
+  alignParagraphSlots,
+  assembleAlignedParagraphs,
+  insertBlocksInOrder,
+  parseLabeledCmd,
+  hasRealAnchor,
+  stampAnchor,
+  safeResolveInside,
+  assertNoSymlinkEscape,
+  estimateTokens,
+  loadRuleMaturity,
+};

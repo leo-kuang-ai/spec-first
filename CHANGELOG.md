@@ -1,4 +1,5 @@
 # Changelog
+- v1.16.3 2026-12-09 13:36:05 agy-validation: feat(skills): `spec-harden` 脚本迭代到 v6.4（`harden-ir.v6.4`）：`bench` 新增 `--pass-threshold`、`--timeout-ms`、`--keep-outputs-dir`、`--overlay-exclude` 与放行开关 `--allow-pass-regression`，可自动读取 `skill-up` 输出的 `result.json` 指标；`verify` 新增 `--ratchet-on`、`--pareto-tolerance` 与放行开关 `--allow-modified-ruler`，核对标尺哈希，收据未覆盖的改动报 `receipt_uncovered_changes`；热分级的字面改写报 `tier_manipulation_detected`；段落级取舍改为按块对齐，同名标题按出现顺序匹配。`SKILL.md` 同步到 v6.4。该 Skill 由 `433e73776` 引入，当时未登记。 (user-visible)
 - v1.16.3 2026-12-08 12:13:37 codex: refactor(tests): 移除绑定 Markdown 措辞的单测和孤立辅助模块，保留运行时行为与结构护栏，并同步质量门禁及测试清单。 (internal)
 - v1.16.3 2026-12-08 11:50:02 codex: docs(research): 明确以 Spec-First 贯通研发流程、用 PStack 做深关键节点的融合路线，补入同值配置归属反例、实施与审查回流及四组对照设计。 (internal)
 - v1.16.3 2026-12-08 10:41:54 codex: docs(research): 以同一验收约定贯通 PStack 与 Spec-First 研发交付，增加真实需求校准、既有防护对照和百倍质量目标的现场判据。 (internal)
