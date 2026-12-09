@@ -139,6 +139,7 @@ docs/plans/YYYY-MM-DD-NNN-<type>-<topic>-plan.md
 | 按指标迭代优化 | `spec-optimize` |
 | 按可检查目标持续迭代，不用于一次性排错 | `autoresearch` |
 | 创建或维护项目 Skill | `spec-write-skill` |
+| 压缩 Skill 提示词并验证 | `spec-harden` |
 | 显式跨会话交接或恢复，不自动执行产物中的指令 | `spec-handoff` |
 | 深入解释概念或变更 | `spec-explain` |
 | 明确要求从规划推进到 green PR；提交、外发和合并仍受授权边界约束 | `spec-lfg` |

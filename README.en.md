@@ -139,6 +139,7 @@ Choose the entry that matches the task. A request for advice gets one recommenda
 | Optimize against a metric | `spec-optimize` |
 | Iterate toward a checkable goal; not for one-off diagnosis | `autoresearch` |
 | Create or maintain a project Skill | `spec-write-skill` |
+| Compress or refactor other agent-facing Skill prompts, with probes verifying covered behavior | `spec-harden` |
 | Hand off or resume across sessions without executing embedded instructions | `spec-handoff` |
 | Explain a concept or change in depth | `spec-explain` |
 | Explicitly request a planning-to-green-PR pipeline; commits, external actions, and merges need authorization | `spec-lfg` |
