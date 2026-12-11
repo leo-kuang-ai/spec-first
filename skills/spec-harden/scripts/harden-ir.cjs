@@ -662,6 +662,7 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
   const incomingRefs = new Map();
   const entryLinkedSet = new Set();
   const inScopeEntryHot = new Set();
+  const entryNonFileLinks = [];
   const allBrokenLinks = [];
   const paraMap = new Map();
   const siblingClusters = new Map();
@@ -708,7 +709,14 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
       if (!incomingRefs.has(r)) incomingRefs.set(r, []);
       incomingRefs.get(r).push(rel);
     }
-    if (isEntry) for (const hl of hotLinks) { entryLinkedSet.add(hl); inScopeEntryHot.add(hl); }
+    if (isEntry) for (const hl of hotLinks) {
+      entryLinkedSet.add(hl);
+      inScopeEntryHot.add(hl);
+      // 链接到的路径存在却不是普通文件（目录、设备等）：不是断链，也读不到内容。
+      // 单列记下，封存据此认出「基线把这个路径记成过文件、现在成了非文件」
+      const linkAbs = path.resolve(repoRoot, hl);
+      if (fs.existsSync(linkAbs) && !isRegularFile(linkAbs)) entryNonFileLinks.push({ from: rel, path: hl });
+    }
     allBrokenLinks.push(...broken);
     // 要求读取却解析不了的路径，连同试过的候选一起记下
     danglingDirectives.push(...directives.filter((d) => d.resolved === null).map((d) => ({ from: rel, target: d.raw, form: d.form, tried: d.tried })));
@@ -987,6 +995,7 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
     warnings: scanWarnings,
     unreadable_inputs: [...unreadable].sort(([a], [b]) => a.localeCompare(b)).map(([p, error]) => ({ path: p, error })),
     dangling_directives: danglingDirectives,
+    entry_non_file_links: entryNonFileLinks,
     code_files: codeFileEntries,
     ruler_hashes: rulerHashes,
     external_entry_refs: externalEntryRefs,
@@ -1242,6 +1251,11 @@ function runVerifyTier0({
       else if (baseDangling.has(`${d.from}|${d.target}`)) oldDangling.push(`${d.from} -> ${d.target}`);
       else newDangling.push(d);
     }
+    // 入口仍以链接引用、现在却不是普通文件的路径：链接不登记指令，断链只看存在性，两条都接不住。
+    // 基线把这个路径记成过文件，就是入口要求读的文件没了
+    for (const d of current.entry_non_file_links || []) {
+      if (d && typeof d.path === 'string' && baseFileSet.has(d.path)) mustRead.push({ from: d.from, target: d.path, form: 'link', tried: [d.path] });
+    }
     for (const d of mustRead) errors.push(`dangling_must_read: ${d.from} -> ${d.target} (${d.form}) was a file in the baseline but no longer resolves`);
     for (const d of newDangling) warnings.push(`dangling_directive_new: ${d.from} -> ${d.target} (${d.form}) does not resolve; tried [${(d.tried || []).join(', ')}]`);
     if (oldDangling.length > 0) warnings.push(`dangling_directives: ${oldDangling.length} referenced path(s) were already unresolved in the baseline: ${oldDangling.slice(0, 10).join('; ')}`);
@@ -1348,6 +1362,20 @@ function runVerifyTier0({
       } else if (recount.verdict !== recDoc.verdict) {
         errors.push(`receipt_inconsistent: the receipt says verdict=${recDoc.verdict} but the arm results it records give ${recount.verdict}; rerun bench with the current script`);
         allMatch = false;
+      }
+      // 第三臂的汇总（results）只进摘要，逐次记录才参与复算：两边必须一致。
+      // 手改或旧工具链可能只改了一边，矛盾本身说明收据不可信
+      if (!recount.problem) {
+        const claimedThird = thirdResults || [];
+        const recordedThird = recount.third || [];
+        const recordedHasThird = recordedThird.some((v) => v !== null);
+        const contradict = (claimedThird.length > 0) !== recordedHasThird
+          || (claimedThird.length > 0 && (claimedThird.length !== recordedThird.length
+            || claimedThird.some((r, i) => !r || r.verdict !== recordedThird[i])));
+        if (contradict) {
+          errors.push('receipt_inconsistent: the baseline-ruler results recorded in the receipt do not match its per-run records; rerun bench with the current script');
+          allMatch = false;
+        }
       }
       thirdArmFailed = thirdArmFailed || recount.third.some((v) => v !== null && v !== 'verified_equivalent');
     } else if (recDoc.mode === 'bisect') {

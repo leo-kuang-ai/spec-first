@@ -1515,6 +1515,22 @@ group('U6 标尺第三臂', () => {
     const emptied = forged({ confirmed: false, results: [] });
     expect({ status: emptied.status, code: hasCode(emptied, 'baseline_ruler_check_missing') }).toEqual({ status: 1, code: true });
   });
+
+  test('S14【反例】第三臂汇总被改成失败、逐次记录仍全过：两边矛盾，封存报 receipt_inconsistent，不按通过处理', () => {
+    const fx = buildFixture();
+    const base = saveBaseline(fx);
+    const files = { [ENTRY_REL]: goodCut(fx.entry), 'skills/foo/assets/rubric.json': `${JSON.stringify({ must: [GUARD, MARK_FORMAT] })}\n` };
+    const r = benchPatch(fx, files, { spec: { rubric: 'skills/foo/assets/rubric.json' }, extra: ['--allow-eval-edits'], baseline: base.path });
+    expect(r.status).toBe(0);
+    const doc = readJson(saveReceipt(r));
+    // 只改汇总，逐次记录仍是全过：汇总不参与复算，两边矛盾原先无人过问
+    doc.verified_receipt.baseline_ruler_check.results[0].verdict = 'regressed';
+    const forged = nextArtifact('receipt-third-summary-forged.json');
+    writeJson(forged, doc);
+    applyFiles(fx, files);
+    const v = verify(fx, base.path, forged, ['--allow-modified-ruler']);
+    expect({ status: v.status, code: hasCode(v, 'receipt_inconsistent') }).toEqual({ status: 1, code: true });
+  });
 });
 
 // ---------- U7 ----------
@@ -3288,6 +3304,39 @@ group('v6.6 U11 通过阈值只管基线是否有效', () => {
     const pick = (paths) => ({ agents: paths.includes('AGENTS.md'), claude: paths.includes('CLAUDE.md'), skill: paths.includes(ENTRY_REL), cursorRule: paths.includes('.cursor/rules/a.mdc'), outside: paths.includes('docs/outside.md') });
     expect(pick(listed([]))).toEqual({ agents: true, claude: true, skill: true, cursorRule: false, outside: false });
     expect(pick(listed(['--preset', 'generic']))).toEqual({ agents: true, claude: true, skill: true, cursorRule: true, outside: false });
+  });
+});
+
+group('v6.6 U12 入口链接换成非文件', () => {
+  const PASS = { need: [GUARD] };
+  // 入口以 Markdown 链接引用范围外文档：链接形式不登记指令，断链检查只看存在性
+  const linkedEntry = (target) => `${entryText()}\n\nRead [guide](${target}) before writing any output.\n`;
+
+  test('S1【反例】入口链接的范围外文档在 bench 后被换成同名目录：封存退出 1，报 dangling_must_read', () => {
+    const body = '# Guide\n\nFORMAT: join=<,>\n';
+    const fx = buildFixture({ entry: linkedEntry('../../docs/guide.md'), extraFiles: { 'docs/guide.md': body } });
+    const base = saveBaseline(fx);
+    expect((base.data.external_entry_refs || []).map((r) => r.path)).toContain('docs/guide.md');
+    const files = { [ENTRY_REL]: goodCut(fx.entry) };
+    const r = benchPatch(fx, files, { spec: PASS, baseline: base.path });
+    expect(r.status).toBe(0);
+    applyFiles(fx, files);
+    fs.rmSync(fx.at('docs/guide.md'));
+    fs.mkdirSync(fx.at('docs/guide.md'));
+    const v = verify(fx, base.path, saveReceipt(r));
+    expect({ status: v.status, code: hasCode(v, 'dangling_must_read') }).toEqual({ status: 1, code: true });
+  });
+
+  test('S2【护栏】入口本来就链接一个目录（基线时就是目录）：封存照常通过，不误报', () => {
+    const fx = buildFixture({ entry: linkedEntry('../../docs/guides'), extraFiles: { 'docs/guides/readme.md': '# Guides\n' } });
+    const base = saveBaseline(fx);
+    expect((base.data.external_entry_refs || []).map((r) => r.path)).not.toContain('docs/guides');
+    const files = { [ENTRY_REL]: goodCut(fx.entry) };
+    const r = benchPatch(fx, files, { spec: PASS, baseline: base.path });
+    expect(r.status).toBe(0);
+    applyFiles(fx, files);
+    const v = verify(fx, base.path, saveReceipt(r));
+    expect({ status: v.status, errors: errorText(v) }).toEqual({ status: 0, errors: '' });
   });
 });
 
