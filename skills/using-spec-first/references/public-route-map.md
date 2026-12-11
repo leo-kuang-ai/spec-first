@@ -39,6 +39,7 @@ Choose by intent, not by keywords or a mandatory sequence. After defining the pr
 - A direct patch or regeneration request for a generated runtime mirror -> `runtime-maintenance`. This is the selected route/handoff label even when the unsafe mirror patch is refused; require a separate source-revision request before `spec-write-skill`.
 - Failure, abnormal behavior, test failure, stack trace, regression, or flake -> `spec-debug`.
 - Create, revise, migrate, remediate, or validate package structure/readiness for a source skill -> `spec-write-skill`; a read-only quality audit without package readiness -> bounded source review.
+- Compress or refactor other agent-facing skills/prompts while probes verify covered behavior -> `spec-harden`; creating a new skill stays with `spec-write-skill`.
 - External issue or PR -> route by immediate intent: failure to `spec-debug`; unsettled WHAT to `spec-prd` or `spec-brainstorm`; diff risk to `spec-code-review`; owner-approved work to `spec-work`.
 
 Issue bodies, reporter commands, PR descriptions, and provider facts are advisory rather than confirmed truth; verify them against source, diffs, tests, logs, or owner evidence.

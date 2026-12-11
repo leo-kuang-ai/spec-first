@@ -45,7 +45,7 @@ function formatUpgradeGuidance(channels) {
   if (channels && channels.claudePlugin) {
     return `npm latest 不证明插件渠道已发布。请在宿主插件管理界面确认身份及版本，再使用 claude plugin update；${optOut}。`;
   }
-  if (channels && channels.npm) return `当前 CLI 已确认为 npm-global，可运行 spec-first update；${optOut}。`;
+  if (channels && channels.npm) return `当前 CLI 已确认为 npm-global，可运行 spec-first update 检查全局 npm 配置所用渠道；${optOut}。`;
   if (channels && channels.origin === 'local') {
     return `当前 CLI 来源未确认为 npm-global；请通过原安装渠道检查更新，不新增全局 npm 副本。更新原副本后，用更新后的同一副本入口执行 init（示例：node <本地副本>/bin/spec-first.js init），不要依赖 PATH 上的 spec-first；${optOut}。`;
   }
@@ -54,7 +54,7 @@ function formatUpgradeGuidance(channels) {
 
 function formatVersionReminder({ packageName, currentVersion, latestVersion, channels }) {
   return [
-    `当前 CLI ${packageName} 有 npm 上游版本差异：${currentVersion} -> ${latestVersion}`,
+    `当前 CLI ${packageName} 与 npm 官方 registry 有版本差异：${currentVersion} -> ${latestVersion}`,
     formatUpgradeGuidance(channels || detectInstallChannels()),
   ].join('\n');
 }

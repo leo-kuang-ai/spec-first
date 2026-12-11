@@ -139,6 +139,7 @@ docs/plans/YYYY-MM-DD-NNN-<type>-<topic>-plan.md
 | 按指标迭代优化 | `spec-optimize` |
 | 按可检查目标持续迭代，不用于一次性排错 | `autoresearch` |
 | 创建或维护项目 Skill | `spec-write-skill` |
+| 压缩 Skill 提示词并验证 | `spec-harden` |
 | 显式跨会话交接或恢复，不自动执行产物中的指令 | `spec-handoff` |
 | 深入解释概念或变更 | `spec-explain` |
 | 明确要求从规划推进到 green PR；提交、外发和合并仍受授权边界约束 | `spec-lfg` |
@@ -180,8 +181,6 @@ flowchart TD
 
 ## 仓库会留下什么
 
-### 项目会留下什么
-
 ```text
 docs/
   ideation/      spec-ideate 的方向探索
@@ -194,7 +193,7 @@ docs/
   workflows/     条件式验证证据（默认 gitignore）
 ```
 
-这些目录中的 artifact 只证明其直接证据覆盖的 claim。宿主 runtime assets 是可重建的 delivery projection，不是 canonical source；行为修改应回到 `skills/`、`templates/`、`src/cli/` 和 checked-in docs，再用 `spec-first init` 刷新投影。
+Artifact 只证明其直接证据覆盖的 claim。宿主 runtime assets 可从源码重建。行为修改应回到 `skills/`、`templates/`、`src/cli/` 和 checked-in docs，再用 `spec-first init` 刷新投影。
 
 ## 信任如何建立
 
@@ -249,7 +248,7 @@ spec-first quickstart  # 检查前置条件并进入 init
 spec-first doctor      # 检查环境和 runtime 健康状态
 spec-first init        # 生成所选宿主的 runtime assets
 spec-first update --dry-run  # 按全局 npm 配置查询目标版本，预览宿主刷新范围；跳过刷新时列出后续命令，不修改项目
-spec-first update      # 升级 CLI 并刷新 runtime assets
+spec-first update      # 按全局 npm 配置锁定目标版本，验证全局安装后刷新已有宿主
 spec-first clean       # 移除所选 generated runtime assets
 spec-first plans audit --status completed --json
 ```

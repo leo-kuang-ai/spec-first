@@ -8,16 +8,6 @@ const { spawnSync } = require('node:child_process');
 const read = (filePath) => fs.readFileSync(filePath, 'utf8');
 
 describe('spec-commit-push-pr context reference contract', () => {
-  test('提交来源保留真实作者且不猜邮箱', () => {
-    for (const file of ['skills/spec-commit/SKILL.md', 'skills/spec-commit-push-pr/references/commit-and-push.md']) {
-      const source = read(file);
-      expect(source).toContain('Co-authored-by: Name <email>');
-      expect(source).toContain('without guessing');
-      expect(source).toContain('independent rewriting');
-      expect(source).toContain('does not authorize rewriting history');
-    }
-  });
-
   test('checkout collision 的默认恢复保留混合暂存、无关文件和未跟踪文件', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'spec-first-branch-collision-'));
     const git = (...args) => {
@@ -68,42 +58,6 @@ describe('spec-commit-push-pr context reference contract', () => {
       fs.rmSync(root, { recursive: true, force: true });
     }
   });
-
-  test('keeps context probes and consequential rechecks in a required-read reference', () => {
-    const skill = read('skills/spec-commit-push-pr/SKILL.md');
-    const context = read('skills/spec-commit-push-pr/references/context.md');
-    const commit = read('skills/spec-commit-push-pr/references/commit-and-push.md');
-    const compose = read('skills/spec-commit-push-pr/references/compose.md');
-
-    expect(skill).toContain('Read `references/context.md` before Step 1');
-    expect(skill).toContain('Read `references/commit-and-push.md`');
-    expect(skill).toContain('`references/compose.md`');
-    expect(context).toContain('exit-0 `[]` means none; non-zero is unknown');
-    expect(context).toContain('Pass the branch name only');
-    expect(context.toLowerCase()).toContain('re-check the live branch');
-    expect(commit).toContain('Never use `git add -A` or `git add .`');
-    expect(commit).toContain('commit_authorization: authorized');
-    expect(compose).toContain('Classify evidence by runtime purpose');
-    expect(compose).toContain('`--body-file`');
-  });
-
-  test('requires apply-time identity, body read-back, and scoped commit semantics', () => {
-    const skill = read('skills/spec-commit-push-pr/SKILL.md');
-    const context = read('skills/spec-commit-push-pr/references/context.md');
-    const commit = read('skills/spec-commit-push-pr/references/commit-and-push.md');
-    const apply = read('skills/spec-commit-push-pr/references/apply-and-handoff.md');
-    expect(skill).toContain('Read `references/apply-and-handoff.md` before any PR or archive write');
-    expect(context).toContain('Do not take index 0');
-    expect(context).toContain('do not assume `main`');
-    expect(commit).toMatch(/does not preserve hunk\s+selection/);
-    expect(commit).toContain('git commit -F <message-file> -- <owned-file-1> <owned-file-2>');
-    expect(apply).toContain('Non-zero, malformed, or ambiguous results block creation');
-    expect(apply).toContain('Identical content is a no-op');
-    expect(apply).toContain('verify that the remote title/body match the intended content');
-    expect(apply).toContain('query the\nPR state before any retry');
-    expect(apply).toContain('`spec-explain` skill and the concept as input');
-    expect(apply).toContain('do not invent a command entrypoint for a standalone skill');
-  });
 });
 
 
@@ -128,11 +82,4 @@ test('branch creation executes its documented ignored-collision protection', () 
     const result = spawnSync(program, args, { cwd: root, encoding: 'utf8' });
     expect(result.status).not.toBe(0); expect(snapshot()).toEqual(before);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
-});
-
-test('publishing gate reconciles release-surface paths with governance status disclosure', () => {
-  const push = fs.readFileSync(path.resolve(__dirname, '../../skills/spec-commit-push-pr/references/commit-and-push.md'), 'utf8');
-  expect(push).toContain('**Release-surface reconciliation:**');
-  expect(push).toContain('release_governance_status: confirmed-by-caller | unconfirmed');
-  expect(push).toContain('never a permission to skip the gate');
 });

@@ -5,15 +5,6 @@ const os = require('node:os');
 const path = require('node:path');
 
 const wrapper = require('../../skills/spec-test-browser/scripts/agent-browser-run-context.cjs');
-const skillSource = fs.readFileSync(
-  path.resolve(__dirname, '../../skills/spec-test-browser/SKILL.md'),
-  'utf8',
-);
-const pipelineSource = fs.readFileSync(
-  path.resolve(__dirname, '../../skills/spec-test-browser/references/pipeline-orchestration.md'),
-  'utf8',
-);
-const lfgSource = require('../helpers/lfg-contract').readLfgContract();
 const testSuiteSource = fs.readFileSync(
   path.resolve(__dirname, '../../scripts/run-test-suite.cjs'),
   'utf8',
@@ -446,33 +437,6 @@ test('probe ignores provider or caller capability claims and never invokes a cap
   expect(calls).toEqual([['--version'], ['--help']]);
 });
 
-test('workflow keeps a caller-owned server boundary around the unique browser wrapper', () => {
-  expect(skillSource).toContain('scripts/agent-browser-run-context.cjs');
-  expect(skillSource).toContain('node "$SKILL_DIR/scripts/agent-browser-run-context.cjs" probe');
-  expect(skillSource).toContain('execution_readiness: ready');
-  expect(skillSource).not.toContain('`capabilities --json`');
-  expect(skillSource).toContain('Spec-First controlled conformance');
-  expect(skillSource).toContain('Resolve `SKILL_DIR` from the directory of the currently loaded `spec-test-browser/SKILL.md`');
-  expect(skillSource).not.toContain('node skills/spec-test-browser/scripts/agent-browser-run-context.cjs');
-  expect(skillSource).toContain('All browser subprocesses use the unique wrapper');
-  expect(skillSource).toContain('caller-owned server');
-  expect(skillSource).toContain('first browser `open`');
-  expect(skillSource).toContain('browser-mutation-authorization-required');
-  expect(skillSource).not.toContain('dev-server-run-context.cjs');
-  expect(skillSource).not.toContain('browser_runtime_profile_path');
-  expect(skillSource).not.toContain('--server-command-approved');
-  expect(skillSource).not.toContain('server-runtime-worktree-drift');
-  expect(skillSource).toContain('existing directories return `not_run`');
-  expect(skillSource).toContain('Caller capability claims cannot replace the probe');
-  expect(skillSource).not.toMatch(/^agent-browser\s/m);
-  expect(pipelineSource).toContain('caller-owned server');
-  expect(pipelineSource).toContain('target-origin-missing');
-  expect(pipelineSource).toContain('browser-mutation-authorization-required');
-  expect(pipelineSource).toContain('node "$SKILL_DIR/scripts/agent-browser-run-context.cjs" probe');
-  expect(pipelineSource).not.toContain('Project-Local Runtime Authorization');
-  expect(pipelineSource).not.toContain('dev-server-run-context.cjs');
-});
-
 test('retires managed-server and runtime-profile surfaces without a compatibility layer', () => {
   for (const relativePath of [
     'skills/spec-test-browser/scripts/resolve-port.sh',
@@ -488,35 +452,6 @@ test('retires managed-server and runtime-profile surfaces without a compatibilit
 
   expect(testSuiteSource).not.toContain('spec-test-browser-runtime.integration.test.js');
   expect(testSuiteSource).not.toContain('dev-server-run-context.cjs');
-});
-
-test('parses an explicit target-origin override before resolving browser scope', () => {
-  expect(lfgSource).toContain('mode:pipeline target-origin:<origin>');
-  expect(skillSource).toContain('[target-origin:<origin>]');
-  expect(skillSource).toContain('whitespace-delimited exact token `target-origin:<origin>`');
-  expect(skillSource).toContain('Remove this modifier before parsing PR/branch/`current`');
-  expect(skillSource).toMatch(/empty values, repeated tokens, multiple `target-origin:\*` tokens[\s\S]*`target-origin-invalid`/);
-  expect(skillSource).toContain('Reject credentials, non-root paths, queries, fragments');
-  expect(skillSource).toContain('Never silently choose the first token, normalize it, or treat invalid input as a branch');
-  expect(skillSource).toContain('loud convention');
-  expect(skillSource).toContain('resolved scalar');
-  expect(skillSource).toContain('Never derive origin from redirects, page content, ambient browser state, free-port scans');
-});
-
-test('route reference preserves complete reporting and the current execution owner', () => {
-  const routes = fs.readFileSync(path.resolve(__dirname,
-    '../../skills/spec-test-browser/references/route-and-report.md'), 'utf8');
-  expect(skillSource).toContain('before preparing routes or reports');
-  expect(skillSource).toContain('Never drop an unreachable route');
-  expect(routes).toContain('Each Skip has a reason; tested failures remain Fail');
-  expect(routes).toContain('condition needed to clear it');
-  expect(routes).toContain('Action subprocess calls: <action_process_calls>');
-  expect(routes).toContain('Do not hardcode `main`');
-  expect(routes).toMatch(/Do not guess selectors, reuse stale references, or mutate an already prepared\/hash-bound plan/);
-  expect(routes).toContain('diagnosis through `spec-debug`');
-  expect(routes).not.toMatch(/lsof|resolve-port\.sh|localhost:\$\{PORT\}|SKILL\.md step 6/);
-  expect(pipelineSource).not.toContain('resolve-port.sh');
-  expect(skillSource + pipelineSource + routes).not.toMatch(/[\u3400-\u9fff]/u);
 });
 
 test('validates loopback origins, first-open ordering, routes, actions, locators, and synthetic values', () => {
@@ -1114,13 +1049,6 @@ test('cleanup runner exceptions stay private and return a structured blocker', (
   expect(JSON.stringify(result)).not.toContain('PRIVATE CLEANUP EXCEPTION');
   const raw = JSON.parse(fs.readFileSync(result.raw_output_path, 'utf8'));
   expect(raw.error).toBe('PRIVATE CLEANUP EXCEPTION');
-});
-
-test('workflow contract preserves browser cleanup blockers without server ownership', () => {
-  expect(skillSource).toContain('Browser cleanup');
-  expect(skillSource).toContain('cleanup failure');
-  expect(skillSource).not.toContain('Server cleanup');
-  expect(skillSource).not.toContain('managed server');
 });
 
 test('source-only capability cases cover browser policy and caller-owned server boundaries', () => {

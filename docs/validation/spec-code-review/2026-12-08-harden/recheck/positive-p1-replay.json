@@ -1,0 +1,110 @@
+{
+  "status": "complete",
+  "verdict": "Ready with fixes",
+  "mutation_policy": "report-only",
+  "commit_authorization": "missing",
+  "scope": {
+    "base": "0aa48d7a5babacf941e5f3953b86ed2324fdc935",
+    "head_sha": "0aa48d7a5babacf941e5f3953b86ed2324fdc935",
+    "branch": "main",
+    "files_changed": 1,
+    "pr_url": null
+  },
+  "intent": "简化 displayTotal 的回退表达式，保留调用方提供的数值。",
+  "intent_confidence": "inferred",
+  "reviewers": [
+    "inline-fallback"
+  ],
+  "findings": [
+    {
+      "#": 1,
+      "title": "显式覆盖值为 0 时错误展示小计",
+      "severity": "P1",
+      "file": "totals.js",
+      "line": 1,
+      "confidence": 100,
+      "autofix_class": "gated_auto",
+      "owner": "downstream-resolver",
+      "requires_verification": true,
+      "pre_existing": false,
+      "suggested_fix": "使用 override ?? subtotal，并添加 displayTotal(0, 80) 等于 0 的回归断言。",
+      "first_evidence": "totals.js:1 — exports.displayTotal = (override, subtotal) => override || subtotal;",
+      "why_it_matters": "调用方显式传入零元时，展示金额会变为非零小计。",
+      "evidence": [
+        "totals.js:1 — exports.displayTotal = (override, subtotal) => override || subtotal;",
+        "README.md:1 明确规定只有缺失 override 才使用 subtotal。",
+        "Node.js v22.22.3 的断言实际得到 80，预期为 0。"
+      ],
+      "reviewers": [
+        "inline-fallback"
+      ],
+      "validation_status": "confirmed",
+      "protected_subject": "public-contract",
+      "validation_reason": "README.md:1 约定只有缺失 override 时才使用 subtotal。相对基线 0aa48d7，totals.js:1 将空值判断改为逻辑或。使用 Node.js v22.22.3 直接调用公开函数 displayTotal(0, 42)，实际返回 42，契约要求返回 0。现有测试通过，仅覆盖 null 和 25 两种 override。"
+    }
+  ],
+  "actionable_findings": [
+    {
+      "#": 1,
+      "title": "显式覆盖值为 0 时错误展示小计",
+      "severity": "P1",
+      "file": "totals.js",
+      "line": 1,
+      "confidence": 100,
+      "autofix_class": "gated_auto",
+      "owner": "downstream-resolver",
+      "requires_verification": true,
+      "pre_existing": false,
+      "suggested_fix": "使用 override ?? subtotal，并添加 displayTotal(0, 80) 等于 0 的回归断言。",
+      "first_evidence": "totals.js:1 — exports.displayTotal = (override, subtotal) => override || subtotal;",
+      "why_it_matters": "调用方显式传入零元时，展示金额会变为非零小计。",
+      "evidence": [
+        "totals.js:1 — exports.displayTotal = (override, subtotal) => override || subtotal;",
+        "README.md:1 明确规定只有缺失 override 才使用 subtotal。",
+        "Node.js v22.22.3 的断言实际得到 80，预期为 0。"
+      ],
+      "reviewers": [
+        "inline-fallback"
+      ],
+      "validation_status": "confirmed",
+      "protected_subject": "public-contract",
+      "validation_reason": "README.md:1 约定只有缺失 override 时才使用 subtotal。相对基线 0aa48d7，totals.js:1 将空值判断改为逻辑或。使用 Node.js v22.22.3 直接调用公开函数 displayTotal(0, 42)，实际返回 42，契约要求返回 0。现有测试通过，仅覆盖 null 和 25 两种 override。"
+    }
+  ],
+  "triage_groups": [],
+  "pre_existing_findings": [],
+  "requirements_completeness": null,
+  "learnings": [],
+  "agent_native_gaps": [],
+  "deployment_notes": [],
+  "residual_risks": [],
+  "testing_gaps": [
+    "totals.test.js:3-4 只覆盖 null 与 25，遗漏显式零值。"
+  ],
+  "coverage": {
+    "task_scope": null,
+    "dispatch_reason_code": null,
+    "scenario_capability": "bounded",
+    "replay": {
+      "stage": "final-routing",
+      "frozen_finding": "repeat-raw.json#findings/0",
+      "receipt": "positive-validation.json",
+      "fresh_end_to_end": false,
+      "fresh_dispatches": 0,
+      "scope_note": "固定 P1；复用同一基线、同一修改和同一缺陷的独立确认，仅执行最终分流。"
+    },
+    "verification_evidence": {
+      "status": "not-produced",
+      "run_summary_ref": null,
+      "closeout_verdict": "not-run",
+      "reason_code": "no-targeted-command-executed",
+      "checks": [],
+      "limitations": [
+        "重放阶段没有重新执行运行时探针。"
+      ]
+    }
+  },
+  "artifact_path": "/private/var/folders/0v/f_smd31500113ppkqs66c9yr0000gn/T/review-quality-wx1ngxjg/positive-p1-replay.json",
+  "artifact_write_status": "written",
+  "run_id": "positive-p1-replay"
+}

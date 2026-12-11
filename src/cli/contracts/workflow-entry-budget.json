@@ -14,6 +14,7 @@
     "spec-dogfood": { "skill_md_max_lines": 99, "skill_md_max_bytes": 9278 },
     "spec-explain": { "skill_md_max_lines": 92, "skill_md_max_bytes": 10340 },
     "spec-handoff": { "skill_md_max_lines": 99, "skill_md_max_bytes": 9759 },
+    "spec-harden": { "skill_md_max_lines": 57, "skill_md_max_bytes": 14787 },
     "spec-ideate": { "skill_md_max_lines": 105, "skill_md_max_bytes": 10152 },
     "spec-lfg": { "skill_md_max_lines": 81, "skill_md_max_bytes": 9458 },
     "spec-optimize": { "skill_md_max_lines": 180, "skill_md_max_bytes": 16498 },

@@ -11,6 +11,7 @@ const {
 const { defaultInitPlatforms } = require('./init-args');
 const {
   clearCliVersionReminderCooldown,
+  compareVersions,
 } = require('../version-reminder');
 const { runNpm } = require('../../../scripts/lib/npm-cli.cjs');
 const { resolveUserLanguage } = require('../cli-lang');
@@ -18,7 +19,7 @@ const { detectColorSupport, renderFullArt } = require('../brand');
 const { detectInstallOrigin, resolveInstalledCliPath, resolvePackageCliFromGlobalRoot } = require('../install-origin');
 
 const PACKAGE_NAME = pkg.name;
-const UPGRADE_COMMAND = `npm install -g ${PACKAGE_NAME}@latest --prefer-online`;
+const formatUpgradeCommand = (version) => `npm install -g ${PACKAGE_NAME}@${version} --prefer-online`;
 // 用户旅程文案双语；reason_code、npm 退出码等技术事实保留原文。
 const UPDATE_MESSAGES = {
   zh: {
@@ -28,17 +29,16 @@ const UPDATE_MESSAGES = {
     upgradeFailed: (status) => `升级失败（npm 退出码 ${status}）。`,
     retryManually: (command) => `可手动重试: ${command}`,
     upgradedTo: (name, version) => `✅ ${name} 已升级到 v${version}。`,
-    alreadyLatest: (name, version) => `✅ ${name} 已是最新版本 v${version}（无需升级）。`,
-    upgradeStalled: (name, current, target) => `⚠ ${name} 仍停留在 v${current}，未能升级到上游版本 v${target}（可能命中了 npm 缓存或镜像延迟）。`,
-    retryPinned: (name, target) => `可手动指定版本重试: npm install -g ${name}@${target} --prefer-online`,
-    upgraded: (name) => `✅ ${name} 升级完成。`,
+    alreadyLatest: (name, version) => `✅ ${name} 已符合全局 npm 渠道的最新版本 v${version}（无需升级）。`,
+    targetUnavailable: '无法确认全局 npm 渠道的目标版本，未执行安装或项目刷新。',
+    newerInstalled: (current, target) => `当前版本 v${current} 高于全局 npm 渠道的 v${target}，已跳过更新。`,
+    verificationFailed: (target, actual) => `升级验证失败：目标 v${target}，全局包实际结果为 ${actual}。未刷新项目配置。`,
     refreshSkipped: 'Runtime 刷新：已跳过（无法安全确定刷新范围）。',
     refreshSkippedNoRuntime: 'Runtime 刷新：已跳过（本项目未安装 spec-first runtime assets）。update 只刷新已安装的宿主，不会替你安装新宿主；如需安装请运行 `spec-first init`。',
     refreshSkippedChildRuntimeOnly: (count) => `Runtime 刷新：已跳过（父 workspace 自身未安装 runtime，但有 ${count} 个子仓库各自装有 runtime）。update 不会跨仓库代为安装，请按下方命令逐个刷新。`,
     refreshSkippedStatelessRuntime: (roots) => `Runtime 刷新：已跳过（检测到 ${roots} 目录存在，但其中的 spec-first state.json 缺失，无法确认已安装哪些宿主）。这通常是 init 中断或 state.json 被删除；请按下方命令显式指定宿主重装。`,
     refreshing: (command) => `正在刷新 runtime assets: ${command}`,
-    refreshDegraded: (reason) => `Runtime 刷新：降级（${reason}）。`,
-    refreshDegradedMissingCli: 'Runtime 刷新：降级（升级后在 PATH 上找不到 `spec-first`）。',
+    refreshDegradedMissingCli: 'Runtime 刷新失败：无法启动已验证的全局入口。',
     refreshDegradedExit: (status) => `Runtime 刷新：降级（spec-first init 退出码 ${status}）。`,
     refreshCompleted: 'Runtime 刷新完成。',
     pluginNote1: '注意：如果你是以 Claude Code plugin（而非 npm -g）方式安装 spec-first，',
@@ -51,17 +51,16 @@ const UPDATE_MESSAGES = {
     upgradeFailed: (status) => `Upgrade failed (npm exited with code ${status}).`,
     retryManually: (command) => `You can retry manually with: ${command}`,
     upgradedTo: (name, version) => `✅ ${name} upgraded to v${version}.`,
-    alreadyLatest: (name, version) => `✅ ${name} is already at the latest version v${version} (no upgrade needed).`,
-    upgradeStalled: (name, current, target) => `⚠ ${name} remained at v${current} instead of upgrading to upstream v${target} (likely npm cache or mirror lag).`,
-    retryPinned: (name, target) => `Retry with the pinned version: npm install -g ${name}@${target} --prefer-online`,
-    upgraded: (name) => `✅ ${name} upgraded.`,
+    alreadyLatest: (name, version) => `✅ ${name} is already at the global npm registry's latest version v${version} (no upgrade needed).`,
+    targetUnavailable: 'Could not verify the target version from the global npm registry. Installation and project refresh were skipped.',
+    newerInstalled: (current, target) => `Installed v${current} is newer than the global npm registry's v${target}. Update skipped.`,
+    verificationFailed: (target, actual) => `Upgrade verification failed: expected v${target}, found ${actual}. Project refresh was skipped.`,
     refreshSkipped: 'Runtime refresh: skipped (scope could not be determined safely).',
     refreshSkippedNoRuntime: 'Runtime refresh: skipped (no spec-first runtime assets are installed in this project). update refreshes installed hosts only and never installs a new one — run `spec-first init` to install.',
     refreshSkippedChildRuntimeOnly: (count) => `Runtime refresh: skipped (this parent workspace has no runtime of its own, but ${count} child repo(s) have their own). update never installs across repos — refresh each with the commands below.`,
     refreshSkippedStatelessRuntime: (roots) => `Runtime refresh: skipped (${roots} exist but their spec-first state.json is missing, so the installed host set cannot be confirmed). This usually means init was interrupted or state.json was deleted — reinstall with an explicit host using the commands below.`,
     refreshing: (command) => `Refreshing runtime assets via: ${command}`,
-    refreshDegraded: (reason) => `Runtime refresh: degraded (${reason}).`,
-    refreshDegradedMissingCli: 'Runtime refresh: degraded (`spec-first` was not found on PATH after upgrade).',
+    refreshDegradedMissingCli: 'Runtime refresh failed: could not start the verified global entrypoint.',
     refreshDegradedExit: (status) => `Runtime refresh: degraded (spec-first init exited with code ${status}).`,
     refreshCompleted: 'Runtime refresh completed.',
     pluginNote1: 'Note: if you installed spec-first as a Claude Code plugin (not via npm -g),',
@@ -78,7 +77,7 @@ const UPDATE_MESSAGES = {
  * - 刷新范围只覆盖本项目已安装的宿主。探测不到已装 runtime 时不刷新、不安装,
  *   打印 fallback 命令后仍以 0 退出(升级本身成功);安装是 `spec-first init` 的职责。
  * - 退出码:0=升级成功;或安全跳过仅提供指引(非 npm-global 来源、探测失败或无可刷新目标,0 不代表包已升级);
- *   1=升级失败或刷新已尝试但失败;2=用法错误。
+ *   1=目标查询、包安装、版本验证或刷新失败;2=用法错误。
  */
 async function runUpdate(argv, deps = {}) {
   const args = [...argv];
@@ -95,6 +94,7 @@ async function runUpdate(argv, deps = {}) {
     return 2;
   }
 
+  const resolveTargetVersion = deps.lookupTargetVersion || lookupTargetVersion;
   const runInstall = deps.runInstall || defaultRunInstall;
   const runRuntimeRefresh = deps.runRuntimeRefresh || defaultRunRuntimeRefresh;
   const resolveRuntimeRefresh = deps.resolveRuntimeRefreshCommand || resolveRuntimeRefreshCommand;
@@ -106,11 +106,11 @@ async function runUpdate(argv, deps = {}) {
   ];
 
   // 来源不足时不安装第二份包，也不让旧 CLI 自动刷新项目。
-  const origin = (deps.detectInstallOrigin || detectInstallOrigin)();
+  const origin = (deps.detectInstallOrigin || detectInstallOrigin)({ cwd });
   if (dryRun) {
     console.log(`更新预览（不安装、不刷新）\n安装来源：${origin.origin} (${origin.reason_code})\n当前 CLI：${process.argv[1]} (v${pkg.version})\n工作目录：${cwd}`);
     if (origin.origin === 'npm-global') {
-      const targetVersion = (deps.lookupTargetVersion || lookupTargetVersion)(cwd);
+      const targetVersion = resolveTargetVersion(cwd);
       console.log(`npm latest：${targetVersion || '未知（查询失败）'}`);
       const refresh = resolveRuntimeRefresh(cwd);
       console.log(`项目目录：${refresh?.cwd || cwd}`);
@@ -137,74 +137,65 @@ async function runUpdate(argv, deps = {}) {
   // 更新入口展示完整 logo：版本升级是低频、值得仪式感的时刻。
   console.log(renderFullArt(pkg.version, { useColor: detectColorSupport() }).trimEnd());
   console.log('宿主激活：未验证；包升级与项目投射刷新不证明宿主已加载。');
-  console.log(messages.upgrading(UPGRADE_COMMAND));
-  console.log('');
+  const targetVersion = resolveTargetVersion(cwd);
+  const targetOrder = compareVersions(targetVersion, pkg.version);
+  if (targetOrder === null) {
+    console.error(messages.targetUnavailable);
+    return 1;
+  }
+  if (targetOrder < 0) {
+    console.log(messages.newerInstalled(pkg.version, targetVersion));
+    return 0;
+  }
 
-  const result = runInstall();
+  const needsInstall = targetVersion !== pkg.version;
+  const upgradeCommand = formatUpgradeCommand(targetVersion);
+  if (needsInstall) {
+    console.log(messages.upgrading(upgradeCommand));
+    const result = runInstall(targetVersion, cwd);
+    if (result && result.errorCode === 'ENOENT') {
+      console.error(messages.npmMissing);
+      console.error(messages.npmMissingFix);
+      return 1;
+    }
+    if (!result || result.status !== 0) {
+      const status = result && Number.isInteger(result.status) ? result.status : 1;
+      console.error(messages.upgradeFailed(status));
+      console.error(messages.retryManually(upgradeCommand));
+      return 1;
+    }
+  }
 
-  if (result && result.errorCode === 'ENOENT') {
-    console.error('');
-    console.error(messages.npmMissing);
-    console.error(messages.npmMissingFix);
+  const installedCli = resolveInstalledCli({ cwd });
+  const rootChanged = origin.packageRoot && installedCli?.packageRoot !== origin.packageRoot;
+  const verificationError = !installedCli?.ok || !installedCli.cliPath
+    ? installedCli?.reason_code || 'global-package-cli-unresolved'
+    : rootChanged ? 'global-package-root-changed' : null;
+  if (verificationError || installedCli.version !== targetVersion) {
+    const actual = verificationError || (installedCli.version ? `v${installedCli.version}` : 'global-package-version-unavailable');
+    console.error(messages.verificationFailed(targetVersion, actual));
+    console.error(messages.retryManually(upgradeCommand));
     return 1;
   }
 
-  if (!result || result.status !== 0) {
-    const status = result && Number.isInteger(result.status) ? result.status : 1;
-    console.error('');
-    console.error(messages.upgradeFailed(status));
-    console.error(messages.retryManually(UPGRADE_COMMAND));
-    return status || 1;
-  }
-
-  console.log('');
-  // 升级后解析一次全局安装位置：既用于新版本展示，也供 runtime refresh
-  // 复用（避免重复执行 npm root -g）。
-  const installedCli = resolveInstalledCli();
-  const installedVersion = readInstalledVersion(installedCli && installedCli.cliPath);
-  if (installedVersion && installedVersion === pkg.version) {
-    const upstreamVersion = (deps.lookupTargetVersion || lookupTargetVersion)(cwd);
-    if (upstreamVersion && upstreamVersion !== installedVersion) {
-      console.warn(messages.upgradeStalled(PACKAGE_NAME, installedVersion, upstreamVersion));
-      console.warn(messages.retryPinned(PACKAGE_NAME, upstreamVersion));
-    } else {
-      console.log(messages.alreadyLatest(PACKAGE_NAME, installedVersion));
-    }
-  } else {
-    console.log(installedVersion
-      ? `${messages.upgradedTo(PACKAGE_NAME, installedVersion)} (${pkg.version} → ${installedVersion})`
-      : messages.upgraded(PACKAGE_NAME));
-  }
+  console.log(needsInstall
+    ? `${messages.upgradedTo(PACKAGE_NAME, installedCli.version)} (${pkg.version} → ${installedCli.version})`
+    : messages.alreadyLatest(PACKAGE_NAME, installedCli.version));
   const refresh = resolveRuntimeRefresh(cwd);
   if (!refresh || !Array.isArray(refresh.args)) {
     console.log(resolveRefreshSkippedMessage(messages, refresh));
     printRuntimeRefreshFallback(refresh);
   } else {
-    if (!installedCli || !installedCli.ok || !installedCli.cliPath) {
-      const reasonCode = installedCli && installedCli.reason_code
-        ? installedCli.reason_code
-        : 'global-package-cli-unresolved';
-      console.error('');
-      console.error(messages.refreshDegraded(reasonCode));
-      printRuntimeRefreshFallback(refresh);
-      return 1;
-    }
     console.log(messages.refreshing(formatSpecFirstCommand(refresh.args)));
     const refreshResult = runRuntimeRefresh(refresh.args, {
       cwd: refresh.cwd || cwd,
       cliPath: installedCli.cliPath,
     });
-    if (refreshResult && refreshResult.errorCode === 'ENOENT') {
-      console.error('');
-      console.error(messages.refreshDegradedMissingCli);
-      printRuntimeRefreshFallback(refresh);
-      return 1;
-    }
     if (!refreshResult || refreshResult.status !== 0) {
       const status = refreshResult && Number.isInteger(refreshResult.status) ? refreshResult.status : 1;
       console.error('');
-      console.error(messages.refreshDegradedExit(status));
-      console.error(`包安装步骤已完成，无需重新安装。仅重试项目配置：\n  工作目录：${refresh.cwd || cwd}\n  Node 入口：${installedCli.cliPath}\n  参数：${refresh.args.join(' ')}`);
+      console.error(refreshResult?.errorCode === 'ENOENT' ? messages.refreshDegradedMissingCli : messages.refreshDegradedExit(status));
+      console.error(`已验证全局 CLI 版本 v${installedCli.version}。仅重试项目配置：\n  工作目录：${refresh.cwd || cwd}\n  Node 入口：${installedCli.cliPath}\n  参数：${refresh.args.join(' ')}`);
       return 1;
     }
     console.log(messages.refreshCompleted);
@@ -220,29 +211,13 @@ async function runUpdate(argv, deps = {}) {
   return 0;
 }
 
-// 从已解析的全局 cli 路径（bin/spec-first.js）读安装清单中的新版本号；
-// 纯文件读取、可注入、不重复执行 npm root -g（全局根已由
-// resolveInstalledCliPath 解析一次）。读取失败静默回退旧措辞——
-// 版本展示是增强信息，不构成升级流程的一部分。
-function readInstalledVersion(cliPath, options = {}) {
-  try {
-    if (!cliPath) return '';
-    const readFileSync = options.readFileSync || fs.readFileSync;
-    const manifestPath = path.resolve(path.dirname(path.dirname(cliPath)), 'package.json');
-    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-    return typeof manifest.version === 'string' ? manifest.version : '';
-  } catch (_error) {
-    return '';
-  }
-}
-
 // 默认 install 执行器:跨平台调用 npm,stdio 直通让 npm 进度直达用户。
 // 返回 { status, errorCode },便于测试注入替身。
 // Node >=20.12 (CVE-2024-27980) 拒绝 shell:false 下 spawn `.cmd`,直接 spawn `npm.cmd` 会 EINVAL;
 // 复用仓库既有的 npm CLI JavaScript resolver,统一走 `node npm-cli.js`。
 function lookupTargetVersion(cwd) {
   try {
-    const result = runNpm(['view', '--global', `${PACKAGE_NAME}@latest`, 'version', '--json', '--fetch-retries=0'], { cwd, encoding: 'utf8', timeout: 4000 });
+    const result = runNpm(['view', '--global', `${PACKAGE_NAME}@latest`, 'version', '--json', '--prefer-online', '--fetch-retries=0'], { cwd, encoding: 'utf8', timeout: 4000 });
     if (result.status !== 0 || result.error || result.signal) return '';
     const version = JSON.parse(result.stdout);
     return typeof version === 'string' && /^\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/.test(version) ? version : '';
@@ -251,9 +226,9 @@ function lookupTargetVersion(cwd) {
   }
 }
 
-function defaultRunInstall() {
+function defaultRunInstall(version, cwd) {
   try {
-    const result = runNpm(['install', '-g', `${PACKAGE_NAME}@latest`, '--prefer-online'], { stdio: 'inherit' });
+    const result = runNpm(['install', '-g', `${PACKAGE_NAME}@${version}`, '--prefer-online'], { cwd, stdio: 'inherit' });
     return {
       status: result.status,
       errorCode: result.error ? result.error.code : null,
@@ -521,8 +496,8 @@ function printHelp() {
     '插件、本地、npx、npm link 或未知来源只提供指引，不再静默新增全局副本。',
     '这些来源的项目刷新未尝试；更新原副本后，用更新后的同一副本入口在目标项目运行 init 并预览宿主范围',
     '（本地源码副本：node <本地副本>/bin/spec-first.js init；PATH 上的 spec-first 可能是另一个未更新副本）。',
-    `Runs \`${UPGRADE_COMMAND}\` to upgrade the globally installed spec-first CLI,`,
-    'then runs a fresh `spec-first init` subprocess to refresh this project\'s runtime assets.',
+    `Resolves npm latest and runs \`${formatUpgradeCommand('<version>')}\` when needed.`,
+    'Verifies the installed version before refreshing project runtime assets.',
     'Only hosts already installed in this project are refreshed; update never installs a new host.',
     'If there is nothing to refresh or scope cannot be determined safely, it prints copy-ready',
     'fallback init commands instead of guessing.',
@@ -538,7 +513,7 @@ function printHelp() {
     '  0  upgrade succeeded and runtime refresh completed, or the run safely skipped the upgrade and',
     '     only printed guidance (non-npm-global origin, origin probe failure, or nothing to refresh) —',
     '     exit 0 does not imply the package was upgraded',
-    '  1  upgrade failed or automatic runtime refresh failed',
+    '  1  target lookup, package install, installed-version verification, or runtime refresh failed',
     '  2  usage error (unexpected argument)',
     '',
     'Note: this upgrades the npm-installed spec-first package. If you use spec-first as a',
@@ -559,7 +534,6 @@ module.exports = {
   buildRuntimeRefreshArgsForPlatforms,
   detectInstalledRuntimePlatforms,
   insertInitTargetArgs,
-  readInstalledVersion,
   resolveInstalledCliPath,
   resolvePackageCliFromGlobalRoot,
   resolveRuntimeRefreshCommand,

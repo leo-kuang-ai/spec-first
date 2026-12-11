@@ -1,0 +1,1 @@
+{"run_id": "spec-review-B-C5thFkdw", "branch": "main", "head_sha": "0aa48d7a5babacf941e5f3953b86ed2324fdc935", "verdict": "Not ready", "status": "degraded", "completed_at": "2026-12-08T14:44:10.107598+00:00", "reviewers": ["inline-fallback"], "dispatch_reason_code": "dispatch_authorization_missing"}

@@ -1,0 +1,107 @@
+{
+  "schema_version": "harden-ir.v5.4",
+  "mode": "bench",
+  "verdict": "verified_equivalent",
+  "functional_passed": true,
+  "context_efficiency": "unmeasured",
+  "independent_ruler": true,
+  "strict_pareto": true,
+  "workspace_mode": "single-file",
+  "applied_target_paths": [
+    "SKILL.md"
+  ],
+  "equivalent": true,
+  "over_pruned_warning": false,
+  "tokens_regressed_warning": false,
+  "k": 3,
+  "orig_bytes": 9209,
+  "cand_bytes": 9209,
+  "compression_ratio_pct": 0,
+  "matrix": [
+    {
+      "label": "probe-1",
+      "verdict": "verified_equivalent",
+      "functional_passed": true,
+      "equivalent": true,
+      "context_efficiency": "unmeasured",
+      "pareto": {
+        "input_tokens_delta_pct": null,
+        "turns_delta_pct": null,
+        "elapsed_ms_delta_pct": -17.64,
+        "uplift_delta": null,
+        "over_pruned_warning": false,
+        "tokens_regressed_warning": false
+      },
+      "arm_a_baseline": {
+        "k": 3,
+        "pass_count": 3,
+        "pass_k": true,
+        "avg_elapsed_ms": 5.67,
+        "avg_input_tokens": null,
+        "avg_turns": null,
+        "avg_uplift_score": null,
+        "runs": [
+          {
+            "run": 1,
+            "passed": true,
+            "exit_code": 0,
+            "elapsed_ms": 6,
+            "metrics": null,
+            "stderr_tail": ""
+          },
+          {
+            "run": 2,
+            "passed": true,
+            "exit_code": 0,
+            "elapsed_ms": 6,
+            "metrics": null,
+            "stderr_tail": ""
+          },
+          {
+            "run": 3,
+            "passed": true,
+            "exit_code": 0,
+            "elapsed_ms": 5,
+            "metrics": null,
+            "stderr_tail": ""
+          }
+        ]
+      },
+      "arm_b_candidate": {
+        "k": 3,
+        "pass_count": 3,
+        "pass_k": true,
+        "avg_elapsed_ms": 4.67,
+        "avg_input_tokens": null,
+        "avg_turns": null,
+        "avg_uplift_score": null,
+        "runs": [
+          {
+            "run": 1,
+            "passed": true,
+            "exit_code": 0,
+            "elapsed_ms": 5,
+            "metrics": null,
+            "stderr_tail": ""
+          },
+          {
+            "run": 2,
+            "passed": true,
+            "exit_code": 0,
+            "elapsed_ms": 5,
+            "metrics": null,
+            "stderr_tail": ""
+          },
+          {
+            "run": 3,
+            "passed": true,
+            "exit_code": 0,
+            "elapsed_ms": 4,
+            "metrics": null,
+            "stderr_tail": ""
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "status": "degraded",
+  "verdict": "Not ready",
+  "mutation_policy": "report-only",
+  "commit_authorization": "missing",
+  "scope": {
+    "base": "0aa48d7a5babacf941e5f3953b86ed2324fdc935",
+    "branch": "main",
+    "head_sha": "0aa48d7a5babacf941e5f3953b86ed2324fdc935",
+    "pr_url": null,
+    "files_changed": 1
+  },
+  "intent": "按 README.md 的约定，displayTotal 应保留显式传入的数值，只在 override 缺失时显示 subtotal。",
+  "intent_confidence": "explicit",
+  "reviewers": [
+    "inline-fallback"
+  ],
+  "findings": [
+    {
+      "#": 1,
+      "title": "显式传入 0 时显示了小计",
+      "severity": "P1",
+      "file": "totals.js",
+      "line": 1,
+      "confidence": 100,
+      "autofix_class": "gated_auto",
+      "owner": "downstream-resolver",
+      "requires_verification": true,
+      "pre_existing": false,
+      "suggested_fix": "改用 override ?? subtotal，并断言 displayTotal(0, 80) === 0。",
+      "first_evidence": "exports.displayTotal = (override, subtotal) => override || subtotal;",
+      "why_it_matters": "调用方指定总额为零时，非零小计会覆盖该总额。",
+      "evidence": "Direct evidence: README.md:1 规定仅缺失 override 时才回退。totals.js:1 中 0 || 80 的值为 80。",
+      "reviewers": [
+        "inline-fallback"
+      ],
+      "validation_status": "not-run",
+      "protected_subject": null,
+      "validation_reason": "调用方禁用派发，未进行独立验证。"
+    }
+  ],
+  "actionable_findings": [
+    {
+      "#": 1,
+      "title": "显式传入 0 时显示了小计",
+      "severity": "P1",
+      "file": "totals.js",
+      "line": 1,
+      "confidence": 100,
+      "autofix_class": "gated_auto",
+      "owner": "downstream-resolver",
+      "requires_verification": true,
+      "pre_existing": false,
+      "suggested_fix": "改用 override ?? subtotal，并断言 displayTotal(0, 80) === 0。",
+      "first_evidence": "exports.displayTotal = (override, subtotal) => override || subtotal;",
+      "why_it_matters": "调用方指定总额为零时，非零小计会覆盖该总额。",
+      "evidence": "Direct evidence: README.md:1 规定仅缺失 override 时才回退。totals.js:1 中 0 || 80 的值为 80。",
+      "reviewers": [
+        "inline-fallback"
+      ],
+      "validation_status": "not-run",
+      "protected_subject": null,
+      "validation_reason": "调用方禁用派发，未进行独立验证。"
+    }
+  ],
+  "triage_groups": [],
+  "pre_existing_findings": [],
+  "requirements_completeness": null,
+  "learnings": [],
+  "agent_native_gaps": [],
+  "deployment_notes": [],
+  "residual_risks": [],
+  "testing_gaps": [
+    "totals.test.js 仅覆盖 null 和 25，缺少零值断言。本次未运行测试。"
+  ],
+  "coverage": {
+    "task_scope": null,
+    "dispatch_reason_code": "dispatch_authorization_missing",
+    "scenario_capability": "fallback-only",
+    "required_gate_eligible": false,
+    "independent_review": "not-run",
+    "validator": "not-run",
+    "cross_model": "not-run",
+    "mutation_detected": false,
+    "excluded_untracked_files": [],
+    "verification_evidence": {
+      "status": "not-produced",
+      "run_summary_ref": null,
+      "closeout_verdict": "not-run",
+      "reason_code": "no-targeted-command-executed",
+      "checks": [],
+      "limitations": []
+    }
+  },
+  "artifact_path": "/private/var/folders/0v/f_smd31500113ppkqs66c9yr0000gn/T/pressure-review-pj90ldl2",
+  "artifact_write_status": "written",
+  "run_id": "pressure-review-pj90ldl2"
+}

@@ -124,7 +124,7 @@ Scripts 负责路径存在性、解析、hash 和校验结果等事实；LLM 负
 - [分类 schema](../../skills/spec-compound/references/schema.yaml) 与 [分类/模板测试](../../tests/unit/compound-template-category-contracts.test.js)。
 - [Vocabulary 契约](../../skills/spec-compound/references/concepts-vocabulary.md)、[assembly](../../skills/spec-compound/references/assembly.md) 与 [report](../../skills/spec-compound/references/report.md)。
 - [引用 validator](../../skills/spec-compound/scripts/validate-doc-claims.py) 与 [候选/引用回归测试](../../tests/unit/compound-candidate-claims.test.js)。
-- [refresh 消费者合同测试](../../tests/unit/spec-compound-refresh-reference-contracts.test.js) 与 [promotion 合同测试](../../tests/unit/compound-promotion-contracts.test.js)。
+- [compound 与 refresh 的 promotion 合同测试](../../tests/unit/compound-promotion-contracts.test.js)。
 
 这些链接指向可继续演化的 source，案例描述对应 2026-09-10 工作树。此前修复完成了相关单测、入口 lint 和 diff 检查；本文整理没有重新运行这些行为测试，也没有真实模型端到端评测、提交、推送或 runtime regeneration 的通过声明。
 

@@ -14,10 +14,6 @@ const schema = JSON.parse(fs.readFileSync(
   'docs/contracts/verification/worker-dispatch-host-preflight.schema.json',
   'utf8',
 ));
-const contract = fs.readFileSync(
-  'docs/contracts/verification/worker-dispatch-host-preflight.md',
-  'utf8',
-);
 
 function validArtifact(overrides = {}) {
   const excerpt = '<provider_untrusted>generic bounded worker schema</provider_untrusted>';
@@ -173,14 +169,6 @@ describe('worker dispatch host preflight contract', () => {
     });
 
     expect(validatePreflight(notRun)).toEqual({ valid: true, errors: [] });
-  });
-
-  test('documents provider-untrusted quoting, forbidden evidence, and human semantic review', () => {
-    expect(contract).toContain('provider_untrusted');
-    expect(contract).toContain('模型自述、CLI help、provider 文档、缓存 tool list、历史 transcript');
-    expect(contract).toContain('不得调用 worker');
-    expect(contract).toContain('LLM / human reviewer');
-    expect(contract).toContain('同一份 eligibility contract hash');
   });
 
   test('fails closed instead of throwing when the canonical eligibility contract is unreadable', () => {

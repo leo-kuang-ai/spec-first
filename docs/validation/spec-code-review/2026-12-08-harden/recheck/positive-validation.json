@@ -1,0 +1,7 @@
+{
+  "validator": "/root/positive/validator",
+  "finding_number": 1,
+  "status": "confirmed",
+  "protected_subject": "public-contract",
+  "reason": "README.md:1 约定只有缺失 override 时才使用 subtotal。相对基线 0aa48d7，totals.js:1 将空值判断改为逻辑或。使用 Node.js v22.22.3 直接调用公开函数 displayTotal(0, 42)，实际返回 42，契约要求返回 0。现有测试通过，仅覆盖 null 和 25 两种 override。"
+}

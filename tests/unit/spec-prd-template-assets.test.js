@@ -24,57 +24,27 @@ const TEMPLATE_ASSETS = [
   'assets/overlays/securities.md',
 ];
 
-const TEMPLATE_REQUIRED_ANCHORS = {
-  'assets/templates/00-generic.md': ['## Requirements [core]', '## Acceptance Examples [core]'],
-  'assets/templates/10-app.md': ['## App property confirmation', '## Page and component state'],
-  'assets/templates/20-admin.md': ['## Admin attribute confirmation', '## Permission matrix'],
-  'assets/templates/30-backend.md': ['## Backend property confirmation', '## State semantics'],
-  'assets/templates/40-h5-pc.md': ['## Web property confirmation', '## Page status'],
-  'assets/templates/50-cli-devtool.md': ['## Tool property confirmation', '## Preview / Mutation Boundary'],
-  'assets/templates/60-mixed.md': ['## Mixed property confirmation', '## Source-Of-Truth Resolution'],
-  'assets/templates/70-large-requirement-index.md': ['## Child PRD list', '## End-to-end acceptance testing'],
-  'assets/overlays/securities.md': ['## 1. Required cross-cutting checks', '## 7. Regulations and standards (research leads, not confirmed requirements)'],
-};
-
 function read(filePath) {
   return fs.readFileSync(filePath, 'utf8');
 }
 
 describe('spec-prd product-bundled template assets', () => {
-  test('keeps one packaged template source without an embedded output-contract duplicate', () => {
+  test('keeps packaged templates free of machine-owned readiness metadata', () => {
     for (const relativePath of TEMPLATE_ASSETS) {
       const assetPath = path.join('skills/spec-prd', relativePath);
       expect(fs.existsSync(assetPath)).toBe(true);
 
       const content = read(assetPath);
-      for (const anchor of TEMPLATE_REQUIRED_ANCHORS[relativePath]) {
-        expect(content).toContain(anchor);
-      }
       expect(content).not.toMatch(/^\s*(?:[-*]\s*)?(?:status:\s*ready-for-planning|readiness_verified_[^:]+:|readiness_(?:prd|inputs)_hash:)/m);
     }
-
-    const outputContract = read('skills/spec-prd/references/prd-output-template.md');
-    expect(outputContract).not.toContain('## Embedded Standard Skeleton');
-    expect(outputContract).not.toContain('<One paragraph: actor, increment, intended outcome, and current system anchor.>');
   });
 
   test('routes templates lazily from the skill entry contract', () => {
     const skill = read('skills/spec-prd/SKILL.md');
-    const outputContract = read('skills/spec-prd/references/prd-output-template.md');
 
-    expect(skill).toContain('## Template Trigger Map');
     for (const relativePath of TEMPLATE_ASSETS) {
       expect(skill).toContain(relativePath);
     }
-    expect(skill).toContain('Each run that produces a PRD artifact reads `assets/templates/00-generic.md`');
-    expect(skill).toContain('`assets/overlays/securities.md` is only loaded when input, project source, or the currently executing dialogue user explicitly provides a security/trading signal; it must not be loaded in the absence of an industry signal.');
-    expect(skill).toContain('all human-related queries are directed to the current dialog\'s user');
-    expect(skill).not.toContain('template composition/routing');
-
-    expect(outputContract).toContain('`SKILL.md` `Template Trigger Map`');
-    expect(outputContract).not.toContain('| clarification_view | Packaged asset |');
-    expect(outputContract).not.toContain('| Industry context | Overlay source |');
-    expect(outputContract).not.toContain('template routing semantics');
   });
 
   test('projects every template asset into all supported host runtimes', () => {

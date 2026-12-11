@@ -1,0 +1,10 @@
+PASS tests/unit/spec-code-review-mechanics.test.js (8.951 s)
+PASS tests/unit/spec-code-review-pr-head.test.js
+PASS tests/unit/spec-code-review-peer-runner.test.js
+PASS tests/unit/spec-code-review-contracts.test.js
+
+Test Suites: 4 passed, 4 total
+Tests:       73 passed, 73 total
+Snapshots:   0 total
+Time:        10.107 s
+Ran all test suites within paths "tests/unit/spec-code-review-contracts.test.js", "tests/unit/spec-code-review-mechanics.test.js", "tests/unit/spec-code-review-pr-head.test.js", "tests/unit/spec-code-review-peer-runner.test.js".

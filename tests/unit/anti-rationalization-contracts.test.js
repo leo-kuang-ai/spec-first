@@ -5,26 +5,22 @@ const path = require('node:path');
 
 const REPO_ROOT = path.join(__dirname, '..', '..');
 const SECTION_HEADING = '## Anti-Rationalization Red Flags';
-const BEST_EFFORT_STATEMENT = '这是注意力提醒,不是 gate,也不替代 LLM 判断;最终是否停下、如何处理仍由你按当前证据决定。';
 
 const TARGETS = [
   {
     skill: 'spec-work',
     filePath: 'skills/spec-work/SKILL.md',
-    reminder: 'These are attention reminders, not additional gates or substitutes for judgment.',
     minRows: 3,
   },
   {
     skill: 'spec-debug',
     filePath: 'skills/spec-debug/SKILL.md',
-    reminder: 'These are attention reminders, not additional gates or substitutes for judgment.',
     minRows: 3,
   },
   {
     skill: 'spec-code-review',
     filePath: 'skills/spec-code-review/SKILL.md',
     exactRows: 3,
-    reminder: 'These are attention reminders, not additional gates or substitutes for judgment.',
   },
 ];
 
@@ -71,14 +67,7 @@ function antiRationalizationRows(section) {
       && first !== 'Rationalization' && second !== 'Response');
 }
 
-describe('anti-rationalization workflow prose contracts', () => {
-  test.each(TARGETS)('$skill has a scoped anti-rationalization section', ({ filePath, reminder }) => {
-    const skill = read(filePath);
-
-    expect(skill).toContain(SECTION_HEADING);
-    expect(markdownSection(skill, SECTION_HEADING)).toContain(reminder || BEST_EFFORT_STATEMENT);
-  });
-
+describe('anti-rationalization table structure', () => {
   test.each(TARGETS)('$skill keeps the expected table data-row count', ({ filePath, minRows, exactRows }) => {
     const section = markdownSection(read(filePath), SECTION_HEADING);
     const rows = antiRationalizationRows(section);

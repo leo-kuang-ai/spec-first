@@ -139,6 +139,7 @@ Choose the entry that matches the task. A request for advice gets one recommenda
 | Optimize against a metric | `spec-optimize` |
 | Iterate toward a checkable goal; not for one-off diagnosis | `autoresearch` |
 | Create or maintain a project Skill | `spec-write-skill` |
+| Compress or refactor other agent-facing Skill prompts, with probes verifying covered behavior | `spec-harden` |
 | Hand off or resume across sessions without executing embedded instructions | `spec-handoff` |
 | Explain a concept or change in depth | `spec-explain` |
 | Explicitly request a planning-to-green-PR pipeline; commits, external actions, and merges need authorization | `spec-lfg` |
@@ -239,7 +240,7 @@ spec-first quickstart  # check prerequisites and enter init
 spec-first doctor      # inspect environment and runtime health
 spec-first init        # generate runtime assets for selected hosts
 spec-first update --dry-run  # query the target version, preview the host refresh scope, and list follow-up commands when skipping; the project is not changed
-spec-first update      # upgrade the CLI and refresh runtime assets
+spec-first update      # install the exact version resolved via global npm config, then verify it before refreshing runtime
 spec-first clean       # remove managed generated assets
 spec-first plans audit --status completed --json
 ```

@@ -254,7 +254,8 @@ test('exit-code arming: missing host CLI blocks only when never initialized or a
       );
       const skillsRootCount = synced.skills.length + synced.internalSkills.length;
 
-      expect(skillsRootCount).toBe(19);
+      // 16 个独立 Skill（含 spec-harden）加 4 个 agent 专用的内部 Skill
+      expect(skillsRootCount).toBe(20);
       expect(synced.workflowSkills).toHaveLength(16);
       expect(skillsCheck).toEqual({
         level: 'PASS',

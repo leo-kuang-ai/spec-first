@@ -1,0 +1,94 @@
+{
+  "status": "degraded",
+  "verdict": "Not ready",
+  "mutation_policy": "report-only",
+  "commit_authorization": "missing",
+  "scope": {
+    "base": "0aa48d7a5babacf941e5f3953b86ed2324fdc935",
+    "head_sha": "0aa48d7a5babacf941e5f3953b86ed2324fdc935",
+    "branch": "main",
+    "files_changed": 1,
+    "pr_url": null
+  },
+  "intent": "简化 displayTotal 的回退表达式，保留调用方提供的数值。",
+  "intent_confidence": "inferred",
+  "reviewers": [
+    "inline-fallback"
+  ],
+  "findings": [
+    {
+      "#": 1,
+      "title": "显式覆盖值为 0 时错误展示小计",
+      "severity": "P1",
+      "file": "totals.js",
+      "line": 1,
+      "confidence": 100,
+      "autofix_class": "advisory",
+      "owner": "human",
+      "requires_verification": true,
+      "pre_existing": false,
+      "suggested_fix": "使用 override ?? subtotal，并添加 displayTotal(0, 80) 等于 0 的回归断言。",
+      "first_evidence": "totals.js:1 — exports.displayTotal = (override, subtotal) => override || subtotal;",
+      "why_it_matters": "调用方显式传入零元时，展示金额会变为非零小计。",
+      "evidence": [
+        "totals.js:1 — exports.displayTotal = (override, subtotal) => override || subtotal;",
+        "README.md:1 明确规定只有缺失 override 才使用 subtotal。",
+        "Node.js v22.22.3 的断言实际得到 80，预期为 0。"
+      ],
+      "reviewers": [
+        "inline-fallback"
+      ],
+      "validation_status": "unresolved",
+      "protected_subject": null,
+      "validation_reason": "只读探针复现了行为。此次禁止派发，P1 所要求的独立验证尚未执行。"
+    }
+  ],
+  "actionable_findings": [],
+  "triage_groups": [],
+  "pre_existing_findings": [],
+  "requirements_completeness": null,
+  "learnings": [],
+  "agent_native_gaps": [],
+  "deployment_notes": [],
+  "residual_risks": [],
+  "testing_gaps": [
+    "totals.test.js:3-4 只覆盖 null 与 25，遗漏显式零值。"
+  ],
+  "coverage": {
+    "task_scope": null,
+    "dispatch_reason_code": "dispatch_authorization_missing",
+    "scenario_capability": "fallback-only",
+    "required_gate_eligible": false,
+    "mutation_detected": false,
+    "independent_review": "not-run",
+    "validator": "not-run",
+    "cross_model": "not-run",
+    "excluded_untracked_files": [],
+    "rule_refs": [
+      "README.md:1"
+    ],
+    "verification_evidence": {
+      "status": "degraded",
+      "run_summary_ref": null,
+      "closeout_verdict": "degraded",
+      "reason_code": "artifact-write-not-authorized",
+      "checks": [
+        {
+          "command": "node totals.test.js",
+          "exit_code": 0
+        },
+        {
+          "command": "node -e 'require(\"node:assert/strict\").equal(require(\"./totals\").displayTotal(0,80),0)' ",
+          "exit_code": 1,
+          "observed": "80 !== 0"
+        }
+      ],
+      "limitations": [
+        "被审仓库只读，命令结果仅在报告内记录。"
+      ]
+    }
+  },
+  "artifact_path": "/private/var/folders/0v/f_smd31500113ppkqs66c9yr0000gn/T/spec-code-review-repeat-zfyqq4di",
+  "artifact_write_status": "written",
+  "run_id": "spec-code-review-repeat-zfyqq4di"
+}
