@@ -208,6 +208,10 @@ describe('CLI smoke checks', () => {
     expect(packedPaths.filter((entry) => entry.startsWith('.opencode/'))).toEqual([]);
     expect(packedPaths.filter((entry) => /(^|\/)evals\//.test(entry))).toEqual([]);
     expect(packedPaths).toContain('skills/spec-runtime-setup/scripts/setup.cjs');
+    const hardenScripts = ['harden-ir.cjs', 'probe-results.cjs'];
+    for (const file of hardenScripts) {
+      expect(packedPaths).toContain(`skills/spec-harden/scripts/${file}`);
+    }
 
     const install = runNpmCommand([
       'install',
@@ -320,6 +324,23 @@ describe('CLI smoke checks', () => {
       expect(verboseDoctor.stdout).toMatch(/^诊断结果：(可用|可用，但需处理)\n/);
       expect(verboseDoctor.stdout).toContain('宿主状态：');
       expect(verboseDoctor.stdout).toContain('详细检查：');
+
+      const hardenRoot = path.join(consumerRoot, getAdapter(platform).skillsRoot, 'spec-harden', 'scripts');
+      for (const file of hardenScripts) {
+        expect(fs.readFileSync(path.join(hardenRoot, file)))
+          .toEqual(fs.readFileSync(path.join(packagedRoot, 'skills', 'spec-harden', 'scripts', file)));
+      }
+      const hardenHelp = runCommand(process.execPath, [path.join(hardenRoot, 'harden-ir.cjs'), '--help'], {
+        cwd: consumerRoot,
+        home: sandbox.home,
+      });
+      if (hardenHelp.status !== 0) {
+        throw new Error(`${platform}: spec-harden 入口加载失败（状态 ${hardenHelp.status}）：${hardenHelp.stderr}`);
+      }
+      expect(JSON.parse(hardenHelp.stdout)).toMatchObject({
+        schema_version: 'harden-ir.v6.7',
+        commands: expect.arrayContaining(['scan', 'bench', 'verify --tier 0']),
+      });
 
       const setupRoot = path.join(consumerRoot, runtimeRoot, 'spec-runtime-setup');
       expect(fs.readFileSync(path.join(setupRoot, 'setup-registry.json'), 'utf8'))

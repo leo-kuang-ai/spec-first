@@ -2,8 +2,16 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const yaml = require('js-yaml');
 
 const repoRoot = path.resolve(__dirname, '..', '..');
+const checkoutLongPathEnv = {
+  GIT_CONFIG_COUNT: '1',
+  GIT_CONFIG_KEY_0: 'core.longpaths',
+  GIT_CONFIG_VALUE_0: 'true',
+};
+const isCheckout = (step) => (step.uses || '').startsWith('actions/checkout@');
+const isNodeSetup = (step) => (step.uses || '').startsWith('actions/setup-node@');
 
 function read(relativePath) {
   return fs.readFileSync(path.join(repoRoot, relativePath), 'utf8');
@@ -38,6 +46,39 @@ describe('required CI producers', () => {
     expect(read('README.md')).toContain('actions/workflows/npm-install-matrix.yml');
     expect(read('README.en.md')).toContain('actions/workflows/npm-install-matrix.yml');
     expect(read('README.zh-CN.md')).toContain('actions/workflows/npm-install-matrix.yml');
+  });
+
+  test('Windows 兼容性作业在检出步骤启用长路径，保留完整历史和回放', () => {
+    const workflow = yaml.safeLoad(read('.github/workflows/windows-compatibility.yml'));
+    const job = workflow.jobs.windows;
+    const checkouts = job.steps.filter(isCheckout);
+    expect(checkouts).toHaveLength(1);
+    const [checkout] = checkouts;
+    expect(checkout).toMatchObject({ env: checkoutLongPathEnv, with: { 'fetch-depth': 0 } });
+    expect(checkout.if).toBeUndefined();
+    expect(workflow).not.toHaveProperty('env.GIT_CONFIG_COUNT');
+    expect(job).not.toHaveProperty('env.GIT_CONFIG_COUNT');
+    const nodeSetup = job.steps.findIndex(isNodeSetup);
+    const replay = job.steps.findIndex((step) => step.run?.includes('replay-runtime-contracts.cjs'));
+    expect(nodeSetup).toBeGreaterThan(job.steps.indexOf(checkout));
+    expect(replay).toBeGreaterThan(nodeSetup);
+  });
+
+  test('安装矩阵只在 Windows 检出步骤启用长路径', () => {
+    const workflow = yaml.safeLoad(read('.github/workflows/npm-install-matrix.yml'));
+    const job = workflow.jobs['install-tarball'];
+    const checkouts = job.steps.filter(isCheckout);
+    expect(checkouts).toHaveLength(2);
+    const windows = checkouts.find((step) => step.if === "runner.os == 'Windows'");
+    const other = checkouts.find((step) => step.if === "runner.os != 'Windows'");
+    expect(windows).toMatchObject({ env: checkoutLongPathEnv });
+    expect(other).toBeDefined();
+    expect(other).not.toHaveProperty('env.GIT_CONFIG_COUNT');
+    expect(workflow).not.toHaveProperty('env.GIT_CONFIG_COUNT');
+    expect(job).not.toHaveProperty('env.GIT_CONFIG_COUNT');
+    const nodeSetup = job.steps.findIndex(isNodeSetup);
+    expect(nodeSetup).toBeGreaterThan(job.steps.indexOf(windows));
+    expect(nodeSetup).toBeGreaterThan(job.steps.indexOf(other));
   });
 
   test('release publishing uses the shared npm CLI resolver instead of shell command lookup', () => {
