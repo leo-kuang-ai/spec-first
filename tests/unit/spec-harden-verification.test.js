@@ -3258,6 +3258,32 @@ group('v6.6 U9 热棘轮跟随口径', () => {
     }]);
     expect(followed(v).tokens).toBeLessThan(0);
   });
+
+  test('S7【反例】基线就已引用的二进制范围外文件变大：est_tokens 恒 0，棘轮按字节增长拦下，后缀点名预先引用文件变大', () => {
+    const fx = buildFixture({ entry: `${entryText()}\n\nSee [pack](../../docs/pack.bin).\n`, extraFiles: { 'docs/pack.bin': Buffer.from([0, 1, 2, 3, 4, 5, 6, 7]) } });
+    const base = saveBaseline(fx);
+    expect((base.data.external_entry_refs || []).find((r) => r.path === 'docs/pack.bin')).toMatchObject({ est_tokens: 0 });
+    const grown = Buffer.from([0, ...Array(4103).fill(9)]);
+    fs.writeFileSync(fx.at('docs/pack.bin'), grown);
+    const v = cli(['verify', '--tier', '0', '--repo', fx.repo, '--baseline', base.path, '--ratchet', '--json']);
+    const delta = grown.length - 8;
+    expect(v.status).toBe(1);
+    expect(v.json.errors.some((e) => e === `ratchet_hot_bloat: +0 est_tokens (+${delta} B), 1 pre-referenced file(s) outside the scope grew`)).toBe(true);
+    expect(v.json.hot_external_pre_referenced_delta).toEqual([{ path: 'docs/pack.bin', bytes_delta: delta, est_tokens_delta: 0 }]);
+    expect(v.json.tier_changes.find((t) => t.path === 'docs/pack.bin' && t.kind === 'external_ref_size_changed')).toMatchObject({ bytes_before: 8, bytes_after: grown.length, still_referenced_by_entry: true });
+  });
+
+  test('S8【护栏】台账告警超过 10 条时截断留痕：仍列出前 10 条，另有一条 tier_changes_truncated 点名剩余条数', () => {
+    const fx = buildFixture();
+    const base = saveBaseline(fx);
+    const files = { [ENTRY_REL]: `${goodCut(fx.entry)}\n\n${Array.from({ length: 12 }, (_, i) => `See [d${i}](../../docs/d${i}.md).`).join('\n\n')}\n` };
+    for (let i = 0; i < 12; i++) files[`docs/d${i}.md`] = `# D${i}\n\n${pad(100, 300 + i)}\n`;
+    applyFiles(fx, files);
+    const v = cli(['verify', '--tier', '0', '--repo', fx.repo, '--baseline', base.path, '--ratchet', '--json']);
+    expect({ status: v.status, changes: v.json.tier_changes.length }).toEqual({ status: 1, changes: 12 });
+    expect((v.json.warnings || []).filter((w) => w.startsWith('hot_tier_change: ')).length).toBe(10);
+    expect((v.json.warnings || []).some((w) => w === 'tier_changes_truncated: 2 more tier change(s) are recorded in tier_changes but not listed here')).toBe(true);
+  });
 });
 
 group('v6.6 U11 通过阈值只管基线是否有效', () => {

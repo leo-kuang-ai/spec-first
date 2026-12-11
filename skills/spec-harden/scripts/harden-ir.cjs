@@ -1133,7 +1133,7 @@ function runVerifyTier0({
       const was = baseExternal.get(r.path);
       return { path: r.path, bytes_delta: (r.bytes || 0) - (was.bytes || 0), est_tokens_delta: (r.est_tokens || 0) - (was.est_tokens || 0) };
     }).filter((d) => d.bytes_delta !== 0 || d.est_tokens_delta !== 0);
-    const preReferencedGrown = preReferencedDelta.filter((d) => d.est_tokens_delta > 0);
+    const preReferencedGrown = preReferencedDelta.filter((d) => d.est_tokens_delta > 0 || d.bytes_delta > 0);
     const baseFilesByPath = new Map((base.files || []).map((f) => [f.path, f]));
     // 声明为按需的文件在基线里没有被入口引用，现在被引用了：它实际进了入口路径，按热计入并提醒合同可能已过时
     const routeDecls = routesContract ? Object.values(routesContract.routes) : [];
@@ -1170,7 +1170,8 @@ function runVerifyTier0({
     if (ratchet) {
       // 热棘轮与热压缩率、达标判定同一个口径：入口跟随的范围外文件——新增的与基线就已引用的——都算热上下文。
       // 只看范围内的话，正文挪到范围外再链回的净增长会被放行
-      if ((ratchetOn === 'hot' || ratchetOn === 'both') && baseFollowedTokens > 0 && followedTokens > baseFollowedTokens) {
+      // est_tokens 只量文本：二进制引用的膨胀在 token 上看不见，字节增长同样拦下
+      if ((ratchetOn === 'hot' || ratchetOn === 'both') && (followedTokens > baseFollowedTokens || followedBytes > baseFollowedBytes)) {
         errors.push(`ratchet_hot_bloat: +${hotFollowedTokenDelta} est_tokens (+${hotFollowedByteDelta} B)`
           + `${followedExternalRefs.length > 0 ? `, ${followedExternalRefs.length} newly followed file(s) outside the scanned scope` : ''}`
           + `${preReferencedGrown.length > 0 ? `, ${preReferencedGrown.length} pre-referenced file(s) outside the scope grew` : ''}`);
@@ -1263,6 +1264,8 @@ function runVerifyTier0({
     // 报告的压缩率已经跟随了真实去向；是否合理留给审查者对照台账判断
     tierChanges = buildTierChanges({ base, current });
     tierChanges.slice(0, 10).forEach((t) => warnings.push(describeTierChange(t)));
+    // 截断留痕：没列出来的台账条目不静默，审查者才知道要去 JSON 里看全量
+    if (tierChanges.length > 10) warnings.push(`tier_changes_truncated: ${tierChanges.length - 10} more tier change(s) are recorded in tier_changes but not listed here`);
 
     if (disappearedFiles.length > 0) warnings.push(`disappeared_baseline_files (${disappearedFiles.length}): ${disappearedFiles.slice(0, 6).join(', ')}`);
     if (enforceTarget && meetsTarget === false) errors.push(`target_not_met: ${primaryRatio}% < ${targetRatio}%`);
