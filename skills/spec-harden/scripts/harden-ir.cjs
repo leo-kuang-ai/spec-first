@@ -1,15 +1,17 @@
 #!/usr/bin/env node
 /**
- * harden-ir.cjs (v6.5) — 3D Skill Radar, Hardened Verify, Multi-File Bench & Order-Preserving Section Bisect
+ * harden-ir.cjs (v6.6) — 3D Skill Radar, Hardened Verify, Multi-File Bench & Order-Preserving Section Bisect
  *
  * Zero external dependencies (Node.js >= 20 CommonJS).
  *
  * Output and exit codes (every command):
- *   JSON on stdout with schema_version "harden-ir.v6.5". Exit 0 = passed, 1 = verification failed,
+ *   JSON on stdout with schema_version "harden-ir.v6.6". Exit 0 = passed, 1 = verification failed,
  *   2 = rejected; a rejection names its reason code first (the `error` string, or the first entry of `errors`).
  *   Argument mistakes print JSON on stderr and exit 2. Run with no arguments for the command list.
  *   A baseline is the `--json` output of scan: without `--json` the inventories are counts only, and
  *   such a file is rejected as a baseline. Artifacts from another schema version are rejected by name.
+ *   An input that cannot be read is reported as unreadable_inputs, never skipped. The receipt of a
+ *   bench or bisect run is not signed: sealing recomputes its verdict from the per-run records.
  *   Probe commands run with cwd = a sanitized workspace copy and receive HARDEN_TARGET_FILE (the file
  *   under compression), HARDEN_TARGET_FILES (every touched file present in that arm, joined by the
  *   platform path delimiter), HARDEN_WORKSPACE, HARDEN_OUTPUT_DIR and HARDEN_METRICS_FILE (write
@@ -18,16 +20,28 @@
  * Usage (each command lists only the options it reads; defaults in brackets):
  *   node "$SKILL_DIR/scripts/harden-ir.cjs" scan [--repo <dir>] [--scope <p1,p2>] [--preset spec-first|generic] [--routes <contract.json>] [--json]
  *     Radar over the scope. --json keeps the full inventories (files, code_files, ruler_hashes).
+ *     external_entry_refs (files the entry references outside the scope) and unreadable_inputs (inputs
+ *     that could not be read) are always listed in full. A reference that resolves outside the
+ *     repository is recorded by path only (outside_repo): its size and hash are never read.
  *     --routes applies a routes contract (routes.<skill>.<route>: must_read / on_demand); scan only.
  *   node "$SKILL_DIR/scripts/harden-ir.cjs" verify --tier 0 [--repo <dir>] [--baseline <scan.json>] [--bench-receipt <bench.json>] [--scope <p1,p2>] [--preset spec-first|generic] [--target <70>] [--enforce-target] [--ratchet] [--ratchet-on hot|total|both] [--allow-modified-ruler] [--allow-baseline-ruler-failure] [--allow-pass-regression]
  *     Without --baseline: static checks only. With it: the working tree is compared against the
- *     baseline, and every change must be covered by the bench or bisect receipt in --bench-receipt.
+ *     baseline, and every change must be covered by the bench or bisect receipt in --bench-receipt,
+ *     entry-referenced files outside the scope included. degraded lists accepted escape hatches and
+ *     unbound inputs (receipt_baseline_unbound, external_ref_unbound, overlay_excluded).
+ *     hot_followed_byte_delta / hot_followed_est_tokens_delta carry the followed hot measure that
+ *     --ratchet judges; hot_byte_delta counts the scanned scope only.
  *   node "$SKILL_DIR/scripts/harden-ir.cjs" bench (--orig <f> --cand <f> [--repo <dir> --target-rel <rel>] | --repo <dir> --cand-dir <dir>) --cmd "[label::]<cmd>" [--cmd ...] [--baseline <scan.json>] [--ruler-paths <p1,p2>] [--allow-eval-edits] [--allow-pass-regression] [--k <3>] [--pass-threshold <k>] [--strict-pareto] [--pareto-tolerance <5>] [--timeout-ms <1800000>] [--keep-outputs-dir <dir>] [--overlay-exclude <p1,p2>]
  *     Arm A = the original, arm B = the candidate. --baseline binds arm A to the baseline version
- *     before any probe runs and rejects a working tree that already holds the candidate.
- *     --cmd may repeat; each runs k times per arm. --pass-threshold defaults to --k.
+ *     before any probe runs and rejects a working tree that differs from the scan. The receipt
+ *     records the baseline manifest digest (arm_a.baseline_digest).
+ *     --cmd may repeat; each runs k times per arm. --pass-threshold (default: --k) only decides
+ *     whether a flaky baseline arm stays valid: a candidate passing fewer times than the baseline is
+ *     regressed unless --allow-pass-regression is given. Probe labels must be unique.
+ *     --overlay-exclude that covers a ruler is rejected (overlay_exclude_hits_ruler).
  *   node "$SKILL_DIR/scripts/harden-ir.cjs" bisect --orig <f> --cand <f> --cmd "[label::]<cmd>" [--cmd ...] [--out <f>] [--repo <dir> --target-rel <rel>] [--baseline <scan.json>] [--ruler-paths <p1,p2>] [--allow-eval-edits] [--allow-pass-regression] [--k <3>] [--pass-threshold <k>] [--strict-pareto] [--pareto-tolerance <5>] [--timeout-ms <1800000>] [--overlay-exclude <p1,p2>] [--drill-threshold <1024>] [--max-drill-level <3>]
  *     Section filtering uses single runs; the first full-candidate check and the final check use --k.
+ *     The same label, exclusion and unreadable-input checks as bench apply.
  *   node "$SKILL_DIR/scripts/harden-ir.cjs" audit-gen [--repo <dir>] [--scope <p1,p2>] [--preset spec-first|generic]
  *     Static retest queue for anchored or large files; no probes.
  */
@@ -40,7 +54,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 
-const SCHEMA_VERSION = 'harden-ir.v6.5';
+const SCHEMA_VERSION = 'harden-ir.v6.6';
 const DEFAULT_DRILL_THRESHOLD = 1024;
 const DEFAULT_TIMEOUT_MS = 1800000;
 const DEFAULT_PARETO_TOLERANCE_PCT = 5;
@@ -77,12 +91,21 @@ const todayIso = () => new Date().toISOString().slice(0, 10);
 function readBufferSafe(filePath) {
   try {
     const st = fs.statSync(filePath);
-    if (!st.isFile()) return { ok: false, error: `not_a_file: ${filePath}` };
+    if (!st.isFile()) return { ok: false, code: 'NOT_A_FILE', error: `not_a_file: ${filePath}` };
     return { ok: true, buffer: fs.readFileSync(filePath) };
   } catch (err) {
-    return { ok: false, error: `read_failed: ${filePath} (${String(err.message || err)})` };
+    return { ok: false, code: (err && err.code) || 'READ_FAILED', error: `read_failed: ${filePath} (${String(err.message || err)})` };
   }
 }
+
+// 读不了的输入才需要上报。ENOENT 证明文件不存在（候选目录新增的标尺在工作树里本就不存在）；
+// NOT_A_FILE 是目录一类的非常规文件，没有内容可读，也不是读失败
+const isUnreadableRead = (rf) => !rf.ok && rf.code !== 'ENOENT' && rf.code !== 'NOT_A_FILE';
+
+// 只问是不是普通文件，不读内容
+const isRegularFile = (filePath) => {
+  try { return fs.statSync(filePath).isFile(); } catch { return false; }
+};
 
 function readTextSafe(filePath) {
   const rb = readBufferSafe(filePath);
@@ -123,31 +146,47 @@ function estimateTokens(str) {
   return Math.ceil(ascii / 4 + nonAscii * 1.2);
 }
 
-function assertNoSymlinkEscape(rootDir, targetPath) {
+// 沿仓库内的相对路径逐段检查符号链接，返回第一处问题的种类与文案：悬空的链接，或解析到仓库之外的链接。
+// 没有问题返回 null。路径本身是否落在仓库内由调用方先判断
+function symlinkEscapeProblem(rootDir, rel) {
   const absRoot = fs.realpathSync(path.resolve(rootDir));
-  const rel = path.relative(path.resolve(rootDir), path.resolve(targetPath));
-  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
-    throw new Error(`symlink_escape_blocked: "${targetPath}" outside workspace`);
-  }
   let cur = path.resolve(rootDir);
   for (const part of rel.split(path.sep)) {
     cur = path.join(cur, part);
     if (!fs.existsSync(cur)) {
       try {
-        if (fs.lstatSync(cur).isSymbolicLink()) throw new Error(`symlink_escape_blocked: dangling symlink "${rel}"`);
+        if (fs.lstatSync(cur).isSymbolicLink()) return { kind: 'dangling', message: `dangling symlink "${rel}"` };
       } catch (err) {
-        if (err && err.code !== 'ENOENT') throw err;
+        // ENOTDIR：路径中间的某一段是普通文件，这个路径不可能存在。与不存在同样放过，交给后面读它的那一步处理
+        if (err && err.code !== 'ENOENT' && err.code !== 'ENOTDIR') throw err;
       }
-      break;
+      return null;
     }
     const lst = fs.lstatSync(cur);
     if (lst.isSymbolicLink()) {
       const real = fs.realpathSync(cur);
-      if (real !== absRoot && !real.startsWith(`${absRoot}${path.sep}`)) {
-        throw new Error(`symlink_escape_blocked: symlink "${rel}" resolves outside workspace`);
-      }
+      if (real !== absRoot && !real.startsWith(`${absRoot}${path.sep}`)) return { kind: 'outside', message: `symlink "${rel}" resolves outside workspace` };
     }
   }
+  return null;
+}
+
+// 解析结果落在仓库之外：路径的第一个片段就是 ..（或是绝对路径），
+// 或者仓库内的某一段符号链接解析到了仓库之外。悬空的链接不算：它读不到内容，由断链规则处理
+function resolvesOutsideRepo(repoRoot, targetPath) {
+  const rel = path.relative(path.resolve(repoRoot), path.resolve(targetPath));
+  if (!rel || rel.split(path.sep)[0] === '..' || path.isAbsolute(rel)) return true;
+  const problem = symlinkEscapeProblem(repoRoot, rel);
+  return Boolean(problem) && problem.kind === 'outside';
+}
+
+function assertNoSymlinkEscape(rootDir, targetPath) {
+  const rel = path.relative(path.resolve(rootDir), path.resolve(targetPath));
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
+    throw new Error(`symlink_escape_blocked: "${targetPath}" outside workspace`);
+  }
+  const problem = symlinkEscapeProblem(rootDir, rel);
+  if (problem) throw new Error(`symlink_escape_blocked: ${problem.message}`);
 }
 
 function writeFileAtomic(targetPath, content) {
@@ -520,7 +559,7 @@ function buildTierChanges({ base, current }) {
       const stillRef = isStillReferenced(moved.file);
       removed.push({
         path: bf.path, from_tier: bf.runtime_tier, to_tier: moved.file.runtime_tier || 'external_entry_ref', moved_to: moved.file.path, matched_by: moved.matched_by,
-        still_referenced_by_entry: stillRef, bytes_before: bf.bytes, bytes_after: moved.file.bytes,
+        still_referenced_by_entry: stillRef, bytes_before: bf.bytes, bytes_after: moved.file.bytes || 0,
         kind: stillRef ? 'relocated_still_referenced' : 'relocated_no_longer_referenced',
       });
     } else {
@@ -535,10 +574,21 @@ function buildTierChanges({ base, current }) {
     const was = baseByPath.get(cf.path);
     added.push({ path: cf.path, from_tier: was ? was.runtime_tier : null, to_tier: cf.runtime_tier, moved_to: null, matched_by: null, still_referenced_by_entry: cf.runtime_tier === 'tier2_hot_ref', bytes_before: was ? was.bytes : 0, bytes_after: cf.bytes, kind: 'newly_hot' });
   }
-  const baseExternal = new Set((base.external_entry_refs || []).map((r) => r.path));
+  const baseExternal = new Map((base.external_entry_refs || []).map((r) => [r.path, r]));
+  // 仓库之外的引用没有字节数，台账记 0。一遍遍历分出两种去向，先后顺序与输出保持原样：
+  // 基线没记过的先记 newly_referenced_external，基线记过但大小变了的再记 external_ref_size_changed
+  const newlyExternal = [];
+  const sizeChanged = [];
   for (const r of current.external_entry_refs || []) {
-    if (!baseExternal.has(r.path)) added.push({ path: r.path, from_tier: null, to_tier: 'external_entry_ref', moved_to: null, matched_by: null, still_referenced_by_entry: true, bytes_before: 0, bytes_after: r.bytes, kind: 'newly_referenced_external' });
+    const was = baseExternal.get(r.path);
+    if (!was) {
+      newlyExternal.push({ path: r.path, from_tier: null, to_tier: 'external_entry_ref', moved_to: null, matched_by: null, still_referenced_by_entry: true, bytes_before: 0, bytes_after: r.bytes || 0, kind: 'newly_referenced_external' });
+    } else if ((r.bytes || 0) !== (was.bytes || 0)) {
+      // 跟随口径把这个增量算进了热上下文，大小变化同样上账
+      sizeChanged.push({ path: r.path, from_tier: 'external_entry_ref', to_tier: 'external_entry_ref', moved_to: null, matched_by: null, still_referenced_by_entry: true, bytes_before: was.bytes || 0, bytes_after: r.bytes || 0, kind: 'external_ref_size_changed' });
+    }
   }
+  added.push(...newlyExternal, ...sizeChanged);
   return [...removed, ...added];
 }
 
@@ -592,7 +642,7 @@ function loadRoutesContract(contractPath, repoRoot) {
 }
 
 // routesContract 是 loadRoutesContract 的成功结果（归一后的声明，加上来源路径与哈希），没给合同时为 null
-function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract = null }) {
+function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract = null, contentOverrides = null }) {
   const t0 = Date.now();
   const normalizedScope = normalizeScopePaths(repoRoot, scopePaths);
   // 读不了的目录与文件：不静默跳过，列出来让封存拒绝
@@ -628,7 +678,8 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
   const scanWarnings = [];
   for (const full of mdFiles) {
     const rel = toPosix(path.relative(repoRoot, full));
-    const rf = readInput(full);
+    // 给了替代内容的文件不读磁盘：A 臂身份复核时，目标文件读的是 --orig，工作树里那一份可能已经是候选
+    const rf = contentOverrides && contentOverrides.has(rel) ? { ok: true, buffer: Buffer.from(contentOverrides.get(rel), 'utf8') } : readInput(full);
     if (!rf.ok) continue;
     const content = rf.buffer.toString('utf8');
     const bytes = rf.buffer.length;
@@ -856,8 +907,21 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
   const externalEntryRefs = [];
   for (const rel of [...inScopeEntryHot].sort()) {
     if (mdContents.has(rel)) continue;
-    const rf = readBufferSafe(path.resolve(repoRoot, rel));
-    if (!rf.ok) continue;
+    const abs = path.resolve(repoRoot, rel);
+    // 解析到仓库之外的引用不读内容：大小与哈希对判定没有用处，却把仓库外文件的特征写进了产物。
+    // 不存在的照旧不登记，由断链规则处理
+    if (resolvesOutsideRepo(repoRoot, abs)) {
+      if (!isRegularFile(abs)) continue;
+      externalEntryRefs.push({ path: rel, bytes: null, est_tokens: 0, sha256: null, norm_sha256: null, outside_repo: true });
+      scanWarnings.push(`external_ref_outside_repo: ${rel} resolves outside the repository and is not read; only its path is recorded`);
+      continue;
+    }
+    const rf = readBufferSafe(abs);
+    // 读不了的引用不静默跳过：读不到不等于没有这个引用，登记下来让封存拒绝
+    if (!rf.ok) {
+      if (isUnreadableRead(rf)) noteUnreadable(abs, { code: rf.code });
+      continue;
+    }
     const isText = !rf.buffer.includes(0);
     const text = isText ? rf.buffer.toString('utf8') : '';
     externalEntryRefs.push({ path: rel, bytes: rf.buffer.length, est_tokens: isText ? estimateTokens(text) : 0, sha256: sha256(rf.buffer), norm_sha256: isText ? normContentHash(text) : null });
@@ -1016,13 +1080,22 @@ function runVerifyTier0({
   for (const mf of current.exceptions.malformed) errors.push(`malformed_exception: ${mf.file}`);
   // 读不了的目录与文件：封存看不见里面的输入，不能当作没有变化
   for (const u of current.unreadable_inputs || []) errors.push(`unreadable_inputs: ${u.path} cannot be read (${u.error})`);
+  // 当前扫描干净、基线却带着读不了的条目：那份基线的清单是残缺的，压缩率与棘轮都从残缺的数字算起
+  if (base && (current.unreadable_inputs || []).length === 0) {
+    const unreadableBase = baselineUnreadableError(base, baselinePath);
+    if (unreadableBase) return reject(2, [unreadableBase]);
+  }
 
   let byteDelta = null;
   let hotByteDelta = null;
+  // 跟随口径的热增量：范围内之外，再算上相对基线新被入口引用的范围外文件。与热压缩率同一个口径
+  let hotFollowedByteDelta = null;
+  let hotFollowedTokenDelta = null;
   let compressionRatioPct = null;
   let hotCompressionRatioPct = null;
   let hotCompressionInScopeOnlyPct = null;
   let followedExternalRefs = [];
+  let preReferencedDelta = [];
   let tierChanges = null;
   let meetsTarget = null;
   // Markdown 清单与输入清单都遍历一遍，同一路径只记一次
@@ -1038,14 +1111,20 @@ function runVerifyTier0({
     const baseDup = (base.summary && base.summary.duplicate_wasted_bytes) || 0;
     byteDelta = current.summary.total_bytes - baseBytes;
     hotByteDelta = current.summary.active_hot_bytes - baseHotBytes;
-    const hotTokenDelta = current.summary.active_hot_est_tokens - baseHotTokens;
     if (baseBytes > 0 && current.summary.total_files > 0) {
       compressionRatioPct = Number((((baseBytes - current.summary.total_bytes) * 100) / baseBytes).toFixed(2));
     }
-    // 热口径跟随：当前热文件，加上相对基线新被入口引用的清单外文件（搬去了范围外也算数）。
-    // 基线里就已引用的清单外文件两侧都不计，所以预先挂着的按需文档不会稀释压缩率
-    const baseExternal = new Set((base.external_entry_refs || []).map((r) => r.path));
+    // 热口径跟随：当前热文件，加上当前入口引用的全部清单外文件；基线侧同样加上基线入口已引用的。
+    // 两侧同口径相减：预先挂着的按需文档不稀释压缩率，它变大却会如实计入——
+    // 只看新增跟随的话，正文塞进基线就已引用的文档再胀大，棘轮看不见
+    const baseExternal = new Map((base.external_entry_refs || []).map((r) => [r.path, r]));
     followedExternalRefs = (current.external_entry_refs || []).filter((r) => !baseExternal.has(r.path));
+    const preReferencedRefs = (current.external_entry_refs || []).filter((r) => baseExternal.has(r.path));
+    preReferencedDelta = preReferencedRefs.map((r) => {
+      const was = baseExternal.get(r.path);
+      return { path: r.path, bytes_delta: (r.bytes || 0) - (was.bytes || 0), est_tokens_delta: (r.est_tokens || 0) - (was.est_tokens || 0) };
+    }).filter((d) => d.bytes_delta !== 0 || d.est_tokens_delta !== 0);
+    const preReferencedGrown = preReferencedDelta.filter((d) => d.est_tokens_delta > 0);
     const baseFilesByPath = new Map((base.files || []).map((f) => [f.path, f]));
     // 声明为按需的文件在基线里没有被入口引用，现在被引用了：它实际进了入口路径，按热计入并提醒合同可能已过时
     const routeDecls = routesContract ? Object.values(routesContract.routes) : [];
@@ -1060,19 +1139,32 @@ function runVerifyTier0({
     const onDemandTokens = newlyLinkedOnDemand.reduce((a, f) => a + (f.est_tokens || 0), 0);
     const inScopeHotBytes = current.summary.active_hot_bytes + onDemandBytes;
     const inScopeHotTokens = current.summary.active_hot_est_tokens + onDemandTokens;
-    const followedBytes = inScopeHotBytes + followedExternalRefs.reduce((a, r) => a + (r.bytes || 0), 0);
-    const followedTokens = inScopeHotTokens + followedExternalRefs.reduce((a, r) => a + (r.est_tokens || 0), 0);
-    const hotCutPct = (afterBytes, afterTokens) => ((baseHotTokens > 0 ? baseHotTokens - afterTokens : baseHotBytes - afterBytes) * 100) / (baseHotTokens > 0 ? baseHotTokens : baseHotBytes);
+    const extBytes = (refs) => refs.reduce((a, r) => a + (r.bytes || 0), 0);
+    const extTokens = (refs) => refs.reduce((a, r) => a + (r.est_tokens || 0), 0);
+    // 跟随口径的两侧：基线侧加基线入口已引用的清单外文件，当前侧加当前入口引用的全部清单外文件
+    const baseFollowedBytes = baseHotBytes + extBytes(base.external_entry_refs || []);
+    const baseFollowedTokens = baseHotTokens + extTokens(base.external_entry_refs || []);
+    const followedBytes = inScopeHotBytes + extBytes(current.external_entry_refs || []);
+    const followedTokens = inScopeHotTokens + extTokens(current.external_entry_refs || []);
+    hotFollowedByteDelta = followedBytes - baseFollowedBytes;
+    hotFollowedTokenDelta = followedTokens - baseFollowedTokens;
+    const hotCutPct = (baseTokens, baseBytes, afterBytes, afterTokens) => ((baseTokens > 0 ? baseTokens - afterTokens : baseBytes - afterBytes) * 100) / (baseTokens > 0 ? baseTokens : baseBytes);
     if ((baseHotTokens > 0 || baseHotBytes > 0) && current.summary.total_files > 0) {
-      hotCompressionRatioPct = Number(hotCutPct(followedBytes, followedTokens).toFixed(2));
-      hotCompressionInScopeOnlyPct = Number(hotCutPct(inScopeHotBytes, inScopeHotTokens).toFixed(2));
+      hotCompressionInScopeOnlyPct = Number(hotCutPct(baseHotTokens, baseHotBytes, inScopeHotBytes, inScopeHotTokens).toFixed(2));
+    }
+    if ((baseFollowedTokens > 0 || baseFollowedBytes > 0) && current.summary.total_files > 0) {
+      hotCompressionRatioPct = Number(hotCutPct(baseFollowedTokens, baseFollowedBytes, followedBytes, followedTokens).toFixed(2));
     }
     const primaryRatio = ratchetOn === 'total' ? compressionRatioPct : (hotCompressionRatioPct !== null ? hotCompressionRatioPct : compressionRatioPct);
     meetsTarget = primaryRatio !== null ? primaryRatio >= targetRatio : null;
 
     if (ratchet) {
-      if ((ratchetOn === 'hot' || ratchetOn === 'both') && baseHotTokens > 0 && current.summary.active_hot_est_tokens > baseHotTokens) {
-        errors.push(`ratchet_hot_bloat: +${hotTokenDelta} est_tokens (+${hotByteDelta} B)`);
+      // 热棘轮与热压缩率、达标判定同一个口径：入口跟随的范围外文件——新增的与基线就已引用的——都算热上下文。
+      // 只看范围内的话，正文挪到范围外再链回的净增长会被放行
+      if ((ratchetOn === 'hot' || ratchetOn === 'both') && baseFollowedTokens > 0 && followedTokens > baseFollowedTokens) {
+        errors.push(`ratchet_hot_bloat: +${hotFollowedTokenDelta} est_tokens (+${hotFollowedByteDelta} B)`
+          + `${followedExternalRefs.length > 0 ? `, ${followedExternalRefs.length} newly followed file(s) outside the scanned scope` : ''}`
+          + `${preReferencedGrown.length > 0 ? `, ${preReferencedGrown.length} pre-referenced file(s) outside the scope grew` : ''}`);
       }
       if ((ratchetOn === 'total' || ratchetOn === 'both') && current.summary.total_bytes > baseBytes) {
         errors.push(`ratchet_total_bloat: +${byteDelta} B`);
@@ -1123,12 +1215,24 @@ function runVerifyTier0({
     for (const rp of Object.keys(curRulerHashes)) {
       if (!(rp in baseRulerHashes) && !selfRels.has(rp)) changedOrAddedSet.add(rp);
     }
+    // 入口仍引用的基线范围外文件与范围内文件同等对待：内容变了就必须由收据覆盖。
+    // 不再被引用的不核对，它已退出热口径；仍在引用却读不到的，由下面的必读引用与读不了输入两条处理
+    const curExternalByPath = new Map((current.external_entry_refs || []).map((r) => [r.path, r]));
+    for (const ref of base.external_entry_refs || []) {
+      if (!ref || typeof ref.path !== 'string' || selfRels.has(ref.path)) continue;
+      const cur = curExternalByPath.get(ref.path);
+      if (cur && ref.sha256 && cur.sha256 !== ref.sha256) changedOrAddedSet.add(ref.path);
+    }
     disappearedFiles = [...disappearedSet].sort();
     changedOrAddedFiles = [...changedOrAddedSet].sort();
 
     // 必读引用：候选路径在基线文件集合里、现在解析不了，说明基线存在的必读文件被删或被挪走，阻断。
-    // 其余不解析的引用不阻断：基线就有的汇总成一条告警，相对基线新增的逐条告警，留给审查者判断
-    const baseFileSet = new Set([...(base.files || []), ...(base.code_files || [])].map((f) => f.path));
+    // 其余不解析的引用不阻断：基线就有的汇总成一条告警，相对基线新增的逐条告警，留给审查者判断。
+    // 基线记录的范围外引用也在这个集合里：入口仍要求读取、现在却解析不到的范围外文档，同样是丢了必读文件
+    const baseFileSet = new Set([
+      ...(base.files || []), ...(base.code_files || []),
+      ...(base.external_entry_refs || []).filter((r) => r && typeof r.path === 'string'),
+    ].map((f) => f.path));
     const baseDangling = new Set((base.dangling_directives || []).map((d) => `${d.from}|${d.target}`));
     const mustRead = [];
     const newDangling = [];
@@ -1187,12 +1291,22 @@ function runVerifyTier0({
       const unproven = Object.keys(receipt.arm_a.ruler_hashes || {}).filter((rp) => !Object.prototype.hasOwnProperty.call(base.ruler_hashes || {}, rp));
       if (unproven.length > 0) warnings.push(`baseline_ruler_identity_unproven: arm A used ${unproven.length} ruler(s) the baseline does not record, so their baseline version was never checked: [${unproven.join(', ')}]`);
     }
+    // 收据绑定的是量取时的基线清单。摘要在 A 臂身份复核之后比：身份先不符时，报的是更具体的那条。
+    // 摘要不同即拒绝，原因里不列差异文件：收据只有摘要，差异由两份基线给出
+    const receiptDigest = hasReceipt && receipt.arm_a && typeof receipt.arm_a.baseline_digest === 'string' ? receipt.arm_a.baseline_digest : '';
+    const manifestDigest = hasReceipt && base && receiptDigest ? baselineManifestDigest(base) : '';
+    if (manifestDigest && receiptDigest !== manifestDigest) {
+      return reject(1, [`baseline_manifest_mismatch: the receipt was measured against a different baseline manifest (recorded digest ${receiptDigest.slice(0, 12)}, this baseline ${manifestDigest.slice(0, 12)}); rerun bench or bisect with --baseline pointing at this baseline`]);
+    }
+    // 不带 --baseline 量出的收据绑不到任何清单：不拒绝，但封存如实记为降级
+    if (hasReceipt && base && !receiptDigest) warnings.push('baseline_binding_unproven: the receipt records no baseline digest, so it was measured without --baseline and is not tied to this baseline; rerun bench or bisect with --baseline <baseline.json>');
     // 第三臂结论：候选改写或删除了既有标尺、又有非标尺改动时，收据必须带它。
     // 是否失败按 results 重算，confirmed 为真也算失败：收据自相矛盾时按失败处理
     const thirdArm = hasReceipt && receipt.baseline_ruler_check && typeof receipt.baseline_ruler_check === 'object' ? receipt.baseline_ruler_check : null;
     const thirdResults = Array.isArray(thirdArm && thirdArm.results) ? thirdArm.results : null;
-    const thirdArmFailed = Boolean(thirdArm && thirdArm.confirmed === true)
-      || (thirdResults !== null && thirdResults.length > 0 && thirdResults.some((r) => !r || r.verdict !== 'verified_equivalent'));
+    // 第三臂是否失败：收据自报失败的一律算失败；自报通过的再看各行记下的逐次记录（bench 的结论复算给出，下面并入）。
+    // bisect 没有第三臂
+    let thirdArmFailed = Boolean(thirdArm && thirdArm.confirmed === true);
     const thirdArmSummary = (thirdResults || []).map((r) => `${r && r.label}: ${r && r.verdict}`).join(', ');
     // 改写以收据里 A、B 两臂的标尺哈希不同为准（删除也算）：结论字段可以被改写，两臂记下的哈希改不了。
     // 没有收据（失败或被拒绝的输出被当成收据）或哈希不是对象时按空集处理，由后面的结论、身份与覆盖核对按名拒绝
@@ -1200,9 +1314,12 @@ function runVerifyTier0({
     const armARulers = hasReceipt ? rulerHashesOf(receipt.arm_a) : {};
     const armBRulers = rulerHashesOf(receipt);
     const rewritten = Object.keys(armARulers).filter((rel) => armBRulers[rel] !== armARulers[rel]).sort();
-    // 交付文件逐个等于 A 臂：这是同版对照，证明的是噪声而不是等价
+    // 交付文件逐个等于 A 臂：这是同版对照，证明的是噪声而不是等价。
+    // 与 bench 判两臂相同的条件一致：没有删除才算；入口原样、另有删除是真实的 A/B。
+    // deleted 字段缺失也按没有删除处理：否则把真对照收据的这个字段删掉，就能冒充成等价证明
     const isControlReceipt = hasReceipt && Array.isArray(receipt.files) && receipt.files.length > 0
-      && receipt.files.every((item) => item && typeof item === 'object' && receipt.arm_a.files[normalizeRelPath(item.path)] === item.sha256);
+      && receipt.files.every((item) => item && typeof item === 'object' && receipt.arm_a.files[normalizeRelPath(item.path)] === item.sha256)
+      && (!Array.isArray(receipt.deleted) || receipt.deleted.length === 0);
     if (isControlReceipt) warnings.push('aa_control_receipt: delivered files are byte-identical to arm A; this receipt measures run-to-run noise, not equivalence');
 
     let allMatch = true;
@@ -1223,15 +1340,16 @@ function runVerifyTier0({
       if (allowPassRegression && recDoc.verdict === 'passed_with_pass_regression') {
         warnings.push('accepted_pass_regression: candidate pass_count < baseline pass_count');
       }
-      // 结论字段只是记录，不是依据：按收据里各臂记下的结果重算，对不上就拒绝
-      const recomputed = benchVerdictFromReceipt(recDoc, { rulerRewritten: rewritten.length > 0 });
-      if (recomputed === null) {
-        errors.push('receipt_inconsistent: the bench receipt has no per-arm results to recompute the verdict from; rerun bench with the current script');
+      // 结论字段只是记录，不是依据：按收据里各臂记下的逐次运行重算，对不上就拒绝
+      const recount = benchVerdictFromReceipt(recDoc, { rulerRewritten: rewritten.length > 0 });
+      if (recount.problem) {
+        errors.push(`receipt_inconsistent: ${recount.problem}; rerun bench with the current script`);
         allMatch = false;
-      } else if (recomputed !== recDoc.verdict) {
-        errors.push(`receipt_inconsistent: the receipt says verdict=${recDoc.verdict} but the arm results it records give ${recomputed}; rerun bench with the current script`);
+      } else if (recount.verdict !== recDoc.verdict) {
+        errors.push(`receipt_inconsistent: the receipt says verdict=${recDoc.verdict} but the arm results it records give ${recount.verdict}; rerun bench with the current script`);
         allMatch = false;
       }
+      thirdArmFailed = thirdArmFailed || recount.third.some((v) => v !== null && v !== 'verified_equivalent');
     } else if (recDoc.mode === 'bisect') {
       const okStatus = ['all_cuts_passed', 'bisected_and_repaired', 'candidate_passed_on_retry'].includes(recDoc.status)
         || (allowModifiedRuler && recDoc.status === 'passed_with_modified_ruler');
@@ -1239,10 +1357,19 @@ function runVerifyTier0({
         errors.push(`bisect_receipt_not_verified: status=${recDoc.status}, final_verified=${recDoc.final_verified}`);
         allMatch = false;
       }
-      // 终检记录里有一项没通过或读到了不同的输入，就不是通过：状态字段与记录对不上
+      // 终检记录以逐次运行为准：行数与标签对不上命令清单、汇总与逐次记录矛盾、有一项没通过，都不是通过
       const finalSuite = Array.isArray(recDoc.final_suite) ? recDoc.final_suite : [];
-      if (okStatus && !(finalSuite.length > 0 && finalSuite.every((s) => s && s.inputs_changed !== true && Number(s.pass_count) >= Number(s.pass_threshold)))) {
-        errors.push(`receipt_inconsistent: the receipt says status=${recDoc.status} but its final suite does not record a passing run of every probe; rerun bisect with the current script`);
+      // 没有 verified_receipt 的输出（如 baseline_invalid）到不了这一步的核对：它按不是通过状态处理，后面按空收据拒绝
+      const shape = hasReceipt ? probeRunShape(receipt) : null;
+      let suiteProblem = shape ? rowLabelProblem(finalSuite, receipt.cmds, 'final-suite') : 'the receipt does not record its k or pass_threshold';
+      for (const s of shape && !suiteProblem ? finalSuite : []) {
+        const arm = recountArm(s, shape);
+        if (!arm) suiteProblem = `the per-run records of probe "${s.label}" do not add up to its recorded summary, k or pass_threshold`;
+        else if (s.inputs_changed === true) suiteProblem = `probe "${s.label}" read different workspace inputs across its final runs`;
+        else if (!arm.pass_k) suiteProblem = `probe "${s.label}" passed ${arm.pass_count} of ${arm.k} final run(s)`;
+      }
+      if (okStatus && suiteProblem) {
+        errors.push(`receipt_inconsistent: the receipt says status=${recDoc.status} but its final suite does not record a passing run of every probe (${suiteProblem}); rerun bisect with the current script`);
         allMatch = false;
       }
       // 候选是重试后才通过的：flake 被报告，不算被解决
@@ -1342,7 +1469,9 @@ function runVerifyTier0({
       // 只带着改标尺与非标尺改动的收据，封存自己判断该不该有第三臂，不信收据有没有自报。
       // 缺结论与确认失败分开报，修复路径不同
       const nonRuler = [...receiptFileSet, ...receiptDelSet].filter((p) => !(p in armARulers) && !(p in armBRulers)).sort();
-      if (rewritten.length > 0 && nonRuler.length > 0 && !(thirdArm && thirdArm.checked === true && typeof thirdArm.confirmed === 'boolean' && thirdResults && thirdResults.length > 0)) {
+      // 需要第三臂的收据，每一行结果都必须带着第三臂的逐次记录：删掉失败那一臂的记录，比改汇总数字更直接
+      const rowsWithoutThird = recDoc.mode === 'bench' && Array.isArray(recDoc.matrix) ? recDoc.matrix.filter((m) => !m || !m.arm_c_baseline_rulers) : [];
+      if (rewritten.length > 0 && nonRuler.length > 0 && (rowsWithoutThird.length > 0 || !(thirdArm && thirdArm.checked === true && typeof thirdArm.confirmed === 'boolean' && thirdResults && thirdResults.length > 0))) {
         errors.push(`baseline_ruler_check_missing: the receipt records rewritten rulers [${rewritten.join(', ')}] and non-ruler changes [${nonRuler.join(', ')}] but no third-arm conclusion, so nothing shows the candidate preserves behavior under the baseline rulers; rerun bench with the current script`);
         allMatch = false;
       }
@@ -1360,6 +1489,26 @@ function runVerifyTier0({
       if (allowPassRegression && recDoc.verdict === 'passed_with_pass_regression') degraded.push('pass_regression');
       if (allowModifiedRuler && (rewritten.length > 0 || recDoc.verdict === 'passed_with_modified_ruler' || recDoc.verdict === 'baseline_ruler_failed' || recDoc.status === 'passed_with_modified_ruler')) degraded.push('modified_ruler');
       if (allowBaselineRulerFailure && thirdArmFailed) degraded.push('baseline_ruler_failure');
+      // 收据没有被基线清单绑住：结论只证明交付文件等于收据记下的内容，没证明是在这份基线上量的
+      if (base && !receiptDigest) degraded.push('receipt_baseline_unbound');
+      // 当前入口跟随的范围外文件里，基线没记录过、收据也没交付的那些：探针读得到，这份收据却没有绑定它。
+      // 文件可能在 bench 之后才写进工作树，收据从没量过它
+      const unboundFollowed = followedExternalRefs.filter((r) => !receiptFileSet.has(r.path));
+      if (unboundFollowed.length > 0) {
+        degraded.push('external_ref_unbound');
+        // 仓库外的文件没法经 --cand-dir 交付，哪份收据都绑定不了它：不给交付不了的办法
+        const unbindable = unboundFollowed.filter((r) => r.outside_repo).map((r) => r.path);
+        const deliverable = unboundFollowed.length > unbindable.length;
+        warnings.push(`external_ref_unbound: ${unboundFollowed.length} entry-referenced file(s) outside the scanned scope are newly followed but were neither in the baseline nor delivered by the receipt [${unboundFollowed.map((r) => r.path).join(', ')}]`
+          + `${deliverable ? '; deliver them with --cand-dir and rerun bench' : ''}`
+          + `${unbindable.length > 0 ? `; file(s) outside the repository cannot be bound by any receipt [${unbindable.join(', ')}]` : ''}`);
+      }
+      // 收据记着被排除在探针工作区之外的路径：结论没有覆盖它们
+      const excluded = hasReceipt && Array.isArray(receipt.overlay_exclude) ? receipt.overlay_exclude.filter((p) => typeof p === 'string' && p) : [];
+      if (excluded.length > 0) {
+        degraded.push('overlay_excluded');
+        warnings.push(`overlay_excluded: ${excluded.length} path(s) were kept out of the probe workspace and are not covered by this receipt: [${excluded.join(', ')}]`);
+      }
     }
   }
 
@@ -1398,10 +1547,13 @@ function runVerifyTier0({
       active_hot_est_tokens: current.summary.active_hot_est_tokens,
       byte_delta: byteDelta,
       hot_byte_delta: hotByteDelta,
+      hot_followed_byte_delta: hotFollowedByteDelta,
+      hot_followed_est_tokens_delta: hotFollowedTokenDelta,
       compression_ratio_pct: compressionRatioPct,
       hot_compression_ratio_pct: hotCompressionRatioPct,
       hot_compression_in_scope_only_pct: hotCompressionInScopeOnlyPct,
       hot_external_followed: followedExternalRefs.map((r) => ({ path: r.path, bytes: r.bytes })),
+      hot_external_pre_referenced_delta: preReferencedDelta,
       tier_changes: tierChanges,
       tier_basis: current.tier_basis,
       degraded,
@@ -1699,6 +1851,17 @@ function parseLabeledCmd(raw, idx) {
   return { label: `probe-${idx + 1}`, cmd: raw };
 }
 
+// 探针标签就是输出目录名的开头（<标签>-<臂>-run<n>）：两条探针同一个标签，后一条开跑前会删掉前一条留下的输出目录。
+// 显式标签与默认标签相撞也算。返回第一个重复的标签，没有重复时返回空串
+function duplicateProbeLabel(parsedCmds) {
+  const seen = new Set();
+  for (const { label } of parsedCmds) {
+    if (seen.has(label)) return label;
+    seen.add(label);
+  }
+  return '';
+}
+
 function runProbeSuite(spec, parsedCmds, k, opts = {}) {
   const { shortCircuit = false, passThreshold = k, armLabel = 'run', ...rest } = opts;
   const details = [];
@@ -1873,13 +2036,49 @@ function benchTopVerdict(matrix, { aaControl = false, rulerCheckConfirmed = fals
   return 'verified_equivalent';
 }
 
-// 封存不复用 bench 写下的结论字段：按收据里各臂记下的结果重新算一遍结论。
-// 通过标记由通过次数重新推出，所以只改 pass_k 的收据瞒不过去。臂残缺或没有记录可算时返回 null。
-// 收据是本地文件、没有签名：各臂记录被一致改写的收据拦不住，这里只保证结论与记录自洽
+// 收据记下的每臂该跑几次、几次算通过。命令清单、k 与 pass_threshold 都以 verified_receipt 为准
+function probeRunShape(receipt) {
+  const k = Number(receipt.k);
+  const passThreshold = Number(receipt.pass_threshold);
+  return Number.isInteger(k) && k >= 1 && Number.isInteger(passThreshold) && passThreshold >= 1 ? { k, passThreshold } : null;
+}
+
+// 一臂的汇总（通过次数、通过标记、效率均值）都是它记下的逐次运行的派生：用同一个函数重算一遍，
+// 汇总字段逐个等于重算结果才算自洽。runs 缺失、条数不等于 k、与记录对不上时返回 null
+function recountArm(raw, { k, passThreshold }) {
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.runs) || raw.runs.length !== k) return null;
+  if (raw.runs.some((r) => !r || typeof r !== 'object')) return null;
+  const fresh = summarizeProbe(raw.runs, k, passThreshold);
+  return Object.keys(fresh).every((key) => raw[key] === fresh[key]) ? fresh : null;
+}
+
+// 探针命令清单与结果行逐位对应：第 i 行的标签必须是第 i 条命令解析出的标签。
+// 行数对不上、行残缺或标签不同时返回说明，对得上时返回空串
+function rowLabelProblem(rows, cmds, at) {
+  if (!Array.isArray(cmds) || cmds.length === 0) return 'the receipt does not record its probe list';
+  if (rows.length !== cmds.length) return `the receipt records ${cmds.length} probe command(s) but ${rows.length} ${at} row(s)`;
+  for (const [i, row] of rows.entries()) {
+    if (!row || typeof row !== 'object') return `${at} row ${i + 1} is not a record`;
+    const expected = parseLabeledCmd(String(cmds[i]), i).label;
+    if (row.label !== expected) return `${at} row ${i + 1} is labeled "${row.label}" but command ${i + 1} resolves to label "${expected}"`;
+  }
+  return '';
+}
+
+// 封存不复用 bench 写下的结论字段：按收据里各臂记下的逐次运行重新算一遍结论。
+// 每臂的汇总从逐次记录重算，命令清单、k 与 pass_threshold 以收据为准，结果行与命令逐位对应。
+// 返回 { problem, verdict, third }：problem 非空说明收据残缺或自相矛盾，没有结论可算；
+// third 是每行第三臂按记录重算出的结论，没有第三臂记录的行记 null。
+// 收据是本地文件、没有签名：逐次记录被一致改写的收据拦不住，这里只保证结论、汇总与逐次记录互相自洽
 function benchVerdictFromReceipt(recDoc, { rulerRewritten = false } = {}) {
   const receipt = recDoc.verified_receipt;
   const matrix = Array.isArray(recDoc.matrix) ? recDoc.matrix : null;
-  if (!receipt || typeof receipt !== 'object' || !matrix || matrix.length === 0) return null;
+  const none = (problem) => ({ problem, verdict: null, third: [] });
+  if (!receipt || typeof receipt !== 'object' || !matrix || matrix.length === 0) return none('the bench receipt has no per-arm results to recompute the verdict from');
+  const shape = probeRunShape(receipt);
+  if (!shape) return none('the bench receipt does not record its k or pass_threshold');
+  const labelProblem = rowLabelProblem(matrix, receipt.cmds, 'result');
+  if (labelProblem) return none(labelProblem);
   // 改写标尺以封存自己比出的两臂哈希为准；补丁原样带上的标尺让 bench 记下了 modified_by_candidate，也照它算
   const options = {
     strictPareto: recDoc.strict_pareto === true,
@@ -1887,22 +2086,22 @@ function benchVerdictFromReceipt(recDoc, { rulerRewritten = false } = {}) {
     paretoTolerancePct: Number.isFinite(recDoc.pareto_tolerance_pct) ? recDoc.pareto_tolerance_pct : DEFAULT_PARETO_TOLERANCE_PCT,
     allowPassRegression: receipt.allow_pass_regression === true,
   };
-  const passOf = (raw) => ({ ...raw, pass_k: Number(raw.pass_count) >= Number(raw.pass_threshold) });
   const rows = [];
   for (const m of matrix) {
-    const a = m && m.arm_a_baseline;
-    const b = m && m.arm_b_candidate;
-    if (!a || !b) return null;
+    const a = recountArm(m.arm_a_baseline, shape);
+    const b = recountArm(m.arm_b_candidate, shape);
+    const c = m.arm_c_baseline_rulers ? recountArm(m.arm_c_baseline_rulers, shape) : null;
+    if (!a || !b || (m.arm_c_baseline_rulers && !c)) return none(`the per-run records of probe "${m.label}" do not add up to its recorded summary, k or pass_threshold`);
     // 同一臂各次运行读到不同输入的记录，bench 当时不会出收据
-    if (a.inputs_changed === true || b.inputs_changed === true || (m.arm_c_baseline_rulers && m.arm_c_baseline_rulers.inputs_changed === true)) return 'inputs_changed_during_run';
-    const row = { verdict: evaluateProbePair(passOf(a), passOf(b), options).verdict };
-    if (m.arm_c_baseline_rulers) row.third = evaluateProbePair(passOf(a), passOf(m.arm_c_baseline_rulers)).verdict;
-    rows.push(row);
+    if (a.inputs_changed || b.inputs_changed || (c && c.inputs_changed)) return { problem: '', verdict: 'inputs_changed_during_run', third: [] };
+    rows.push({ verdict: evaluateProbePair(a, b, options).verdict, third: c ? evaluateProbePair(a, c).verdict : null });
   }
-  return benchTopVerdict(rows, {
-    aaControl: receipt.aa_control === true,
-    rulerCheckConfirmed: rows.some((r) => r.third && r.third !== 'verified_equivalent'),
-  });
+  const third = rows.map((r) => r.third);
+  return {
+    problem: '',
+    verdict: benchTopVerdict(rows, { aaControl: receipt.aa_control === true, rulerCheckConfirmed: third.some((v) => v !== null && v !== 'verified_equivalent') }),
+    third,
+  };
 }
 
 // Skill 根（skills/<name>）：bench 与 bisect 由触达路径推出，scan 由扫描范围推出。
@@ -1952,13 +2151,13 @@ function rulersUnderRoot(repoRoot, root, onError = null) {
   return [...found].sort();
 }
 
-// 显式登记的标尺根下的现有文件：登记的是目录时，其下全部文件都算标尺
-function filesUnderExplicitRuler(absRepo, relRoot) {
+// 显式登记的标尺根下的现有文件：登记的是目录时，其下全部文件都算标尺。onError 透传给目录遍历
+function filesUnderExplicitRuler(absRepo, relRoot, onError = null) {
   const full = safeResolveInside(absRepo, relRoot);
   if (!fs.existsSync(full)) return [];
   const st = fs.statSync(full);
   if (st.isFile()) return [toPosix(path.relative(absRepo, full))];
-  return walkFiles(full, { excludeEvals: false, skipGenerated: true }).map((f) => toPosix(path.relative(absRepo, f)));
+  return walkFiles(full, { excludeEvals: false, skipGenerated: true, onError }).map((f) => toPosix(path.relative(absRepo, f)));
 }
 
 // 这次运行用到的标尺根，写进收据：封存据此核对根下现有的标尺都在收据的标尺哈希里
@@ -1976,14 +2175,14 @@ const rulersUnderRulerRoot = (repoRoot, root) => {
 };
 
 // 标尺哈希集合 = 显式登记 ∪ 自动发现 ∪ includePaths（带基线时为基线记录的标尺）∪ 候选触达的标尺。
-// 传 fileOverrides 时按候选内容求哈希（B 臂）；不传时一律读工作树（A 臂）。
+// 传 fileOverrides 时，集合内的覆盖项按给定的内容求哈希（候选臂按候选内容；A 臂只对被 --orig 覆盖的目标文件传），其余一律读工作树。
 function hashRulerPaths(repoRoot, rulerPaths, { fileOverrides = null, deletedRels = null, skillRoots = [], includePaths = [], autoDiscover = true, onError = null } = {}) {
   if (!repoRoot) return {};
   const absRepo = path.resolve(repoRoot);
   const normExplicit = Array.isArray(rulerPaths) ? rulerPaths.filter(Boolean).map(normalizeRelPath) : [];
   const relExplicit = normalizeScopePaths(absRepo, normExplicit);
   const candidates = new Set();
-  for (const rp of normExplicit) for (const rel of filesUnderExplicitRuler(absRepo, rp)) candidates.add(rel);
+  for (const rp of normExplicit) for (const rel of filesUnderExplicitRuler(absRepo, rp, onError)) candidates.add(rel);
   if (autoDiscover) {
     for (const root of autoRulerRoots(absRepo, skillRoots)) for (const rel of rulersUnderRoot(absRepo, root, onError)) candidates.add(rel);
   }
@@ -2000,8 +2199,11 @@ function hashRulerPaths(repoRoot, rulerPaths, { fileOverrides = null, deletedRel
       out[rel] = sha256(fileOverrides.get(rel));
       continue;
     }
-    const rf = readBufferSafe(path.resolve(absRepo, rel));
+    const abs = path.resolve(absRepo, rel);
+    const rf = readBufferSafe(abs);
     if (rf.ok) out[rel] = sha256(rf.buffer);
+    // 读不了的标尺不能被当成不存在：上报给调用方，否则收据会少记一个标尺
+    else if (isUnreadableRead(rf) && onError) onError(abs, { code: rf.code });
   }
   return out;
 }
@@ -2032,6 +2234,57 @@ function readBaselineDoc(baselinePath) {
   return { ok: true, base };
 }
 
+// 基线是在有输入读不了的时候扫出来的：清单残缺，A 臂身份、压缩率与棘轮都无从对照。返回拒绝原因，没有条目时返回空串
+function baselineUnreadableError(base, baselinePath) {
+  const listed = (Array.isArray(base.unreadable_inputs) ? base.unreadable_inputs : []).filter((u) => u && typeof u.path === 'string');
+  if (listed.length === 0) return '';
+  // 每项带上错误码：读不了不只有权限一种原因（路径中间是普通文件、符号链接成环），只说「修权限」会把人引偏
+  return `baseline_unreadable_inputs: baseline "${baselinePath}" was scanned while some inputs could not be read [${listed.map((u) => `${u.path} (${u.error})`).join(', ')}], so its manifest is incomplete; make them readable and rescan with the current script`;
+}
+
+// A 臂与收据的标尺哈希共用一个读失败收集器：读不了的标尺、标尺发现看不进去的目录都不能被当成不存在，否则收据会少记标尺
+function unreadableRulerWatch() {
+  const found = new Map();
+  return {
+    onError: (absPath, err) => { found.set(absPath, String((err && err.code) || err || 'read_failed')); },
+    error: (repoRoot) => (found.size === 0 ? '' : `unreadable_inputs: could not be read while collecting rulers [${[...found].sort().map(([p, code]) => `${toPosix(path.relative(repoRoot, p))} (${code})`).join(', ')}]; make them readable and rerun`),
+  };
+}
+
+// 操作者排除在探针工作区之外的路径里，有没有这次运行要用到的标尺。hashSets 是各臂的标尺哈希，键是仓库相对路径
+function overlayExcludeHitsRuler(overlayExclude, ...hashSets) {
+  const hits = new Set();
+  for (const excluded of overlayExclude) {
+    for (const rulers of hashSets) {
+      for (const rel of Object.keys(rulers || {})) {
+        if (rel === excluded || rel.startsWith(`${excluded}/`)) hits.add(rel);
+      }
+    }
+  }
+  return [...hits].sort();
+}
+
+// 被排除的标尺探针读不到，收据却会把它记成量过的标尺：这样的运行不出具结论
+const overlayExcludeHitsMessage = (overlayExclude, hits) => `overlay_exclude_hits_ruler: --overlay-exclude [${overlayExclude.join(', ')}] keeps ruler(s) [${hits.join(', ')}] out of the probe workspace, so the run would record them as measured without being read; drop the exclusion for these paths`;
+
+// 基线清单摘要：收据靠它认出自己是在哪份基线上量出来的。
+// 只读基线文档记录的四类清单（路径与哈希），不重新扫描：同一棵树扫两次得到同一摘要，不受耗时与时间戳影响。
+// 清单只覆盖扫描范围内的文件、标尺与入口引用到的文件；清单之外的依赖不绑定
+function baselineManifestDigest(base) {
+  const byPath = (items, hashKey) => (Array.isArray(items) ? items : [])
+    .filter((item) => item && typeof item.path === 'string')
+    .map((item) => [item.path, item[hashKey] == null ? '' : String(item[hashKey])])
+    .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  const rulers = Object.entries(base.ruler_hashes && typeof base.ruler_hashes === 'object' ? base.ruler_hashes : {})
+    .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  return sha256(JSON.stringify({
+    files: byPath(base.files, 'sha256'),
+    code_files: byPath(base.code_files, 'sha256'),
+    ruler_hashes: rulers,
+    external_entry_refs: byPath(base.external_entry_refs, 'sha256'),
+  }));
+}
+
 // 探针前核对 A 臂身份：基线清单里的每个文件（触达与否都算）与每个标尺，都必须等于 A 臂实际读到的内容。
 // 降级开关不参与；不符即结构化拒绝，探针一次也不跑。excludePaths：基线文件自己写在范围内时不算工作区的改动。
 function checkArmAIdentity({ base, repoRoot, targetRel = '', origContent = null, origName = '', armARulers = {}, excludePaths = [] }) {
@@ -2049,10 +2302,12 @@ function checkArmAIdentity({ base, repoRoot, targetRel = '', origContent = null,
       const sameName = baseFiles.filter((f) => path.basename(f.path) === origName).map((f) => f.path);
       drifted.push(...(sameName.length > 0 ? sameName : [`${origName || '<orig>'} (no baseline file has this content)`]));
     }
-    return { drifted, targetRel: bound ? bound.path : '', bareWithRulers: baseRulers.length > 0 };
+    // 裸单文件不重扫工作树，也就没有重扫时读不了的输入
+    return { drifted, unreadable: [], targetRel: bound ? bound.path : '', bareWithRulers: baseRulers.length > 0 };
   }
   const scope = Array.isArray(base.scope && base.scope.normalized_paths) ? base.scope.normalized_paths : [];
-  const current = runScan({ repoRoot, scopePaths: scope, preset: (base.scope && base.scope.preset) || 'spec-first' });
+  // 单文件模式 A 臂读到的入口是 --orig 的内容，不是工作树里那一份：重扫按它算引用
+  const current = runScan({ repoRoot, scopePaths: scope, preset: (base.scope && base.scope.preset) || 'spec-first', contentOverrides: targetRel && origContent !== null ? new Map([[targetRel, origContent]]) : null });
   const now = new Map([...(current.files || []), ...(current.code_files || [])].map((f) => [f.path, f.sha256]));
   for (const bf of [...(base.files || []), ...(base.code_files || [])]) {
     if (excludePaths.includes(bf.path)) continue;
@@ -2063,8 +2318,26 @@ function checkArmAIdentity({ base, repoRoot, targetRel = '', origContent = null,
   for (const [rp, h] of Object.entries(base.ruler_hashes || {})) {
     if (armARulers[rp] !== h) drifted.push(`${rp} (ruler)`);
   }
-  return { drifted, targetRel: '' };
+  // 入口引用到的范围外文件也是 A 臂读到的输入，与范围内文件同等对待，只比基线记录过的路径。
+  // A 臂的入口就是基线那一版，基线记录的引用它都还在读：当前清单里找不到，就是解析不了了（被删、换成了目录）。
+  // 不去看断链与解析不了的指令清单：断链清单最多列 20 条，被挤满时分不清是哪一条
+  const nowExternal = new Map((current.external_entry_refs || []).map((r) => [r.path, r]));
+  // 重扫时读不了的输入：清单比较看不到读不了的文件，单列出来让调用方按 unreadable_inputs 拒绝
+  const unreadable = (Array.isArray(current.unreadable_inputs) ? current.unreadable_inputs : []).filter((u) => u && typeof u.path === 'string');
+  for (const ref of Array.isArray(base.external_entry_refs) ? base.external_entry_refs : []) {
+    if (!ref || typeof ref.path !== 'string' || excludePaths.includes(ref.path)) continue;
+    const cur = nowExternal.get(ref.path);
+    if (cur) {
+      if (ref.sha256 != null && cur.sha256 !== ref.sha256) drifted.push(`${ref.path} (entry-referenced)`);
+    } else if (!unreadable.some((u) => u.path === ref.path)) {
+      drifted.push(`${ref.path} (entry-referenced, no longer resolves)`);
+    }
+  }
+  return { drifted, unreadable, targetRel: '' };
 }
+
+// A 臂身份复核时重扫工作树，读不了的输入在这里点名
+const rescanUnreadableMessage = (unreadable) => `unreadable_inputs: could not be read while rescanning the working tree to check arm A against the baseline [${unreadable.map((u) => `${u.path} (${u.error})`).join(', ')}]; make them readable and rerun`;
 
 // 裸单文件的漂移是另一回事：单文件工作区本来就带不上标尺，说「工作树变了」会把人引去查仓库
 const identityMismatch = (drifted, { bareWithRulers = false } = {}) => (bareWithRulers
@@ -2097,6 +2370,9 @@ function runBench({
   if (!cmds || cmds.length === 0) return reject('invalid_arguments: at least one --cmd is required');
   const parsedCmds = cmds.map((raw, idx) => parseLabeledCmd(raw, idx));
   if (parsedCmds.some((c) => !c.cmd || !c.cmd.trim())) return reject('invalid_arguments: empty --cmd is not allowed');
+  // 排在任何基线读取与探针之前：重复的标签会让两条探针共用输出目录
+  const repeatedLabel = duplicateProbeLabel(parsedCmds);
+  if (repeatedLabel) return reject(`invalid_arguments: duplicate probe label "${repeatedLabel}"`);
   const isPatchSet = Boolean(candDir);
   if (isPatchSet && !overlayRepo) return reject('invalid_arguments: --cand-dir requires --repo <dir>');
   if (!isPatchSet && (!origPath || !candPath)) return reject('invalid_arguments: provide (--orig & --cand) or (--repo & --cand-dir)');
@@ -2107,6 +2383,9 @@ function runBench({
     const bl = readBaselineDoc(baselinePath);
     if (!bl.ok) return reject(bl.error);
     base = bl.base;
+    // 基线自带读不了的输入：清单残缺，开跑前就拒绝
+    const unreadableBase = baselineUnreadableError(base, baselinePath);
+    if (unreadableBase) return reject(unreadableBase);
   }
   const baseRulers = base ? Object.keys(base.ruler_hashes || {}) : [];
 
@@ -2121,6 +2400,12 @@ function runBench({
   let patchTargetRel = '';
   let rewrittenRulers = [];
   let nonRulerTouched = [];
+  // A 臂与收据的标尺哈希共用一个收集器：读不了的标尺不当成不存在，一出现就在探针之前拒绝
+  const rulerWatch = unreadableRulerWatch();
+  const assertRulersReadable = () => {
+    const hit = rulerWatch.error(overlayRepo);
+    if (hit) throw new RejectedError(hit);
+  };
   try {
     if (isPatchSet) {
       const ps = loadCandDir(overlayRepo, candDir, { allowEvalEdits, rulerPaths });
@@ -2142,10 +2427,13 @@ function runBench({
         if (rf.ok) armA.files[rel] = sha256(rf.buffer);
       }
       // A 臂的标尺集合带上被触达的既有标尺：只命中路径规则、不在自动发现范围内的规则文件也要能看出「被改写」
-      armA.ruler_hashes = hashRulerPaths(overlayRepo, rulerPaths, { skillRoots, includePaths: [...baseRulers, ...ps.rulerTouched] });
+      armA.ruler_hashes = hashRulerPaths(overlayRepo, rulerPaths, { skillRoots, includePaths: [...baseRulers, ...ps.rulerTouched], onError: rulerWatch.onError });
+      // 排在身份复核之前：读不了的标尺否则会被报成内容变了
+      assertRulersReadable();
       if (base) {
-        const { drifted } = checkArmAIdentity({ base, repoRoot: overlayRepo, armARulers: armA.ruler_hashes, excludePaths: pathsInsideRepo(overlayRepo, [baselinePath]) });
+        const { drifted, unreadable } = checkArmAIdentity({ base, repoRoot: overlayRepo, armARulers: armA.ruler_hashes, excludePaths: pathsInsideRepo(overlayRepo, [baselinePath]) });
         if (drifted.length > 0) return reject(identityMismatch(drifted));
+        if (unreadable.length > 0) return reject(rescanUnreadableMessage(unreadable));
       }
       armsIdentical = ps.deletedRels.size === 0 && ps.touched.every((rel) => ps.fileOverrides.has(rel) && armA.files[rel] === sha256(ps.fileOverrides.get(rel)));
       verifiedReceipt = {
@@ -2158,11 +2446,13 @@ function runBench({
           deletedRels: allowEvalEdits ? ps.deletedRels : null,
           skillRoots,
           includePaths: baseRulers,
+          onError: rulerWatch.onError,
         }),
         ruler_roots: rulerRootsOf(overlayRepo, rulerPaths, skillRoots),
         files: [...ps.fileOverrides.entries()].map(([p, body]) => ({ path: p, sha256: sha256(body), bytes: byteLen(body) })),
         deleted: [...ps.deletedRels].sort(),
       };
+      assertRulersReadable();
       // 改写以 A、B 两臂的标尺哈希不同为准，删除也算；候选里原样带上的标尺不算改写
       rewrittenRulers = Object.keys(armA.ruler_hashes).filter((rel) => verifiedReceipt.ruler_hashes[rel] !== armA.ruler_hashes[rel]).sort();
       nonRulerTouched = ps.touched.filter((rel) => !ps.rulerTouched.includes(rel));
@@ -2197,11 +2487,14 @@ function runBench({
       const candC = candRf.content;
       origBytes = byteLen(origC); candBytes = byteLen(candC);
       const skillRoots = skillRootsOfPaths([targetRel]);
-      armA.ruler_hashes = overlayRepo ? hashRulerPaths(overlayRepo, rulerPaths, { skillRoots, includePaths: baseRulers }) : {};
+      // 目标文件本身是标尺时，A 臂读到的是被 --orig 覆盖的那一份：按 --orig 的内容算哈希，身份复核才比的是 A 臂实际跑的判据
+      armA.ruler_hashes = overlayRepo ? hashRulerPaths(overlayRepo, rulerPaths, { skillRoots, includePaths: baseRulers, fileOverrides: allowEvalEdits && targetRel ? new Map([[targetRel, origC]]) : null, onError: rulerWatch.onError }) : {};
+      assertRulersReadable();
       let appliedRel = targetRel || 'SKILL.md';
       if (base) {
-        const { drifted, targetRel: boundRel, bareWithRulers } = checkArmAIdentity({ base, repoRoot: overlayRepo, targetRel, origContent: origC, origName: path.basename(origPath), armARulers: armA.ruler_hashes, excludePaths: overlayRepo ? pathsInsideRepo(overlayRepo, [baselinePath]) : [] });
+        const { drifted, unreadable, targetRel: boundRel, bareWithRulers } = checkArmAIdentity({ base, repoRoot: overlayRepo, targetRel, origContent: origC, origName: path.basename(origPath), armARulers: armA.ruler_hashes, excludePaths: overlayRepo ? pathsInsideRepo(overlayRepo, [baselinePath]) : [] });
         if (drifted.length > 0) return reject(identityMismatch(drifted, { bareWithRulers }));
+        if (unreadable.length > 0) return reject(rescanUnreadableMessage(unreadable));
         // 裸单文件没有 --target-rel：收据沿用基线里按内容绑定到的那个文件的路径，封存才对得上
         if (!targetRel) appliedRel = boundRel;
       }
@@ -2220,15 +2513,23 @@ function runBench({
           fileOverrides: allowEvalEdits && targetRel ? new Map([[targetRel, candC]]) : null,
           skillRoots,
           includePaths: baseRulers,
+          onError: rulerWatch.onError,
         }) : {},
         ruler_roots: overlayRepo ? rulerRootsOf(overlayRepo, rulerPaths, skillRoots) : [],
         files: [{ path: appliedRel, sha256: sha256(candC), bytes: candBytes }],
         deleted: [],
       };
+      assertRulersReadable();
     }
   } catch (err) {
     return reject(err instanceof RejectedError ? err.message : unexpectedMessage('bench', err));
   }
+  // 检查集合是这次运行两次标尺哈希的键：A 臂的（含候选触达的标尺）与候选臂的（写进收据）
+  const excludedRulers = overlayExcludeHitsRuler(overlayExclude, armA.ruler_hashes, verifiedReceipt.ruler_hashes);
+  if (excludedRulers.length > 0) return reject(overlayExcludeHitsMessage(overlayExclude, excludedRulers));
+  // 收据记下操作者给的排除清单，封存据此披露「有输入没进探针的工作区」。
+  // --keep-outputs-dir 落在仓库内时的内部排除只加在各臂的 spec 上，不进收据；没有仓库可拷贝时排除不起作用，也不记
+  verifiedReceipt.overlay_exclude = overlayRepo ? [...overlayExclude] : [];
   // 两臂相同：带基线时 A 臂已证明等于基线，这是合法的同版对照（量噪声），放行并标注；否则没有可比较的改动。
   if (armsIdentical && !base) {
     return reject('identical_arms: the candidate is byte-identical to the original on every touched path, so there is nothing to compare; pass --baseline to run it as a same-version noise control');
@@ -2260,6 +2561,8 @@ function runBench({
   const hasInvalid = matrix.some((m) => m.verdict === 'baseline_invalid');
   const hasPassReg = matrix.some((m) => m.verdict === 'passed_with_pass_regression');
   verifiedReceipt.arm_a = armA;
+  // 带基线时把基线清单的摘要写进收据：封存据此认出这份收据是不是在眼前这份基线上量的
+  if (base) armA.baseline_digest = baselineManifestDigest(base);
   if (aaControl) verifiedReceipt.aa_control = true;
   if (hasPassReg) verifiedReceipt.allow_pass_regression = true;
   verifiedReceipt.unproven_rulers = unprovenRulers;
@@ -2617,6 +2920,9 @@ function runBisect({
   if (parsedCmds.some((c) => !c.cmd || !c.cmd.trim())) {
     return rejectBisect('invalid_arguments: empty --cmd is not allowed');
   }
+  // 与 bench 同一规则，同样排在基线读取之前
+  const repeatedLabel = duplicateProbeLabel(parsedCmds);
+  if (repeatedLabel) return rejectBisect(`invalid_arguments: duplicate probe label "${repeatedLabel}"`);
   const origRf = readTextSafe(path.resolve(origPath));
   if (!origRf.ok) return { exitCode: 2, output: { schema_version: SCHEMA_VERSION, mode: 'bisect', status: 'rejected', error: origRf.error } };
   const candRf = readTextSafe(path.resolve(candPath));
@@ -2632,31 +2938,53 @@ function runBisect({
     const bl = readBaselineDoc(baselinePath);
     if (!bl.ok) return rejectBisect(bl.error);
     base = bl.base;
+    // 基线自带读不了的输入：清单残缺，开跑前就拒绝
+    const unreadableBase = baselineUnreadableError(base, baselinePath);
+    if (unreadableBase) return rejectBisect(unreadableBase);
   }
   const rulerOptions = { skillRoots: skillRootsOfPaths([targetRel]), includePaths: base ? Object.keys(base.ruler_hashes || {}) : [] };
-  const armARulers = overlayRepo ? hashRulerPaths(overlayRepo, rulerPaths, rulerOptions) : {};
+  // A 臂与收据的标尺哈希共用一个收集器：读不了的标尺不当成不存在。A 臂算完就查，排在身份复核之前。
+  // 目标文件本身是标尺时，A 臂读到的是被 --orig 覆盖的那一份：按 --orig 的内容算哈希
+  const rulerWatch = unreadableRulerWatch();
+  const armARulers = overlayRepo ? hashRulerPaths(overlayRepo, rulerPaths, { ...rulerOptions, fileOverrides: bisectRulerModified ? new Map([[targetRel, origContent]]) : null, onError: rulerWatch.onError }) : {};
+  const unreadableRulers = rulerWatch.error(overlayRepo);
+  if (unreadableRulers) return rejectBisect(unreadableRulers);
+  // 候选臂的标尺集合是 A 臂的加上修复后的目标文件：目标文件本身是标尺时它多出这一个键
+  const excludedRulers = overlayExcludeHitsRuler(overlayExclude, armARulers, bisectRulerModified ? { [targetRel]: '' } : {});
+  if (excludedRulers.length > 0) return rejectBisect(overlayExcludeHitsMessage(overlayExclude, excludedRulers));
   let appliedRel = targetRel || 'SKILL.md';
   if (base) {
-    const { drifted, targetRel: boundRel, bareWithRulers } = checkArmAIdentity({ base, repoRoot: overlayRepo, targetRel, origContent, origName: path.basename(origPath), armARulers, excludePaths: overlayRepo ? pathsInsideRepo(overlayRepo, [baselinePath]) : [] });
+    const { drifted, unreadable, targetRel: boundRel, bareWithRulers } = checkArmAIdentity({ base, repoRoot: overlayRepo, targetRel, origContent, origName: path.basename(origPath), armARulers, excludePaths: overlayRepo ? pathsInsideRepo(overlayRepo, [baselinePath]) : [] });
     if (drifted.length > 0) return rejectBisect(identityMismatch(drifted, { bareWithRulers }));
+    if (unreadable.length > 0) return rejectBisect(rescanUnreadableMessage(unreadable));
     // 裸单文件没有 --target-rel：收据沿用基线里按内容绑定到的那个文件的路径，封存才对得上
     if (!targetRel) appliedRel = boundRel;
   }
   // bisect 没有同版对照的用法：两臂相同就没有可筛选的改动，带不带基线都拒绝
   if (origContent === candContent) return rejectBisect('identical_arms: --orig and --cand are byte-identical, so there is no change to bisect');
   const armA = { files: { [appliedRel]: sha256(origContent) }, ruler_hashes: armARulers };
+  // 与 bench 同一个字段：封存据此认出这份收据是不是在眼前这份基线上量的
+  if (base) armA.baseline_digest = baselineManifestDigest(base);
   // 两处收据只有最终内容不同：候选直接通过时是候选全文，修复之后是修复稿
-  const receiptFor = (finalText) => ({
-    timestamp: new Date().toISOString(),
-    k,
-    pass_threshold: passThreshold,
-    cmds,
-    ruler_hashes: overlayRepo ? hashRulerPaths(overlayRepo, rulerPaths, { ...rulerOptions, fileOverrides: bisectRulerModified ? new Map([[targetRel, finalText]]) : null }) : {},
-    ruler_roots: overlayRepo ? rulerRootsOf(overlayRepo, rulerPaths, rulerOptions.skillRoots) : [],
-    files: [{ path: appliedRel, sha256: sha256(finalText), bytes: byteLen(finalText) }],
-    deleted: [],
-    arm_a: armA,
-  });
+  const receiptFor = (finalText) => {
+    const rulers = overlayRepo ? hashRulerPaths(overlayRepo, rulerPaths, { ...rulerOptions, fileOverrides: bisectRulerModified ? new Map([[targetRel, finalText]]) : null, onError: rulerWatch.onError }) : {};
+    // 探针已经跑过：这时才发现读不了的标尺，收据照样不能出具
+    const hit = rulerWatch.error(overlayRepo);
+    if (hit) throw new RejectedError(hit);
+    return {
+      timestamp: new Date().toISOString(),
+      k,
+      pass_threshold: passThreshold,
+      cmds,
+      ruler_hashes: rulers,
+      ruler_roots: overlayRepo ? rulerRootsOf(overlayRepo, rulerPaths, rulerOptions.skillRoots) : [],
+      files: [{ path: appliedRel, sha256: sha256(finalText), bytes: byteLen(finalText) }],
+      deleted: [],
+      // 与 bench 同一个字段：操作者给的排除清单
+      overlay_exclude: overlayRepo ? [...overlayExclude] : [],
+      arm_a: armA,
+    };
+  };
 
   try {
   // 同一臂各次运行读到的工作区不一致：这次筛选没有量到同一批输入，不出具结论
