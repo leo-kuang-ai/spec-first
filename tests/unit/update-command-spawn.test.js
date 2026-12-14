@@ -635,4 +635,34 @@ describe('spec-first update exits 0 and spawns no init when there is nothing to 
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  test('renders English dry-run preview labels when user language is en', async () => {
+    const { update } = loadUpdateWithSpawnSpy();
+    const output = captureOutput();
+    let exitCode;
+    try {
+      exitCode = await update.runUpdate(['--dry-run'], {
+        detectInstallOrigin: () => ({ origin: 'npm-global', reason_code: 'fixture' }),
+        lookupTargetVersion: () => currentVersion,
+        resolveRuntimeRefreshCommand: () => ({
+          args: ['init', '--claude', '-y'],
+          cwd: '/workspace',
+        }),
+        resolveLang: () => 'en',
+      });
+    } finally {
+      output.restore();
+    }
+
+    const stdout = output.stdout.join('\n');
+    expect(exitCode).toBe(0);
+    expect(stdout).toContain('Update preview (no install, no refresh)');
+    expect(stdout).toContain('Install origin: npm-global (fixture)');
+    expect(stdout).toContain('Current CLI:');
+    expect(stdout).toContain('Working directory:');
+    expect(stdout).toContain(`npm latest: ${currentVersion}`);
+    expect(stdout).toContain('Project directory: /workspace');
+    expect(stdout).toContain('Planned command: spec-first init --claude -y');
+    expect(stdout).not.toMatch(/[\u4e00-\u9fff]/);
+  });
 });

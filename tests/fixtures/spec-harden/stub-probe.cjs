@@ -108,7 +108,16 @@ if (spec.example) {
 }
 
 if (process.env.HARDEN_METRICS_FILE) {
-  fs.writeFileSync(process.env.HARDEN_METRICS_FILE, JSON.stringify({ input_tokens: Math.ceil(Buffer.byteLength(target, 'utf8') / 4), turns: 1 }));
+  const metricsByRun = spec.metrics_by_run || {};
+  const runName = path.basename(process.env.HARDEN_OUTPUT_DIR || '');
+  const hasRunMetrics = Object.prototype.hasOwnProperty.call(metricsByRun, runName);
+  const metrics = hasRunMetrics ? metricsByRun[runName] : undefined;
+  if (!hasRunMetrics || metrics !== null) {
+    fs.writeFileSync(process.env.HARDEN_METRICS_FILE, JSON.stringify(metrics || {
+      input_tokens: Math.ceil(Buffer.byteLength(target, 'utf8') / 4),
+      turns: 1,
+    }));
+  }
 }
 if (process.env.HARDEN_OUTPUT_DIR) {
   try { fs.writeFileSync(path.join(process.env.HARDEN_OUTPUT_DIR, 'stub-output.txt'), fails.join(',') || 'PASS\n'); } catch { /* 输出目录不可写不影响判定 */ }

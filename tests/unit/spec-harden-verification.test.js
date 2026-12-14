@@ -6,6 +6,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { evaluateProbePair } = require('../../skills/spec-harden/scripts/probe-results.cjs');
 const {
   SCRIPT, ir, ENTRY_REL, SCOPE, FM, GUARD, DENIAL, MARK_FORMAT, MARK_CLOSEOUT, OUTPUT_LINK,
   BACKTICK_DIRECTIVE, PLAIN_DIRECTIVE, ADV_LINK_IN, ADV_LINK_OUT, CHECK_SH, WEAK_CHECK, STRONG_CHECK, JUDGE_STRONG,
@@ -33,6 +34,458 @@ group('U1 夹具健全性与套件护栏', () => {
     write(fx.skill, goodCut(fx.entry));
     const v = verify(fx, base.path, saveReceipt(r));
     expect({ status: v.status, errors: errorText(v) }).toEqual({ status: 0, errors: '' });
+  });
+});
+
+group('Delivery checks across commands', () => {
+  test('audit-gen counts all eligible files before limiting the queue to 25', () => {
+    const extraFiles = Object.fromEntries(Array.from({ length: 25 }, (_, i) => [`skills/foo/references/${i}.md`, pad(8300 + i, i + 1)]));
+    const fx = buildFixture({ entry: entryText({ anchors: true }), extraFiles });
+    const audit = cli(['audit-gen', '--repo', fx.repo, ...SCOPE]);
+    expect(audit.status).toBe(0);
+    expect(audit.json.retest_queue).toHaveLength(25);
+    expect(audit.json.total_candidates).toBe(26);
+  });
+
+  test('audit-gen keeps a small anchored entry ahead of larger unanchored files', () => {
+    const extraFiles = Object.fromEntries(Array.from({ length: 25 }, (_, i) => [`skills/foo/references/${i}.md`, pad(8300, i + 1)]));
+    const fx = buildFixture({ entry: entryText({ anchors: true }), extraFiles });
+    const audit = cli(['audit-gen', '--repo', fx.repo, ...SCOPE]);
+    expect(audit.status).toBe(0);
+    expect(audit.json.retest_queue[0]).toMatchObject({ path: ENTRY_REL, reason: 'retest_legacy_anchors_on_new_model' });
+  });
+
+  test.each(['旧收据缺少原版记录', '候选通过次数下降', '候选成本增加'])('bisect 封存复算原版对照：%s', (scenario) => {
+    const fx = buildFixture();
+    const base = saveBaseline(fx);
+    const cand = goodCut(fx.entry);
+    const result = bisectRun(fx, { orig: fx.entry, cand, baseline: base.path, k: 2, passThreshold: 1,
+      extra: ['--strict-pareto', '--pareto-tolerance', '15'] });
+    expect(result.status).toBe(0);
+    write(fx.skill, cand);
+    expect(verify(fx, base.path, saveReceipt(result)).status).toBe(0);
+
+    const doc = result.json;
+    const final = doc.final_suite[0];
+    if (scenario === '旧收据缺少原版记录') {
+      delete doc.baseline_suite;
+    } else if (scenario === '候选通过次数下降') {
+      Object.assign(final.runs[0], { passed: false, exit_code: 1 });
+      final.pass_count -= 1;
+    } else {
+      const withinTolerance = nextArtifact('bisect-within-tolerance.json');
+      const setFinalTokens = (tokens) => {
+        for (const run of final.runs) run.metrics.input_tokens = tokens;
+        final.avg_input_tokens = tokens;
+      };
+      setFinalTokens(Math.round(doc.baseline_suite[0].avg_input_tokens * 1.10));
+      writeJson(withinTolerance, doc);
+      expect(verify(fx, base.path, withinTolerance).status).toBe(0);
+      setFinalTokens(10000);
+    }
+    const altered = nextArtifact('bisect-receipt.json');
+    writeJson(altered, doc);
+    const sealed = verify(fx, base.path, altered);
+    expect(sealed.status).toBe(1);
+    expect(errorText(sealed)).toContain(scenario === '旧收据缺少原版记录' ? 'rerun bisect'
+      : scenario === '候选通过次数下降' ? 'regressed' : 'efficiency_regressed');
+  });
+
+  test('strict Pareto rejects a cost increase even when the ruler change is allowed', () => {
+    const fx = buildFixture();
+    const base = saveBaseline(fx);
+    const result = benchPatch(fx, { 'skills/foo/evals/check.sh': STRONG_CHECK }, {
+      baseline: base.path, extra: ['--allow-eval-edits', '--strict-pareto'],
+    });
+    expect(result.json.context_efficiency).toBe('regressed');
+    expect([result.status, result.json.verdict]).toEqual([1, 'efficiency_regressed']);
+  });
+
+  test('strict Pareto receipt cannot pass after its custom tolerance is removed', () => {
+    const fx = buildFixture();
+    const base = saveBaseline(fx);
+    const cand = `${fx.entry}xxxx`;
+    const result = benchSingle(fx, { orig: fx.entry, cand, baseline: base.path,
+      extra: ['--strict-pareto', '--pareto-tolerance', '0'] });
+    expect([result.status, result.json.verdict]).toEqual([1, 'efficiency_regressed']);
+
+    write(fx.skill, cand);
+    const receipt = result.json;
+    delete receipt.pareto_tolerance_pct;
+    receipt.verdict = 'verified_equivalent';
+    const altered = nextArtifact('strict-pareto-receipt.json');
+    writeJson(altered, receipt);
+    const sealed = verify(fx, base.path, altered);
+    expect(sealed.status).toBe(1);
+    expect(errorText(sealed)).toContain('strict Pareto setting and non-negative tolerance');
+  });
+
+  test('strict zero-tolerance catches a one-token increase at large counts', () => {
+    const entry = entryText();
+    const orig = `${entry}${'x'.repeat(400000 - Buffer.byteLength(entry))}`;
+    const fx = buildFixture({ entry: orig });
+    const cand = `${orig}xxxx`;
+    const base = saveBaseline(fx);
+    const result = benchSingle(fx, { orig, cand, baseline: base.path,
+      extra: ['--strict-pareto', '--pareto-tolerance', '0'] });
+    expect(result.json.matrix[0].pareto.input_tokens_delta_pct).toBe(0);
+    expect(result.json.matrix[0].pareto.tokens_regressed_warning).toBe(true);
+    expect([result.status, result.json.context_efficiency, result.json.verdict]).toEqual([1, 'regressed', 'efficiency_regressed']);
+  });
+
+  test('strict zero-tolerance compares unrounded per-run averages', () => {
+    const runs = (count, changedTokens) => Array.from({ length: count }, (_, index) => ({
+      metrics: { input_tokens: changedTokens && index === 0 ? 100001 : 100000, turns: 1 },
+    }));
+    const makeArm = (armRuns) => ({
+      pass_k: true,
+      pass_count: armRuns.length,
+      avg_input_tokens: 100000,
+      avg_turns: 1,
+      avg_elapsed_ms: null,
+      avg_uplift_score: null,
+      runs: armRuns,
+    });
+    const result = evaluateProbePair(makeArm(runs(300, false)), makeArm(runs(300, true)), {
+      strictPareto: true,
+      paretoTolerancePct: 0,
+    });
+    expect(result.pareto.input_tokens_delta_pct).toBe(0);
+    expect(result.pareto.tokens_regressed_warning).toBe(true);
+    expect(result.verdict).toBe('efficiency_regressed');
+  });
+
+  test('cost increases from a zero baseline are regressions even though percentage deltas are undefined', () => {
+    const makeArm = (metrics) => ({
+      pass_k: true,
+      pass_count: 1,
+      avg_input_tokens: metrics.input_tokens,
+      avg_turns: metrics.turns,
+      avg_elapsed_ms: null,
+      avg_uplift_score: null,
+      runs: [{ metrics }],
+    });
+    const tokenIncrease = evaluateProbePair(
+      makeArm({ input_tokens: 0, turns: 1 }),
+      makeArm({ input_tokens: 1, turns: 1 }),
+      { strictPareto: true },
+    );
+    const turnIncrease = evaluateProbePair(
+      makeArm({ input_tokens: 100, turns: 0 }),
+      makeArm({ input_tokens: 100, turns: 1 }),
+      { strictPareto: true },
+    );
+
+    expect([
+      tokenIncrease.pareto.input_tokens_delta_pct,
+      tokenIncrease.pareto.tokens_regressed_warning,
+      tokenIncrease.context_efficiency,
+      tokenIncrease.verdict,
+      turnIncrease.pareto.turns_delta_pct,
+      turnIncrease.pareto.over_pruned_warning,
+      turnIncrease.context_efficiency,
+      turnIncrease.verdict,
+    ]).toEqual([null, true, 'regressed', 'efficiency_regressed', null, true, 'regressed', 'over_pruned']);
+  });
+
+  test('zero baseline with missing candidate samples clears regression warnings; 0->0 reports unchanged', () => {
+    const makeArm = (runs) => ({
+      pass_k: true,
+      pass_count: runs.length,
+      avg_input_tokens: 0,
+      avg_turns: 0,
+      avg_elapsed_ms: null,
+      avg_uplift_score: null,
+      runs: runs.map((metrics) => ({ metrics })),
+    });
+    const dropped = evaluateProbePair(
+      makeArm([{ input_tokens: 0, turns: 0 }, { input_tokens: 0, turns: 0 }]),
+      makeArm([{ input_tokens: 1, turns: 1 }, { input_tokens: null, turns: null }]),
+      { strictPareto: true },
+    );
+    expect([
+      dropped.verdict,
+      dropped.context_efficiency,
+      dropped.pareto.input_tokens_delta_pct,
+      dropped.pareto.turns_delta_pct,
+      dropped.pareto.tokens_regressed_warning,
+      dropped.pareto.over_pruned_warning,
+    ]).toEqual(['metrics_missing_on_candidate', 'unmeasured', null, null, false, false]);
+
+    const zeroUnchanged = evaluateProbePair(
+      makeArm([{ input_tokens: 0, turns: 0 }]),
+      makeArm([{ input_tokens: 0, turns: 0 }]),
+      { strictPareto: true },
+    );
+    expect([
+      zeroUnchanged.verdict,
+      zeroUnchanged.context_efficiency,
+      zeroUnchanged.pareto.tokens_regressed_warning,
+      zeroUnchanged.pareto.over_pruned_warning,
+    ]).toEqual(['verified_equivalent', 'unchanged', false, false]);
+  });
+
+  function skillUpCommand(armACases, armBCases) {
+    const script = nextArtifact('skillup-probe.cjs');
+    write(script, [
+      'const fs = require("node:fs");',
+      'const path = require("node:path");',
+      'const body = fs.readFileSync(process.env.HARDEN_TARGET_FILE, "utf8");',
+      `const cases = body.includes("CAND_MARKER") ? ${JSON.stringify(armBCases)} : ${JSON.stringify(armACases)};`,
+      'fs.writeFileSync(path.join(process.env.HARDEN_OUTPUT_DIR, "result.json"), JSON.stringify({ case_results: cases }));',
+    ].join('\n'));
+    return ['--cmd', `node "${script}"`];
+  }
+
+  test('skill-up result.json rejects partial case_results metrics, handles null entries, and keeps unrounded averages', () => {
+    const fx = buildFixture();
+    const cand = `${goodCut(fx.entry)}\n<!-- CAND_MARKER -->\n`;
+    const runSkillUpProbe = (armACases, armBCases, extra = ['--strict-pareto']) => {
+      return benchSingle(fx, { orig: fx.entry, cand, cmds: skillUpCommand(armACases, armBCases), k: 1, extra });
+    };
+
+    const partial = runSkillUpProbe(
+      [{ input_tokens: 100, turns: 1 }, { input_tokens: 900, turns: 2 }],
+      [{ input_tokens: 100, turns: 1 }, { input_tokens: null, turns: 2 }],
+    );
+    expect([
+      partial.status,
+      partial.json.verdict,
+      partial.json.context_efficiency,
+      partial.json.matrix[0].pareto.input_tokens_delta_pct,
+    ]).toEqual([1, 'metrics_missing_on_candidate', 'unmeasured', null]);
+
+    const withNullCase = runSkillUpProbe(
+      [{ input_tokens: 100, turns: 1 }, { input_tokens: 200, turns: 1 }],
+      [null, { input_tokens: 100, turns: 1 }],
+    );
+    expect([withNullCase.status, withNullCase.json.verdict, withNullCase.bare]).toEqual([1, 'metrics_missing_on_candidate', false]);
+
+    const fewerAnonymousCases = runSkillUpProbe(
+      [{ input_tokens: 100 }, { input_tokens: 900 }],
+      [{ input_tokens: 100 }],
+    );
+    expect(fewerAnonymousCases.status).toBe(1);
+    expect(fewerAnonymousCases.json).toMatchObject({
+      verdict: 'metrics_missing_on_candidate', context_efficiency: 'unmeasured',
+    });
+
+    const unrounded = runSkillUpProbe(
+      [{ input_tokens: 100, turns: 1 }, { input_tokens: 100, turns: 1 }, { input_tokens: 100, turns: 1 }],
+      [{ input_tokens: 100, turns: 1 }, { input_tokens: 100, turns: 1 }, { input_tokens: 101, turns: 1 }],
+      ['--strict-pareto', '--pareto-tolerance', '0'],
+    );
+    expect([
+      unrounded.status,
+      unrounded.json.verdict,
+      unrounded.json.matrix[0].pareto.tokens_regressed_warning,
+    ]).toEqual([1, 'efficiency_regressed', true]);
+  });
+
+  test('skill-up 整题丢失或用另一题补位时，均值下降不能算作成本改善', () => {
+    const fx = buildFixture();
+    const cheap = { case_id: 'small', input_tokens: 100, turns: 1 };
+    const expensive = { case_id: 'large', input_tokens: 900, turns: 3 };
+    const compare = (cases, extra) => benchSingle(fx, {
+      orig: fx.entry, cand: `${goodCut(fx.entry)}\n<!-- CAND_MARKER -->\n`,
+      cmds: skillUpCommand([cheap, expensive], cases), extra,
+    });
+    for (const cases of [[cheap], [cheap, cheap], [cheap, { ...cheap, case_id: 'other' }]]) {
+      const strict = compare(cases, ['--strict-pareto']);
+      expect([strict.status, strict.json.verdict, strict.json.context_efficiency]).toEqual([
+        1, 'metrics_missing_on_candidate', 'unmeasured',
+      ]);
+      expect(strict.json.matrix[0].pareto).toMatchObject({ input_tokens_delta_pct: null, turns_delta_pct: null });
+    }
+    const ordinary = compare([cheap], []);
+    expect([ordinary.status, ordinary.json.context_efficiency]).toEqual([0, 'unmeasured']);
+  });
+
+  test.each(['bench', 'bisect'])('skill-up %s 容许用例重排和旧收据，封存会复核逐次用例摘要', mode => {
+    const fx = buildFixture();
+    const baseline = saveBaseline(fx);
+    const cases = [{ case_id: 'a', input_tokens: 10 }, { case_id: 'b', input_tokens: 20 }];
+    const cand = `${goodCut(fx.entry)}\n<!-- CAND_MARKER -->\n`;
+    const compare = mode === 'bench' ? benchSingle : bisectRun;
+    const result = compare(fx, {
+      orig: fx.entry, cand, k: 2, baseline: baseline.path, extra: ['--strict-pareto'],
+      cmds: skillUpCommand(cases, [...cases].reverse()),
+    });
+    expect(result.status).toBe(0);
+    if (mode === 'bench') expect(result.json.context_efficiency).toBe('unchanged');
+    write(fx.skill, cand);
+    expect(verify(fx, baseline.path, saveReceipt(result)).status).toBe(0);
+    const [original, candidate] = mode === 'bench'
+      ? [result.json.matrix[0].arm_a_baseline, result.json.matrix[0].arm_b_candidate]
+      : [result.json.baseline_suite[0], result.json.final_suite[0]];
+    const metrics = candidate.runs[1].metrics;
+    expect(metrics.skill_up_case_ids_sha256).toMatch(/^[a-f0-9]{64}$/);
+    metrics.skill_up_case_ids_sha256 = sha(JSON.stringify(['a']));
+    const changed = nextArtifact('different-cases.json');
+    writeJson(changed, result.json);
+    const sealed = verify(fx, baseline.path, changed);
+    expect(sealed.status).toBe(1);
+    expect(errorText(sealed)).toContain('metrics_missing_on_candidate');
+
+    for (const run of [...original.runs, ...candidate.runs]) delete run.metrics.skill_up_case_ids_sha256;
+    const legacy = nextArtifact('legacy-cases.json');
+    writeJson(legacy, result.json);
+    expect(verify(fx, baseline.path, legacy).status).toBe(0);
+  });
+
+  test('strict Pareto rejects a candidate with fewer per-run cost measurements', () => {
+    const fx = buildFixture();
+    const baselineRuns = Object.fromEntries(Array.from({ length: 3 }, (_, index) => [
+      `probe-1-armA-run${index + 1}`,
+      { input_tokens: 100, turns: 1 },
+    ]));
+    const candidateRuns = {
+      'probe-1-armB-run1': { input_tokens: 50, turns: 1 },
+      'probe-1-armB-run2': { input_tokens: 150, turns: 1 },
+      'probe-1-armB-run3': null,
+    };
+    const result = benchSingle(fx, {
+      orig: fx.entry,
+      cand: goodCut(fx.entry),
+      spec: { metrics_by_run: { ...baselineRuns, ...candidateRuns } },
+      k: 3,
+      extra: ['--strict-pareto', '--pareto-tolerance', '0'],
+    });
+
+    expect(result.json.matrix[0].pareto.input_tokens_delta_pct).toBeNull();
+    expect(result.json.matrix[0].arm_b_candidate.avg_input_tokens).toBe(100);
+    expect([
+      result.status,
+      result.json.matrix[0].context_efficiency,
+      result.json.context_efficiency,
+      result.json.efficiency_coverage,
+      result.json.matrix[0].verdict,
+      result.json.verdict,
+    ]).toEqual([
+      1,
+      'unmeasured',
+      'unmeasured',
+      { measured_probes: 0, total_probes: 1 },
+      'metrics_missing_on_candidate',
+      'metrics_missing_on_candidate',
+    ]);
+  });
+
+  test('sealing rejects a self-consistent bench receipt after a candidate cost sample is removed', () => {
+    const fx = buildFixture();
+    const base = saveBaseline(fx);
+    const cand = goodCut(fx.entry);
+    const result = benchSingle(fx, {
+      orig: fx.entry,
+      cand,
+      baseline: base.path,
+      k: 3,
+      extra: ['--strict-pareto'],
+    });
+    expect([result.status, result.json.verdict]).toEqual([0, 'verified_equivalent']);
+    write(fx.skill, cand);
+
+    const receipt = JSON.parse(fs.readFileSync(saveReceipt(result), 'utf8'));
+    const candidate = receipt.matrix[0].arm_b_candidate;
+    candidate.runs[0].metrics.input_tokens = null;
+    const remainingTokens = candidate.runs.slice(1).map((run) => run.metrics.input_tokens);
+    candidate.avg_input_tokens = Number((remainingTokens.reduce((sum, value) => sum + value, 0) / remainingTokens.length).toFixed(2));
+
+    const alteredReceipt = nextArtifact('bench-missing-metric-receipt.json');
+    writeJson(alteredReceipt, receipt);
+    const sealed = verify(fx, base.path, alteredReceipt);
+    expect(sealed.status).toBe(1);
+    expect(errorText(sealed)).toContain('arm results it records give metrics_missing_on_candidate');
+  });
+
+  test('sealing rejects a self-consistent bisect receipt after a final cost sample is removed', () => {
+    const fx = buildFixture();
+    const base = saveBaseline(fx);
+    const cand = goodCut(fx.entry);
+    const result = bisectRun(fx, {
+      orig: fx.entry,
+      cand,
+      baseline: base.path,
+      k: 3,
+      extra: ['--strict-pareto'],
+    });
+    expect(result.status).toBe(0);
+    write(fx.skill, cand);
+
+    const receipt = result.json;
+    const final = receipt.final_suite[0];
+    final.runs[0].metrics.input_tokens = null;
+    const remainingTokens = final.runs.slice(1).map((run) => run.metrics.input_tokens);
+    final.avg_input_tokens = Number((remainingTokens.reduce((sum, value) => sum + value, 0) / remainingTokens.length).toFixed(2));
+
+    const alteredReceipt = nextArtifact('bisect-missing-metric-receipt.json');
+    writeJson(alteredReceipt, receipt);
+    const sealed = verify(fx, base.path, alteredReceipt);
+    expect(sealed.status).toBe(1);
+    expect(errorText(sealed)).toContain('gives metrics_missing_on_candidate');
+  });
+
+  test('bisect receipt cannot be sealed after its strict Pareto tolerance is removed', () => {
+    const fx = buildFixture();
+    const base = saveBaseline(fx);
+    const cand = goodCut(fx.entry);
+    const result = bisectRun(fx, { orig: fx.entry, cand, baseline: base.path,
+      extra: ['--strict-pareto', '--pareto-tolerance', '0'] });
+    expect(result.status).toBe(0);
+    write(fx.skill, cand);
+
+    const receipt = result.json;
+    delete receipt.pareto_tolerance_pct;
+    const altered = nextArtifact('bisect-strict-pareto-receipt.json');
+    writeJson(altered, receipt);
+    const sealed = verify(fx, base.path, altered);
+    expect(sealed.status).toBe(1);
+    expect(errorText(sealed)).toContain('strict Pareto setting and non-negative tolerance');
+  });
+
+  needsBash('strict Pareto still blocks sealing when the original ruler also fails', () => {
+    const fx = buildFixture();
+    const base = saveBaseline(fx);
+    const files = { ...weakenFiles(fx), [ENTRY_REL]: breakCore(fx.entry) + pad(1000, 7) };
+    const result = benchPatch(fx, files, { baseline: base.path, extra: ['--allow-eval-edits', '--strict-pareto'], spec: weakenSpec() });
+    expect(result.json.verified_receipt.baseline_ruler_check.confirmed).toBe(true);
+    expect([result.status, result.json.verdict]).toEqual([1, 'efficiency_regressed']);
+    applyFiles(fx, files);
+    const sealed = verify(fx, base.path, saveReceipt(result), ['--allow-modified-ruler', '--allow-baseline-ruler-failure']);
+    expect(sealed.status).toBe(1);
+    expect(errorText(sealed)).toMatch(/bench_receipt_not_equivalent: verdict is efficiency_regressed/);
+  });
+
+  test('strict Pareto rejects a cost increase even when a lower pass count is allowed', () => {
+    const fx = buildFixture();
+    const cand = fx.entry + pad(1200, 43);
+    const result = benchSingle(fx, { orig: fx.entry, cand, baseline: saveBaseline(fx).path, k: 2, passThreshold: 1,
+      spec: { flake: { sha256: [sha(cand)], times: 1 } }, extra: ['--allow-pass-regression', '--strict-pareto'] });
+    expect(result.json.context_efficiency).toBe('regressed');
+    expect([result.status, result.json.verdict]).toEqual([1, 'efficiency_regressed']);
+  });
+
+  test('a changed ruler and a lower pass count require both exceptions at sealing', () => {
+    const fx = buildFixture();
+    const base = saveBaseline(fx);
+    const files = { 'skills/foo/evals/check.sh': STRONG_CHECK };
+    const result = benchPatch(fx, files, { baseline: base.path, k: 2, passThreshold: 1,
+      spec: { flake: { sha256: [sha(STRONG_CHECK)], times: 1 } }, extra: ['--allow-eval-edits', '--allow-pass-regression'] });
+    expect([result.status, result.json.verdict]).toEqual([0, 'passed_with_modified_ruler']);
+    const receipt = saveReceipt(result);
+    applyFiles(fx, files);
+    const flags = ['--allow-modified-ruler', '--allow-pass-regression'];
+    for (const flag of flags) expect(verify(fx, base.path, receipt, [flag]).status).toBe(1);
+    const sealed = verify(fx, base.path, receipt, flags);
+    expect([sealed.status, sealed.json.degraded]).toEqual([0, ['pass_regression', 'modified_ruler']]);
+  });
+
+  test('bisect rejects the bench-only pass-count exception before running probes', () => {
+    const fx = buildFixture();
+    const result = bisectRun(fx, { orig: fx.entry, cand: goodCut(fx.entry), baseline: saveBaseline(fx).path,
+      k: 1, extra: ['--allow-pass-regression'] });
+    expect([result.status, probeLog(result.env).length, fs.existsSync(result.out)]).toEqual([2, 0, false]);
+    expect(reasonOf(result)).toMatch(/invalid_arguments: .*--allow-pass-regression/);
   });
 });
 
@@ -1136,6 +1589,42 @@ group('U7 声明路线口径', () => {
   const route = (decl) => ({ 'default-entry': decl });
   const routesFile = (fx, routes) => { const file = fx.at('routes.json'); write(file, contract(routes)); return file; };
   const withCore = { extraFiles: { [CORE_REL]: pad(400, 43) } };
+
+  test('required persona growth counts toward the hot ratchet and is not an orphan', () => {
+    const rel = 'skills/foo/references/personas/worker.md';
+    const fx = buildFixture({ extraFiles: { [rel]: '# Worker\n' } });
+    const file = routesFile(fx, { foo: route({ must_read: ['references/personas/worker.md'] }) });
+    const base = saveBaseline(fx, ['--routes', file]);
+    const files = { [rel]: `# Worker\n${pad(8500, 31)}` };
+    const result = benchPatch(fx, files, { baseline: base.path, spec: { need: ['# Worker'] } });
+    expect(result.status).toBe(0);
+    applyFiles(fx, files);
+    const sealed = verify(fx, base.path, saveReceipt(result), ['--ratchet']);
+    expect([tierOf(base.data, rel), base.data.true_orphans_top15.some((f) => f.path === rel), sealed.status,
+      sealed.json.hot_followed_byte_delta]).toEqual(['tier2_hot_ref', false, 1, Buffer.byteLength(pad(8500, 31))]);
+    expect(hasCode(sealed, 'ratchet_hot_bloat')).toBe(true);
+  });
+
+  test('v6.7 旧路线基线将必读文件归为条件分支时，测量前提示重扫原版', () => {
+    const rel = 'skills/foo/references/personas/worker.md';
+    const fx = buildFixture({ extraFiles: { [rel]: '# Worker\n' } });
+    const file = routesFile(fx, { foo: route({ must_read: ['references/personas/worker.md'] }) });
+    const base = saveBaseline(fx, ['--routes', file]);
+    const row = base.data.files.find((f) => f.path === rel);
+    row.runtime_tier = 'tier3_conditional_branch';
+    base.data.summary.active_hot_bytes -= row.bytes;
+    base.data.summary.active_hot_est_tokens -= row.est_tokens;
+    writeJson(base.path, base.data);
+
+    const args = { orig: fx.entry, cand: goodCut(fx.entry), baseline: base.path, k: 1 };
+    for (const measured of [benchSingle(fx, args), bisectRun(fx, args)]) {
+      expect([measured.status, probeLog(measured.env).length]).toEqual([2, 0]);
+      expect(reasonOf(measured)).toContain('baseline_route_measurement_stale:');
+    }
+    const sealed = verifyWithoutReceipt(fx, base.path);
+    expect(sealed.status).toBe(2);
+    expect(errorText(sealed)).toContain(rel);
+  });
 
   test('S1【反例】合同把 template-core 列为必读、output 列为按需：前者 tier2_hot_ref，后者即使被入口链接也归冷，分级依据记为 declared_routes', () => {
     const fx = buildFixture(withCore);

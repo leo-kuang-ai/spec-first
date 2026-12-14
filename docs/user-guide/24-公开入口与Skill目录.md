@@ -6,7 +6,7 @@
 - `skills/*/SKILL.md`（触发条件、边界、产物）
 - `skills/using-spec-first/SKILL.md`（入口路由语义；宿主内的安装副本仅为投射）
 
-撰写时以 `package.json` / `spec-first -v` 的版本为准（当前为 `1.15.3`）。入口有增减时优先改 governance 与 skill source，再同步本页。
+本页对应[仓库版本](../../package.json)。用 `spec-first -v` 核对本机 CLI 版本。入口有增减时优先改治理配置与 Skill 源码，再同步本页。
 
 ## 1. 怎么选入口
 
@@ -42,7 +42,7 @@
 
 | 入口 | 一句话用途 | 何时用 / 不用 |
 | --- | --- | --- |
-| `spec-runtime-setup` | 安装、校验、刷新 required harness runtime 与 helper readiness facts | 首次 workflow 前、MCP/helper 缺失或 provider 配置变化；不是每次 plan/work 的硬前置 |
+| `spec-runtime-setup` | 安装、校验、刷新 required harness runtime 与 helper readiness facts | 任务必需的 MCP 或辅助工具缺失，或配置变化后需要修复环境；不是每次 plan/work 的硬前置 |
 | `spec-ideate` | 生成并评估 grounded 候选方向 | 还没选定方向；选定后转 brainstorm，不要在 ideate 里写 plan |
 | `spec-brainstorm` | 把模糊想法收敛成 requirements-only 统一计划输入 | 要定 WHAT；不要用来直接写代码或做技术选型 verdict |
 | `spec-prd` | 棕地 PRD / 需求材料的研发澄清与 plan 准入 | 已有产品材料要进入 planning；不要替代 brainstorm 的从零 framing |
@@ -74,6 +74,7 @@
 | `spec-pov` | 对外部输入给出**项目语境下的**采纳 / 否决 verdict |
 | `spec-strategy` | 创建或更新 `STRATEGY.md` |
 | `spec-simplify-code` | 在行为不变前提下简化近期改动 |
+| `spec-harden` | 精简已有 Skill 的入口和高频引用，用相同检查对比原版与候选版。首次使用可先看[只读诊断示例](./25-spec-harden使用指南.md) |
 | `spec-product-pulse` | 按时间窗从配置信号生成产品 pulse 报告 |
 | `spec-sweep` | 扫配置的反馈源（如 Slack、GitHub Issues） |
 | `spec-riffrec-feedback-analysis` | 分析 Riffrec / 音视频反馈采集 |

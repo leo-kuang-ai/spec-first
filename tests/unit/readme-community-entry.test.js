@@ -16,7 +16,7 @@ const demoZh = fs.readFileSync(demoZhPath, 'utf8');
 const demoEn = fs.readFileSync(demoEnPath, 'utf8');
 
 function repositoryLinks(markdown) {
-  const root = 'https://github.com/sunrain520/spec-first/blob/master/';
+  const root = 'https://github.com/leo-kuang-ai/spec-first/blob/master/';
   return [...markdown.matchAll(/\[[^\]]+\]\(([^)]+)\)/g)]
     .map((match) => match[1])
     .map((target) => target.startsWith(root) ? target.slice(root.length) : target)

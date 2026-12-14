@@ -43,6 +43,13 @@ const UPDATE_MESSAGES = {
     refreshCompleted: 'Runtime 刷新完成。',
     pluginNote1: '注意：如果你是以 Claude Code plugin（而非 npm -g）方式安装 spec-first，',
     pluginNote2: '请改用 `claude plugin update` 升级——npm -g 管理的是另一份副本。',
+    dryRunHeader: '更新预览（不安装、不刷新）',
+    dryRunOrigin: (origin, reasonCode) => `安装来源：${origin} (${reasonCode})`,
+    dryRunCurrentCli: (entry, version) => `当前 CLI：${entry} (v${version})`,
+    dryRunCwd: (dir) => `工作目录：${dir}`,
+    dryRunLatest: (version) => `npm latest：${version || '未知（查询失败）'}`,
+    dryRunProjectDir: (dir) => `项目目录：${dir}`,
+    dryRunPlanned: (command) => `拟执行：${command}`,
   },
   en: {
     upgrading: (command) => `Upgrading ${PACKAGE_NAME} via: ${command}`,
@@ -65,6 +72,13 @@ const UPDATE_MESSAGES = {
     refreshCompleted: 'Runtime refresh completed.',
     pluginNote1: 'Note: if you installed spec-first as a Claude Code plugin (not via npm -g),',
     pluginNote2: '  upgrade it with `claude plugin update` instead — npm -g manages a separate copy.',
+    dryRunHeader: 'Update preview (no install, no refresh)',
+    dryRunOrigin: (origin, reasonCode) => `Install origin: ${origin} (${reasonCode})`,
+    dryRunCurrentCli: (entry, version) => `Current CLI: ${entry} (v${version})`,
+    dryRunCwd: (dir) => `Working directory: ${dir}`,
+    dryRunLatest: (version) => `npm latest: ${version || 'unknown (lookup failed)'}`,
+    dryRunProjectDir: (dir) => `Project directory: ${dir}`,
+    dryRunPlanned: (command) => `Planned command: ${command}`,
   },
 };
 
@@ -108,13 +122,18 @@ async function runUpdate(argv, deps = {}) {
   // 来源不足时不安装第二份包，也不让旧 CLI 自动刷新项目。
   const origin = (deps.detectInstallOrigin || detectInstallOrigin)({ cwd });
   if (dryRun) {
-    console.log(`更新预览（不安装、不刷新）\n安装来源：${origin.origin} (${origin.reason_code})\n当前 CLI：${process.argv[1]} (v${pkg.version})\n工作目录：${cwd}`);
+    console.log([
+      messages.dryRunHeader,
+      messages.dryRunOrigin(origin.origin, origin.reason_code),
+      messages.dryRunCurrentCli(process.argv[1], pkg.version),
+      messages.dryRunCwd(cwd),
+    ].join('\n'));
     if (origin.origin === 'npm-global') {
       const targetVersion = resolveTargetVersion(cwd);
-      console.log(`npm latest：${targetVersion || '未知（查询失败）'}`);
+      console.log(messages.dryRunLatest(targetVersion));
       const refresh = resolveRuntimeRefresh(cwd);
-      console.log(`项目目录：${refresh?.cwd || cwd}`);
-      console.log(refresh?.args ? `拟执行：${formatSpecFirstCommand(refresh.args)}` : resolveRefreshSkippedMessage(messages, refresh || {}));
+      console.log(messages.dryRunProjectDir(refresh?.cwd || cwd));
+      console.log(refresh?.args ? messages.dryRunPlanned(formatSpecFirstCommand(refresh.args)) : resolveRefreshSkippedMessage(messages, refresh || {}));
       if (!refresh?.args) printRuntimeRefreshFallback(refresh || {});
       return 0;
     }

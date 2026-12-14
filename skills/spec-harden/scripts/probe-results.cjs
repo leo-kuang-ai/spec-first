@@ -3,8 +3,37 @@
 const DEFAULT_PARETO_TOLERANCE_PCT = 5;
 const OVER_PRUNE_TURNS_PCT = 20;
 
-const avgOf = (arr) => { const n = arr.filter((v) => typeof v === 'number' && Number.isFinite(v)); return n.length ? Number((n.reduce((a, b) => a + b, 0) / n.length).toFixed(2)) : null; };
-const deltaPct = (a, b) => (a === null || b === null || a === 0 ? null : Number((((b - a) * 100) / a).toFixed(2)));
+const meanOf = (arr) => { const n = arr.filter((v) => typeof v === 'number' && Number.isFinite(v)); return n.length ? n.reduce((a, b) => a + b, 0) / n.length : null; };
+const avgOf = (arr) => { const mean = meanOf(arr); return mean === null ? null : Number(mean.toFixed(2)); };
+const rawDeltaPct = (a, b) => (a === null || b === null || a === 0 ? null : ((b - a) * 100) / a);
+const roundPct = (value) => (value === null ? null : Number(value.toFixed(2)));
+const deltaPct = (a, b) => roundPct(rawDeltaPct(a, b));
+
+function metricMean(arm, name) {
+  if (!Array.isArray(arm.runs)) return arm[`avg_${name}`];
+  return meanOf(arm.runs.map((run) => run && run.metrics && run.metrics[name]));
+}
+
+function metricSampleCount(arm, name) {
+  const values = Array.isArray(arm.runs)
+    ? arm.runs.map((run) => run && run.metrics && run.metrics[name])
+    : [arm[`avg_${name}`]];
+  return values.filter((value) => typeof value === 'number' && Number.isFinite(value)).length;
+}
+
+function metricCoverageMismatch(baseline, candidate, name) {
+  const count = metricSampleCount(baseline, name);
+  if (count === 0) return false;
+  if (metricSampleCount(candidate, name) < count) return true;
+  if (!Array.isArray(baseline.runs) || !Array.isArray(candidate.runs)) return false;
+
+  // 只比较实际参与该均值的用例。自定义探针与旧收据没有逐题摘要，沿用原有样本数检查。
+  function caseDigest(run) {
+    const metrics = run?.metrics;
+    return Number.isFinite(metrics?.[name]) ? metrics.skill_up_case_ids_sha256 : undefined;
+  }
+  return baseline.runs.some((run, i) => caseDigest(run) !== caseDigest(candidate.runs[i]));
+}
 
 function parseLabeledCmd(raw, idx) {
   const dbl = raw.match(/^([A-Za-z0-9._-]+)::([\s\S]+)$/);
@@ -29,28 +58,44 @@ function summarizeProbe(runs, k, passThreshold) {
 }
 
 function evaluateProbePair(armA, armB, { strictPareto = false, rulerIntegrity = 'heuristic_no_registered_edits', paretoTolerancePct = DEFAULT_PARETO_TOLERANCE_PCT, allowPassRegression = false } = {}) {
-  const turnsDelta = deltaPct(armA.avg_turns, armB.avg_turns);
-  const tokensDelta = deltaPct(armA.avg_input_tokens, armB.avg_input_tokens);
-  const turnsOverPruned = turnsDelta !== null && turnsDelta > OVER_PRUNE_TURNS_PCT;
-  const tokensRegressed = tokensDelta !== null && tokensDelta > paretoTolerancePct;
-  const tokensImproved = tokensDelta !== null && tokensDelta < -paretoTolerancePct;
-  const metricsDroppedOnCand = (armA.avg_input_tokens !== null && armB.avg_input_tokens === null) || (armA.avg_turns !== null && armB.avg_turns === null);
+  const inputTokensMissingOnCand = metricCoverageMismatch(armA, armB, 'input_tokens');
+  const turnsMissingOnCand = metricCoverageMismatch(armA, armB, 'turns');
+  const metricsDroppedOnCand = inputTokensMissingOnCand || turnsMissingOnCand;
+  // 判定沿逐次原始指标求均值，避免两位小数汇总抹掉严格零容差下的小幅增长。
+  const baselineTurns = metricMean(armA, 'turns');
+  const candidateTurns = metricMean(armB, 'turns');
+  const baselineTokens = metricMean(armA, 'input_tokens');
+  const candidateTokens = metricMean(armB, 'input_tokens');
+  const rawTurnsDelta = turnsMissingOnCand ? null : rawDeltaPct(baselineTurns, candidateTurns);
+  const rawTokensDelta = inputTokensMissingOnCand ? null : rawDeltaPct(baselineTokens, candidateTokens);
+  const turnsDelta = roundPct(rawTurnsDelta);
+  const tokensDelta = roundPct(rawTokensDelta);
+  const turnsZeroRegressed = !turnsMissingOnCand && baselineTurns === 0 && candidateTurns !== null && candidateTurns > 0;
+  const tokensZeroRegressed = !inputTokensMissingOnCand && baselineTokens === 0 && candidateTokens !== null && candidateTokens > 0;
+  const turnsZeroUnchanged = !turnsMissingOnCand && baselineTurns === 0 && candidateTurns === 0;
+  const tokensZeroUnchanged = !inputTokensMissingOnCand && baselineTokens === 0 && candidateTokens === 0;
+  const turnsOverPruned = (rawTurnsDelta !== null && rawTurnsDelta > OVER_PRUNE_TURNS_PCT) || turnsZeroRegressed;
+  const tokensRegressed = (rawTokensDelta !== null && rawTokensDelta > paretoTolerancePct) || tokensZeroRegressed;
+  const tokensImproved = rawTokensDelta !== null && rawTokensDelta < -paretoTolerancePct;
 
   let contextEfficiency = 'unmeasured';
-  if (tokensDelta !== null || turnsDelta !== null) {
+  const hasMeasuredMetric = rawTokensDelta !== null || rawTurnsDelta !== null
+    || tokensZeroRegressed || turnsZeroRegressed
+    || tokensZeroUnchanged || turnsZeroUnchanged;
+  if (!metricsDroppedOnCand && hasMeasuredMetric) {
     if (turnsOverPruned || tokensRegressed) contextEfficiency = 'regressed';
-    else if (tokensImproved || (turnsDelta !== null && turnsDelta < -paretoTolerancePct)) contextEfficiency = 'improved';
+    else if (tokensImproved || (rawTurnsDelta !== null && rawTurnsDelta < -paretoTolerancePct)) contextEfficiency = 'improved';
     else contextEfficiency = 'unchanged';
   }
 
   let verdict = 'verified_equivalent';
   if (!armA.pass_k) verdict = 'baseline_invalid';
   else if (!armB.pass_k || (!allowPassRegression && armB.pass_count < armA.pass_count)) verdict = 'regressed';
-  else if (rulerIntegrity === 'modified_by_candidate') verdict = 'passed_with_modified_ruler';
-  else if (allowPassRegression && armB.pass_count < armA.pass_count) verdict = 'passed_with_pass_regression';
   else if (strictPareto && metricsDroppedOnCand) verdict = 'metrics_missing_on_candidate';
   else if (strictPareto && turnsOverPruned) verdict = 'over_pruned';
   else if (strictPareto && tokensRegressed) verdict = 'efficiency_regressed';
+  else if (rulerIntegrity === 'modified_by_candidate') verdict = 'passed_with_modified_ruler';
+  else if (allowPassRegression && armB.pass_count < armA.pass_count) verdict = 'passed_with_pass_regression';
 
   return {
     verdict,
@@ -74,10 +119,10 @@ function benchTopVerdict(matrix, { aaControl = false, rulerCheckConfirmed = fals
   if (has('baseline_invalid')) return 'baseline_invalid';
   if (aaControl) return 'aa_control';
   if (has('regressed')) return 'regressed';
-  if (rulerCheckConfirmed) return 'baseline_ruler_failed';
   if (has('metrics_missing_on_candidate')) return 'metrics_missing_on_candidate';
   if (has('over_pruned')) return 'over_pruned';
   if (has('efficiency_regressed')) return 'efficiency_regressed';
+  if (rulerCheckConfirmed) return 'baseline_ruler_failed';
   if (has('passed_with_modified_ruler')) return 'passed_with_modified_ruler';
   if (has('passed_with_pass_regression')) return 'passed_with_pass_regression';
   return 'verified_equivalent';
@@ -98,7 +143,12 @@ function probeRunShape(receipt) {
 // 汇总字段逐个等于重算结果才算自洽。runs 缺失、条数不等于 k、与记录对不上时返回 null
 function recountArm(raw, { k, passThreshold }) {
   if (!raw || typeof raw !== 'object' || !Array.isArray(raw.runs) || raw.runs.length !== k) return null;
-  if (raw.runs.some((r) => !r || typeof r !== 'object')) return null;
+  if (raw.runs.some((run) => {
+    if (!run || typeof run !== 'object' || typeof run.passed !== 'boolean') return true;
+    if (run.exit_code !== null && !Number.isInteger(run.exit_code)) return true;
+    if (run.spawn_error !== null && typeof run.spawn_error !== 'string') return true;
+    return run.passed !== (run.exit_code === 0 && run.spawn_error === null);
+  })) return null;
   const fresh = summarizeProbe(raw.runs, k, passThreshold);
   return Object.keys(fresh).every((key) => raw[key] === fresh[key]) ? fresh : null;
 }
@@ -127,15 +177,21 @@ function benchVerdictFromReceipt(recDoc, { rulerRewritten = false } = {}) {
   if (!shape) return none('the bench receipt does not record its k or pass_threshold');
   const labelProblem = rowLabelProblem(matrix, receipt.cmds, 'result');
   if (labelProblem) return none(labelProblem);
+  if (typeof recDoc.strict_pareto !== 'boolean'
+    || !Number.isFinite(recDoc.pareto_tolerance_pct)
+    || recDoc.pareto_tolerance_pct < 0) {
+    return none('the bench receipt does not record a valid strict Pareto setting and non-negative tolerance');
+  }
   // 改写标尺以封存自己比出的两臂哈希为准；补丁原样带上的标尺让 bench 记下了 modified_by_candidate，也照它算
   const options = {
-    strictPareto: recDoc.strict_pareto === true,
+    strictPareto: recDoc.strict_pareto,
     rulerIntegrity: rulerRewritten || recDoc.ruler_integrity === 'modified_by_candidate' ? 'modified_by_candidate' : 'heuristic_no_registered_edits',
-    paretoTolerancePct: Number.isFinite(recDoc.pareto_tolerance_pct) ? recDoc.pareto_tolerance_pct : DEFAULT_PARETO_TOLERANCE_PCT,
+    paretoTolerancePct: recDoc.pareto_tolerance_pct,
     allowPassRegression: receipt.allow_pass_regression === true,
   };
   const rows = [];
   const third = [];
+  let passRegression = false;
   for (const m of matrix) {
     const a = recountArm(m.arm_a_baseline, shape);
     const b = recountArm(m.arm_b_candidate, shape);
@@ -144,11 +200,13 @@ function benchVerdictFromReceipt(recDoc, { rulerRewritten = false } = {}) {
     // 同一臂各次运行读到不同输入的记录，bench 当时不会出收据
     if (a.inputs_changed || b.inputs_changed || (c && c.inputs_changed)) return { problem: '', verdict: 'inputs_changed_during_run', third: [] };
     rows.push(evaluateProbePair(a, b, options));
+    if (b.pass_count < a.pass_count) passRegression = true;
     third.push(c ? thirdArmResult(m.label, evaluateProbePair(a, c).verdict, a, c) : null);
   }
   return {
     problem: '',
     verdict: benchTopVerdict(rows, { aaControl: receipt.aa_control === true, rulerCheckConfirmed: third.some((r) => r && r.verdict !== 'verified_equivalent') }),
+    passRegression,
     third,
   };
 }

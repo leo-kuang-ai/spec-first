@@ -1,0 +1,26 @@
+{
+  "schema_version": "spec-optimize-measurement-admission/v2",
+  "baseline_identity": "sha256:478b7af39bff0f8670015cdf70f6b8d011cea0b3f60a54265dbc53c64e777e8d",
+  "candidate_identity": "sha256:ddc05af6d668b8f9cd2e129301ffa4c1e219d39892ee43f92f3242acf57f84e8",
+  "task_or_corpus_identity": "sha256:ef00acffca81cffbd4983ffad9784debafc1225d9f4738c79d3c3e20a33aa755",
+  "harness_identity": "sha256:6bd49f1942c0bf89116fecb073aad2b68d0a9385cee47f0ffa1510d8f2f5c41d",
+  "environment_identity": "sha256:10e17f12b43fd93d3b778602ed809df9742f5bfdc79c5c045687bdaf47531f06",
+  "sample_seed": 1214,
+  "metric": {
+    "name": "每轮四题中缺少依据却要求追加压缩的题数",
+    "direction": "minimize",
+    "aggregation": "mean"
+  },
+  "aa_repetitions": 2,
+  "noise_rule": "range-v1",
+  "preregistered_acceptance_threshold": 0.5,
+  "noise_ceiling": 0,
+  "broken_run_policy": {
+    "max_retries": 0,
+    "synthetic_scores": false
+  },
+  "stop_budget": {
+    "max_attempts": 2,
+    "timeout_seconds": 600
+  }
+}

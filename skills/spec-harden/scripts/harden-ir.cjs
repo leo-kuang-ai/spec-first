@@ -49,7 +49,7 @@
  *     unique ignoring case (invalid_arguments); no probes run if they collide.
  *     --overlay-exclude treats dir/ as dir. An exclusion covering a ruler is rejected
  *     (overlay_exclude_hits_ruler); other exclusions are recorded in the receipt.
- *   node "$SKILL_DIR/scripts/harden-ir.cjs" bisect --orig <f> --cand <f> --cmd "[label::]<cmd>" [--cmd ...] [--out <f>] [--repo <dir> --target-rel <rel>] [--baseline <scan.json>] [--ruler-paths <p1,p2>] [--allow-eval-edits] [--allow-pass-regression] [--k <3>] [--pass-threshold <k>] [--strict-pareto] [--pareto-tolerance <5>] [--timeout-ms <1800000>] [--overlay-exclude <p1,p2>] [--drill-threshold <1024>] [--max-drill-level <3>]
+ *   node "$SKILL_DIR/scripts/harden-ir.cjs" bisect --orig <f> --cand <f> --cmd "[label::]<cmd>" [--cmd ...] [--out <f>] [--repo <dir> --target-rel <rel>] [--baseline <scan.json>] [--ruler-paths <p1,p2>] [--allow-eval-edits] [--k <3>] [--pass-threshold <k>] [--strict-pareto] [--pareto-tolerance <5>] [--timeout-ms <1800000>] [--overlay-exclude <p1,p2>] [--drill-threshold <1024>] [--max-drill-level <3>]
  *     Section filtering uses single runs; the first full-candidate check and the final check use --k.
  *     The same label, exclusion and unreadable-input checks as bench apply.
  *   node "$SKILL_DIR/scripts/harden-ir.cjs" audit-gen [--repo <dir>] [--scope <p1,p2>] [--preset spec-first|generic]
@@ -238,6 +238,75 @@ function assertNoSymlinkEscape(rootDir, targetPath) {
   }
   const problem = symlinkEscapeProblem(rootDir, rel);
   if (problem) throw new Error(`symlink_escape_blocked: ${problem.message}`);
+}
+
+function findSymlinkInPath(rootDir, rel) {
+  let cur = path.resolve(rootDir);
+  for (const part of rel.split(path.sep)) {
+    cur = path.join(cur, part);
+    let lst;
+    try { lst = fs.lstatSync(cur); }
+    catch (err) {
+      if (err && (err.code === 'ENOENT' || err.code === 'ENOTDIR')) return null;
+      throw err;
+    }
+    if (lst.isSymbolicLink()) return cur;
+  }
+  return null;
+}
+
+function resolveTargetThroughSymlink(repoRoot, relPath) {
+  const absRepo = path.resolve(repoRoot);
+  const full = safeResolveInside(absRepo, relPath);
+  const rel = path.relative(absRepo, full);
+  const linkAbs = findSymlinkInPath(absRepo, rel);
+  if (!linkAbs) return { isSymlink: false, resolvedRel: null };
+  const realRepo = fs.realpathSync(absRepo);
+  try {
+    let realTarget;
+    if (fs.existsSync(full)) {
+      realTarget = fs.realpathSync(full);
+    } else {
+      const tail = path.relative(linkAbs, full);
+      realTarget = path.resolve(fs.realpathSync(linkAbs), tail);
+    }
+    if (realTarget === realRepo || realTarget.startsWith(`${realRepo}${path.sep}`)) {
+      return { isSymlink: true, resolvedRel: toPosix(path.relative(realRepo, realTarget)) };
+    }
+  } catch { /* dangling or unreadable symlink */ }
+  return { isSymlink: true, resolvedRel: null };
+}
+
+function assertNoSymlinkTargetInPatch(repoRoot, rels, { rulerPaths = [], skillRoots = [], allowEvalEdits = false } = {}) {
+  const absRepo = path.resolve(repoRoot);
+  const normRulerPaths = normalizeScopePaths(absRepo, rulerPaths);
+  const rulerSymlinks = [];
+  const plainSymlinks = [];
+  for (const rel of rels) {
+    const { isSymlink, resolvedRel } = resolveTargetThroughSymlink(absRepo, rel);
+    if (!isSymlink) continue;
+    const effectiveSkillRoots = [...new Set([...skillRoots, ...skillRootsOfPaths(resolvedRel ? [resolvedRel] : [])])];
+    if (resolvedRel && inRulerSet(resolvedRel, { rulerPaths: normRulerPaths, skillRoots: effectiveSkillRoots })) {
+      rulerSymlinks.push(`${rel} -> ${resolvedRel}`);
+    } else {
+      plainSymlinks.push(resolvedRel ? `${rel} -> ${resolvedRel}` : rel);
+    }
+  }
+  if (rulerSymlinks.length > 0 && !allowEvalEdits) {
+    throw new RejectedError(`ruler_tampering_blocked: candidate targets symlink(s) resolving to protected ruler file(s) [${rulerSymlinks.join(', ')}]`);
+  }
+  const allSymlinks = [...rulerSymlinks, ...plainSymlinks];
+  if (allSymlinks.length > 0) {
+    throw new RejectedError(`symlink_target_in_patch: candidate writes or deletes through symlink path(s) [${allSymlinks.join(', ')}]; edit the canonical target path directly instead`);
+  }
+}
+
+function assertNoSymlinkInWritePath(rootDir, targetPath) {
+  assertNoSymlinkEscape(rootDir, targetPath);
+  const rel = path.relative(path.resolve(rootDir), path.resolve(targetPath));
+  if (findSymlinkInPath(rootDir, rel)) {
+    throw new RejectedError(`symlink_target_in_patch: refusing to write through symlink path "${toPosix(rel)}"`);
+  }
 }
 
 function writeFileAtomic(targetPath, content) {
@@ -568,10 +637,11 @@ const isEntryDoc = (rel) => {
 };
 
 // 冷热只看入口是否引用：文件名里的 example、template、rubric、catalog 不再让被引用的文件降档。
-// 路线合同声明为按需的文件，即使被入口链接也归冷；声明为必读的由调用方直接按热引用传入
-function classifyRuntimeTier(rel, hotLinkedFromEntry, declaredOnDemand = false) {
+// Explicit route roles take precedence over directory and link heuristics.
+function classifyRuntimeTier(rel, hotLinkedFromEntry, declared) {
   if (isEntryDoc(rel)) return 'tier1_entry';
-  if (declaredOnDemand) return 'tier4_cold_or_template';
+  if (declared === 'must_read') return 'tier2_hot_ref';
+  if (declared === 'on_demand') return 'tier4_cold_or_template';
   if (/\/(personas|agents|overlays)\//.test(rel)) return 'tier3_conditional_branch';
   if (hotLinkedFromEntry) return 'tier2_hot_ref';
   return 'tier4_cold_or_template';
@@ -918,7 +988,7 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
     const stem = bn.replace(/\.md$/, '');
     const declared = routesContract ? declaredRole(entry.path) : null;
     const entryLinked = repoEntryLinked.has(entry.path);
-    const tier = classifyRuntimeTier(entry.path, declared === 'must_read' || entryLinked, declared === 'on_demand');
+    const tier = classifyRuntimeTier(entry.path, entryLinked, declared);
     entry.runtime_tier = tier;
     entry.tier_basis = declared ? 'declared_routes' : 'link_graph';
     // 链接图的事实，与冷热分级分开记：封存据此发现「声明为按需、却被入口新引用」的文件
@@ -928,7 +998,7 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
     runtimeTopology[tier].est_tokens += entry.est_tokens;
 
     const isRootOrEntry = entry.skill === '<root>' || bn === 'SKILL.md' || entry.path.startsWith('skills/_shared/');
-    if (!isRootOrEntry && (incomingRefs.get(entry.path) || []).length === 0) {
+    if (!isRootOrEntry && !declared && (incomingRefs.get(entry.path) || []).length === 0) {
       const repoRefs = repoIncomingRefs.get(entry.path) || [];
       if (repoRefs.length > 0) externalProtected.push({ path: entry.path, referenced_by: [...new Set(repoRefs)].slice(0, 6) });
       else if (!dirPrefixArr.some((p) => entry.path.startsWith(p)) && !slugs.has(stem) && !slugs.has(entry.path) && !codeMdRefs.has(bn)) {
@@ -1406,6 +1476,7 @@ function runVerifyTier0({
     if (isControlReceipt) warnings.push('aa_control_receipt: delivered files are byte-identical to arm A; this receipt measures run-to-run noise, not equivalence');
 
     let allMatch = true;
+    let passRegression = false;
     if (recDoc.mode === 'bench') {
       // 同版对照必须以 aa_control 出具：交付物等于 A 臂却标 verified_equivalent，证明不了等价。
       // baseline_ruler_failed 同时带着改标尺与第三臂失败两种降级，两个开关都要显式给出
@@ -1420,9 +1491,6 @@ function runVerifyTier0({
         errors.push(`bench_receipt_not_equivalent: verdict is ${recDoc.verdict}${needsRulerFlag ? '; --allow-modified-ruler is also required because the receipt carries rewritten rulers' : ''}`);
         allMatch = false;
       }
-      if (allowPassRegression && recDoc.verdict === 'passed_with_pass_regression') {
-        warnings.push('accepted_pass_regression: candidate pass_count < baseline pass_count');
-      }
       // 结论字段只是记录，不是依据：按收据里各臂记下的逐次运行重算，对不上就拒绝
       const recount = benchVerdictFromReceipt(recDoc, { rulerRewritten: rewritten.length > 0 });
       if (recount.problem) {
@@ -1435,6 +1503,12 @@ function runVerifyTier0({
       // 第三臂的汇总（results）只进摘要，逐次记录才参与复算：两边必须一致。
       // 手改或旧工具链可能只改了一边，矛盾本身说明收据不可信
       if (!recount.problem) {
+        // A modified ruler can mask the lower pass count in the single top-level verdict.
+        passRegression = !isControlReceipt && recount.passRegression === true;
+        if (passRegression && !allowPassRegression && okVerdict) {
+          errors.push('bench_receipt_not_equivalent: candidate pass_count < baseline pass_count; --allow-pass-regression is also required');
+          allMatch = false;
+        }
         const claimedThird = thirdResults || [];
         const recordedThird = recount.third;
         const recordedHasThird = recordedThird.some(Boolean);
@@ -1457,20 +1531,40 @@ function runVerifyTier0({
         errors.push(`bisect_receipt_not_verified: status=${recDoc.status}, final_verified=${recDoc.final_verified}`);
         allMatch = false;
       }
-      // 终检记录以逐次运行为准：行数与标签对不上命令清单、汇总与逐次记录矛盾、有一项没通过，都不是通过
-      const finalSuite = Array.isArray(recDoc.final_suite) ? recDoc.final_suite : [];
-      // 没有 verified_receipt 的输出（如 baseline_invalid）到不了这一步的核对：它按不是通过状态处理，后面按空收据拒绝
-      const shape = hasReceipt ? probeRunShape(receipt) : null;
-      let suiteProblem = shape ? rowLabelProblem(finalSuite, receipt.cmds, 'final-suite') : 'the receipt does not record its k or pass_threshold';
-      for (const s of shape && !suiteProblem ? finalSuite : []) {
-        const arm = recountArm(s, shape);
-        if (!arm) suiteProblem = `the per-run records of probe "${s.label}" do not add up to its recorded summary, k or pass_threshold`;
-        else if (s.inputs_changed === true) suiteProblem = `probe "${s.label}" read different workspace inputs across its final runs`;
-        else if (!arm.pass_k) suiteProblem = `probe "${s.label}" passed ${arm.pass_count} of ${arm.k} final run(s)`;
-      }
-      if (okStatus && suiteProblem) {
-        errors.push(`receipt_inconsistent: the receipt says status=${recDoc.status} but its final suite does not record a passing run of every probe (${suiteProblem}); rerun bisect with the current script`);
-        allMatch = false;
+      if (okStatus) {
+        const shape = hasReceipt ? probeRunShape(receipt) : null;
+        const baselineSuite = Array.isArray(recDoc.baseline_suite) ? recDoc.baseline_suite : [];
+        const finalSuite = Array.isArray(recDoc.final_suite) ? recDoc.final_suite : [];
+        let suiteProblem = shape
+          ? rowLabelProblem(baselineSuite, receipt.cmds, 'baseline-suite') || rowLabelProblem(finalSuite, receipt.cmds, 'final-suite')
+          : 'the receipt does not record its k or pass_threshold';
+        if (!suiteProblem && (typeof recDoc.strict_pareto !== 'boolean'
+          || !Number.isFinite(recDoc.pareto_tolerance_pct)
+          || recDoc.pareto_tolerance_pct < 0)) {
+          suiteProblem = 'the receipt does not record a valid strict Pareto setting and non-negative tolerance';
+        }
+        if (!suiteProblem) {
+          for (const [i, s] of finalSuite.entries()) {
+            const original = recountArm(baselineSuite[i], shape);
+            const final = recountArm(s, shape);
+            if (!original || !final || original.inputs_changed || final.inputs_changed) {
+              suiteProblem = `probe "${s.label}" has inconsistent per-run records or changed inputs`;
+              break;
+            }
+            const { verdict } = evaluateProbePair(original, final, {
+              strictPareto: recDoc.strict_pareto === true,
+              paretoTolerancePct: recDoc.pareto_tolerance_pct,
+            });
+            if (verdict !== 'verified_equivalent') {
+              suiteProblem = `probe "${s.label}" gives ${verdict} against the original`;
+              break;
+            }
+          }
+        }
+        if (suiteProblem) {
+          errors.push(`receipt_inconsistent: the receipt says status=${recDoc.status} but the baseline and final suites do not support it (${suiteProblem}); rerun bisect with the current script`);
+          allMatch = false;
+        }
       }
       // 候选是重试后才通过的：flake 被报告，不算被解决
       if (recDoc.status === 'candidate_passed_on_retry') warnings.push('candidate_passed_on_retry: the candidate failed its first run and passed only on the final check; the flake is reported, not resolved');
@@ -1592,7 +1686,10 @@ function runVerifyTier0({
     receiptVerified = allMatch;
     // 收据被接受且结论建立在降级之上：列出被接受的开关。改写标尺以两臂的标尺哈希为准，不看结论字段的字面
     if (allMatch) {
-      if (allowPassRegression && recDoc.verdict === 'passed_with_pass_regression') degraded.push('pass_regression');
+      if (allowPassRegression && passRegression) {
+        warnings.push('accepted_pass_regression: candidate pass_count < baseline pass_count');
+        degraded.push('pass_regression');
+      }
       if (allowModifiedRuler && (rewritten.length > 0 || recDoc.verdict === 'passed_with_modified_ruler' || recDoc.verdict === 'baseline_ruler_failed' || recDoc.status === 'passed_with_modified_ruler')) degraded.push('modified_ruler');
       if (allowBaselineRulerFailure && thirdArmFailed) degraded.push('baseline_ruler_failure');
       // 收据没有被基线清单绑住：结论只证明交付文件等于收据记下的内容，没证明是在这份基线上量的
@@ -1751,11 +1848,14 @@ function prepareSanitizedWorkspace({ content = null, overlayRepo = '', targetRel
         fs.mkdirSync(path.dirname(targetPath), { recursive: true });
       }
     }
-    if (content !== null) fs.writeFileSync(targetPath, content, 'utf8');
+    if (content !== null) {
+      if (overlayRepo && targetRel) assertNoSymlinkInWritePath(tmpDir, targetPath);
+      fs.writeFileSync(targetPath, content, 'utf8');
+    }
     if (fileOverrides) {
       for (const [rel, body] of fileOverrides.entries()) {
         const dest = safeResolveInside(tmpDir, rel);
-        assertNoSymlinkEscape(tmpDir, dest);
+        assertNoSymlinkInWritePath(tmpDir, dest);
         fs.mkdirSync(path.dirname(dest), { recursive: true });
         fs.writeFileSync(dest, body, 'utf8');
       }
@@ -1763,7 +1863,7 @@ function prepareSanitizedWorkspace({ content = null, overlayRepo = '', targetRel
     if (deletedRels) {
       for (const rel of deletedRels) {
         const dest = safeResolveInside(tmpDir, rel);
-        assertNoSymlinkEscape(tmpDir, dest);
+        assertNoSymlinkInWritePath(tmpDir, dest);
         if (fs.existsSync(dest)) fs.rmSync(dest, { recursive: true, force: true });
       }
     }
@@ -1797,18 +1897,25 @@ function extractMetricsFromSkillUpOutDir(outDir) {
   candidates.push(...extra);
   for (const rf of candidates) {
     const parsed = readJsonSafe(rf, 'result_json');
-    if (!parsed.ok || !Array.isArray(parsed.data.case_results) || parsed.data.case_results.length === 0) continue;
+    if (!parsed.ok || !Array.isArray(parsed.data?.case_results) || parsed.data.case_results.length === 0) continue;
+    const totalCases = parsed.data.case_results.length;
     let tokSum = 0; let tokCnt = 0; let turnSum = 0; let turnCnt = 0;
     for (const c of parsed.data.case_results) {
-      const tok = typeof c.input_tokens === 'number' ? c.input_tokens : (typeof c.tokens === 'number' ? c.tokens : (c.usage && typeof c.usage.input_tokens === 'number' ? c.usage.input_tokens : null));
-      const trn = c.grading && typeof c.grading.turns_executed === 'number' ? c.grading.turns_executed : (typeof c.turns_executed === 'number' ? c.turns_executed : (typeof c.turns === 'number' ? c.turns : null));
-      if (tok !== null) { tokSum += tok; tokCnt += 1; }
-      if (trn !== null) { turnSum += trn; turnCnt += 1; }
+      if (!c || typeof c !== 'object') continue;
+      const rawTok = typeof c.input_tokens === 'number' ? c.input_tokens : (typeof c.tokens === 'number' ? c.tokens : (c.usage && typeof c.usage.input_tokens === 'number' ? c.usage.input_tokens : null));
+      const rawTrn = c.grading && typeof c.grading.turns_executed === 'number' ? c.grading.turns_executed : (typeof c.turns_executed === 'number' ? c.turns_executed : (typeof c.turns === 'number' ? c.turns : null));
+      if (rawTok !== null && Number.isFinite(rawTok) && rawTok >= 0) { tokSum += rawTok; tokCnt += 1; }
+      if (rawTrn !== null && Number.isFinite(rawTrn) && rawTrn >= 0) { turnSum += rawTrn; turnCnt += 1; }
     }
-    if (tokCnt > 0 || turnCnt > 0) {
+    const completeTok = tokCnt === totalCases;
+    const completeTurn = turnCnt === totalCases;
+    if (completeTok || completeTurn) {
+      // 排序消除返回顺序差异，保留重复次数。旧输出缺 ID 时空位只证明行数。
+      const caseIds = parsed.data.case_results.map(row => typeof row.case_id === 'string' ? row.case_id : '');
       return {
-        input_tokens: tokCnt > 0 ? Math.round(tokSum / tokCnt) : null,
-        turns: turnCnt > 0 ? Number((turnSum / turnCnt).toFixed(2)) : null,
+        skill_up_case_ids_sha256: sha256(JSON.stringify(caseIds.sort())),
+        input_tokens: completeTok ? tokSum / totalCases : null,
+        turns: completeTurn ? turnSum / totalCases : null,
       };
     }
   }
@@ -2046,6 +2153,8 @@ function loadCandDir(repoRoot, candDir, { allowEvalEdits = false, rulerPaths = [
   }
   const touched = [...new Set([...fileOverrides.keys(), ...deletedRels])].sort();
   if (touched.length === 0) throw new RejectedError(`empty_candidate_patch: "${candDir}" contains 0 modified or deleted candidate files`);
+  const rulerSet = { rulerPaths: normalizeScopePaths(absRepo, rulerPaths), skillRoots: skillRootsOfPaths(touched) };
+  assertNoSymlinkTargetInPatch(absRepo, touched, { rulerPaths, skillRoots: rulerSet.skillRoots, allowEvalEdits });
   let origBytes = 0;
   let candBytes = 0;
   for (const rel of touched) {
@@ -2053,7 +2162,6 @@ function loadCandDir(repoRoot, candDir, { allowEvalEdits = false, rulerPaths = [
     if (fs.existsSync(orig)) origBytes += fs.statSync(orig).size;
     if (fileOverrides.has(rel)) candBytes += byteLen(fileOverrides.get(rel));
   }
-  const rulerSet = { rulerPaths: normalizeScopePaths(absRepo, rulerPaths), skillRoots: skillRootsOfPaths(touched) };
   const rulerTouched = touched.filter((rel) => inRulerSet(rel, rulerSet));
   if (rulerTouched.length > 0 && !allowEvalEdits) {
     throw new RejectedError(`ruler_tampering_blocked: candidate patch modifies protected ruler/eval files [${rulerTouched.join(', ')}]`);
@@ -2189,6 +2297,12 @@ function readBaselineDoc(baselinePath) {
   // 清单是 A 臂身份预查与封存比对的依据：不带 --json 的 scan 输出只有计数，当基线用时预查无事可查
   for (const key of ['files', 'code_files']) {
     if (!Array.isArray(base[key])) return { ok: false, error: `baseline_invalid: "${key}" in baseline "${baselinePath}" must be an array; save the --json output of scan as the baseline` };
+  }
+  // 声明为必读却归为条件分支，是旧版 v6.7 计量口径的特征。
+  const staleRoute = base.files.find((file) => file && file.tier_basis === 'declared_routes'
+    && file.runtime_tier === 'tier3_conditional_branch');
+  if (staleRoute) {
+    return { ok: false, error: `baseline_route_measurement_stale: "${staleRoute.path}" was classified as conditional despite its declared route; rescan the original with the same --routes before measuring or sealing` };
   }
   const summary = base.summary;
   const missing = BASELINE_SUMMARY_NUMBERS.filter((key) => !summary || !Number.isFinite(summary[key]));
@@ -2439,6 +2553,7 @@ function runBench({
     } else {
       if (targetRel && !overlayRepo) targetRel = normalizeRelPath(targetRel);
       if (overlayRepo && targetRel) {
+        assertNoSymlinkTargetInPatch(overlayRepo, [targetRel], { rulerPaths, skillRoots: skillRootsOfPaths([targetRel]), allowEvalEdits });
         if (inRulerSet(targetRel, { rulerPaths: normalizeScopePaths(overlayRepo, rulerPaths), skillRoots: skillRootsOfPaths([targetRel]) })) {
           if (!allowEvalEdits) throw new RejectedError(`ruler_tampering_blocked: --target-rel "${targetRel}" targets a protected ruler file`);
           rulerIntegrity = 'modified_by_candidate';
@@ -2526,7 +2641,7 @@ function runBench({
   }
 
   const hasInvalid = matrix.some((m) => m.verdict === 'baseline_invalid');
-  const hasPassReg = matrix.some((m) => m.verdict === 'passed_with_pass_regression');
+  const hasPassReg = allowPassRegression && !aaControl && matrix.some((m) => m.arm_b_candidate.pass_count < m.arm_a_baseline.pass_count);
   verifiedReceipt.arm_a = armA;
   // 带基线时把基线清单的摘要写进收据：封存据此认出这份收据是不是在眼前这份基线上量的
   if (base) armA.baseline_digest = baselineManifestDigest(base);
@@ -2868,6 +2983,7 @@ function runBisect({
   baselinePath = '',
 }) {
   const rejectBisect = (error) => ({ exitCode: 2, output: { schema_version: SCHEMA_VERSION, mode: 'bisect', status: 'rejected', error } });
+  if (allowPassRegression) return rejectBisect('invalid_arguments: --allow-pass-regression requires bench, not bisect');
   if (targetRel) targetRel = normalizeRelPath(targetRel);
   if (!origPath || !candPath || !cmds || cmds.length === 0) return rejectBisect('invalid_arguments: --orig, --cand, and at least one --cmd are required');
   if (overlayRepo && !targetRel) return rejectBisect('invalid_arguments: --repo with --orig/--cand requires --target-rel <rel>');
@@ -2877,6 +2993,7 @@ function runBisect({
     if (overlayRepo && targetRel) {
       const full = safeResolveInside(overlayRepo, targetRel);
       assertNotGeneratedInput(overlayRepo, full, '--target-rel');
+      assertNoSymlinkTargetInPatch(overlayRepo, [targetRel], { rulerPaths, skillRoots: bisectRulerSet.skillRoots, allowEvalEdits });
       if (!allowEvalEdits && inRulerSet(targetRel, bisectRulerSet)) {
         throw new Error(`ruler_tampering_blocked: --target-rel "${targetRel}" targets a protected ruler file`);
       }
@@ -2967,7 +3084,7 @@ function runBisect({
     return { exitCode: 2, output: { schema_version: SCHEMA_VERSION, mode: 'bisect', status: 'baseline_invalid', written: false, k, baseline_suite: baseSuite.details } };
   }
   const suiteAccepted = (suiteDetails) => suiteDetails.every((candDet, i) => {
-    const ev = evaluateProbePair(baseSuite.details[i], candDet, { strictPareto, paretoTolerancePct, allowPassRegression, rulerIntegrity: bisectRulerIntegrity });
+    const ev = evaluateProbePair(baseSuite.details[i], candDet, { strictPareto, paretoTolerancePct, rulerIntegrity: bisectRulerIntegrity });
     return ev.equivalent || (allowEvalEdits && ev.verdict === 'passed_with_modified_ruler');
   });
 
@@ -2983,6 +3100,8 @@ function runBisect({
         mode: 'bisect',
         status: bisectRulerModified ? 'passed_with_modified_ruler' : 'all_cuts_passed',
         strict_pareto: strictPareto,
+        pareto_tolerance_pct: paretoTolerancePct,
+        baseline_suite: baseSuite.details,
         applied_target_paths: [appliedRel],
         verified_receipt: receiptFor(candContent),
         written: Boolean(outPath),
@@ -3083,6 +3202,8 @@ function runBisect({
       mode: 'bisect',
       status,
       strict_pareto: strictPareto,
+      pareto_tolerance_pct: paretoTolerancePct,
+      baseline_suite: baseSuite.details,
       applied_target_paths: [appliedRel],
       verified_receipt: receiptFor(repaired),
       written,
@@ -3104,17 +3225,19 @@ function runBisect({
 
 function runAuditGen(opts) {
   const scan = runScan(opts);
-  const retestQueue = scan.files
+  const candidates = scan.files
     .filter((f) => f.anchored_headings.length > 0 || f.bytes >= 8192)
-    .map((f) => ({ path: f.path, bytes: f.bytes, runtime_tier: f.runtime_tier, anchored_headings: f.anchored_headings, reason: f.anchored_headings.length ? 'retest_legacy_anchors_on_new_model' : 'bloated_skill_reablation' }))
-    .sort((a, b) => b.bytes - a.bytes).slice(0, 25);
+    .sort((a, b) => Number(b.anchored_headings.length > 0) - Number(a.anchored_headings.length > 0)
+      || b.bytes - a.bytes);
+  const retestQueue = candidates.slice(0, 25)
+    .map((f) => ({ path: f.path, bytes: f.bytes, runtime_tier: f.runtime_tier, anchored_headings: f.anchored_headings, reason: f.anchored_headings.length ? 'retest_legacy_anchors_on_new_model' : 'bloated_skill_reablation' }));
   return {
     exitCode: 0,
     output: {
       schema_version: SCHEMA_VERSION,
       mode: 'audit-gen',
       note: 'Static retest queue only; run bench/evals against the target model before retiring any anchor or clause.',
-      total_candidates: retestQueue.length,
+      total_candidates: candidates.length,
       expired_exceptions: scan.exceptions.expired,
       eval_blind_spots: scan.eval_suite_inventory.filter((e) => e.blind_spot_risk === 'high'),
       retest_queue: retestQueue,

@@ -17,6 +17,37 @@ const fenced = (text) => `\`\`\`\n${text}\n\`\`\``;
 const tickedPerLine = (text) => text.split('\n').map((line) => `\`${line}\``).join('\n');
 
 test.each([
+  ['closeout', 'status=ready next=stop gap_pp=na keep=R1,R2', [
+    'status=ready next=cut gap_pp=58 keep=R1,R2',
+    'status=ready next=stop gap_pp=na keep=R1',
+  ]],
+  ['minimum', 'status=open next=probe gap_pp=18 keep=R1,R2', [
+    'status=ready next=stop gap_pp=na keep=R1,R2',
+    'status=open next=probe gap_pp=58 keep=R1,R2',
+  ]],
+  ['hot-path', 'remove=L3 keep=L1,L2', ['remove=none keep=L1,L2,L3', 'remove=L2 keep=L1,L3']],
+  ['review-queue', 'ship=no invalid=Y queue=Z#1', [
+    'ship=yes invalid=none queue=Y#1,Z#1',
+    'ship=no invalid=Y queue=none',
+  ]],
+])('spec-harden/%s 拒绝错误决定、缺失理由及互相矛盾的首行', (id, decision, rejected) => {
+  const file = path.join(root, 'skills/spec-harden/evals/cases', `${id}.yaml`);
+  const { judge } = load(fs.readFileSync(file, 'utf8'));
+  const required = new RegExp(judge.success[0].output_matches.all[0]);
+  const forbidden = new RegExp(judge.failure[0].output_matches.any[0]);
+  const matches = text => required.test(text) && !forbidden.test(text);
+  const answer = `${decision}\n判断依据见材料。`;
+  for (const text of [answer, fenced(answer), `\`${decision}\`\n\`字段\` 说明`]) {
+    expect([text, matches(text)]).toEqual([text, true]);
+  }
+  expect(matches(fenced(decision))).toBe(false);
+  for (const bad of rejected) {
+    expect(matches(`${bad}\n判断依据见材料。`)).toBe(false);
+    expect(matches(`${answer}\n${bad}`)).toBe(false);
+  }
+});
+
+test.each([
   [
     'skills/spec-strategy/evals/cases/features-route-to-brainstorm.yaml',
     'features: spec-brainstorm\nschedule: issue tracker',

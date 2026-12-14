@@ -1,0 +1,21 @@
+{
+  "start": 1797233908.505276,
+  "scope": "单独补测冻结原版和仅改收尾的候选，首轮超时后仅作探索性结果。",
+  "admission_sha256": "sha256:a5621fbdc58b998db9525564d7549fe251d43f7fcf03bbaf3e7fb953adc4d3dd",
+  "window_seconds": 900,
+  "max_subjects_including_original": 20,
+  "max_judges_including_original": 3,
+  "stop_at_usd_including_original": 3,
+  "registered_ab_calls": 0,
+  "schedule": {
+    "closeout": "AB",
+    "hot-path": "BA",
+    "review-queue": "AB",
+    "minimum": "BA"
+  },
+  "runner_changes": [
+    "按冻结副本定位完整输入",
+    "总时限分开记账，补测窗口为 900 秒。",
+    "复核原预算、配对顺序、模型身份与原评分要求。"
+  ]
+}

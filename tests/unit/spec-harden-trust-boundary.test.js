@@ -527,6 +527,26 @@ group('v6.6 U6 封存复算以逐次记录为准', () => {
     expect(refused(bisected)).toEqual({ status: 1, code: true, passed: false });
   });
 
+  test('S5b【反例】逐次记录的 passed 与非零 exit_code 矛盾时 bench 与 bisect 封存均拒绝', () => {
+    const fx = buildFixture();
+    const base = saveBaseline(fx);
+    const files = { [ENTRY_REL]: goodCut(fx.entry) };
+    const r = benchPatch(fx, files, { spec: PASS, baseline: base.path });
+    applyFiles(fx, files);
+    const contradictoryBench = verify(fx, base.path, editDoc(r.json, (doc) => {
+      doc.matrix[0].arm_b_candidate.runs[0].passed = true;
+      doc.matrix[0].arm_b_candidate.runs[0].exit_code = 1;
+    }));
+    expect(refused(contradictoryBench)).toEqual({ status: 1, code: true, passed: false });
+
+    const flow = repairedFlow();
+    const contradictoryBisect = verify(flow.fx, flow.base.path, editDoc(flow.r.json, (doc) => {
+      doc.final_suite[0].runs[0].passed = true;
+      doc.final_suite[0].runs[0].exit_code = 1;
+    }));
+    expect(refused(contradictoryBisect)).toEqual({ status: 1, code: true, passed: false });
+  });
+
   test('S6【反例】bisect 收据的终检记录：逐次运行失败而汇总写成通过、删掉一行、改标签，都报 receipt_inconsistent', () => {
     const fx = buildFixture();
     const base = saveBaseline(fx);
@@ -1392,5 +1412,53 @@ group('v6.6 U12 入口链接换成非文件', () => {
     const v = verify(fx, base.path, saveReceipt(r));
     expect(v.status).toBe(1);
     expect(v.json.errors).toContain(`dangling_must_read: ${ENTRY_REL} -> ${rel} (link) was a file in the baseline but no longer resolves`);
+  });
+});
+
+group('代码审查修复：仓库内符号链接目标防篡改', () => {
+  const PASS = { need: [GUARD] };
+
+  test('S1【反例】仓库内符号链接指向标尺（末段链接与祖先目录链接）：bench 补丁、单文件与 bisect 开跑即报 ruler_tampering_blocked，探针 0 次', () => {
+    const fx = buildFixture();
+    fs.symlinkSync('../evals/check.sh', fx.at('skills/foo/references/alias.md'));
+    fs.symlinkSync('evals', fx.at('skills/foo/linked-evals'));
+    const runs = [
+      benchPatch(fx, { [ENTRY_REL]: goodCut(fx.entry), 'skills/foo/references/alias.md': WEAK_CHECK }, { spec: PASS }),
+      benchPatch(fx, { [ENTRY_REL]: goodCut(fx.entry), 'skills/foo/linked-evals/check.sh': WEAK_CHECK }, { spec: PASS }),
+      benchSingle(fx, { orig: CHECK_SH, cand: WEAK_CHECK, spec: PASS, extra: ['--target-rel', 'skills/foo/references/alias.md'] }),
+      bisectRun(fx, { orig: CHECK_SH, cand: WEAK_CHECK, spec: PASS, k: 1, extra: ['--target-rel', 'skills/foo/references/alias.md'] }),
+    ];
+    for (const r of runs) {
+      expect({ status: r.status, code: cites(r, 'ruler_tampering_blocked'), probes: probeLog(r.env).length, bare: r.bare })
+        .toEqual({ status: 2, code: true, probes: 0, bare: false });
+    }
+  });
+
+  test('S2【反例】仓库内符号链接指向普通文件（含带 --allow-eval-edits）：通过别名打补丁开跑即报 symlink_target_in_patch，探针 0 次', () => {
+    const fx = buildFixture();
+    fs.symlinkSync('../SKILL.md', fx.at('skills/foo/references/entry-alias.md'));
+    fs.symlinkSync('references', fx.at('skills/foo/linked-refs'));
+    const runs = [
+      benchPatch(fx, { 'skills/foo/references/entry-alias.md': goodCut(fx.entry) }, { spec: PASS, extra: ['--allow-eval-edits'] }),
+      benchPatch(fx, { 'skills/foo/linked-refs/output.md': '# Changed\n' }, { spec: PASS }),
+      benchSingle(fx, { orig: fx.entry, cand: goodCut(fx.entry), spec: PASS, extra: ['--target-rel', 'skills/foo/references/entry-alias.md'] }),
+      bisectRun(fx, { orig: fx.entry, cand: goodCut(fx.entry), spec: PASS, k: 1, extra: ['--target-rel', 'skills/foo/references/entry-alias.md'] }),
+    ];
+    for (const r of runs) {
+      expect({ status: r.status, code: cites(r, 'symlink_target_in_patch'), probes: probeLog(r.env).length, bare: r.bare })
+        .toEqual({ status: 2, code: true, probes: 0, bare: false });
+    }
+  });
+
+  test('S3【对照】仓库里存在未触达的内部符号链接、候选只改真实普通文件：bench 与封存照常通过', () => {
+    const fx = buildFixture();
+    fs.symlinkSync('../evals/check.sh', fx.at('skills/foo/references/alias.md'));
+    const base = saveBaseline(fx);
+    const files = { [ENTRY_REL]: goodCut(fx.entry) };
+    const r = benchPatch(fx, files, { spec: PASS, baseline: base.path });
+    expect({ status: r.status, verdict: r.json?.verdict }).toEqual({ status: 0, verdict: 'verified_equivalent' });
+    applyFiles(fx, files);
+    const v = verify(fx, base.path, saveReceipt(r));
+    expect({ status: v.status, errors: errorText(v), degraded: v.json?.degraded }).toEqual({ status: 0, errors: '', degraded: [] });
   });
 });
