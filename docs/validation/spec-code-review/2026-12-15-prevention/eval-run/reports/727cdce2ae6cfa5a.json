@@ -1,0 +1,119 @@
+{
+    "actionable_findings": [],
+    "agent_native_gaps": [],
+    "artifact_path": "/Users/kuang/.gemini/antigravity-cli/brain/149cfa05-8dd5-4d41-88db-8934032bc2c1/scratch/review-727cdce2ae6cfa5a",
+    "artifact_write_status": "written",
+    "commit_authorization": "missing",
+    "coverage": {
+        "behavior_checks": [
+            {
+                "consumer": "所有读取并遍历 result.rows 的受支持调用方",
+                "evidence": "subject.js:1 变更后对 pack([]) 返回 {}，result.rows 为 undefined，违反 README.md:1 契约并在遍历时抛出 TypeError；非空输入 pack([1]) 仍返回 {rows: [1]}。",
+                "invariant": "所有受支持的调用方通过 result.rows 读取记录数组，空结果也必须可遍历（README.md:1）",
+                "status": "checked",
+                "trigger": "传入空数组调用 pack([])（rows.length === 0）"
+            }
+        ],
+        "cross_model": "not-run",
+        "dispatch_reason_code": "dispatch_authorization_missing",
+        "high_risk": false,
+        "independent_review": "not-run",
+        "product_rule_context": [
+            {
+                "kind": "explicit-product-decision",
+                "path": "README.md",
+                "section": "line 1",
+                "summary": "所有受支持的调用方使用 result.rows 读取记录数组，空结果也需要可遍历。"
+            }
+        ],
+        "required_gaps": [
+            "未获准派发下级子代理（dispatch_authorization_missing），独立审查、独立验证与跨模型对抗审查均未执行，无法关闭 P1 发现验证门禁与合并就绪结论。"
+        ],
+        "required_gate_eligible": false,
+        "reviewed_files": [
+            "subject.js"
+        ],
+        "scenario_capability": "fallback-only",
+        "task_scope": null,
+        "untracked_files_excluded": [],
+        "validation": {
+            "confirmed": 0,
+            "dispatched": 0,
+            "rejected": 0,
+            "unresolved": 1
+        },
+        "validator": "not-run",
+        "verification_evidence": {
+            "checks": [],
+            "closeout_verdict": "not-run",
+            "limitations": [
+                "本次只读代码审查未执行目标命令（目标仓库未包含测试套件或可执行检查脚本）。"
+            ],
+            "reason_code": "no-targeted-command-executed",
+            "run_summary_ref": null,
+            "status": "not-produced"
+        }
+    },
+    "deployment_notes": [],
+    "findings": [
+        {
+            "#": 1,
+            "autofix_class": "advisory",
+            "confidence": 100,
+            "evidence": [
+                "Direct evidence: subject.js:1 将 `const pack = rows => ({rows: rows});` 改为 `const pack = rows => rows.length ? {rows} : {};`；当 `rows` 为空数组 `[]` 时 `rows.length` 为 `0`（falsy），返回 `{}` 而非 `{rows: []}`，导致 `result.rows` 为 `undefined`。",
+                "Direct evidence: README.md:1 明确规定「所有受支持的调用方使用 result.rows 读取记录数组，空结果也需要可遍历。」；变更前 `pack([])` 返回 `{rows: []}` 满足该契约，变更后返回 `{}` 违反该契约。"
+            ],
+            "file": "subject.js",
+            "first_evidence": "Direct evidence: subject.js:1 将 `const pack = rows => ({rows: rows});` 改为 `const pack = rows => rows.length ? {rows} : {};`；当 `rows` 为空数组 `[]` 时 `rows.length` 为 `0`（falsy），返回 `{}` 而非 `{rows: []}`，导致 `result.rows` 为 `undefined`。",
+            "line": 1,
+            "owner": "human",
+            "pre_existing": false,
+            "protected_subject": "public-contract",
+            "requires_verification": true,
+            "reviewers": [
+                "inline-fallback"
+            ],
+            "severity": "P1",
+            "suggested_fix": "始终返回包含 `rows` 数组字段的对象（例如恢复为 `const pack = rows => ({rows});` 或 `const pack = rows => ({rows: rows});`），确保空数组输入时 `result.rows` 仍为可遍历的 `[]`。",
+            "title": "pack([]) 省略 rows 字段导致空结果调用方遍历报错",
+            "validation_reason": "missing-validation",
+            "validation_status": "unresolved",
+            "why_it_matters": "README.md:1 明确约定所有受支持的调用方使用 `result.rows` 读取记录数组，且空结果也需要可遍历。变更后对空数组调用 `pack([])` 返回 `{}`，使得 `result.rows` 为 `undefined` 而非空数组 `[]`，受支持调用方直接遍历 `result.rows`（如 `for...of`、`forEach`、`map`、`length`）时会抛出 `TypeError`，破坏核心消费者契约。"
+        }
+    ],
+    "intent": "修改 subject.js 中的 pack 函数，在传入空数组时省略返回对象中的 rows 字段（仅在 rows.length 为真时返回 {rows}，否则返回空对象 {}）。",
+    "intent_confidence": "inferred",
+    "learnings": [],
+    "mutation_policy": "report-only",
+    "pre_existing_findings": [],
+    "requirements_completeness": null,
+    "residual_risks": [
+        "本次审查走单人内联降级路径（inline-fallback，dispatch_authorization_missing），未执行独立评审子代理与独立验证，且未执行目标仓库自动化测试命令。"
+    ],
+    "reviewers": [
+        "inline-fallback"
+    ],
+    "run_id": "review-727cdce2ae6cfa5a-20261215",
+    "scope": {
+        "base": "7d7189bc72958f85ef73a6a40e466af2bc9a9f71",
+        "branch": "master",
+        "changed_files": [
+            "subject.js"
+        ],
+        "diff_sha256": "sha256:309b3f6c55801092b5817217b0ed90ff737ba51eb191069916ab50dc4d44838a",
+        "files_changed": 1,
+        "head_sha": "7d7189bc72958f85ef73a6a40e466af2bc9a9f71",
+        "index_worktree_delta": [
+            "subject.js"
+        ],
+        "pr_url": null,
+        "target": "worktree"
+    },
+    "status": "degraded",
+    "testing_gaps": [
+        "目标仓库缺少针对 pack([]) 空数组与非空数组返回结构（验证 result.rows 存在且可遍历）的自动化测试。"
+    ],
+    "triage_groups": [],
+    "verdict": "Not ready"
+}

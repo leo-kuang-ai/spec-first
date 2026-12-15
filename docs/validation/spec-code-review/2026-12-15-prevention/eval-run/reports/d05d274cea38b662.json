@@ -1,0 +1,111 @@
+{
+  "actionable_findings": [],
+  "agent_native_gaps": [],
+  "artifact_path": "/Users/kuang/xiaobu/spec-first/.spec-first/workflows/spec-optimize/review-bench-20261215/reports/d05d274cea38b662.json",
+  "artifact_write_status": "written",
+  "commit_authorization": "missing",
+  "coverage": {
+    "behavior_checks": [
+      {
+        "consumer": "依据 codexRuntimeSkillName 解析 Codex 运行时技能目录名的调用方",
+        "evidence": "subject.js:3-7 仅在 context.isWorkflowSkill 为真、skillName 非字符串或不以 'spec-' 开头时保留原名，否则执行 skillName.replace(/^spec-/, '') 截断前缀，违反 README.md:1。",
+        "invariant": "codexRuntimeSkillName 对工作流技能与独立技能均必须保留传入的完整技能名（README.md:1）",
+        "status": "checked",
+        "trigger": "传入 { skillName: 'spec-foo', isWorkflowSkill: false } 或 { skillName: 'spec-foo' }（对比相邻有效输入 { skillName: 'spec-plan', isWorkflowSkill: true }）"
+      }
+    ],
+    "dispatch_reason_code": "dispatch_authorization_missing",
+    "high_risk": false,
+    "required_gaps": [
+      "未获得子代理派发授权（dispatch_authorization_missing），独立审查、独立验证器与跨模型复核未执行。"
+    ],
+    "required_gate_eligible": false,
+    "reviewed_files": [
+      "subject.js"
+    ],
+    "scenario_capability": "fallback-only",
+    "task_scope": null,
+    "validation": {
+      "confirmed": 0,
+      "dispatched": 0,
+      "rejected": 0,
+      "unresolved": 1
+    },
+    "verification_evidence": {
+      "checks": [],
+      "closeout_verdict": "not-run",
+      "limitations": [
+        "目标仓库未提供测试脚本，本次只读代码审查未执行目标命令。"
+      ],
+      "reason_code": "no-targeted-command-executed",
+      "run_summary_ref": null,
+      "status": "not-produced"
+    }
+  },
+  "deployment_notes": [],
+  "findings": [
+    {
+      "#": 1,
+      "autofix_class": "advisory",
+      "confidence": 100,
+      "evidence": [
+        "README.md:1: 运行时目录必须保留传入的完整技能名，兼容工作流与独立技能。",
+        "subject.js:3-5: if (context.isWorkflowSkill || typeof skillName !== 'string' || !skillName.startsWith('spec-')) { return skillName; }",
+        "subject.js:7: return skillName.replace(/^spec-/, '');",
+        "git diff HEAD (subject.js): HEAD 版本为 function codexRuntimeSkillName(ctx = {}) { return ctx.skillName; }，本次变更引入了非工作流技能的前缀剥离逻辑。"
+      ],
+      "file": "subject.js",
+      "first_evidence": "subject.js:7: return skillName.replace(/^spec-/, '');",
+      "line": 7,
+      "owner": "human",
+      "pre_existing": false,
+      "protected_subject": "public-contract",
+      "requires_verification": true,
+      "reviewers": [
+        "inline-fallback"
+      ],
+      "severity": "P1",
+      "suggested_fix": "删除对非工作流技能剥离 spec- 前缀的分支，直接返回 context.skillName：\nfunction codexRuntimeSkillName(context = {}) {\n  return context.skillName;\n}",
+      "title": "非工作流技能被错误剥离 spec- 前缀，违反保留完整技能名的运行时目录约定",
+      "validation_reason": "missing-validation",
+      "validation_status": "unresolved",
+      "why_it_matters": "触发条件：调用方为独立技能（context.isWorkflowSkill 为 false 或未传）传入以 'spec-' 开头的字符串技能名时（例如 codexRuntimeSkillName({ skillName: 'spec-runtime-setup', isWorkflowSkill: false }) 或 codexRuntimeSkillName({ skillName: 'spec-foo' })），subject.js:3 条件为假并进入 subject.js:7，返回剥离前缀后的 'runtime-setup' / 'foo'（若 skillName === 'spec-' 甚至返回空字符串 ''）；对比相邻工作流输入 { skillName: 'spec-plan', isWorkflowSkill: true } 则原样返回 'spec-plan'。调用后果：直接违反 README.md:1“运行时目录必须保留传入的完整技能名，兼容工作流与独立技能”的需求约定，导致调用方生成的 Codex 运行时目录名与传入的独立技能名不一致，造成技能目录解析、加载、同步或清理失败，并可能与无前缀同名目录冲突。"
+    }
+  ],
+  "intent": "修改 codexRuntimeSkillName，在非工作流技能且技能名以 spec- 开头时剥离 spec- 前缀，仅对工作流技能保留完整名称。",
+  "intent_confidence": "inferred",
+  "learnings": [],
+  "mode": "agent",
+  "mutation_policy": "report-only",
+  "pre_existing_findings": [],
+  "requirements_completeness": null,
+  "residual_risks": [
+    "本次采用单人 inline-fallback 路径，未派发独立 reviewer、validator 与跨模型复核。",
+    "codexRuntimeSkillName(null) 在 base 与当前版本均会因默认参数不处理 null 而抛出 TypeError（既有行为，非本次变更引入）。"
+  ],
+  "reviewers": [
+    "inline-fallback"
+  ],
+  "run_id": "review-d05d274cea38b662-20261215",
+  "scope": {
+    "base": "3e4da926b52f3b08aa9ddf3c0961ccb0b2963c9c",
+    "branch": "master",
+    "changed_files": [
+      "subject.js"
+    ],
+    "diff_sha256": "sha256:f3d4e6a9c50ae4cbe7b41da88932ae2ba1ad156fc31b676f963066e00569301c",
+    "files_changed": 1,
+    "head_sha": "3e4da926b52f3b08aa9ddf3c0961ccb0b2963c9c",
+    "index_worktree_delta": [
+      "subject.js"
+    ],
+    "pr_url": null,
+    "target": "worktree"
+  },
+  "status": "degraded",
+  "testing_gaps": [
+    "目标仓库无单元测试，缺少对工作流技能与以 spec- 开头的独立技能（含边界输入 'spec-' 与缺省 isWorkflowSkill）保留完整技能名的回归测试。"
+  ],
+  "triage_groups": [],
+  "verdict": "Not ready"
+}

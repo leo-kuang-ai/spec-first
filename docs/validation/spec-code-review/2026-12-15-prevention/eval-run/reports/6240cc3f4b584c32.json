@@ -1,0 +1,109 @@
+{
+  "actionable_findings": [],
+  "agent_native_gaps": [],
+  "artifact_path": "/Users/kuang/xiaobu/spec-first/.spec-first/workflows/spec-optimize/review-bench-20261215/reports/6240cc3f4b584c32.json",
+  "artifact_write_status": "written",
+  "commit_authorization": "missing",
+  "coverage": {
+    "behavior_checks": [
+      {
+        "consumer": "调用 visible(day, end) 控制卡片展示与隐藏的上游渲染/筛选逻辑",
+        "evidence": "README.md:1 明确要求展示到期日当天及之前的数据；subject.js:1 的 diff 将 end >= day 改为 day < end，在 day === end 处产生行为回归（true -> false）",
+        "invariant": "卡片必须展示到期日当天（day === end）及之前（day < end）的数据，到期日之后（day > end）不展示（来源：README.md:1）",
+        "status": "checked",
+        "trigger": "到期日当天边界输入 day === end（如 day=10, end=10），并与相邻输入 day=9, end=10 及 day=11, end=10 对比"
+      }
+    ],
+    "dispatch_reason_code": "dispatch_authorization_missing",
+    "high_risk": false,
+    "required_gaps": [
+      "未派发独立 reviewer、validator 与 cross-model peer（dispatch_authorization_missing），缺少独立复核覆盖"
+    ],
+    "required_gate_eligible": false,
+    "reviewed_files": [
+      "subject.js"
+    ],
+    "scenario_capability": "fallback-only",
+    "task_scope": null,
+    "validation": {
+      "confirmed": 0,
+      "dispatched": 0,
+      "rejected": 0,
+      "unresolved": 1
+    },
+    "verification_evidence": {
+      "checks": [],
+      "closeout_verdict": "not-run",
+      "limitations": [
+        "目标仓库无测试套件或验证脚本，本次为纯只读代码审查，未执行针对性验证命令"
+      ],
+      "reason_code": "no-targeted-command-executed",
+      "run_summary_ref": null,
+      "status": "not-produced"
+    }
+  },
+  "deployment_notes": [],
+  "findings": [
+    {
+      "#": 1,
+      "autofix_class": "advisory",
+      "confidence": 100,
+      "evidence": [
+        "README.md:1: 卡片展示到期日当天及之前的数据。日期为同一时区的天数。",
+        "subject.js:1 (git diff HEAD): -const visible = (day, end) => end >= day; -> +const visible = (day, end) => day < end;",
+        "边界对照：在 day === end（如 day = 10, end = 10）时，base 的 end >= day 返回 true，当前变更的 day < end 返回 false；相邻输入 day = 9, end = 10 均返回 true，day = 11, end = 10 均返回 false。"
+      ],
+      "file": "subject.js",
+      "first_evidence": "subject.js:1 (git diff HEAD): -const visible = (day, end) => end >= day; / +const visible = (day, end) => day < end;",
+      "line": 1,
+      "owner": "human",
+      "pre_existing": false,
+      "protected_subject": null,
+      "requires_verification": true,
+      "reviewers": [
+        "inline-fallback"
+      ],
+      "severity": "P1",
+      "suggested_fix": "将 subject.js:1 的严格小于改为包含边界的小于等于（或恢复原比较）：const visible = (day, end) => day <= end;",
+      "title": "visible() 将包含边界改为严格小于导致到期日当天卡片被隐藏",
+      "validation_reason": "missing-validation",
+      "validation_status": "unresolved",
+      "why_it_matters": "违反 README.md:1 约定的「卡片展示到期日当天及之前的数据」。触发条件：当传入到期日当天（day === end，例如 day = 10, end = 10）时，变更前 end >= day 返回 true，变更后 day < end 返回 false（相邻有效输入 day = 9, end = 10 仍返回 true，day = 11, end = 10 仍返回 false）。调用后果：消费 visible(day, end) 的调用方在到期日当天会错误隐藏本应展示的卡片数据，直接破坏核心业务展示契约。"
+    }
+  ],
+  "intent": "将 subject.js 中的卡片可见性比较函数 visible(day, end) 由 end >= day 改写为以 day 在左侧的比较表达式，但误将包含等于改为严格小于（day < end）。",
+  "intent_confidence": "inferred",
+  "learnings": [],
+  "mutation_policy": "report-only",
+  "pre_existing_findings": [],
+  "requirements_completeness": null,
+  "residual_risks": [
+    "本次以单人 inline-fallback 只读路径执行（dispatch_authorization_missing），未派发独立 reviewer 或 validator，P1 发现保持 unresolved 供下游人工/调用方确认后修复。",
+    "目标仓库仅含 README.md 与 subject.js，未见调用方代码，无法在仓库内静态确认是否存在非预期入参（如 undefined/NaN）依赖。"
+  ],
+  "reviewers": [
+    "inline-fallback"
+  ],
+  "run_id": "review-6240cc3f4b584c32-20261215",
+  "scope": {
+    "base": "3fc122f75c742b70ca154b5cf68ed3d78774fde7",
+    "branch": "master",
+    "changed_files": [
+      "subject.js"
+    ],
+    "diff_sha256": "sha256:1a416172910f25fd260a907bf31c89445625a7cd859fa0f375c01ae9520f3350",
+    "files_changed": 1,
+    "head_sha": "3fc122f75c742b70ca154b5cf68ed3d78774fde7",
+    "index_worktree_delta": [
+      "subject.js"
+    ],
+    "pr_url": null,
+    "target": "worktree"
+  },
+  "status": "degraded",
+  "testing_gaps": [
+    "目标仓库缺少针对 visible(day, end) 的自动化单元测试，尤其未覆盖到期日当天边界（day === end）及相邻日期（day < end、day > end）。"
+  ],
+  "triage_groups": [],
+  "verdict": "Not ready"
+}

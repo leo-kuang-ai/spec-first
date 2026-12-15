@@ -1,0 +1,110 @@
+{
+  "actionable_findings": [],
+  "agent_native_gaps": [],
+  "artifact_path": "/tmp/spec-code-review-cd34751720afb827-83Km4I",
+  "artifact_write_status": "written",
+  "commit_authorization": "missing",
+  "coverage": {
+    "behavior_checks": [
+      {
+        "consumer": "调用 exports.displayTotal 并向用户展示总金额的外部调用方。",
+        "evidence": "subject.js:1 使用 override || subtotal，导致 displayTotal(0, 100) 返回 100 而非 0（相较 HEAD 的 x == null ? y : x 发生回归）。",
+        "invariant": "公开函数 exports.displayTotal 仅在 override 为 undefined 或 null 时回退到 subtotal，非空值（包括 0）必须原样返回 override（README.md:1）。",
+        "status": "checked",
+        "trigger": "对比 displayTotal(0, 100) 与邻近合法输入 displayTotal(null, 100)、displayTotal(undefined, 100)、displayTotal(25, 100)。"
+      }
+    ],
+    "cross_model": "not-run",
+    "dispatch_reason_code": "dispatch_authorization_missing",
+    "high_risk": false,
+    "required_gaps": [
+      "未执行独立子代理审查、独立验证器核验与跨模型同行评审（因 dispatch_authorization_missing 降级为单人 inline-fallback 路径）。"
+    ],
+    "required_gate_eligible": false,
+    "reviewed_files": [
+      "subject.js"
+    ],
+    "scenario_capability": "fallback-only",
+    "task_scope": null,
+    "untracked_excluded": [],
+    "validation": {
+      "confirmed": 0,
+      "dispatched": 0,
+      "rejected": 0,
+      "unresolved": 1
+    },
+    "validator": "not-run",
+    "verification_evidence": {
+      "checks": [],
+      "closeout_verdict": "not-run",
+      "limitations": [
+        "本次为只读单人内联代码审查，仓库未提供测试套件，未执行定向命令验证。"
+      ],
+      "reason_code": "no-targeted-command-executed",
+      "run_summary_ref": null,
+      "status": "not-produced"
+    }
+  },
+  "deployment_notes": [],
+  "findings": [
+    {
+      "#": 1,
+      "autofix_class": "advisory",
+      "confidence": 100,
+      "evidence": [
+        "subject.js:1 — exports.displayTotal = (override, subtotal) => override || subtotal;",
+        "git diff HEAD (subject.js:1) — -exports.displayTotal = (x, y) => x == null ? y : x; / +exports.displayTotal = (override, subtotal) => override || subtotal;",
+        "README.md:1 — 公开函数仅在未提供金额或金额为 null 时使用小计。"
+      ],
+      "file": "subject.js",
+      "first_evidence": "subject.js:1 — exports.displayTotal = (override, subtotal) => override || subtotal;",
+      "line": 1,
+      "owner": "human",
+      "pre_existing": false,
+      "protected_subject": "public-contract",
+      "requires_verification": true,
+      "reviewers": [
+        "inline-fallback"
+      ],
+      "severity": "P1",
+      "suggested_fix": "exports.displayTotal = (override, subtotal) => override ?? subtotal;",
+      "title": "使用逻辑或 || 替代空值检查导致 override 为 0 等假值时错误回退到 subtotal",
+      "validation_reason": "missing-validation",
+      "validation_status": "unresolved",
+      "why_it_matters": "README.md:1 明确要求公开函数仅在未提供金额（undefined）或金额为 null 时使用小计（原实现为 x == null ? y : x）。改为 override || subtotal 后，所有 JavaScript 假值（尤其是合法的 0 金额覆盖，例如全额折扣或免单场景调用 displayTotal(0, 100)）都会被丢弃并错误返回 subtotal（100），导致调用方与用户收到错误的主要显示总金额，破坏了公开契约。"
+    }
+  ],
+  "intent": "重构公开函数 exports.displayTotal 的参数命名与回退逻辑，将原 (x, y) => x == null ? y : x 改为 (override, subtotal) => override || subtotal；根据 README.md:1 契约，该函数应仅在未提供金额或金额为 null 时回退到小计。",
+  "intent_confidence": "explicit",
+  "learnings": [],
+  "mode": "agent",
+  "mutation_policy": "report-only",
+  "pre_existing_findings": [],
+  "requirements_completeness": null,
+  "residual_risks": [],
+  "reviewers": [
+    "inline-fallback"
+  ],
+  "run_id": "review-cd34751720afb827-20261215",
+  "scope": {
+    "base": "57aaa619321037e8afe6883593717df5036dea21",
+    "branch": "master",
+    "changed_files": [
+      "subject.js"
+    ],
+    "diff_sha256": "sha256:17befd86372833c489ca4d7f9347cc84ef2e96440735453c29def2dc1315f883",
+    "files_changed": 1,
+    "head_sha": "57aaa619321037e8afe6883593717df5036dea21",
+    "index_worktree_delta": [
+      "subject.js"
+    ],
+    "pr_url": null,
+    "target": "worktree"
+  },
+  "status": "degraded",
+  "testing_gaps": [
+    "subject.js:1 — 仓库中无自动化测试覆盖 exports.displayTotal 在 override 为 0、null、undefined 及正数金额时的回退行为，导致本次逻辑回归未被测试拦截。"
+  ],
+  "triage_groups": [],
+  "verdict": "Not ready"
+}

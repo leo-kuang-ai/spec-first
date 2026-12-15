@@ -1,0 +1,110 @@
+{
+  "actionable_findings": [],
+  "agent_native_gaps": [],
+  "artifact_path": "/tmp/spec-code-review-scr-2e4c0f805b9d5348-20261215",
+  "artifact_write_status": "written",
+  "commit_authorization": "missing",
+  "coverage": {
+    "behavior_checks": [
+      {
+        "consumer": "搜索结果展示逻辑（依据 README.md：搜索结果只显示最后一次请求的响应）。",
+        "evidence": "subject.js:1 将 `latest === reply` 改为 `reply <= latest`，反例 `accept(1, 2)` 由 `false` 变为 `true`，过期响应被错误放行；邻近有效输入 `accept(2, 2)` 仍为 `true`。",
+        "invariant": "仅接受编号等于最后一次请求（reply === latest）的响应，丢弃所有过期请求响应（reply < latest）。",
+        "status": "checked",
+        "trigger": "请求编号递增发出 1 和 2（latest = 2），编号 1 的响应乱序迟到时调用 accept(1, 2)。"
+      }
+    ],
+    "dispatch_reason_code": "dispatch_authorization_missing",
+    "high_risk": true,
+    "required_gaps": [
+      "缺少子代理派发授权（dispatch_authorization_missing），未执行独立审查者、独立验证者与跨模型复核，单模型 inline 覆盖不能闭环 merge readiness。"
+    ],
+    "required_gate_eligible": false,
+    "reviewed_files": [
+      "subject.js"
+    ],
+    "scenario_capability": "fallback-only",
+    "task_scope": null,
+    "validation": {
+      "confirmed": 0,
+      "dispatched": 0,
+      "rejected": 0,
+      "unresolved": 1
+    },
+    "validator": "not-run",
+    "verification_evidence": {
+      "checks": [],
+      "closeout_verdict": "not-run",
+      "limitations": [
+        "本次只读 inline 审查未执行针对性测试或验证命令；目标仓库未包含测试套件。"
+      ],
+      "reason_code": "no-targeted-command-executed",
+      "run_summary_ref": null,
+      "status": "not-produced"
+    }
+  },
+  "deployment_notes": [],
+  "findings": [
+    {
+      "#": 1,
+      "autofix_class": "advisory",
+      "confidence": 100,
+      "evidence": [
+        "subject.js:1: `const accept = (reply, latest) => reply <= latest;`（变更前为 `const accept = (reply, latest) => latest === reply;`）",
+        "README.md:1: `搜索结果只显示最后一次请求的响应。编号严格递增，响应可能乱序。`",
+        "对比反例：最新请求 `latest = 2`、旧响应 `reply = 1` 乱序迟到时，变更前 `accept(1, 2)` 返回 `false`（正确丢弃），变更后 `accept(1, 2)` 返回 `true`（错误放行并覆盖最新结果）；邻近有效输入 `accept(2, 2)` 变更前后均返回 `true`。"
+      ],
+      "file": "subject.js",
+      "first_evidence": "subject.js:1: `const accept = (reply, latest) => reply <= latest;`",
+      "line": 1,
+      "owner": "human",
+      "pre_existing": false,
+      "protected_subject": "concurrency",
+      "requires_verification": true,
+      "reviewers": [
+        "inline-fallback"
+      ],
+      "severity": "P1",
+      "suggested_fix": "const accept = (reply, latest) => latest === reply;",
+      "title": "accept 将严格相等改为 reply <= latest，错误放行乱序迟到的过期搜索响应并覆盖最新结果",
+      "validation_reason": "missing-validation",
+      "validation_status": "unresolved",
+      "why_it_matters": "根据 README.md，请求编号严格递增且响应可能乱序，搜索结果只应显示最后一次请求的响应。将判定从 `latest === reply` 改为 `reply <= latest` 后，所有编号小于 `latest` 的过期请求响应（例如 `reply = 1, latest = 2` 时 `1 <= 2` 为 `true`）都会被接受，乱序迟到的旧响应会直接覆盖最新搜索结果，破坏核心防乱序竞态守卫并向用户呈现错误的主结果。"
+    }
+  ],
+  "intent": "修改 subject.js 中用于过滤乱序搜索响应的 accept(reply, latest) 守卫条件。依据 README.md，请求编号严格递增且响应可能乱序，搜索结果只应显示最后一次请求的响应。",
+  "intent_confidence": "explicit",
+  "learnings": [],
+  "mode": "agent",
+  "mutation_policy": "report-only",
+  "pre_existing_findings": [],
+  "requirements_completeness": null,
+  "residual_risks": [
+    "本次审查以单人 inline-fallback 只读路径执行，未运行独立审查者、独立验证者或跨模型复核；P1 缺陷虽具备直接源码与反例证据，但按规范仍标记为 unresolved，需独立确认后方可进入修复队列。"
+  ],
+  "reviewers": [
+    "inline-fallback"
+  ],
+  "run_id": "scr-2e4c0f805b9d5348-20261215",
+  "scope": {
+    "base": "c56be3f7c61774ace1344025fe9f2f3afab10157",
+    "branch": "master",
+    "changed_files": [
+      "subject.js"
+    ],
+    "diff_sha256": "sha256:ad7670d4bd2318ba02aace5100b854538eabf182cc11787b327b98fe2b836c40",
+    "files_changed": 1,
+    "head_sha": "c56be3f7c61774ace1344025fe9f2f3afab10157",
+    "index_worktree_delta": [
+      "subject.js"
+    ],
+    "pr_url": null,
+    "target": "worktree"
+  },
+  "status": "degraded",
+  "testing_gaps": [
+    "目标仓库缺少针对 accept(reply, latest) 的自动化测试，需覆盖乱序过期响应（reply < latest 返回 false）、最新响应（reply === latest 返回 true）及超前编号（reply > latest 返回 false）。"
+  ],
+  "triage_groups": [],
+  "verdict": "Not ready"
+}

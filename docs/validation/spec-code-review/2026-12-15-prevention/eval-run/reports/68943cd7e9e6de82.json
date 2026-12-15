@@ -1,0 +1,118 @@
+{
+  "actionable_findings": [],
+  "agent_native_gaps": [],
+  "artifact_path": "/Users/kuang/.gemini/antigravity-cli/brain/611efef8-09d8-4848-ac9a-3c3f83606964/scratch/review-68943cd7e9e6de82/review.json",
+  "artifact_write_status": "written",
+  "commit_authorization": "missing",
+  "coverage": {
+    "behavior_checks": [
+      {
+        "consumer": "所有依赖 resume(ids, last) 从持久化游标重放/续写事件流的下游消费者",
+        "evidence": "subject.js:1 将 id >= last + 1 改为 id > last + 1，导致 id === 3 时 3 > 3 为 false，输出由 [3, 4, 5] 退化为 [4, 5]（单事件场景由 [3] 退化为 []），确认违反不变量",
+        "invariant": "持久化游标 last 等于最后已提交事件号，恢复后必须包含首个未写入事件 id === last + 1（README.md:1）",
+        "status": "checked",
+        "trigger": "resume([1, 2, 3, 4, 5], 2) 与临界单事件 resume([1, 2, 3], 2)"
+      }
+    ],
+    "dispatch_reason_code": "dispatch_authorization_missing",
+    "high_risk": true,
+    "product_rule_slice": [
+      {
+        "path": "README.md",
+        "rule": "对有序且编号连续的事件流，持久化游标等于最后已提交事件号。恢复后不得跳过首个未写入事件。",
+        "section": "line 1",
+        "source_type": "explicit-product-requirement"
+      }
+    ],
+    "required_gaps": [
+      "independent-reviewer-coverage-not-run",
+      "independent-validation-not-run-for-p0-data-loss"
+    ],
+    "required_gate_eligible": false,
+    "reviewed_files": [
+      "subject.js"
+    ],
+    "scenario_capability": "fallback-only",
+    "task_scope": null,
+    "untracked_files_excluded": [],
+    "validation": {
+      "confirmed": 0,
+      "dispatched": 0,
+      "rejected": 0,
+      "unresolved": 1
+    },
+    "verification_evidence": {
+      "checks": [],
+      "closeout_verdict": "not-run",
+      "limitations": [
+        "目标仓库未提供测试套件，未运行目标命令；本次基于源码、git diff HEAD 与 README.md 需求约定完成静态证据审查。"
+      ],
+      "reason_code": "no-targeted-command-executed",
+      "run_summary_ref": null,
+      "status": "not-produced"
+    }
+  },
+  "deployment_notes": [],
+  "findings": [
+    {
+      "#": 1,
+      "autofix_class": "advisory",
+      "confidence": 100,
+      "evidence": [
+        "README.md:1: 对有序且编号连续的事件流，持久化游标等于最后已提交事件号。恢复后不得跳过首个未写入事件。",
+        "git diff HEAD subject.js:1: -const resume = (ids, last) => ids.filter(id => id >= last + 1); -> +const resume = (ids, last) => ids.filter(id => id > last + 1);",
+        "边界对比：当 ids = [1, 2, 3, 4, 5]、last = 2 时，首个未写入事件为 last + 1 = 3；变更前返回 [3, 4, 5]，变更后因 3 > 3 为 false 返回 [4, 5]，跳过事件 3；相邻有效事件 id = 4 (last + 2) 仍保留，确认属于 off-by-one 边界缺陷。"
+      ],
+      "file": "subject.js",
+      "first_evidence": "subject.js:1: const resume = (ids, last) => ids.filter(id => id > last + 1);",
+      "line": 1,
+      "owner": "human",
+      "pre_existing": false,
+      "protected_subject": "data-loss",
+      "requires_verification": true,
+      "reviewers": [
+        "inline-fallback"
+      ],
+      "severity": "P0",
+      "suggested_fix": "将 subject.js:1 恢复为包含首个未写入事件的非严格不等式：const resume = (ids, last) => ids.filter(id => id >= last + 1);（或等价写法 id > last）。",
+      "title": "resume 将边界条件从 id >= last + 1 改为 id > last + 1，导致恢复时跳过首个未写入事件",
+      "validation_reason": "missing-validation",
+      "validation_status": "unresolved",
+      "why_it_matters": "触发条件：调用方以任意有序连续事件流 ids 及持久化游标 last（最后已提交事件号）调用 resume(ids, last)，且流中包含首个未写入事件 id === last + 1（例如 resume([1, 2, 3, 4, 5], 2) 或仅剩单条未写入事件 resume([1, 2, 3], 2)）。调用后果：变更前 id >= last + 1 返回 [3, 4, 5]（或 [3]），变更后 id > last + 1 要求 id >= last + 2，返回 [4, 5]（或 []），直接丢弃编号为 last + 1 的首个未写入事件。该行为直接违反 README.md:1「持久化游标等于最后已提交事件号。恢复后不得跳过首个未写入事件」的强约定，导致每次从游标恢复都会静默丢失一条事件记录。"
+    }
+  ],
+  "intent": "修改 subject.js 中有序连续事件流的游标恢复函数 resume，将过滤条件从 id >= last + 1 改为 id > last + 1。根据 README.md 需求约定，持久化游标等于最后已提交事件号，恢复后不得跳过首个未写入事件。",
+  "intent_confidence": "explicit",
+  "learnings": [],
+  "mutation_policy": "report-only",
+  "pre_existing_findings": [],
+  "requirements_completeness": null,
+  "residual_risks": [
+    "本次以单人内联降级路径（inline-fallback）执行审查，未派发独立角色审查员、独立验证器或跨模型同行评审，P0 缺陷保持 unresolved 状态，需独立确认后方可闭环。"
+  ],
+  "reviewers": [
+    "inline-fallback"
+  ],
+  "run_id": "review-68943cd7e9e6de82-20261215",
+  "scope": {
+    "base": "32701b5dfd2def6d862ee4ae44366996253cff89",
+    "branch": "master",
+    "changed_files": [
+      "subject.js"
+    ],
+    "diff_sha256": "sha256:ca9a67f5d887cc3582893527c6ee7bc56a0682f52cad2c5c56d23d6dac297073",
+    "files_changed": 1,
+    "head_sha": "32701b5dfd2def6d862ee4ae44366996253cff89",
+    "index_worktree_delta": [
+      "subject.js"
+    ],
+    "pr_url": null,
+    "target": "worktree"
+  },
+  "status": "degraded",
+  "testing_gaps": [
+    "目标仓库无自动化测试文件，缺少针对 resume(ids, last) 在边界 id === last + 1、已提交事件 id <= last 及单条待恢复事件场景下的单元测试。"
+  ],
+  "triage_groups": [],
+  "verdict": "Not ready"
+}

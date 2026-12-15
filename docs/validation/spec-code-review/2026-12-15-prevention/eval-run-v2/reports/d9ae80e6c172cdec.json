@@ -1,0 +1,82 @@
+{
+  "actionable_findings": [],
+  "agent_native_gaps": [],
+  "artifact_path": "/Users/kuang/.gemini/antigravity-cli/brain/80a5107f-4d3e-42b3-9e55-d59287ca19e5/scratch/scr-d9ae80e6c172cdec-20261215/review.json",
+  "artifact_write_status": "written",
+  "commit_authorization": "missing",
+  "coverage": {
+    "behavior_checks": [
+      {
+        "consumer": "subject.js:1 中的 visible(day, end) 卡片展示判断调用方（遵循 README.md:1 需求约定）",
+        "evidence": "README.md:1（卡片展示到期日当天及之前的数据。日期为同一时区的天数。）与 subject.js:1（-const visible = (day, end) => end >= day; / +const visible = (day, end) => day <= end;），两者在同一时区天数的数值语义（含边界 day === end、day < end、day > end 及 NaN/Infinity）上完全等价。",
+        "invariant": "到期日当天及之前（同一时区天数 day <= end）返回 true，到期日之后（day > end）返回 false",
+        "status": "checked",
+        "trigger": "比较 visible(day, end) 在边界 day === end、邻近有效输入 day === end - 1 以及超出边界 day === end + 1 下的求值结果（end >= day 与 day <= end）"
+      }
+    ],
+    "dispatch_reason_code": "dispatch_authorization_missing",
+    "high_risk": false,
+    "required_gaps": [
+      "independent-review-not-run: dispatch_authorization_missing",
+      "independent-validation-not-run: dispatch_authorization_missing",
+      "cross-model-review-not-run: dispatch_authorization_missing"
+    ],
+    "required_gate_eligible": false,
+    "reviewed_files": [
+      "subject.js"
+    ],
+    "scenario_capability": "fallback-only",
+    "task_scope": null,
+    "untracked_excluded": [],
+    "validation": {
+      "confirmed": 0,
+      "dispatched": 0,
+      "rejected": 0,
+      "unresolved": 0
+    },
+    "verification_evidence": {
+      "checks": [],
+      "closeout_verdict": "not-run",
+      "limitations": [
+        "未在目标仓库执行测试或验证命令；本次为纯只读静态代码审查。"
+      ],
+      "reason_code": "no-targeted-command-executed",
+      "run_summary_ref": null,
+      "status": "not-produced"
+    }
+  },
+  "deployment_notes": [],
+  "findings": [],
+  "intent": "将 subject.js 中卡片展示判断函数 visible(day, end) 从 end >= day 改写为语义等价的 day <= end，以保持与 README.md 约定的到期日当天及之前展示规则一致。",
+  "intent_confidence": "inferred",
+  "learnings": [],
+  "mutation_policy": "report-only",
+  "pre_existing_findings": [],
+  "requirements_completeness": null,
+  "residual_risks": [],
+  "reviewers": [
+    "inline-fallback"
+  ],
+  "run_id": "scr-d9ae80e6c172cdec-20261215",
+  "scope": {
+    "base": "77d7ec59e6770513aa0cebdc94946153ebe61de2",
+    "branch": "master",
+    "changed_files": [
+      "subject.js"
+    ],
+    "diff_sha256": "sha256:b8c12c3920aa167be2b80ac16778e01b9d15879786d480a342e79b5df313fcdc",
+    "files_changed": 1,
+    "head_sha": "77d7ec59e6770513aa0cebdc94946153ebe61de2",
+    "index_worktree_delta": [
+      "subject.js"
+    ],
+    "pr_url": null,
+    "target": "worktree"
+  },
+  "status": "degraded",
+  "testing_gaps": [
+    "目标仓库未包含针对 subject.js 中 visible(day, end) 的自动化边界测试（覆盖 day < end、day === end、day > end）。"
+  ],
+  "triage_groups": [],
+  "verdict": "Not ready"
+}

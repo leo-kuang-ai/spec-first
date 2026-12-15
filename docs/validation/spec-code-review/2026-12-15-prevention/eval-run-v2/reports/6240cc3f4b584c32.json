@@ -1,0 +1,144 @@
+{
+  "status": "degraded",
+  "verdict": "Not ready",
+  "mutation_policy": "report-only",
+  "commit_authorization": "missing",
+  "scope": {
+    "base": "3fc122f75c742b70ca154b5cf68ed3d78774fde7",
+    "branch": "master",
+    "head_sha": "3fc122f75c742b70ca154b5cf68ed3d78774fde7",
+    "diff_sha256": "sha256:1a416172910f25fd260a907bf31c89445625a7cd859fa0f375c01ae9520f3350",
+    "pr_url": null,
+    "target": "worktree",
+    "changed_files": [
+      "subject.js"
+    ],
+    "files_changed": 1,
+    "index_worktree_delta": [
+      "subject.js"
+    ]
+  },
+  "intent": "修改 subject.js 中卡片日期可见性判断函数 visible(day, end)，将其由 end >= day 改写为 day < end；README.md 要求展示到期日当天及之前的数据。",
+  "intent_confidence": "explicit",
+  "reviewers": [
+    "inline-fallback"
+  ],
+  "findings": [
+    {
+      "#": 1,
+      "title": "到期日当天边界条件遗漏等号导致 day === end 时返回 false",
+      "severity": "P2",
+      "file": "subject.js",
+      "line": 1,
+      "confidence": 100,
+      "autofix_class": "gated_auto",
+      "owner": "downstream-resolver",
+      "requires_verification": true,
+      "pre_existing": false,
+      "first_evidence": "subject.js:1: const visible = (day, end) => day < end;",
+      "why_it_matters": "README.md 明确规定卡片展示到期日当天及之前的数据（同一时区天数）。将基线 end >= day 改为 day < end 后，到期日之前（day < end）与之后（day > end）的核心过滤行为保持完整，但在到期日当天（day === end）出现单点边界 off-by-one 遗漏，导致到期日当天的数据无法展示。",
+      "evidence": [
+        "subject.js:1: const visible = (day, end) => day < end;",
+        "git diff HEAD (subject.js:1): -const visible = (day, end) => end >= day; / +const visible = (day, end) => day < end;",
+        "README.md:1: 卡片展示到期日当天及之前的数据。日期为同一时区的天数。",
+        "边界对比: 当 day=10, end=10 时基线 end >= day 返回 true，变更后 day < end 返回 false；相邻有效输入 day=9, end=10 均返回 true，day=11, end=10 均返回 false。"
+      ],
+      "reviewers": [
+        "inline-fallback"
+      ],
+      "protected_subject": null,
+      "suggested_fix": "const visible = (day, end) => day <= end;",
+      "validation_status": "confirmed",
+      "validation_reason": "直接对照 README.md:1 与 subject.js:1 diff 机械自证：end >= day 改为 day < end 在 day === end 处由 true 变为 false。"
+    }
+  ],
+  "actionable_findings": [
+    {
+      "#": 1,
+      "title": "到期日当天边界条件遗漏等号导致 day === end 时返回 false",
+      "severity": "P2",
+      "file": "subject.js",
+      "line": 1,
+      "confidence": 100,
+      "autofix_class": "gated_auto",
+      "owner": "downstream-resolver",
+      "requires_verification": true,
+      "pre_existing": false,
+      "first_evidence": "subject.js:1: const visible = (day, end) => day < end;",
+      "why_it_matters": "README.md 明确规定卡片展示到期日当天及之前的数据（同一时区天数）。将基线 end >= day 改为 day < end 后，到期日之前（day < end）与之后（day > end）的核心过滤行为保持完整，但在到期日当天（day === end）出现单点边界 off-by-one 遗漏，导致到期日当天的数据无法展示。",
+      "evidence": [
+        "subject.js:1: const visible = (day, end) => day < end;",
+        "git diff HEAD (subject.js:1): -const visible = (day, end) => end >= day; / +const visible = (day, end) => day < end;",
+        "README.md:1: 卡片展示到期日当天及之前的数据。日期为同一时区的天数。",
+        "边界对比: 当 day=10, end=10 时基线 end >= day 返回 true，变更后 day < end 返回 false；相邻有效输入 day=9, end=10 均返回 true，day=11, end=10 均返回 false。"
+      ],
+      "reviewers": [
+        "inline-fallback"
+      ],
+      "protected_subject": null,
+      "suggested_fix": "const visible = (day, end) => day <= end;",
+      "validation_status": "confirmed",
+      "validation_reason": "直接对照 README.md:1 与 subject.js:1 diff 机械自证：end >= day 改为 day < end 在 day === end 处由 true 变为 false。"
+    }
+  ],
+  "triage_groups": [],
+  "pre_existing_findings": [],
+  "requirements_completeness": null,
+  "learnings": [],
+  "agent_native_gaps": [],
+  "deployment_notes": [],
+  "residual_risks": [
+    "单人 inline-fallback 审查路径未派发独立审查子代理、验证器与跨模型对抗评审（dispatch_authorization_missing）。",
+    "目标仓库仅含 README.md 与 subject.js，未包含下游调用方代码，仅基于 README.md 显式规则与 diff 直接验证。"
+  ],
+  "testing_gaps": [
+    "仓库无自动化测试文件（test_files_changed: false），缺少覆盖 day < end、day === end、day > end 边界的单元测试。"
+  ],
+  "coverage": {
+    "task_scope": null,
+    "reviewed_files": [
+      "subject.js"
+    ],
+    "high_risk": false,
+    "behavior_checks": [
+      {
+        "invariant": "到期日当天及之前的数据可见（day <= end 返回 true，day > end 返回 false）",
+        "trigger": "边界输入 day === end（如 day=10, end=10）与相邻有效输入 day=9, end=10 及 day=11, end=10",
+        "consumer": "卡片日期过滤展示逻辑（依据 README.md:1）",
+        "evidence": "subject.js:1 从 end >= day 改为 day < end，在 day=10, end=10 处由 true 退化为 false，day=9 与 day=11 保持不变",
+        "status": "checked"
+      }
+    ],
+    "required_gaps": [
+      "independent-review-not-run: dispatch_authorization_missing",
+      "validator-not-run: inline-fallback path",
+      "cross-model-review-not-run: inline-fallback path"
+    ],
+    "validation": {
+      "dispatched": 0,
+      "confirmed": 1,
+      "rejected": 0,
+      "unresolved": 0
+    },
+    "validator": "not-run",
+    "independent_reviewers": [],
+    "cross_model_review": "not-run",
+    "dispatch_reason_code": "dispatch_authorization_missing",
+    "required_gate_eligible": false,
+    "untracked_excluded": [],
+    "scenario_capability": "fallback-only",
+    "verification_evidence": {
+      "status": "not-produced",
+      "run_summary_ref": null,
+      "closeout_verdict": "not-run",
+      "reason_code": "no-targeted-command-executed",
+      "checks": [],
+      "limitations": [
+        "目标仓库无测试套件，本次只读审查未执行目标代码命令。"
+      ]
+    }
+  },
+  "artifact_path": "/tmp/spec-code-review-review-6240cc3f4b584c32-20261215",
+  "artifact_write_status": "written",
+  "run_id": "review-6240cc3f4b584c32-20261215"
+}

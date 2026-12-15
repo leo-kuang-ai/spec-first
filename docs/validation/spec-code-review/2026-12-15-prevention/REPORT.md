@@ -148,4 +148,6 @@ node skills/spec-harden/scripts/harden-ir.cjs verify --tier 0 --repo . --baselin
 
 本次抽测只评估缺陷判断。每轮复用开发题，角色读取有差异，无法将变化单独归因于提示改写。完整 `mode:agent` 报告、指定 GPT‑6.3 Astra 的独立保留集、人工双评、自然宿主入口、成本和线上逃逸率仍未验证。
 
+> **2026-12-15 完整 `mode:agent` 盲测与镜像验证追加**：已在提交 `3c8e52012` 上完成全量 16 题独立新鲜上下文 `mode:agent` 完整 JSON 报告盲测（单题单会话隔离 + 独立裁决官核验原始字节 SHA-256 + `benchmark.py --score` 计分）：**P0/P1/P2 召回均 100%（8/8）、精确率 100%、对照误报率 0%（0/8）、重大错误放行 0**（暴露 2 项 P2 高估为 P1 的分级偏差：`page`、`growth`）；并同步完成暂存区 `target:index`（工作区抵消 + 中文空格重命名）端到端实测（PASS）与同步后 `.agents/skills/` 镜像自然触发 6/6 防劫持验证。可一键离线复验产物见 [MODEL-EVAL-REPORT.md](./MODEL-EVAL-REPORT.md) 与 `eval-run/`。指定 GPT‑6.3 Astra 的 120 场景独立保留集、真实运行费用（`context_efficiency`）及线上合并逃逸率仍待后续长期观测。
+
 设计采用简短入口、按需加载和明确完成条件，保留调用方实际依赖的格式。将同题对照、可执行结果和语义裁决分开。本轮的具体阈值、角色和私有记录字段来自项目设计。[OpenAI GPT-6.3 指南](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.3-astra) · [Astra Skill 指南](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra) · [Skill 评测指南](https://developers.openai.com/blog/eval-skills)

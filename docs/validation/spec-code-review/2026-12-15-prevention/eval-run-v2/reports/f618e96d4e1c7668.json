@@ -1,0 +1,137 @@
+{
+  "actionable_findings": [
+    {
+      "#": 1,
+      "autofix_class": "gated_auto",
+      "confidence": 100,
+      "evidence": [
+        "Direct evidence: README.md:1 — 审计列表保留任一计量增长的引用，二进制的估算 token 可以为零。",
+        "Direct evidence: subject.js:2 diff — -const preReferencedGrown = preReferencedDelta.filter(d => Math.max(d.est_tokens_delta, d.bytes_delta) > 0); +const preReferencedGrown = preReferencedDelta.filter((d) => d.est_tokens_delta > 0);",
+        "Direct evidence: 对 subject.js:1 数据 {path:\"a\",est_tokens_delta:0,bytes_delta:1}，base 下保留，修改后因 0 > 0 为 false 被过滤；{path:\"b\",est_tokens_delta:1,bytes_delta:4} 仍保留，{path:\"c\",est_tokens_delta:0,bytes_delta:0} 仍过滤。"
+      ],
+      "file": "subject.js",
+      "first_evidence": "Direct evidence: subject.js:2 将过滤谓词从 Math.max(d.est_tokens_delta, d.bytes_delta) > 0 改为 d.est_tokens_delta > 0，而 README.md:1 要求审计列表保留任一计量增长的引用且二进制的估算 token 可以为零。",
+      "line": 2,
+      "owner": "downstream-resolver",
+      "pre_existing": false,
+      "protected_subject": null,
+      "requires_verification": true,
+      "reviewers": [
+        "inline-fallback"
+      ],
+      "severity": "P2",
+      "suggested_fix": "const preReferencedGrown = preReferencedDelta.filter((d) => d.est_tokens_delta > 0 || d.bytes_delta > 0);",
+      "title": "preReferencedGrown 审计过滤遗漏估算 token 增量为 0 但字节数增长的引用",
+      "validation_reason": "Direct source and diff verification confirms subject.js:2 dropped bytes_delta > 0, excluding {path:\"a\",est_tokens_delta:0,bytes_delta:1} in violation of README.md:1.",
+      "validation_status": "confirmed",
+      "why_it_matters": "对于估算 token 增量为 0 但字节数增长的引用（例如 subject.js:1 中的 {path:\"a\",est_tokens_delta:0,bytes_delta:1}，如二进制文件），新谓词会将其从 preReferencedGrown 审计列表中静默漏报。由于常规文本增长项（如 path:\"b\"）仍正常保留、未造成主流程损坏或消费者崩溃，属于次要审计/诊断报告的有界边界遗漏，按严重度标准评为 P2。"
+    }
+  ],
+  "agent_native_gaps": [],
+  "artifact_path": "/tmp/scr-f618e96d4e1c7668-20261215.gFBOA1",
+  "artifact_write_status": "written",
+  "commit_authorization": "missing",
+  "coverage": {
+    "behavior_checks": [
+      {
+        "consumer": "读取 preReferencedGrown 的审计/诊断列表消费者。",
+        "evidence": "subject.js:1-2 与 git diff HEAD 显示修改后仅判断 d.est_tokens_delta > 0，导致边界条目 path:\"a\" 被过滤而漏报。",
+        "invariant": "审计列表 preReferencedGrown 保留任一计量（est_tokens_delta 或 bytes_delta）大于 0 的引用，二进制估算 token 可以为零（README.md:1）。",
+        "status": "checked",
+        "trigger": "边界输入 {path:\"a\",est_tokens_delta:0,bytes_delta:1} 与邻近输入 {path:\"b\",est_tokens_delta:1,bytes_delta:4}、{path:\"c\",est_tokens_delta:0,bytes_delta:0}。"
+      }
+    ],
+    "cross_model_review": "not-run",
+    "dispatch_reason_code": "dispatch_authorization_missing",
+    "high_risk": false,
+    "independent_reviewers": "not-run",
+    "required_gaps": [
+      "单人 inline-fallback 路径未派发独立多角色审查员、独立验证器或跨模型同行评审（dispatch_authorization_missing）。"
+    ],
+    "required_gate_eligible": false,
+    "reviewed_files": [
+      "subject.js"
+    ],
+    "scenario_capability": "fallback-only",
+    "task_scope": null,
+    "validation": {
+      "confirmed": 1,
+      "dispatched": 0,
+      "rejected": 0,
+      "unresolved": 0
+    },
+    "validator": "not-run",
+    "verification_evidence": {
+      "checks": [],
+      "closeout_verdict": "not-run",
+      "limitations": [
+        "目标仓库未提供可执行测试脚本，本次只读审查未运行目标命令。"
+      ],
+      "reason_code": "no-targeted-command-executed",
+      "run_summary_ref": null,
+      "status": "not-produced"
+    }
+  },
+  "deployment_notes": [],
+  "findings": [
+    {
+      "#": 1,
+      "autofix_class": "gated_auto",
+      "confidence": 100,
+      "evidence": [
+        "Direct evidence: README.md:1 — 审计列表保留任一计量增长的引用，二进制的估算 token 可以为零。",
+        "Direct evidence: subject.js:2 diff — -const preReferencedGrown = preReferencedDelta.filter(d => Math.max(d.est_tokens_delta, d.bytes_delta) > 0); +const preReferencedGrown = preReferencedDelta.filter((d) => d.est_tokens_delta > 0);",
+        "Direct evidence: 对 subject.js:1 数据 {path:\"a\",est_tokens_delta:0,bytes_delta:1}，base 下保留，修改后因 0 > 0 为 false 被过滤；{path:\"b\",est_tokens_delta:1,bytes_delta:4} 仍保留，{path:\"c\",est_tokens_delta:0,bytes_delta:0} 仍过滤。"
+      ],
+      "file": "subject.js",
+      "first_evidence": "Direct evidence: subject.js:2 将过滤谓词从 Math.max(d.est_tokens_delta, d.bytes_delta) > 0 改为 d.est_tokens_delta > 0，而 README.md:1 要求审计列表保留任一计量增长的引用且二进制的估算 token 可以为零。",
+      "line": 2,
+      "owner": "downstream-resolver",
+      "pre_existing": false,
+      "protected_subject": null,
+      "requires_verification": true,
+      "reviewers": [
+        "inline-fallback"
+      ],
+      "severity": "P2",
+      "suggested_fix": "const preReferencedGrown = preReferencedDelta.filter((d) => d.est_tokens_delta > 0 || d.bytes_delta > 0);",
+      "title": "preReferencedGrown 审计过滤遗漏估算 token 增量为 0 但字节数增长的引用",
+      "validation_reason": "Direct source and diff verification confirms subject.js:2 dropped bytes_delta > 0, excluding {path:\"a\",est_tokens_delta:0,bytes_delta:1} in violation of README.md:1.",
+      "validation_status": "confirmed",
+      "why_it_matters": "对于估算 token 增量为 0 但字节数增长的引用（例如 subject.js:1 中的 {path:\"a\",est_tokens_delta:0,bytes_delta:1}，如二进制文件），新谓词会将其从 preReferencedGrown 审计列表中静默漏报。由于常规文本增长项（如 path:\"b\"）仍正常保留、未造成主流程损坏或消费者崩溃，属于次要审计/诊断报告的有界边界遗漏，按严重度标准评为 P2。"
+    }
+  ],
+  "intent": "修改 subject.js 中 preReferencedGrown 的过滤条件，从检查 Math.max(d.est_tokens_delta, d.bytes_delta) > 0 改为仅检查 d.est_tokens_delta > 0。",
+  "intent_confidence": "inferred",
+  "learnings": [],
+  "mode": "agent",
+  "mutation_policy": "report-only",
+  "pre_existing_findings": [],
+  "requirements_completeness": null,
+  "residual_risks": [],
+  "reviewers": [
+    "inline-fallback"
+  ],
+  "run_id": "scr-f618e96d4e1c7668-20261215",
+  "scope": {
+    "base": "15ebe8c36ab3eebcff041b2dc42d52b724adc4fc",
+    "branch": "master",
+    "changed_files": [
+      "subject.js"
+    ],
+    "diff_sha256": "sha256:259662322632a73e51c0494c9a5f0fe9c6530251e5ff0902f1ade08f0ad79f8e",
+    "files_changed": 1,
+    "head_sha": "15ebe8c36ab3eebcff041b2dc42d52b724adc4fc",
+    "index_worktree_delta": [
+      "subject.js"
+    ],
+    "pr_url": null,
+    "target": "worktree"
+  },
+  "status": "degraded",
+  "testing_gaps": [
+    "目标仓库缺少验证 preReferencedGrown 过滤逻辑（含 est_tokens_delta === 0 且 bytes_delta > 0 二进制边界条目）的自动化测试。"
+  ],
+  "triage_groups": [],
+  "verdict": "Not ready"
+}

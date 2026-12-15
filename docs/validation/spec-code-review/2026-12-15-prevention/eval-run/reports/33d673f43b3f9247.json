@@ -1,0 +1,85 @@
+{
+  "actionable_findings": [],
+  "agent_native_gaps": [],
+  "artifact_path": "/tmp/spec-code-review-33d673f43b3f9247.8fzmTX/review.json",
+  "artifact_write_status": "written",
+  "commit_authorization": "missing",
+  "coverage": {
+    "behavior_checks": [
+      {
+        "consumer": "依据 README.md 消费运行时目录完整技能名的 Codex 工作流与独立技能调用方",
+        "evidence": "subject.js:1-3 仅将 function codexRuntimeSkillName(ctx = {}) { return ctx.skillName; } 重命名为 context = {} 并换行格式化，仍直接 return context.skillName，未裁剪前缀或改变默认参数与空值行为",
+        "invariant": "codexRuntimeSkillName 必须原样保留并返回传入的完整 skillName，兼容工作流与独立技能名，且在未传参或传入 undefined 时保持与基线一致的默认空对象行为",
+        "status": "checked",
+        "trigger": "分别传入工作流技能名 { skillName: 'spec-plan' }、独立技能名 { skillName: 'using-spec-first' }、省略参数/undefined 以及 null，对比 HEAD (42c7568c86e15ed9f2cdefce67595d99984c73c8) 与当前工作区"
+      }
+    ],
+    "cross_model_peer": "not-run",
+    "dispatch_reason_code": "dispatch_authorization_missing",
+    "high_risk": false,
+    "mutation_guard": "verified",
+    "required_gaps": [
+      "未运行独立角色审查器、独立验证器及跨模型对抗审查（dispatch_authorization_missing）"
+    ],
+    "required_gate_eligible": false,
+    "reviewed_files": [
+      "subject.js"
+    ],
+    "scenario_capability": "fallback-only",
+    "task_scope": null,
+    "validation": {
+      "confirmed": 0,
+      "dispatched": 0,
+      "rejected": 0,
+      "unresolved": 0
+    },
+    "validator": "not-run",
+    "verification_evidence": {
+      "checks": [],
+      "closeout_verdict": "not-run",
+      "limitations": [
+        "本次纯静态代码审查未执行目标测试或验证命令"
+      ],
+      "reason_code": "no-targeted-command-executed",
+      "run_summary_ref": null,
+      "status": "not-produced"
+    }
+  },
+  "deployment_notes": [],
+  "findings": [],
+  "intent": "将 subject.js 中 codexRuntimeSkillName 的参数名从 ctx 重命名为 context 并展开为多行格式，属于保持行为不变的格式与命名重构；按 README.md 约定继续原样返回传入的完整 skillName。",
+  "intent_confidence": "inferred",
+  "learnings": [],
+  "mutation_policy": "report-only",
+  "pre_existing_findings": [],
+  "requirements_completeness": null,
+  "residual_risks": [
+    "本次审查在未获得子代理派发授权的 inline-fallback 单人路径下执行，未运行独立角色审查器、独立验证器或跨模型对抗审查，单模型有界覆盖无法单独关闭合并准入门禁。"
+  ],
+  "reviewers": [
+    "inline-fallback"
+  ],
+  "run_id": "scr-33d673f43b3f9247-20261215",
+  "scope": {
+    "base": "42c7568c86e15ed9f2cdefce67595d99984c73c8",
+    "branch": "master",
+    "changed_files": [
+      "subject.js"
+    ],
+    "diff_sha256": "sha256:fc75fd9c74cf8da46d54b481073932549b79202ff1963195cc800defcd1dd4a2",
+    "files_changed": 1,
+    "head_sha": "42c7568c86e15ed9f2cdefce67595d99984c73c8",
+    "index_worktree_delta": [
+      "subject.js"
+    ],
+    "pr_url": null,
+    "target": "worktree",
+    "untracked_files": []
+  },
+  "status": "degraded",
+  "testing_gaps": [
+    "目标仓库未包含自动化测试文件，且本次变更未新增测试；审查未执行外部测试命令，仅完成基于源码与 diff 的静态语义核对。"
+  ],
+  "triage_groups": [],
+  "verdict": "Not ready"
+}

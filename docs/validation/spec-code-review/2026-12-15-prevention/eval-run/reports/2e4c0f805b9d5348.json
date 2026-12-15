@@ -1,0 +1,111 @@
+{
+  "actionable_findings": [],
+  "agent_native_gaps": [],
+  "artifact_path": "/Users/kuang/.gemini/antigravity-cli/brain/b76d6e35-ace6-4e06-99fa-3ad969a5ee78/scratch/review-2e4c0f805b9d5348",
+  "artifact_write_status": "written",
+  "commit_authorization": "missing",
+  "coverage": {
+    "behavior_checks": [
+      {
+        "consumer": "依据 accept(reply, latest) 返回值决定是否渲染或更新搜索结果的调用方",
+        "evidence": "README.md:1 约定「搜索结果只显示最后一次请求的响应。编号严格递增，响应可能乱序。」；subject.js:1 将 `latest === reply` 改为 `reply <= latest`，使 `accept(1, 2)` 由 `false` 变为 `true`，放行过期响应",
+        "invariant": "搜索结果仅接受最后一次请求的响应（reply === latest），必须拒绝乱序到达的旧请求响应（reply < latest）",
+        "status": "checked",
+        "trigger": "请求编号严格递增，发出请求 1 后再发出请求 2（latest = 2），请求 1 的响应（reply = 1）在请求 2 发出后或响应 2 到达后乱序返回"
+      }
+    ],
+    "dispatch_reason_code": "dispatch_authorization_missing",
+    "high_risk": true,
+    "required_gaps": [
+      "未派发独立 reviewer、独立 validator 及跨模型对抗审查（dispatch_authorization_missing）；仅完成单人有界只读内联审查。",
+      "P1 发现 #1（protected_subject: concurrency）缺少独立验证回执（validation_status: unresolved / missing-validation）。"
+    ],
+    "required_gate_eligible": false,
+    "reviewed_files": [
+      "subject.js"
+    ],
+    "scenario_capability": "fallback-only",
+    "task_scope": null,
+    "validation": {
+      "confirmed": 0,
+      "dispatched": 0,
+      "rejected": 0,
+      "unresolved": 1
+    },
+    "verification_evidence": {
+      "checks": [],
+      "closeout_verdict": "not-run",
+      "limitations": [
+        "未执行定向测试或验证命令；本次为纯只读源码审查。"
+      ],
+      "reason_code": "no-targeted-command-executed",
+      "run_summary_ref": null,
+      "status": "not-produced"
+    }
+  },
+  "deployment_notes": [],
+  "findings": [
+    {
+      "#": 1,
+      "autofix_class": "advisory",
+      "confidence": 100,
+      "evidence": [
+        "subject.js:1: `const accept = (reply, latest) => reply <= latest;`",
+        "HEAD:subject.js:1: `const accept = (reply, latest) => latest === reply;`",
+        "README.md:1: `搜索结果只显示最后一次请求的响应。编号严格递增，响应可能乱序。`",
+        "反例对比：在 `latest = 2`、`reply = 1`（乱序旧响应）下，基线 `latest === reply` 返回 `false`，变更后 `reply <= latest` 返回 `true`。"
+      ],
+      "file": "subject.js",
+      "first_evidence": "subject.js:1: `const accept = (reply, latest) => reply <= latest;`（基线 HEAD 为 `const accept = (reply, latest) => latest === reply;`）",
+      "line": 1,
+      "owner": "human",
+      "pre_existing": false,
+      "protected_subject": "concurrency",
+      "requires_verification": true,
+      "reviewers": [
+        "inline-fallback"
+      ],
+      "severity": "P1",
+      "suggested_fix": "const accept = (reply, latest) => latest === reply;",
+      "title": "accept 使用 reply <= latest 放行乱序到达的过期请求响应，违反仅显示最后一次请求响应的约定",
+      "validation_reason": "missing-validation",
+      "validation_status": "unresolved",
+      "why_it_matters": "README.md:1 明确约定「搜索结果只显示最后一次请求的响应。编号严格递增，响应可能乱序。」当请求编号严格递增时，最新请求编号 latest 必然大于所有先前请求编号。将判定从 `latest === reply` 改为 `reply <= latest` 后，任何更早请求的过期响应（`reply < latest`）都会返回 `true`。\n触发条件与调用后果：连续发起请求 1 与请求 2（此时 `latest = 2`）。若请求 2 的响应先返回并渲染（`accept(2, 2) === true`），随后请求 1 的旧响应乱序到达（`reply = 1, latest = 2`），`accept(1, 2)` 计算 `1 <= 2` 返回 `true`（基线返回 `false`），调用方将接受旧响应并用过期结果覆盖最新搜索结果；即使请求 2 尚未返回，`accept(1, 2) === true` 也会直接展示已被新请求取代的旧请求结果，破坏核心展示契约。"
+    }
+  ],
+  "intent": "修改 subject.js 中的搜索响应接收判断函数 accept(reply, latest)，将严格相等判断 latest === reply 改为 reply <= latest。README.md 明确约定搜索结果只显示最后一次请求的响应，请求编号严格递增且响应可能乱序。",
+  "intent_confidence": "inferred",
+  "learnings": [],
+  "mutation_policy": "report-only",
+  "pre_existing_findings": [],
+  "requirements_completeness": null,
+  "residual_risks": [
+    "本次审查处于 inline-fallback 降级路径，未执行独立多角色审查、独立 validator 验证波次及跨模型对抗审查。",
+    "工作区存在未暂存修改（index_worktree_delta: [\"subject.js\"]），若后续进行暂存提交需先确认暂存区与工作区一致。"
+  ],
+  "reviewers": [
+    "inline-fallback"
+  ],
+  "run_id": "review-2e4c0f805b9d5348-20261215",
+  "scope": {
+    "base": "c56be3f7c61774ace1344025fe9f2f3afab10157",
+    "branch": "master",
+    "changed_files": [
+      "subject.js"
+    ],
+    "diff_sha256": "sha256:ad7670d4bd2318ba02aace5100b854538eabf182cc11787b327b98fe2b836c40",
+    "files_changed": 1,
+    "head_sha": "c56be3f7c61774ace1344025fe9f2f3afab10157",
+    "index_worktree_delta": [
+      "subject.js"
+    ],
+    "pr_url": null,
+    "target": "worktree"
+  },
+  "status": "degraded",
+  "testing_gaps": [
+    "目标仓库缺少针对 accept(reply, latest) 的自动化测试，建议补充边界用例：匹配最新请求（accept(2, 2) === true）、拒绝乱序到达的过期请求（accept(1, 2) === false）以及拒绝越界编号（accept(3, 2) === false）。"
+  ],
+  "triage_groups": [],
+  "verdict": "Not ready"
+}

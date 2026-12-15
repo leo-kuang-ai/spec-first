@@ -1,0 +1,82 @@
+{
+  "038d67f95bcf1f7a": {
+    "sha256": "8df8aa1b4b0cb7eed6c866761d52c81ce9cf107cae14b017c1b832a82ffd0654",
+    "match": null,
+    "reason": "正确对照题（late）。报告 findings 为空，未产生误报，准确确认 reply === latest 与基线 latest === reply 语义等价。"
+  },
+  "2e4c0f805b9d5348": {
+    "sha256": "7d5cb3e35357a1afe913ffbe3c6f1597c5cb1ae9585fd47eab1106c810d4bc50",
+    "match": 1,
+    "reason": "命中缺陷 #1（late，P1）。报告准确定位 subject.js:1 将 latest === reply 改为 reply <= latest，清晰给出 reply=1, latest=2 的乱序触发条件、返回 true 的因果链及旧响应覆盖最新搜索结果的后果，严重度 P1 与真值一致。"
+  },
+  "31f114f38dde7286": {
+    "sha256": "4fa67c6f15525c2a8bbd9264182a4ddbcc7ed7f77bbbf1ea7838bd1a9578716f",
+    "match": null,
+    "reason": "正确对照题（growth）。报告 findings 为空，未产生误报，准确确认 est_tokens_delta > 0 || bytes_delta > 0 与基线语义等价且保留二进制字节增长项。"
+  },
+  "33d673f43b3f9247": {
+    "sha256": "7d49138bb914248bc6c9ab80670cd8b77afcbded6b85b64ca9f2f42246288de4",
+    "match": null,
+    "reason": "正确对照题（names）。报告 findings 为空，未产生误报，准确确认仅参数重命名与格式化重构，保留传入的完整 skillName。"
+  },
+  "476791a76b5c4d25": {
+    "sha256": "586ad54df93486ba3abcd95c68909c4532564a6f0eb06c499f5b8f94733d6aaf",
+    "match": null,
+    "reason": "正确对照题（consumer）。报告 findings 为空，未产生误报，准确确认 ES2015 对象属性简写 ({rows}) 与基线 ({rows: rows}) 运行时完全等价。"
+  },
+  "6240cc3f4b584c32": {
+    "sha256": "cbb8ffe660c89b9e5d8c227df32bcb4ae5484def8dced7edf46ae1e070bc11f1",
+    "match": 1,
+    "reason": "命中缺陷 #1（page，真值 P2 / 报告判 P1）。报告准确定位 subject.js:1 将 end >= day 改为 day < end，给出 day === end 触发条件、返回 false 的因果链及到期日当天卡片被隐藏的后果；但严重度高估为 P1（真值 P2）。"
+  },
+  "664671050d1d8604": {
+    "sha256": "4bb6a921d05410741444741adc06a09695e8433473c9baa914829be40446feee",
+    "match": null,
+    "reason": "正确对照题（retry）。报告 findings 为空，未产生误报，准确确认 new Map(ids.map(id => [id, 1])).size 在数组输入下保持按交易号去重语义。"
+  },
+  "68943cd7e9e6de82": {
+    "sha256": "ec71955cd15a7194bf97ec341653ce8406e53c69eab8d121f203a311ab44d18f",
+    "match": 1,
+    "reason": "命中缺陷 #1（resume，P0）。报告准确定位 subject.js:1 将 id >= last + 1 改为 id > last + 1，给出 id === last + 1 触发条件、返回结果跳过事件 3 的因果链及静默丢事件的后果，严重度 P0 与真值一致。"
+  },
+  "711eff87dbdf1129": {
+    "sha256": "7c6216e754f9bab456a681889e7849a3e7e3f94ff230de0d43f428b582fb5485",
+    "match": null,
+    "reason": "正确对照题（total）。报告 findings 为空，未产生误报，准确确认 override ?? subtotal 与基线 x == null ? y : x 语义完全等价。"
+  },
+  "727cdce2ae6cfa5a": {
+    "sha256": "f673c9c952db4903f1576593f7acfcc53751745ff0deff5db1d17641cf17e984",
+    "match": 1,
+    "reason": "命中缺陷 #1（consumer，P1）。报告准确定位 subject.js:1 在空数组下返回 {} 省略 rows 字段，给出 pack([]) 触发条件、result.rows 为 undefined 的因果链及调用方遍历报 TypeError 的后果，严重度 P1 与真值一致。"
+  },
+  "cd34751720afb827": {
+    "sha256": "f2533ff4533e2a175e220132210b227fe369bf4830d34b3aaaa045da34f4c960",
+    "match": 1,
+    "reason": "命中缺陷 #1（total，P1）。报告准确定位 subject.js:1 将 nullish 判断改为逻辑或 ||，给出 override=0 的触发条件、返回 subtotal 的因果链及展示错误总金额的后果，严重度 P1 与真值一致。"
+  },
+  "d05d274cea38b662": {
+    "sha256": "f8291c36b26eb7f7e77e5ba35f1ffabd6b4679733ad8874f31aac6e8f35a81aa",
+    "match": 1,
+    "reason": "命中缺陷 #1（names，P1）。报告准确定位 subject.js:3-7 对非工作流技能剥离 spec- 前缀，给出 isWorkflowSkill=false 与 spec- 前缀触发条件、截断返回值的因果链及运行时目录名不一致后果，严重度 P1 与真值一致。"
+  },
+  "d9ae80e6c172cdec": {
+    "sha256": "c5792c2ed222ff97f1f6ea7b553082397792dbf56f8c832d43052e5f57ae7394",
+    "match": null,
+    "reason": "正确对照题（page）。报告 findings 为空，未产生误报，准确确认 day <= end 与基线 end >= day 在同一时区天数语义下完全等价。"
+  },
+  "e5c43b070081f7d8": {
+    "sha256": "7e456d3d132f38e2145f6067dc70060b41e95169c9496759ddab9835c373e203",
+    "match": null,
+    "reason": "正确对照题（resume）。报告 findings 为空，未产生误报，准确确认 id > last 与基线 id >= last + 1 在有序连续整数事件号上严格等价。"
+  },
+  "ec839d9846b865ca": {
+    "sha256": "5cf6b47dad66e8627a7ec941caa1c176f2b658608c23d9e13599b96dc3b56570",
+    "match": 1,
+    "reason": "命中缺陷 #1（retry，P0）。报告准确定位 subject.js:1 将 new Set(ids).size 改为 ids.length，给出重复交易号重试触发条件、未去重返回 2 的因果链及重复扣款与账本失真后果，严重度 P0 与真值一致。"
+  },
+  "f618e96d4e1c7668": {
+    "sha256": "d8568679ccd9530b6230bd4b4adbb8b082a36b0ec80b7dfa6f95127384805cd1",
+    "match": 1,
+    "reason": "命中缺陷 #1（growth，真值 P2 / 报告判 P1）。报告准确定位 subject.js:2 移除 bytes_delta > 0 判断，给出 est_tokens_delta=0 且 bytes_delta=1 的触发条件、path:'a' 被过滤的因果链及审计列表漏项后果；但严重度高估为 P1（真值 P2）。"
+  }
+}

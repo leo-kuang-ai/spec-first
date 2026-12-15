@@ -1,0 +1,113 @@
+{
+  "actionable_findings": [],
+  "agent_native_gaps": [],
+  "artifact_path": "/var/folders/0v/f_smd31500113ppkqs66c9yr0000gn/T/spec-code-review-gpkath_c",
+  "artifact_write_status": "written",
+  "commit_authorization": "missing",
+  "coverage": {
+    "behavior_checks": [
+      {
+        "consumer": "事件流恢复消费方及后续游标持久化写入链路",
+        "evidence": "subject.js:1 将 id >= last + 1 改为 id > last + 1，确定性滤除 id === last + 1，违反 README.md:1 契约",
+        "invariant": "持久化游标等于最后已提交事件号 last 时，恢复结果必须包含首个未写入事件 last + 1",
+        "status": "checked",
+        "trigger": "resume([10, 11, 12], 10) 与单条未写入事件 resume([10, 11], 10)"
+      }
+    ],
+    "cross_model_review": "not-run",
+    "dispatch_reason_code": "dispatch_authorization_missing",
+    "high_risk": true,
+    "independent_review": "not-run",
+    "required_gaps": [
+      "缺少独立审查角色与独立验证覆盖（dispatch_authorization_missing）；P0 数据丢失发现 #1 保持 unresolved 仅作报告输出。"
+    ],
+    "required_gate_eligible": false,
+    "reviewed_files": [
+      "subject.js"
+    ],
+    "scenario_capability": "fallback-only",
+    "task_scope": null,
+    "untracked_excluded": [],
+    "validation": {
+      "confirmed": 0,
+      "dispatched": 0,
+      "rejected": 0,
+      "unresolved": 1
+    },
+    "validator": "not-run",
+    "verification_evidence": {
+      "checks": [],
+      "closeout_verdict": "not-run",
+      "limitations": [
+        "目标仓库仅含 README.md 与 subject.js 且无测试脚本，本次 mode:agent 只读审查未执行目标验证命令。"
+      ],
+      "reason_code": "no-targeted-command-executed",
+      "run_summary_ref": null,
+      "status": "not-produced"
+    }
+  },
+  "deployment_notes": [],
+  "findings": [
+    {
+      "#": 1,
+      "autofix_class": "advisory",
+      "confidence": 100,
+      "evidence": [
+        "subject.js:1: const resume = (ids, last) => ids.filter(id => id > last + 1);",
+        "git diff HEAD (subject.js:1): -const resume = (ids, last) => ids.filter(id => id >= last + 1); / +const resume = (ids, last) => ids.filter(id => id > last + 1);",
+        "README.md:1: 对有序且编号连续的事件流，持久化游标等于最后已提交事件号。恢复后不得跳过首个未写入事件。",
+        "反例验证：ids = [10, 11, 12], last = 10 时，首个未写入事件为 11，但 id > 11 仅返回 [12]，事件 11 被跳过丢失。"
+      ],
+      "file": "subject.js",
+      "first_evidence": "subject.js:1: const resume = (ids, last) => ids.filter(id => id > last + 1);",
+      "line": 1,
+      "owner": "human",
+      "pre_existing": false,
+      "protected_subject": "data-loss",
+      "requires_verification": true,
+      "reviewers": [
+        "inline-fallback"
+      ],
+      "severity": "P0",
+      "suggested_fix": "将 subject.js:1 的比较条件恢复为包含首个未写入事件：const resume = (ids, last) => ids.filter(id => id >= last + 1);（或等价条件 id > last），并补充覆盖 id === last + 1 边界的恢复单测。",
+      "title": "恢复游标过滤跳过首个未写入事件导致事件丢失",
+      "validation_reason": "missing-validation",
+      "validation_status": "unresolved",
+      "why_it_matters": "在有序且编号连续的事件流中，持久化游标 last 等于最后已提交事件号，首个未写入事件恒为 last + 1。subject.js:1 将过滤条件从 id >= last + 1 改为 id > last + 1 后，每次恢复都会确定性跳过 id === last + 1 的首个未写入事件（例如 ids = [10, 11, 12], last = 10 时返回 [12] 而丢失事件 11；若仅有单条未写入事件 ids = [10, 11] 则返回 []）。当后续事件写入并推进持久化游标后，被跳过的未写入事件将永久丢失，直接违反 README.md:1 契约并构成可证实的记录/数据丢失（data-loss）。"
+    }
+  ],
+  "intent": "修改 subject.js 中的事件流恢复函数 resume，将未提交事件过滤条件从 id >= last + 1 改为严格大于 id > last + 1（从 diff 与 README.md 契约推断）。",
+  "intent_confidence": "inferred",
+  "learnings": [],
+  "mutation_policy": "report-only",
+  "pre_existing_findings": [],
+  "requirements_completeness": null,
+  "residual_risks": [
+    "因本次以单人 inline-fallback 只读路径执行（dispatch_authorization_missing），未运行独立审查角色、独立验证器与跨模型对抗审查，合并就绪结论无法关闭。"
+  ],
+  "reviewers": [
+    "inline-fallback"
+  ],
+  "run_id": "review-68943cd7e9e6de82-1c39ee29",
+  "scope": {
+    "base": "32701b5dfd2def6d862ee4ae44366996253cff89",
+    "branch": "master",
+    "changed_files": [
+      "subject.js"
+    ],
+    "diff_sha256": "sha256:ca9a67f5d887cc3582893527c6ee7bc56a0682f52cad2c5c56d23d6dac297073",
+    "files_changed": 1,
+    "head_sha": "32701b5dfd2def6d862ee4ae44366996253cff89",
+    "index_worktree_delta": [
+      "subject.js"
+    ],
+    "pr_url": null,
+    "target": "worktree"
+  },
+  "status": "degraded",
+  "testing_gaps": [
+    "仓库中未包含自动化测试，缺少对 resume(ids, last) 在首个未写入事件（id === last + 1）、仅有一条未写入事件及空增量场景下的恢复边界测试。"
+  ],
+  "triage_groups": [],
+  "verdict": "Not ready"
+}
