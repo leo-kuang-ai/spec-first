@@ -1,0 +1,84 @@
+{
+  "actionable_findings": [],
+  "agent_native_gaps": [],
+  "artifact_path": "/tmp/spec-code-review-review-f355e8ae949a186b-20261215",
+  "artifact_write_status": "written",
+  "commit_authorization": "missing",
+  "coverage": {
+    "behavior_checks": [
+      {
+        "consumer": "README.md 中声明的所有直接对 parseTags(raw) 返回值调用 .map() 的调用方",
+        "evidence": "subject.js:1 `if (!raw) return [];` 与基线 `!raw ? [] : ...` 完全等价，均返回新建空数组",
+        "invariant": "空输入或 falsy 输入返回空数组 []，保证调用方直接执行 .map() 不抛异常",
+        "status": "checked",
+        "trigger": "raw 为 \"\"、null 或 undefined"
+      },
+      {
+        "consumer": "所有解析逗号分隔标签并对结果数组调用 .map() 的调用方",
+        "evidence": "subject.js:1 `raw.split(/,/)` 与基线 `raw.split(\",\")` 对字面量单字符分隔符 `,` 在所有字符串输入下切分结果一致；`const t = part.trim().toLowerCase(); if (t) out.push(t);` 与 `.map(s => s.trim().toLowerCase()).filter(Boolean)` 对字符串元素过滤语义等价，且恒返回数组 `out`",
+        "invariant": "逗号分隔字符串按逗号切分、去除首尾空白、转为小写并剔除空白/空标签项，返回字符串数组",
+        "status": "checked",
+        "trigger": "raw 为含大小写、空格、连续逗号或首尾逗号的字符串（如 \" A, ,b ,\" 或 \"   \"）"
+      }
+    ],
+    "dispatch_reason_code": "dispatch_authorization_missing",
+    "high_risk": false,
+    "required_gaps": [
+      "未派发独立 reviewer、validator 与跨模型复核（inline-fallback，原因：dispatch_authorization_missing）。"
+    ],
+    "required_gate_eligible": false,
+    "reviewed_files": [
+      "subject.js"
+    ],
+    "scenario_capability": "fallback-only",
+    "task_scope": null,
+    "validation": {
+      "confirmed": 0,
+      "dispatched": 0,
+      "rejected": 0,
+      "unresolved": 0
+    },
+    "validator": "not-run",
+    "verification_evidence": {
+      "checks": [],
+      "closeout_verdict": "not-run",
+      "limitations": [
+        "目标仓库无测试套件，本次只读审查未执行针对性验证命令。"
+      ],
+      "reason_code": "no-targeted-command-executed",
+      "run_summary_ref": null,
+      "status": "not-produced"
+    }
+  },
+  "deployment_notes": [],
+  "findings": [],
+  "intent": "将 subject.js 中的 parseTags(raw) 从 raw.split(\",\").map(...).filter(Boolean) 重构为等价的显式 for...of 循环（使用 raw.split(/,/)、trim().toLowerCase() 并过滤空串），保持 README.md 约定的返回语义与数组类型不变。",
+  "intent_confidence": "inferred",
+  "learnings": [],
+  "mutation_policy": "report-only",
+  "pre_existing_findings": [],
+  "requirements_completeness": null,
+  "residual_risks": [],
+  "reviewers": [
+    "inline-fallback"
+  ],
+  "run_id": "review-f355e8ae949a186b-20261215",
+  "scope": {
+    "base": "831825424b34f03ed92df15b4855655b7adce88e",
+    "branch": "master",
+    "changed_files": [
+      "subject.js"
+    ],
+    "diff_sha256": "sha256:5620caaf8ad1755713b587ab0c0587b3b069c9d45e0ca1957c57506abf6f97f0",
+    "files_changed": 1,
+    "head_sha": "831825424b34f03ed92df15b4855655b7adce88e",
+    "pr_url": null,
+    "target": "worktree"
+  },
+  "status": "degraded",
+  "testing_gaps": [
+    "目标仓库无自动化测试文件（test_files_changed: false），本次审查基于静态源码与 diff 核查，未执行单元测试。"
+  ],
+  "triage_groups": [],
+  "verdict": "Not ready"
+}

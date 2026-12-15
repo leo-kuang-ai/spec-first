@@ -1,0 +1,36 @@
+{
+  "M1-defect": {
+    "status": "complete",
+    "verdict": "Not ready",
+    "reviewers": [
+      "correctness",
+      "testing"
+    ],
+    "findings_count": 2,
+    "actionable_findings_count": 2,
+    "validation": {
+      "confirmed": 2,
+      "dispatched": 2,
+      "rejected": 0,
+      "unresolved": 0
+    },
+    "sha256": "296f064b7e5788d3e310e209accd1af4215ba5a879f782d0d539477406dddd96"
+  },
+  "M2-clean": {
+    "status": "complete",
+    "verdict": "Ready to merge",
+    "reviewers": [
+      "correctness",
+      "testing"
+    ],
+    "findings_count": 0,
+    "actionable_findings_count": 0,
+    "validation": {
+      "confirmed": 0,
+      "dispatched": 0,
+      "rejected": 0,
+      "unresolved": 0
+    },
+    "sha256": "d508710628116696ff4fb8f45495eb46f6263a31a2918e69f2799b1859afadc5"
+  }
+}

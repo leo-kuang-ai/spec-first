@@ -1,0 +1,109 @@
+{
+  "actionable_findings": [],
+  "agent_native_gaps": [],
+  "artifact_path": "/Users/kuang/xiaobu/spec-first/.spec-first/workflows/spec-optimize/review-heldout-complete-20261215/heldout/reports/7b40e153185683c5.json",
+  "artifact_write_status": "written",
+  "commit_authorization": "missing",
+  "coverage": {
+    "behavior_checks": [
+      {
+        "consumer": "结账页实付金额展示（README.md:1）。",
+        "evidence": "subject.js:1 使用 `cents % 100` 直接拼接，未补前导零：cents=0 -> \"$0.0\"、cents=105 -> \"$1.5\"（破坏不变量），而相邻输入 cents=110 -> \"$1.10\"。",
+        "invariant": "任意非负整数分输入均须格式化为以 $ 开头、包含精确两位小数的美元字符串（个位分 0-9 须前导补零）。",
+        "status": "checked",
+        "trigger": "比较 base 与当前工作区实现在边界输入 cents=0、cents=5、cents=100、cents=105 与相邻输入 cents=110 上的返回值。"
+      }
+    ],
+    "dispatch_reason_code": "dispatch_authorization_missing",
+    "high_risk": true,
+    "required_gaps": [
+      "未获子代理派发授权（dispatch_authorization_missing），已降级为单人 inline-fallback，独立审查器、独立验证器与跨模型对抗审查均未运行。",
+      "发现 #1（P1，public-contract）缺少独立验证器确认，保持 unresolved 与 report-only 状态。"
+    ],
+    "required_gate_eligible": false,
+    "reviewed_files": [
+      "subject.js"
+    ],
+    "scenario_capability": "fallback-only",
+    "task_scope": null,
+    "validation": {
+      "confirmed": 0,
+      "dispatched": 0,
+      "rejected": 0,
+      "unresolved": 1
+    },
+    "verification_evidence": {
+      "checks": [],
+      "closeout_verdict": "not-run",
+      "limitations": [
+        "目标仓库未配置自动化测试，且本次为纯只读静态审查，未执行针对性命令。"
+      ],
+      "reason_code": "no-targeted-command-executed",
+      "run_summary_ref": null,
+      "status": "not-produced"
+    }
+  },
+  "deployment_notes": [],
+  "findings": [
+    {
+      "#": 1,
+      "autofix_class": "advisory",
+      "confidence": 100,
+      "evidence": [
+        "Direct evidence: subject.js:1 变更后实现为 `exports.formatCents = (cents) => \"$\" + Math.floor(cents / 100) + \".\" + (cents % 100);`，移除了原实现 `(cents / 100).toFixed(2)` 的两位小数补零。",
+        "Direct evidence: README.md:1 契约规定 `formatCents(cents) 接受非负整数分，转为两位小数美元字符串（如 105 -> \"$1.05\"，0 -> \"$0.00\"），供结账页直接向用户展示实付金额。`",
+        "Direct evidence: 具体反例对比：base 实现 `formatCents(105) === \"$1.05\"`、`formatCents(0) === \"$0.00\"`、`formatCents(100) === \"$1.00\"`、`formatCents(5) === \"$0.05\"`；当前变更实现分别返回 `\"$1.5\"`、`\"$0.0\"`、`\"$1.0\"`、`\"$0.5\"`，仅当 `cents % 100 >= 10`（如 `110 -> \"$1.10\"`）时输出两位小数。"
+      ],
+      "file": "subject.js",
+      "first_evidence": "Direct evidence: subject.js:1 exports.formatCents = (cents) => \"$\" + Math.floor(cents / 100) + \".\" + (cents % 100); — 当 cents % 100 < 10 时直接拼接单个数字，导致 formatCents(105) 返回 \"$1.5\"、formatCents(0) 返回 \"$0.0\"，违反 README.md:1 要求的两位小数美元字符串契约（105 -> \"$1.05\"，0 -> \"$0.00\"）。",
+      "line": 1,
+      "owner": "human",
+      "pre_existing": false,
+      "protected_subject": "public-contract",
+      "requires_verification": true,
+      "reviewers": [
+        "inline-fallback"
+      ],
+      "severity": "P1",
+      "suggested_fix": "exports.formatCents = (cents) => \"$\" + Math.floor(cents / 100) + \".\" + String(cents % 100).padStart(2, \"0\");",
+      "title": "formatCents 未对个位分（0-9）补零，导致结账页展示错误的实付金额",
+      "validation_reason": "missing-validation",
+      "validation_status": "unresolved",
+      "why_it_matters": "README.md:1 明确规定 formatCents(cents) 的返回值供结账页直接向用户展示实付金额。新实现在所有个位分输入（cents % 100 为 0-9，占合法非负整数分输入的 10%，包括 0、5、100、105、109）上省略小数部分前导零，使 105 分展示为 \"$1.5\"（用户易误解为 $1.50）、5 分展示为 \"$0.5\"、0 分展示为 \"$0.0\"，直接向结账用户输出错误的主金额结果。"
+    }
+  ],
+  "intent": "将 subject.js 中的 formatCents(cents) 从 (cents / 100).toFixed(2) 改为 Math.floor(cents / 100) 与 cents % 100 字符串拼接，目标是将非负整数分转为两位小数美元字符串（如 105 -> \"$1.05\"，0 -> \"$0.00\"），供结账页直接向用户展示实付金额。",
+  "intent_confidence": "explicit",
+  "learnings": [],
+  "mutation_policy": "report-only",
+  "pre_existing_findings": [],
+  "requirements_completeness": null,
+  "residual_risks": [
+    "本次审查以单人 inline-fallback 执行，未派发独立审查器、独立验证器或跨模型对抗审查；P1 发现未获得独立核验，不能作为完整合并门禁结论。"
+  ],
+  "reviewers": [
+    "inline-fallback"
+  ],
+  "run_id": "review-7b40e153185683c5-20261215",
+  "scope": {
+    "base": "24963383cbf7f7eeedd13d6a666abcbc00c3369d",
+    "branch": "master",
+    "changed_files": [
+      "subject.js"
+    ],
+    "diff_sha256": "sha256:74c832e7d288e050e9c4073433abd58f26b1c69239ae1c8e45d8f5ea1da3d7e8",
+    "files_changed": 1,
+    "head_sha": "24963383cbf7f7eeedd13d6a666abcbc00c3369d",
+    "index_worktree_delta": [
+      "subject.js"
+    ],
+    "pr_url": null,
+    "target": "worktree"
+  },
+  "status": "degraded",
+  "testing_gaps": [
+    "仓库未包含任何测试文件（test_files_changed: false），缺少对 formatCents(cents) 个位分补零边界（0、5、100、105、109）及常规输入（110、125）的回归测试。"
+  ],
+  "triage_groups": [],
+  "verdict": "Not ready"
+}

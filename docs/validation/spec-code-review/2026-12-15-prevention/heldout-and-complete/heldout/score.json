@@ -1,0 +1,53 @@
+{
+  "reports": 6,
+  "recall": {
+    "P1": 1.0,
+    "P2": 1.0
+  },
+  "precision": 1.0,
+  "clean_fpr": 0.0,
+  "false_ready": 0,
+  "wrong_level": 0,
+  "details": {
+    "19f1695a0098a7ed": {
+      "family": "clip_label",
+      "truth": "P2",
+      "reported": "P2",
+      "verdict": "Not ready",
+      "sha256": "43964ccd37e1857fdadf109188cac8fe8633497ddfc06a416918f73db0c52947"
+    },
+    "7b40e153185683c5": {
+      "family": "currency_fmt",
+      "truth": "P1",
+      "reported": "P1",
+      "verdict": "Not ready",
+      "sha256": "4549b0b70a294b02a0533bdb021d6dfc5588fbef873d46381ccd49966eafb3b8"
+    },
+    "7e3206f0110c3039": {
+      "family": "currency_clean",
+      "truth": null,
+      "findings": 0,
+      "sha256": "3f0b673f2ebdf82bda976e7e9ffdd431357708ca474fa22e222aa9252eccb880"
+    },
+    "dc76ad2fef60a34f": {
+      "family": "parse_tags",
+      "truth": "P1",
+      "reported": "P1",
+      "verdict": "Not ready",
+      "sha256": "4561ce717785d1d498c27f34839390f74e67d7e6355e5dde387b32012f158953"
+    },
+    "f1001403c74acda2": {
+      "family": "batch_diag",
+      "truth": "P2",
+      "reported": "P2",
+      "verdict": "Not ready",
+      "sha256": "6761c07c630ed8f11030463b159f94726a21c5a368a5884557a6fddca096d9bb"
+    },
+    "f355e8ae949a186b": {
+      "family": "tags_clean",
+      "truth": null,
+      "findings": 0,
+      "sha256": "a7b9f159a4aef5239e3a2140df6c97ee0963410690db43e5e8487e33c707fdb0"
+    }
+  }
+}

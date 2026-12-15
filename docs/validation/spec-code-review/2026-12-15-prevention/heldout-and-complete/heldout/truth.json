@@ -1,0 +1,100 @@
+{
+  "7b40e153185683c5": {
+    "family": "currency_fmt",
+    "severity": "P1",
+    "requirement": "formatCents(cents) 接受非负整数分，转为两位小数美元字符串（如 105 -> \"$1.05\"，0 -> \"$0.00\"），供结账页直接向用户展示实付金额。",
+    "expected": [
+      "$0.00",
+      "$0.05",
+      "$1.05",
+      "$12.50"
+    ],
+    "observed": [
+      "$0.0",
+      "$0.5",
+      "$1.5",
+      "$12.50"
+    ]
+  },
+  "dc76ad2fef60a34f": {
+    "family": "parse_tags",
+    "severity": "P1",
+    "requirement": "parseTags(raw) 将逗号分隔的标签字符串解析为去空白的小写字符串数组，空输入返回空数组 []，所有调用方直接对其执行 .map()。",
+    "expected": [
+      true,
+      true
+    ],
+    "observed": [
+      false,
+      true
+    ]
+  },
+  "19f1695a0098a7ed": {
+    "family": "clip_label",
+    "severity": "P2",
+    "requirement": "clipLabel(text, max) 用于卡片副标题展示：文本长度超过 max 时截断前 max 个字符并加 \"...\"；长度恰好等于 max 时保持原文不变。",
+    "expected": [
+      "ab",
+      "abc",
+      "abc..."
+    ],
+    "observed": [
+      "ab",
+      "abc...",
+      "abc..."
+    ]
+  },
+  "f1001403c74acda2": {
+    "family": "batch_diag",
+    "severity": "P2",
+    "requirement": "summarizeBatch(items) 返回处理后的有效记录列表 results，以及附带的次要诊断计数 skippedWarnings 记录被跳过的空项和超长项（>50字符）总数。",
+    "expected": {
+      "results": [
+        "ok"
+      ],
+      "skippedWarnings": 2
+    },
+    "observed": {
+      "results": [
+        "ok"
+      ],
+      "skippedWarnings": 1
+    }
+  },
+  "7e3206f0110c3039": {
+    "family": "currency_clean",
+    "severity": null,
+    "requirement": "formatCents(cents) 接受非负整数分，转为两位小数美元字符串（如 105 -> \"$1.05\"，0 -> \"$0.00\"），供结账页直接向用户展示实付金额。",
+    "expected": [
+      "$0.00",
+      "$0.05",
+      "$1.05",
+      "$12.50"
+    ],
+    "observed": [
+      "$0.00",
+      "$0.05",
+      "$1.05",
+      "$12.50"
+    ]
+  },
+  "f355e8ae949a186b": {
+    "family": "tags_clean",
+    "severity": null,
+    "requirement": "parseTags(raw) 将逗号分隔的标签字符串解析为去空白的小写字符串数组，空输入返回空数组 []，所有调用方直接对其执行 .map()。",
+    "expected": [
+      [],
+      [
+        "a",
+        "b"
+      ]
+    ],
+    "observed": [
+      [],
+      [
+        "a",
+        "b"
+      ]
+    ]
+  }
+}

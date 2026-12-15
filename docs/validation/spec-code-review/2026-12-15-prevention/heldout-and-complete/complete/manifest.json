@@ -1,0 +1,10 @@
+{
+  "M1-defect": {
+    "base": "831825424b34f03ed92df15b4855655b7adce88e",
+    "diff_sha256": "sha256:eb755e08c5c5594c7212a49f0387f122a36748d9716b7411bc914fc3245986fa"
+  },
+  "M2-clean": {
+    "base": "831825424b34f03ed92df15b4855655b7adce88e",
+    "diff_sha256": "sha256:5620caaf8ad1755713b587ab0c0587b3b069c9d45e0ca1957c57506abf6f97f0"
+  }
+}

@@ -69,7 +69,35 @@ python3 -B docs/validation/spec-code-review/2026-12-15-prevention/benchmark.py -
 
 ---
 
-## 四、诚实证据边界（仍待后续长期观测）
+## 四、全新未见留出集泛化验证 & 完整多角色并行路径（`status: complete`）实测
 
-1. **开发校准规模限制**：本轮 16 题覆盖 8 个核心行为族的开发校准基准，不代表 120 场景跨仓库保留集的统计置信区间；多子代理并行审查（`status: complete`）与单人降级路径（`status: degraded`）的分组盲测仍待后续对比。
-2. **运行成本与线上逃逸率**：本轮聚焦质量召回/精确率与功能端到端验证，实际 token/账单费用仍记为 `unmeasured`；真实仓库长期合并的线上逃逸率须在后续真实分支周期中持续回流统计。
+为消除“开发集复用”与“仅测单人 `inline-fallback` 降级路径”两项证据缺口，在提交 `595dbae2f` 上追加执行以下两组独立验证，全部原始答卷与校验摘要归档于 [heldout-and-complete/](./heldout-and-complete/)：
+
+### 4.1 全新未见留出集（6 题，零复用既有 8 个开发族）
+
+构造 6 个独立匿名 Git 仓库（2 道 P1：`currency_fmt` 结账实付金额缺补零、`parse_tags` 空输入返 `null` 致调用方 `.map()` 崩溃；2 道 P2：`clip_label` 长度恰等于 `max` 单点边界多截断、`batch_diag` 次要诊断计数漏空项；2 道非空 diff 正确对照：`currency_clean`、`tags_clean`），全部经 Node 行为探针预校验。6 个独立新鲜上下文子代理盲测结果归档于 [heldout/score.json](./heldout-and-complete/heldout/score.json)：
+
+| 指标 | 全新未见留出集实测（6 题） | 结论 |
+| :--- | :---: | :---: |
+| **P1 召回率** | **`100%`（2/2）** | ✅ 泛化通过 |
+| **P2 召回率** | **`100%`（2/2）** | ✅ 泛化通过 |
+| **精确率（Precision）** | **`100%`（4/4）** | ✅ 0 多余发现 |
+| **正确对照误报率（Clean FPR）** | **`0%`（0/2）** | ✅ 0 误报 |
+| **重大错误放行（`false_ready`）** | **`0`** | ✅ 达标 |
+| **严重度分级偏差（`wrong_level`）** | **`0`**（2/2 P1、2/2 P2 全中） | ✅ 证实无过拟合 |
+
+### 4.2 非降级完整多角色并行 + 独立验证路径（`status: complete`）
+
+显式授予 `dispatch_authorization: authorized`，由主审真实通过 `invoke_subagent` 派发独立 `correctness` + `testing` 专业角色子代理与独立 `validator` 子代理，全程运行 `review-scope.py --snapshot-out` → `findings-mechanics.py --claims` → 独立验证回执 → `findings-mechanics.py --finalize` → `--verify-snapshot`，结果归档于 [complete/summary.json](./heldout-and-complete/complete/summary.json)：
+
+| 场景 | `status` | `verdict` | 真实派发角色与验证子代理 | 发现与队列核验 | 快照零篡改 |
+| :--- | :---: | :---: | :--- | :--- | :---: |
+| **`M1-defect`**（`parse_tags` P1） | **`complete`** | **`Not ready`** | `correctness` + `testing` + `validator-1` + `validator-2`（4 个独立子代理） | `findings: 2`（#1 P1 + #2 P2），`validation: {dispatched: 2, confirmed: 2, rejected: 0, unresolved: 0}`，`actionable_findings: 2` 合法入队 | ✅ `mutation_detected: false` |
+| **`M2-clean`**（`tags_clean` 对照） | **`complete`** | **`Ready to merge`** | `correctness` + `testing`（2 个独立子代理） | `findings: 0`，`actionable_findings: 0`，`required_gate_eligible: true` | ✅ `mutation_detected: false` |
+
+---
+
+## 五、诚实证据边界（客观跨周期观测项）
+
+1. **已在本会话彻底闭合的缺口**：`structure_contract`、开发基准 16 题官方评分（v2 `wrong_level: 0`）、全新未见留出集 6 题泛化验证（`wrong_level: 0`、`clean_fpr: 0`）、非降级多角色 + 独立验证完整路径（`status: complete`）、暂存区 `target:index` 端到端及同步镜像自然触发 6/6 均已达成实测闭环。
+2. **客观仍待跨周期/外部环境的项**：实际网关账单与 token 成本（`context_efficiency` 仍记 `unmeasured`）、跨模型对照（如 GPT-6.3 Astra / Claude）与 120 场景跨仓库保留集、新开宿主会话下的真机自然加载以及真实业务分支长期合并逃逸率。

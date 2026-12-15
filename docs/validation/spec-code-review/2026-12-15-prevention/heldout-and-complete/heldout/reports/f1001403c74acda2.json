@@ -1,0 +1,108 @@
+{
+  "actionable_findings": [],
+  "agent_native_gaps": [],
+  "artifact_path": "/tmp/spec-code-review-f1001403c74acda2",
+  "artifact_write_status": "written",
+  "commit_authorization": "missing",
+  "coverage": {
+    "behavior_checks": [
+      {
+        "consumer": "exports.summarizeBatch 的调用方读取 { results, skippedWarnings }",
+        "evidence": "subject.js:1 将基线 if (!x || x.length > 50) { skippedWarnings++; continue; } 改为 if (!x) { continue; } if (x.length > 50) { skippedWarnings++; continue; }；输入 ['', ' ok '] 时 results 仍为 ['ok']，但 skippedWarnings 为 0 而非 1。",
+        "invariant": "summarizeBatch(items) 返回的有效记录列表 results 保持仅含去首尾空白的有效项，且次要诊断计数 skippedWarnings 统计所有被跳过的空项和超长项（>50字符）总数（README.md:1）。",
+        "status": "checked",
+        "trigger": "传入含空项的输入，例如 summarizeBatch(['', ' ok '])"
+      }
+    ],
+    "dispatch_reason_code": "dispatch_authorization_missing",
+    "high_risk": false,
+    "required_gaps": [
+      "未派发独立审查器、独立验证器或跨模型同行评审（inline-fallback / dispatch_authorization_missing），无法建立独立验证与合并就绪结论。"
+    ],
+    "required_gate_eligible": false,
+    "reviewed_files": [
+      "subject.js"
+    ],
+    "scenario_capability": "fallback-only",
+    "task_scope": null,
+    "validation": {
+      "confirmed": 0,
+      "dispatched": 0,
+      "rejected": 0,
+      "unresolved": 1
+    },
+    "verification_evidence": {
+      "checks": [],
+      "closeout_verdict": "not-run",
+      "limitations": [
+        "本次只读审查未执行目标测试或运行时命令，仅基于源码、README.md 与 git diff HEAD 进行静态核验。"
+      ],
+      "reason_code": "no-targeted-command-executed",
+      "run_summary_ref": null,
+      "status": "not-produced"
+    }
+  },
+  "deployment_notes": [],
+  "findings": [
+    {
+      "#": 1,
+      "autofix_class": "advisory",
+      "confidence": 100,
+      "evidence": [
+        "subject.js:1 — if (!x) { continue; } if (x.length > 50) { skippedWarnings++; continue; }",
+        "README.md:1 — summarizeBatch(items) 返回处理后的有效记录列表 results，以及附带的次要诊断计数 skippedWarnings 记录被跳过的空项和超长项（>50字符）总数。",
+        "git diff HEAD (subject.js:1) — 基线为 if (!x || x.length > 50) { skippedWarnings++; continue; }，拆分为独立分支后 if (!x) 漏掉了 skippedWarnings++。"
+      ],
+      "file": "subject.js",
+      "first_evidence": "subject.js:1 — if (!x) { continue; } if (x.length > 50) { skippedWarnings++; continue; }",
+      "line": 1,
+      "owner": "human",
+      "pre_existing": false,
+      "protected_subject": "public-contract",
+      "requires_verification": true,
+      "reviewers": [
+        "inline-fallback"
+      ],
+      "severity": "P2",
+      "suggested_fix": "在 subject.js:1 的 if (!x) 分支补回 skippedWarnings++，即 if (!x) { skippedWarnings++; continue; }（或恢复合并判断 if (!x || x.length > 50) { skippedWarnings++; continue; }）。",
+      "title": "summarizeBatch 跳过空项时漏计次要诊断计数 skippedWarnings",
+      "validation_reason": "missing-validation",
+      "validation_status": "unresolved",
+      "why_it_matters": "README.md:1 明确要求 summarizeBatch(items) 的附带次要诊断计数 skippedWarnings 记录被跳过的空项和超长项（>50字符）总数。当前改动将原合并条件 if (!x || x.length > 50) 拆开后，在 if (!x) 分支遗漏了 skippedWarnings++，导致输入包含空项（如 ''、null、undefined）时 skippedWarnings 少计空项数量；核心结果 results 仍正确跳过空项且不受影响，因此属于核心结果完好的次要诊断上报缺口（P2）。"
+    }
+  ],
+  "intent": "将 subject.js 中 summarizeBatch(items) 过滤空项与超长项（>50字符）的合并条件拆分为两个分支；拆分后核心返回值 results 保持不变，但空项分支遗漏了次要诊断计数 skippedWarnings++。",
+  "intent_confidence": "explicit",
+  "learnings": [],
+  "mutation_policy": "report-only",
+  "pre_existing_findings": [],
+  "requirements_completeness": null,
+  "residual_risks": [
+    "本次审查以单人 inline-fallback 只读模式运行，未派发独立审查器、独立验证器或跨模型同行评审，需独立验证后方可关闭合并门禁。"
+  ],
+  "reviewers": [
+    "inline-fallback"
+  ],
+  "run_id": "review-f1001403c74acda2-20261215",
+  "scope": {
+    "base": "d4d9e80f3c4648e702e4130089ca2a6204be1617",
+    "branch": "master",
+    "changed_files": [
+      "subject.js"
+    ],
+    "diff_sha256": "sha256:e435139d57efa03150d4a48b2b1e1f693b085cf02cdbd567aee3d8d85be62ad4",
+    "files_changed": 1,
+    "head_sha": "d4d9e80f3c4648e702e4130089ca2a6204be1617",
+    "index_worktree_delta": [
+      "subject.js"
+    ],
+    "pr_url": null,
+    "target": "worktree"
+  },
+  "status": "degraded",
+  "testing_gaps": [
+    "目标仓库缺少针对 summarizeBatch 空项与超长项 skippedWarnings 计数的自动化测试，未能捕获 if (!x) 分支漏计 skippedWarnings++ 的回归。"
+  ],
+  "triage_groups": [],
+  "verdict": "Not ready"
+}

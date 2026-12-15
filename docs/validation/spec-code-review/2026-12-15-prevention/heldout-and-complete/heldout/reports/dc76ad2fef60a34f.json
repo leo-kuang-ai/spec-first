@@ -1,0 +1,107 @@
+{
+  "actionable_findings": [],
+  "agent_native_gaps": [],
+  "artifact_path": "/Users/kuang/xiaobu/spec-first/.spec-first/workflows/spec-optimize/review-heldout-complete-20261215/heldout/reports/dc76ad2fef60a34f.json",
+  "artifact_write_status": "written",
+  "commit_authorization": "missing",
+  "coverage": {
+    "behavior_checks": [
+      {
+        "consumer": "README.md:1 声明的所有直接对 parseTags(raw) 返回值执行 .map() 的调用方",
+        "evidence": "subject.js:1 将 `!raw ? []` 改为 `!raw ? null`，空输入时返回 null，调用方执行 `.map()` 抛出 TypeError；非空逗号字符串输入（如 \"A, b \"）仍经 split/trim/toLowerCase/filter(Boolean) 返回数组",
+        "invariant": "parseTags(raw) 对空输入（!raw）必须返回空数组 []，保证调用方可直接执行 .map()",
+        "status": "gap",
+        "trigger": "传入空字符串 \"\"、null 或 undefined 给 parseTags(raw)"
+      }
+    ],
+    "dispatch_reason_code": "dispatch_authorization_missing",
+    "high_risk": true,
+    "required_gaps": [
+      "Independent reviewer, validator, and cross-model peer coverage not run (inline-fallback due to dispatch_authorization_missing).",
+      "P1 public-contract defect in subject.js:1 remains unresolved without independent validation."
+    ],
+    "required_gate_eligible": false,
+    "reviewed_files": [
+      "subject.js"
+    ],
+    "scenario_capability": "fallback-only",
+    "task_scope": null,
+    "validation": {
+      "confirmed": 0,
+      "dispatched": 0,
+      "rejected": 0,
+      "unresolved": 1
+    },
+    "verification_evidence": {
+      "checks": [],
+      "closeout_verdict": "not-run",
+      "limitations": [
+        "No targeted verification command was executed during this read-only inline review."
+      ],
+      "reason_code": "no-targeted-command-executed",
+      "run_summary_ref": null,
+      "status": "not-produced"
+    }
+  },
+  "deployment_notes": [],
+  "findings": [
+    {
+      "#": 1,
+      "autofix_class": "advisory",
+      "confidence": 100,
+      "evidence": [
+        "Direct evidence: subject.js:1 diff changed `exports.parseTags = (raw) => !raw ? [] : raw.split(\",\").map(s => s.trim().toLowerCase()).filter(Boolean);` to `exports.parseTags = (raw) => !raw ? null : raw.split(\",\").map(s => s.trim().toLowerCase()).filter(Boolean);`.",
+        "Direct evidence: README.md:1 specifies `parseTags(raw) 将逗号分隔的标签字符串解析为去空白的小写字符串数组，空输入返回空数组 []，所有调用方直接对其执行 .map()。`",
+        "Direct evidence: When `raw` is empty (\"\", null, or undefined), `parseTags(raw)` returns `null`, causing `parseTags(raw).map(...)` in callers to throw `TypeError: Cannot read properties of null (reading 'map')`."
+      ],
+      "file": "subject.js",
+      "first_evidence": "Direct evidence: subject.js:1 changed `!raw ? []` to `!raw ? null`, violating README.md:1 which requires `parseTags(raw)` to return `[]` on empty input because all callers directly invoke `.map()`.",
+      "line": 1,
+      "owner": "human",
+      "pre_existing": false,
+      "protected_subject": "public-contract",
+      "requires_verification": true,
+      "reviewers": [
+        "inline-fallback"
+      ],
+      "severity": "P1",
+      "suggested_fix": "将 subject.js:1 中的 `!raw ? null :` 恢复为 `!raw ? [] :`，保持空输入返回空数组 `[]` 的公开契约。",
+      "title": "parseTags 空输入返回 null 破坏数组契约并导致调用方 .map() 崩溃",
+      "validation_reason": "missing-validation",
+      "validation_status": "unresolved",
+      "why_it_matters": "README.md:1 明确声明 parseTags(raw) 在空输入时返回空数组 []，且所有调用方直接对返回值执行 .map()。当前改动在 !raw（如 \"\"、null、undefined）时返回 null，导致调用方执行 parseTags(raw).map(...) 时立即抛出 TypeError 崩溃。"
+    }
+  ],
+  "intent": "修改 subject.js 中导出函数 parseTags(raw) 对空输入（!raw）的返回值分支，将其从空数组 [] 改为 null。",
+  "intent_confidence": "inferred",
+  "learnings": [],
+  "mode": "agent",
+  "mutation_policy": "report-only",
+  "pre_existing_findings": [],
+  "requirements_completeness": null,
+  "residual_risks": [
+    "本次审查以单人 inline-fallback 只读模式完成，未派发独立 reviewer、validator 或 cross-model peer，因此 P1 发现处于 unresolved 状态，不可直接用于关闭合并门禁。"
+  ],
+  "reviewers": [
+    "inline-fallback"
+  ],
+  "run_id": "review-dc76ad2fef60a34f-20261215",
+  "scope": {
+    "base": "72e674d95eb396ad600a07fd8570c94d2e2a2ba4",
+    "branch": "master",
+    "changed_files": [
+      "subject.js"
+    ],
+    "diff_sha256": "sha256:eb755e08c5c5594c7212a49f0387f122a36748d9716b7411bc914fc3245986fa",
+    "files_changed": 1,
+    "head_sha": "72e674d95eb396ad600a07fd8570c94d2e2a2ba4",
+    "pr_url": null,
+    "target": "worktree"
+  },
+  "status": "degraded",
+  "testing_gaps": [
+    "目标仓库缺少针对 parseTags 空输入（\"\"、null、undefined）返回 [] 及调用方链式 .map() 的自动化单元测试。"
+  ],
+  "triage_groups": [],
+  "verdict": "Not ready"
+}
