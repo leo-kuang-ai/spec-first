@@ -1,0 +1,22 @@
+schema_version: v1alpha1
+environment:
+  type: none
+  agent_home: temporary
+skills:
+  - source: local_path
+    path: .
+    include: [SKILL.md, "references/**", "scripts/**", THIRD_PARTY_NOTICES.md]
+engine:
+  name: codex
+cases:
+  files:
+    - evals/cases/forward/review-quality.yaml
+  defaults:
+    timeout_seconds: 180
+    max_turns: 5
+    expect:
+      exit_code: 0
+  parallelism: 1
+report:
+  formats: [json]
+  artifacts: [transcript]

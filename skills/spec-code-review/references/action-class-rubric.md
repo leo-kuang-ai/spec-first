@@ -1,12 +1,6 @@
 # `autofix_class` rubric (personas)
 
-`autofix_class` describes the **intrinsic shape** of follow-up work — it is classification signal, **not an apply gate or permission**. The orchestrator-owned run-local `mutation_policy` is authoritative: ordinary/default review is `report-only`, explicit `review-and-fix` may resolve to `apply-fixes`, and `mode:agent` always remains report-only with caller-owned apply. The class informs *what to do first* and *what to flag*; it never decides whether the current run may mutate.
-
-| `autofix_class` | Meaning |
-|-----------------|---------|
-| `gated_auto` | A concrete change is proposed in `suggested_fix`. Callers may apply after their own judgment. |
-| `manual` | Actionable work that needs design input or a decision before code changes. Include `suggested_fix` when you can propose a defensible default. |
-| `advisory` | Report-only — learnings, residual risk, rollout notes. |
+`autofix_class` describes the follow-up work. Only the finalized, confirmed `downstream-resolver` subset with `manual` or `gated_auto` can enter the queue. Separate caller judgment and authority govern any edit. `mode:agent` stays report-only.
 
 ## Persona guidance
 
@@ -32,7 +26,7 @@ All reviewers use P0-P3:
 | Level | Meaning | Action |
 |-------|---------|--------|
 | **P0** | Critical breakage, exploitable vulnerability, data loss/corruption | Must fix before merge |
-| **P1** | High-impact defect likely hit in normal usage, breaking contract | Should fix |
+| **P1** | High impact or broken essential consumer contract | Resolve before merge |
 | **P2** | Moderate issue with meaningful downside (edge case, perf regression, maintainability trap) | Fix if straightforward |
 | **P3** | Low-impact, narrow scope, minor improvement | User's discretion |
 
@@ -48,9 +42,9 @@ Severity answers **urgency**. `autofix_class` and `owner` are **signal** describ
 
 Routing rules:
 
-- **Synthesis owns the final route.** Persona-provided routing metadata is input, not the last word.
+- **Synthesis owns final severity and route.** Trace the consequence. Proven loss or corruption of records or money is P0 even before production. P1 includes a broken core operation or a wrong primary result users act on, even if only displayed. P2 covers bounded edge cases or secondary diagnostics with the core result intact. Keep measurements. Size alone is P2.
 - **Choose the more conservative route on disagreement.** A merged finding may move from `gated_auto` to `manual`, but never widen without stronger evidence.
-- **Reject `safe_auto` and `review-fixer` if present** — drop the finding or remap to `gated_auto` / `downstream-resolver` during synthesis.
+- **Legacy routing.** Recover the original evidence before resubmitting `safe_auto` or `review-fixer` with current classes and owners. Do not promote unverified legacy items.
 - **`requires_verification: true` means any caller-applied fix needs targeted tests or follow-up validation.**
 
 ## Protected Artifacts

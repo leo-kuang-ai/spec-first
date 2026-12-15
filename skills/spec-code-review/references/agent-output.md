@@ -1,27 +1,27 @@
 # JSON Output (`mode:agent` only)
 
-Read with `finish-review.md` only in `mode:agent`: the same merged result is emitted as one JSON object instead of the markdown report.
+Use the result from `finish-review.md` after shared finalization. Keep the validation records private. Independent review and validation requirements apply in this mode.
 
-### JSON output format (`mode:agent` only)
+### Serialization
 
-Emit **one raw JSON object** as the primary response — a single bare JSON value, **no markdown code fence**. A leading ```` ```json ```` fence makes the response start with backticks and breaks naive `JSON.parse` consumers, so never wrap it. When `REVIEW_ARTIFACT_DIR` is available, also write the same payload to `{review_artifact_dir}/review.json`.
+Emit one bare JSON object with no preamble, progress, code fence or trailing text. When the artifact directory is writable, save the identical payload as `review.json`.
 
 `mode:agent` does not apply fixes — the caller does — so there is no `applied_fixes` field; the handoff is `actionable_findings`. Applied work surfaces only in the default-mode markdown Applied section (Stage 5c/6).
 
-Minimum shape:
+Use the following fields for completed and degraded reports. Substitute actual JSON values for placeholders.
 
 ```json
 {
   "status": "complete",
   "verdict": "Ready to merge | Ready with fixes | Not ready",
-  "mutation_policy": "report-only | apply-fixes",
+  "mutation_policy": "report-only",
   "commit_authorization": "authorized | missing",
   "scope": {
-    "base": "<merge-base sha, pr:NNN marker, or base: ref>",
-    "branch": "<current branch name>",
-    "head_sha": "<git rev-parse HEAD>",
-    "pr_url": "<url or null>",
-    "files_changed": 0
+    "base": "<resolved base SHA or PR marker with base_ref_oid>",
+    "branch": "<reviewed branch or null>",
+    "head_sha": "<reviewed commit or null for unborn HEAD>",
+    "diff_sha256": "sha256:<64-hex>",
+    "pr_url": null, "target": "worktree", "changed_files": [], "files_changed": 0
   },
   "intent": "<2-3 line summary>",
   "intent_confidence": "explicit | inferred | uncertain",
@@ -37,7 +37,7 @@ Minimum shape:
   "residual_risks": [],
   "testing_gaps": [],
   "coverage": {
-    "task_scope": null,
+    "task_scope": null, "reviewed_files": [], "high_risk": false, "behavior_checks": [], "required_gaps": [], "validation": {"dispatched": 0},
     "dispatch_reason_code": null,
     "scenario_capability": "full | bounded | partial | fallback-only | blocked-action-required",
     "verification_evidence": {
@@ -54,17 +54,17 @@ Minimum shape:
   "run_id": "<run-id>"
 }
 ```
-
+Use the frozen scope count and identity. Preserve target, rename pairs and index differences where applicable. Populate the coverage arrays from actual review and command results. Include `scope.base_ref_oid` for PRs and the actual merge base when known. In task mode bind `scope.task_id`, `scope.task_pack_digest` and the attributed bundle digest. Keep checkout and guard facts distinct. On degraded coverage set `verdict: Not ready` and mark the required gate ineligible.
 When task context is active, `coverage.task_scope` is an object with `task_id`, `task_pack`, `expected_task_pack_digest`, `observed_task_pack_digest`, `source_plan`, `source_plan_section_titles`, `plan_context_mode`, `work_run_base`, `declared_files`, `task_delta_files`, `task_owned_untracked_files`, `pre_task_dirty_files`, `pre_task_untracked_files`, `pre_task_overlap`, `review_focus`, per-file isolation, aggregate `task_diff_isolation`, `required_gate_eligible`, and `limitations`. Outside task mode it remains `null`.
 
 `coverage.verification_evidence` is always present in `mode:agent`. It reports a repo-relative `run_summary_ref` and `closeout_verdict` only when Stage 5d recorded commands this review actually executed. Pure review judgment uses `status: not-produced` with `reason_code: no-targeted-command-executed`; never turn persona/validator coverage into a fake check.
 
 After verification, the `findings` shall retain `validation_status`, `protected_subject`, and `validation_reason`; unresolved items are for reporting purposes only, and the original reviewer shall not self-verify them.
 
-Each object in `findings` uses the merged finding fields: `#`, `title`, `severity`, `file`, `line`, `confidence`, `autofix_class`, `owner`, `requires_verification`, `pre_existing`, `suggested_fix`, `first_evidence`, `why_it_matters`, `evidence`, `reviewers`.
+Each `findings` entry carries `#`, `title`, `severity`, `file`, `line`, `confidence`, `autofix_class`, `owner`, `requires_verification`, `pre_existing`, `first_evidence`, `why_it_matters`, nonempty `evidence` array, `reviewers`, validation fields and an optional `suggested_fix`. Only the `--finalize` result can supply the queue. Each entry requires `confirmed`, including independent confirmation for P0/P1. Preserve any `conflicting_subjects` categories as unresolved and report-only until source evidence supports splitting or reclassifying the claims, then revalidate.
 
 `actionable_findings` includes only items with `gated_auto` or `manual` and owner set to `downstream-resolver`, excluding `unresolved` and `rejected`; retains the same fields and stable `#`.
 
-Each object in `triage_groups` carries `{ "title", "findings": [<stable #s>], "context", "preferred_resolution", "why" }` — the finalized groups from Stage 5 step 9b after Stage 5b pruning. Every referenced `#` must exist in `findings` (the full set) — **not** necessarily in `actionable_findings`. Groups are a triage **lens over all findings, not an apply queue**: a group (and its `preferred_resolution` ordering) can reference advisory or `human`/`release`-owned findings that the caller must not apply. So a caller batching related fixes by theme must first intersect each group's `findings` with `actionable_findings` and act only on that subset — the apply handoff stays `actionable_findings`, never `triage_groups`. Empty array when `grouping:off` is active or no groups were built.
+Each `triage_groups` entry has `title`, `findings` (stable numbers), `context`, `preferred_resolution` and `why`. References must resolve in `findings`, which can include human or release owners. Intersect with `actionable_findings` before planning any action. `grouping:off` returns `[]`.
 
-On failure before review completes, set `"status": "failed"` and `"reason": "<one sentence>"`. When all reviewers fail, use `"status": "degraded"` with a reason. When a PR skip rule fires (closed/merged/trivial), use `"status": "skipped"` with the skip reason. Do not emit markdown tables when `mode:agent` is active.
+Return `status: failed` and `reason` for an unsuccessful review. Include any collected findings and drift facts on mutation failure. All reviewers failing gives `status: degraded` with a reason. For a skipped PR or verified empty local scope use `status: skipped`, the specific reason and applicable exclusions. Failed or skipped outcomes never authorize action.

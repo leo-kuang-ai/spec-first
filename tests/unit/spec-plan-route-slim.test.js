@@ -21,11 +21,11 @@ const mustReadFiles = [
 ];
 
 describe('spec-plan default-plan route slimming and on-demand reference split', () => {
-  test('default-plan must_read route stays within the tightened 190,000-byte ceiling', () => {
+  test('default-plan must_read route stays within the tightened 184,000-byte ceiling', () => {
     const totalBytes = mustReadFiles.reduce((sum, rel) => (
       sum + Buffer.byteLength(fs.readFileSync(path.join(skillDir, rel), 'utf8'), 'utf8')
     ), 0);
-    expect(totalBytes).toBeLessThanOrEqual(190000);
+    expect(totalBytes).toBeLessThanOrEqual(184000);
   });
 
   test('must_read files route conditional branches to one-hop on_demand references', () => {
@@ -34,6 +34,7 @@ describe('spec-plan default-plan route slimming and on-demand reference split', 
     const research = fs.readFileSync(path.join(skillDir, 'references/research.md'), 'utf8');
 
     expect(handoff).toContain('references/issue-creation.md');
+    expect(handoff).toContain('references/goal-handoff.md');
     expect(sections).toContain('references/plan-sections-optional.md');
     expect(research).toContain('references/external-research.md');
   });
@@ -41,6 +42,7 @@ describe('spec-plan default-plan route slimming and on-demand reference split', 
   test('on-demand reference files exist', () => {
     for (const ref of [
       'references/issue-creation.md',
+      'references/goal-handoff.md',
       'references/plan-sections-optional.md',
       'references/external-research.md',
     ]) {

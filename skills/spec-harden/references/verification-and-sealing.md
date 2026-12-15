@@ -1,102 +1,57 @@
-# Verification, Repair, and Sealing Contract
+# Verification and Sealing
 
-**Trigger:** Read this reference whenever planning concrete `bench`/`skill-up` probe commands, using `--routes`, running `bench`, `bisect`, or `verify`, or handling `--cand-dir`, ruler edits, non-zero exit codes, or any `--allow-*` escape hatch.
-**Purpose:** Supplies the CLI mechanics, probe contract, reason codes, third-arm ruler checks, sealing invariants, and ratchet accounting for `scripts/harden-ir.cjs` (`harden-ir.v6.7`). Top-level mode boundaries, pause gates, and hard exits remain owned by `SKILL.md`.
-**Fallback if unread:** Stay in read-only analysis; do not execute `bench`, `bisect`, or `verify`, and do not invoke any `--allow-*` escape hatch.
+Use the entry for authority and the script header for flags and reason codes.
 
-## 1. Scan Reference Resolution, Scope, and `--routes`
+## Baseline
 
-- **Default scope (`scan`, `verify`, `audit-gen`):** `AGENTS.md`, `CLAUDE.md`, and `skills`; `--preset generic` adds `.cursor/rules`.
-- **Reference parsing:** Entry references are resolved from Markdown links, backtick paths, and plain-text path directives. Directory links are not expanded.
-- **External & non-file references:** Out-of-scope repository files appear in `external_entry_refs`; existing non-regular targets (such as directories) appear in `entry_non_file_links`. References resolving outside the repository are recorded as path-only (`outside_repo`) with no contents, size, or hash read or bound.
-- **Declared routes (`--routes <contract.json>`):** Supported on `scan` only (keyed by `routes.<skill>.<route>`). Declared `must_read` files count as hot and declared `on_demand` files count as cold regardless of Markdown links. At sealing, a declared `on_demand` file that becomes newly linked from the entry counts as hot (`declared_on_demand_newly_entry_linked`), and sealing verifies the recorded contract hash (`routes_contract_changed`).
-- **Stale or unsupported artifacts:** If `verify`, `bench`, or `bisect` reports `baseline_schema_unsupported`, `receipt_schema_unsupported`, or `baseline_route_measurement_stale`, rescan the original working tree with `scan --json` (and the original `--routes` contract) and rerun measurement. Keep old artifacts intact.
+For packages pass `--routes <contract.json>` only to `scan --json`. `must_read` is hot and `on_demand` is cold. Sealing checks the route-contract hash and counts a newly entry-linked on-demand file as hot. Directory links are not expanded. `outside_repo` records a path only. Fix `unreadable_inputs` first. For an old schema or `baseline_route_measurement_stale`, preserve old artifacts, rescan the original with the same contract, and measure again.
 
-## 2. Probe Workspace and Generated-Path Boundaries
+For one prompt (.md, .mdc, .txt), `scan --prompt <file> --json` binds the entry and direct references. Use `--repo` and that entry as `--target-rel`. Test the caller input, consumed output and side effects, including empty or unavailable input.
 
-- Every probe runs with `cwd` set to a sanitized temporary workspace copy (no runtime mirrors, `.git`, or generated outputs; overlay writes stay inside that copy).
-- Environment variables provided to every probe:
-  - `HARDEN_TARGET_FILE`: the file under compression (`probe_target_rel`).
-  - `HARDEN_TARGET_FILES`: all touched files present in that arm, joined by the platform path delimiter.
-  - `HARDEN_WORKSPACE`: path to the temporary workspace copy.
-  - `HARDEN_OUTPUT_DIR`: per-run output directory.
-  - `HARDEN_METRICS_FILE`: optional JSON file where the probe writes `{ "input_tokens": number, "turns": number }`.
-- Exit code `0` passes. Arm A exiting `126` or `127` reports `probe_not_runnable`, not a candidate failure.
-- Use trusted repositories and commands only: probes inherit the process environment and `--repo` symlinks `node_modules`.
-- The `regular-files-minus-generated/v3` inventory excludes repo-root build outputs and caches (such as `dist/`, `build/`, `.next/`, `coverage/`, `.cache/`, `out/`, `.pyc`, `__pycache__/`, `.DS_Store`; see script header), while keeping nested source directories with the same names.
-- Explicit generated entry references, rulers, or probe targets are rejected as `generated_input_excluded`. Generated paths in candidate files or `.harden-deleted.json` are rejected as `generated_path_in_patch`.
+## Preflight before probes
 
-## 3. Benchmarking (`bench`)
+Stage edits and deletions in a complete copy. Keep routes, baseline and targets fixed.
+
+For an explicit percentage use `--target 30` for a 30% reduction. Add `--enforce-target` for a required minimum. Otherwise omit both flags. For a requested net reduction check that the requested `hot_followed_*_delta` is negative. A zero delta passes the ratchet but saves nothing.
+
+```bash
+node "$HARDEN_IR" preflight --repo <candidate-copy> --baseline <baseline.json> --json
+```
+
+`static_ok` covers structure only. Check file lists, deltas, tier changes, warnings and separate project limits. Exit 1 means failed checks, 2 rejected input. Resolve failures before running probes.
+
+## Comparison
 
 ```bash
 node "$HARDEN_IR" bench --repo <dir> --target-rel <rel> --cand-dir <patch> \
   --baseline <baseline.json> --cmd '<label>::<cmd>' > <receipt.json>
 ```
 
-- 单文件对照用 `--orig <orig.md> --cand <candidate.md>` 替换 `--cand-dir <patch>`。
-- **Baseline identity binding:** Always pass `--baseline`. Before any probe runs, arm A must match the scanned baseline (`baseline_identity_mismatch`), including still-referenced out-of-scope inputs and transitions between in-repo and `outside_repo` at the same path. `arm_a.baseline_digest` binds the scanned manifest, not dependencies outside it; sealing against a different manifest fails (`baseline_manifest_mismatch`).
-- **Multi-file patch mode (`--cand-dir`):** Place only changed files and an optional `.harden-deleted.json` (JSON array of repo-relative file paths) inside `--cand-dir`. Pre-probe rejections:
-  - `deletion_target_not_file`: directory path in `.harden-deleted.json`.
-  - `path_traversal_blocked`: escaping or invalid relative path.
-  - `protected_path_in_patch`: runtime mirror or dependency path.
-  - `cand_entry_not_file`: symlink or unreadable entry in `--cand-dir`.
-  - `symlink_target_in_patch`: candidate target or ancestor path inside the repository is a symlink (edit the canonical path directly; symlinks resolving to rulers without `--allow-eval-edits` fail with `ruler_tampering_blocked`).
-- **Probe target selection in patch mode:** `probe_target_rel` uses `--target-rel` if present in arm A, else the touched entry, else the first touched file present.
-- **Repetitions and thresholds:** `--k 3` (default) runs each command three times per arm; start expensive LLM evals at `--k 1` (single-run mode skips cross-run input digest checks). Each arm must meet `--pass-threshold` (default `--k`); a candidate passing fewer times than baseline is still `regressed` unless `--allow-pass-regression` is passed (while still meeting `--pass-threshold`, yielding `passed_with_pass_regression`) and repeated at sealing.
-- **Labels and exclusions:** Probe labels (`[label::]` or default `probe-<n>`) must be unique ignoring case (`invalid_arguments`, zero probes). `--overlay-exclude <p1,p2>` normalizes `dir/` to `dir`; an exclusion covering a ruler fails with `overlay_exclude_hits_ruler`, while non-ruler exclusions are recorded and surface as `overlay_excluded` at sealing.
-- **Same-version control:** Identical files with no deletions require `--baseline` and emit `aa_control` (measures noise only, not equivalence). An unchanged entry paired with deletions is a normal A/B run.
+- Arm A must match the baseline manifest, including referenced out-of-scope files and in-repository versus outside-repository identity. The patch contains only changed files and optional `.harden-deleted.json` with repository-relative files. Use real paths and avoid symlinks. For one file, replace `--cand-dir` with `--orig <orig.md> --cand <candidate.md>`.
+- Run trusted commands only. Probes inherit the environment and linked `node_modules`. Probes receive `HARDEN_TARGET_FILE`, platform-delimited `HARDEN_TARGET_FILES`, `HARDEN_WORKSPACE`, `HARDEN_OUTPUT_DIR`, and optional `HARDEN_METRICS_FILE` containing `{"input_tokens":100,"turns":1}`. Exit `0` passes. Arm A exit `126` or `127` is `probe_not_runnable`.
+- When authorized use `--cmd 'skill-up run <config> --output-dir "$HARDEN_OUTPUT_DIR"'`. Failed cases must exit non-zero. Require finite nonnegative `result.json` metrics across all cases. Match IDs, counts and prompts.
+- Labels are case-insensitively unique. Each arm runs `--k 3` by default. Use `--k 1` first for expensive evals. Both arms must meet `--pass-threshold`, and B must not pass fewer times than A. `aa_control` measures noise only. Never overlay-exclude a ruler.
 
-## 4. Rulers, Third-Arm Check, and Unreadable Inputs
+Keep existing checks in `bench`. A failed baseline stays `baseline_invalid`. Freeze separate defect cases, criteria and positive controls before drafting. Check real outputs and side effects on both arms. Bind task, judge and output hashes to `verified_receipt.arm_a.baseline_digest`, `files`, `deleted` and external dependencies. Recheck after each change.
 
-- **Rulers:** Evals, tests, judge scripts, and any touched skill's `assets/*.json` are rulers.
-- Editing or deleting a ruler requires `--allow-eval-edits` (subject to the body's `--allow-*` pause and counterexample gate); otherwise `bench` and `bisect` reject with `ruler_tampering_blocked`. With `--allow-eval-edits`, the run can pass at most as `passed_with_modified_ruler`.
-- When a candidate changes both rulers and non-rulers, arm C automatically runs the non-ruler changes against the baseline rulers and must match or exceed arm A's pass count regardless of efficiency gains. A failure (`baseline_ruler_failed`) requires both `--allow-modified-ruler` and `--allow-baseline-ruler-failure` at sealing.
-- **Unreadable inputs:** `scan` records unreadable inputs in `unreadable_inputs`. `bench` and `bisect` reject them before running probes; `verify` also checks explicit `--ruler-paths` roots. A baseline recording unreadable inputs (`baseline_unreadable_inputs`) requires fixing the input and running a fresh `scan --json`.
+## Repair and exceptions
 
-## 5. `skill-up` 评测
-
-- 已安装并配置时用 `--cmd 'skill-up run <config> --output-dir "$HARDEN_OUTPUT_DIR"'`。失败用例须返回非零。缺工具或配置时按入口确认安装或回退，报告缺测。
-- `result.json` 只取成本指标。`input_tokens`、`turns` 各须全题有限非负。逐次比对 `case_id` 及重复次数，覆盖不符记 `unmeasured`，`--strict-pareto` 报 `metrics_missing_on_candidate`。缺编号时另核对题面。
-
-## 6. 诊断与二分修复
-
-- 模型评测或多文件失败查 `--keep-outputs-dir <dir>` 或 `skill-up compare`，至多定向修复一次。
-- 确定性单文件失败时保留原版在位，沿用原探针、阈值和 `--k`。分段筛查各跑一次，首尾完整检查各跑 k 次。
+For model or multi-file failures, inspect `--keep-outputs-dir` or `skill-up compare` and repair once. For a deterministic single-file failure, bisect with the same command and k value. Report `candidate_passed_on_retry` as fluctuation.
 
 ```bash
 node "$HARDEN_IR" bisect --repo <dir> --target-rel <rel> --orig <orig.md> --cand <candidate.md> \
   --baseline <baseline.json> --cmd '<label>::<cmd>' --out <repaired.md> > <bisect.json>
 ```
 
-- 二分成功后应用 `--out` 修复稿，封存传 `--bench-receipt <bisect.json>`。`candidate_passed_on_retry` 仍须报告波动。
-- 标签、`--overlay-exclude` 和不可读输入同 `bench`。基线含标尺时须带 `--repo`。`bisect` 拒绝 `--allow-pass-regression`，获批后改用 `bench`，封存须重复例外参数。例外均不能绕过 `--strict-pareto`。
+- After success use the `--out` file as the candidate and pass `--bench-receipt <bisect.json>` for sealing.
+- Exceptions require a counterexample review and authorization. Editing or deleting evals, tests, judge scripts, or affected Skill `assets/*.json` requires `--allow-eval-edits` and is at most `passed_with_modified_ruler`. Mixed changes run non-ruler changes against original rulers and require C to pass at least as often as A. Sealing then requires `--allow-modified-ruler`, plus `--allow-baseline-ruler-failure` when applicable.
+- A pass-count regression requires `--allow-pass-regression` at both bench and sealing and is forbidden in bisect. Exceptions never bypass `--strict-pareto`.
 
-## 7. Sealing (`verify --tier 0 --ratchet`) and Escape Hatches
+## Sealing
 
-```bash
-node "$HARDEN_IR" verify --tier 0 --baseline <baseline.json> \
-  --bench-receipt <receipt.json> --ratchet [--target <pct>] [--enforce-target] --json
-```
+Seal the copy then the delivered tree with matching evidence. Before writing or resuming compare original, current and candidate hashes including absent paths. Skip already applied edits. Stop conflicting writes and preserve the diff.
 
-- **Explicit targets:** Pass `--target <pct>` to compare against an explicit user target; add `--enforce-target` only when failing that target should exit `1` (`target_not_met`).
-- **Coverage checks:** Every change and deletion since the baseline across `files`, `deleted`, and `ruler_hashes`—including changed out-of-scope files still referenced by the entry—must be covered by the receipt (`receipt_uncovered_changes`). A required baseline file that no longer resolves to a regular file fails with `dangling_must_read`. Working-tree differences without a receipt fail with `bench_receipt_missing`.
-- **Per-run recomputation:** Sealing recomputes arm summaries, top verdict, and `bisect` final checks from per-run records:
-  - Receipts must include a boolean `strict_pareto` and a finite, non-negative `pareto_tolerance_pct`; missing or invalid settings fail with `receipt_inconsistent`.
-  - Under `--strict-pareto`, fewer valid candidate `input_tokens` or `turns` samples than baseline fails with `metrics_missing_on_candidate` (null delta, `context_efficiency: "unmeasured"`). A positive increase from a zero baseline is also a regression with a null percentage delta because the ratio is undefined.
-  - Each run's `passed` flag must agree with `exit_code` and `spawn_error` (`receipt_inconsistent`).
-  - Third-arm summaries must match recomputed labels, verdicts, and A/C pass counts (`receipt_inconsistent`); missing required third-arm records fail with `baseline_ruler_check_missing`.
-  - Old `bisect` receipts lacking original `baseline_suite` probe results cannot seal; rerun `bisect`.
-- **Unsigned receipt boundary:** Sealing verifies internal consistency, not provenance, and does not rerun probes. Pass only the untouched receipt generated by the current run.
-- **Self-exclusion:** The baseline and receipt files may live inside the scanned scope without counting as uncovered changes.
-- **Escape hatches and `degraded`:**
-  - All `--allow-*` flags (`--allow-eval-edits` at `bench`/`bisect`, plus `--allow-modified-ruler`, `--allow-baseline-ruler-failure`, and `--allow-pass-regression` at sealing) are reserved for audited Code-Before-Cut or noisy-LLM exceptions under the body's pause and counterexample gate. Accepted sealing exceptions are recorded in `degraded`.
-  - `degraded` also records `receipt_baseline_unbound` (no `--baseline` passed at measurement), `overlay_excluded`, and `external_ref_unbound` (a new out-of-scope reference not bound by the baseline or receipt, or a new non-file entry target). To clear `external_ref_unbound`, link directly to an in-repo regular file, deliver omitted files via `--cand-dir`, and rerun `bench`.
-  - Never treat degraded or unbound scope as verified.
-
-## 8. Hot-Path Ratio and `--ratchet` Accounting
-
-- Warning lines show only the first 10 `tier_changes` rows and emit `tier_changes_truncated` when rows are omitted; read the full JSON `tier_changes` array for closeout.
-- The hot compression ratio uses estimated tokens (binary files contribute `0` tokens), falling back to bytes only when baseline tokens are zero.
-- `--ratchet` rejects any net followed token or byte growth (`ratchet_hot_bloat`), counting newly linked and already linked out-of-scope repository files on whichever side references them.
-- Key fields: `hot_followed_est_tokens_delta`, `hot_followed_byte_delta`, `hot_external_pre_referenced_delta` / `external_ref_size_changed` (when a previously linked external file grew), and `hot_byte_delta` (scanned scope only).
-- Non-file links and `outside_repo` references contribute zero bytes and zero tokens; never count unbound content as savings.
+- Cover all changes and deletions including rulers and linked external files. Sealing recomputes verdicts from recorded runs. For `receipt_inconsistent` check raw logs and rerun with the original settings. Old bisect receipts without `baseline_suite` must be rerun.
+- Under strict mode, missing candidate token or turn samples or mismatched case coverage yields `metrics_missing_on_candidate`, a null delta, and `unmeasured` efficiency. An increase from a zero baseline is also a regression.
+- Hot ratios use estimated tokens (bytes for zero baseline tokens) including linked repo files outside scope. A positive `hot_followed_est_tokens_delta` or `hot_followed_byte_delta` is `ratchet_hot_bloat`. `hot_byte_delta` covers scanned scope only. Inspect all `tier_changes`.
+- Report every `degraded` item, including `receipt_baseline_unbound`, `overlay_excluded`, and `external_ref_unbound`. Unbound content cannot count as savings. Link ordinary in-repository files, deliver omitted files in the patch, and rerun.

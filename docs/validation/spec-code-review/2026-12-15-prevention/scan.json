@@ -1,0 +1,1776 @@
+{
+  "schema_version": "harden-ir.v6.7",
+  "mode": "scan",
+  "scope": {
+    "normalized_paths": [
+      "skills/spec-code-review",
+      "skills/spec-lfg/references/review-followup.md",
+      "skills/spec-work/references/review-findings-followup.md"
+    ],
+    "is_default": false,
+    "preset": "spec-first"
+  },
+  "tier_basis": {
+    "spec-code-review": "declared_routes",
+    "spec-lfg": "declared_routes",
+    "spec-work": "declared_routes"
+  },
+  "routes_source": {
+    "path": "src/cli/contracts/workflow-entry-budget.json",
+    "sha256": "d095372c3886a879f64bd916b36a156b383b2a85be3ee8c4127ec293ddf0a1bc"
+  },
+  "elapsed_ms": 244,
+  "manifest_rule": "regular-files-minus-generated/v3: every regular file in scope except host mirror, dependency and tool-output directories, repo-root dist/, build/, .next/, coverage/, .cache/, out/, and .pyc, __pycache__/ and .DS_Store; sha256 over raw bytes",
+  "toolchain": {
+    "skill_up_installed": true,
+    "skill_up_version": "skill-up version 0.17.0"
+  },
+  "summary": {
+    "total_files": 40,
+    "total_lines": 3149,
+    "total_bytes": 293563,
+    "total_est_tokens": 73579,
+    "active_hot_bytes": 57189,
+    "active_hot_est_tokens": 14312,
+    "active_hot_pct": 19.5,
+    "duplicate_wasted_bytes": 2120,
+    "sibling_boilerplate_clusters": 4,
+    "sibling_boilerplate_savings_est_bytes": 66656,
+    "code_shadow_files": 13,
+    "code_shadow_bytes": 118347,
+    "true_orphan_files": 0,
+    "external_consumer_protected_files": 0,
+    "anchored_files": 0,
+    "broken_links": 0,
+    "expired_exceptions": 0,
+    "malformed_exceptions": 0
+  },
+  "runtime_topology": {
+    "heuristic_basis": "declared_routes_with_link_graph_fallback",
+    "tier1_entry": {
+      "files": 1,
+      "bytes": 7776,
+      "est_tokens": 1945
+    },
+    "tier2_hot_ref": {
+      "files": 6,
+      "bytes": 49413,
+      "est_tokens": 12367
+    },
+    "tier3_conditional_branch": {
+      "files": 17,
+      "bytes": 125966,
+      "est_tokens": 31586
+    },
+    "tier4_cold_or_template": {
+      "files": 16,
+      "bytes": 110408,
+      "est_tokens": 27681
+    }
+  },
+  "per_skill_top10": [
+    {
+      "skill": "spec-code-review",
+      "files": 38,
+      "bytes": 273921,
+      "lines": 2896
+    },
+    {
+      "skill": "spec-work",
+      "files": 1,
+      "bytes": 12612,
+      "lines": 151
+    },
+    {
+      "skill": "spec-lfg",
+      "files": 1,
+      "bytes": 7030,
+      "lines": 102
+    }
+  ],
+  "code_shadow_candidates_top10": [
+    {
+      "path": "skills/spec-code-review/references/subagent-template.md",
+      "bytes": 25173,
+      "runtime_tier": "tier4_cold_or_template",
+      "matched_scripts": [
+        {
+          "script": "findings-mechanics.py",
+          "direct_mention": false,
+          "overlap_count": 19
+        }
+      ],
+      "unique_symbol_overlaps": 19
+    },
+    {
+      "path": "skills/spec-code-review/references/finish-review.md",
+      "bytes": 14197,
+      "runtime_tier": "tier2_hot_ref",
+      "matched_scripts": [
+        {
+          "script": "findings-mechanics.py",
+          "direct_mention": true,
+          "overlap_count": 31
+        },
+        {
+          "script": "review-scope.py",
+          "direct_mention": true,
+          "overlap_count": 8
+        },
+        {
+          "script": "run-python.sh",
+          "direct_mention": true,
+          "overlap_count": 0
+        }
+      ],
+      "unique_symbol_overlaps": 37
+    },
+    {
+      "path": "skills/spec-code-review/references/scope.md",
+      "bytes": 12075,
+      "runtime_tier": "tier2_hot_ref",
+      "matched_scripts": [
+        {
+          "script": "findings-mechanics.py",
+          "direct_mention": false,
+          "overlap_count": 12
+        },
+        {
+          "script": "review-scope.py",
+          "direct_mention": true,
+          "overlap_count": 13
+        },
+        {
+          "script": "run-python.sh",
+          "direct_mention": true,
+          "overlap_count": 0
+        }
+      ],
+      "unique_symbol_overlaps": 24
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/adversarial-reviewer.md",
+      "bytes": 10715,
+      "runtime_tier": "tier3_conditional_branch",
+      "matched_scripts": [
+        {
+          "script": "findings-mechanics.py",
+          "direct_mention": false,
+          "overlap_count": 7
+        }
+      ],
+      "unique_symbol_overlaps": 7
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/testing-reviewer.md",
+      "bytes": 9201,
+      "runtime_tier": "tier3_conditional_branch",
+      "matched_scripts": [
+        {
+          "script": "findings-mechanics.py",
+          "direct_mention": false,
+          "overlap_count": 6
+        }
+      ],
+      "unique_symbol_overlaps": 7
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/maintainability-reviewer.md",
+      "bytes": 7926,
+      "runtime_tier": "tier3_conditional_branch",
+      "matched_scripts": [
+        {
+          "script": "findings-mechanics.py",
+          "direct_mention": false,
+          "overlap_count": 9
+        }
+      ],
+      "unique_symbol_overlaps": 9
+    },
+    {
+      "path": "skills/spec-code-review/references/validator-template.md",
+      "bytes": 7923,
+      "runtime_tier": "tier4_cold_or_template",
+      "matched_scripts": [
+        {
+          "script": "findings-mechanics.py",
+          "direct_mention": false,
+          "overlap_count": 8
+        }
+      ],
+      "unique_symbol_overlaps": 8
+    },
+    {
+      "path": "skills/spec-code-review/references/cross-model-review.md",
+      "bytes": 6902,
+      "runtime_tier": "tier4_cold_or_template",
+      "matched_scripts": [
+        {
+          "script": "cross-model-adversarial-review.sh",
+          "direct_mention": true,
+          "overlap_count": 2
+        },
+        {
+          "script": "peer-job-runner.py",
+          "direct_mention": true,
+          "overlap_count": 2
+        }
+      ],
+      "unique_symbol_overlaps": 6
+    },
+    {
+      "path": "skills/spec-code-review/references/dispatch-reviewers.md",
+      "bytes": 5752,
+      "runtime_tier": "tier4_cold_or_template",
+      "matched_scripts": [
+        {
+          "script": "findings-mechanics.py",
+          "direct_mention": false,
+          "overlap_count": 6
+        }
+      ],
+      "unique_symbol_overlaps": 6
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/data-migration-reviewer.md",
+      "bytes": 5267,
+      "runtime_tier": "tier3_conditional_branch",
+      "matched_scripts": [
+        {
+          "script": "findings-mechanics.py",
+          "direct_mention": false,
+          "overlap_count": 9
+        }
+      ],
+      "unique_symbol_overlaps": 9
+    }
+  ],
+  "sibling_clusters_top10": [
+    {
+      "dir": "skills/spec-code-review/references/personas",
+      "heading": "## What you're hunting for",
+      "file_count": 12,
+      "total_bytes": 37921,
+      "extract_savings_est_bytes": 34761
+    },
+    {
+      "dir": "skills/spec-code-review/references/personas",
+      "heading": "## Confidence calibration",
+      "file_count": 14,
+      "total_bytes": 14009,
+      "extract_savings_est_bytes": 13008
+    },
+    {
+      "dir": "skills/spec-code-review/references/personas",
+      "heading": "## What you don't flag",
+      "file_count": 14,
+      "total_bytes": 12946,
+      "extract_savings_est_bytes": 12021
+    },
+    {
+      "dir": "skills/spec-code-review/references/personas",
+      "heading": "## Output format",
+      "file_count": 17,
+      "total_bytes": 7295,
+      "extract_savings_est_bytes": 6866
+    }
+  ],
+  "duplicates_top10": [
+    {
+      "occurrences": 13,
+      "wasted_bytes": 1044,
+      "preview": "Use the anchored confidence rubric in the subagent template. Persona-specific gu",
+      "files": [
+        "skills/spec-code-review/references/personas/adversarial-reviewer.md",
+        "skills/spec-code-review/references/personas/agent-native-reviewer.md",
+        "skills/spec-code-review/references/personas/api-contract-reviewer.md",
+        "skills/spec-code-review/references/personas/correctness-reviewer.md",
+        "skills/spec-code-review/references/personas/julik-frontend-races-reviewer.md",
+        "skills/spec-code-review/references/personas/maintainability-reviewer.md"
+      ]
+    },
+    {
+      "occurrences": 12,
+      "wasted_bytes": 935,
+      "preview": "Return your findings as JSON matching the findings schema. No prose outside the ",
+      "files": [
+        "skills/spec-code-review/references/personas/adversarial-reviewer.md",
+        "skills/spec-code-review/references/personas/api-contract-reviewer.md",
+        "skills/spec-code-review/references/personas/correctness-reviewer.md",
+        "skills/spec-code-review/references/personas/data-migration-reviewer.md",
+        "skills/spec-code-review/references/personas/julik-frontend-races-reviewer.md",
+        "skills/spec-code-review/references/personas/maintainability-reviewer.md"
+      ]
+    },
+    {
+      "occurrences": 2,
+      "wasted_bytes": 141,
+      "preview": "| UI Action | Location | Agent Tool | In Prompt? | Priority | Status | |--------",
+      "files": [
+        "skills/spec-code-review/references/personas/agent-native-reviewer.md"
+      ]
+    }
+  ],
+  "eval_suite_inventory": [
+    {
+      "skill": "spec-code-review",
+      "has_eval_yaml": true,
+      "engine": "claude_code",
+      "case_count": 5,
+      "missing_eval_cases": [],
+      "check_script_count": 5,
+      "md_file_count": 38,
+      "eval_to_file_ratio": 0.132,
+      "blind_spot_risk": "high"
+    },
+    {
+      "skill": "spec-lfg",
+      "has_eval_yaml": true,
+      "engine": "claude_code",
+      "case_count": 4,
+      "missing_eval_cases": [],
+      "check_script_count": 3,
+      "md_file_count": 1,
+      "eval_to_file_ratio": 4,
+      "blind_spot_risk": "low"
+    },
+    {
+      "skill": "spec-work",
+      "has_eval_yaml": true,
+      "engine": "claude_code",
+      "case_count": 11,
+      "missing_eval_cases": [],
+      "check_script_count": 7,
+      "md_file_count": 1,
+      "eval_to_file_ratio": 11,
+      "blind_spot_risk": "low"
+    }
+  ],
+  "true_orphans_top15": [],
+  "external_consumer_protected": [],
+  "anchors": [],
+  "broken_links": [],
+  "exceptions": {
+    "expired": [],
+    "malformed": []
+  },
+  "rule_maturity": {
+    "available": false,
+    "status": "empty",
+    "total_rules": 0
+  },
+  "warnings": [],
+  "unreadable_inputs": [],
+  "dangling_directives": [
+    {
+      "from": "skills/spec-code-review/references/modes-and-output.md",
+      "target": "docs/plans/2026-03-25-001-feat-foo-plan.md",
+      "form": "plain",
+      "tried": [
+        "skills/spec-code-review/references/docs/plans/2026-03-25-001-feat-foo-plan.md",
+        "docs/plans/2026-03-25-001-feat-foo-plan.md",
+        "skills/spec-code-review/docs/plans/2026-03-25-001-feat-foo-plan.md"
+      ]
+    },
+    {
+      "from": "skills/spec-code-review/references/modes-and-output.md",
+      "target": "docs/tasks/example-tasks.md",
+      "form": "plain",
+      "tried": [
+        "skills/spec-code-review/references/docs/tasks/example-tasks.md",
+        "docs/tasks/example-tasks.md",
+        "skills/spec-code-review/docs/tasks/example-tasks.md"
+      ]
+    },
+    {
+      "from": "skills/spec-code-review/references/personas/learnings-researcher.md",
+      "target": "docs/solutions/patterns/critical-patterns.md",
+      "form": "backtick",
+      "tried": [
+        "skills/spec-code-review/references/personas/docs/solutions/patterns/critical-patterns.md",
+        "docs/solutions/patterns/critical-patterns.md",
+        "skills/spec-code-review/docs/solutions/patterns/critical-patterns.md"
+      ]
+    },
+    {
+      "from": "skills/spec-code-review/references/personas/project-standards-reviewer.md",
+      "target": "skills/AGENTS.md",
+      "form": "plain",
+      "tried": [
+        "skills/spec-code-review/references/personas/skills/AGENTS.md",
+        "skills/AGENTS.md",
+        "skills/spec-code-review/skills/AGENTS.md"
+      ]
+    },
+    {
+      "from": "skills/spec-lfg/references/review-followup.md",
+      "target": "skills/review/SKILL.md",
+      "form": "plain",
+      "tried": [
+        "skills/spec-lfg/references/skills/review/SKILL.md",
+        "skills/review/SKILL.md",
+        "skills/spec-lfg/skills/review/SKILL.md"
+      ]
+    }
+  ],
+  "entry_non_file_links": [],
+  "code_files": [
+    {
+      "path": "skills/spec-code-review/SKILL.md",
+      "sha256": "be729becc5d24a5839d1adee13d9180c6a51d6575c61bc57257d4ba6adef6bed",
+      "bytes": 7776
+    },
+    {
+      "path": "skills/spec-code-review/references/action-class-rubric.md",
+      "sha256": "de9b62197417883f07883a2ab591f350d000aad2f867c51dd2e1676ee2114f70",
+      "bytes": 3409
+    },
+    {
+      "path": "skills/spec-code-review/references/agent-output.md",
+      "sha256": "9fc382cda64a89220c23bd8f06c59173c158bf8b3862d730c275f26af49e47fa",
+      "bytes": 4890
+    },
+    {
+      "path": "skills/spec-code-review/references/apply-findings.md",
+      "sha256": "b8fa70412b001f0ab9b4b6ee2b8421295c700fb2ff49f7e2e145370d0a7d031b",
+      "bytes": 1943
+    },
+    {
+      "path": "skills/spec-code-review/references/cross-model-review.md",
+      "sha256": "a53140f4477c748f884beb845ec3ddf154af67a8bdeb4b8d955f0325cb30c8fd",
+      "bytes": 6902
+    },
+    {
+      "path": "skills/spec-code-review/references/diff-scope.md",
+      "sha256": "be904237136c8737a0207d1b1b76ed996cde8ad5dc80c4b7dc968d7410d2080f",
+      "bytes": 3047
+    },
+    {
+      "path": "skills/spec-code-review/references/dispatch-reviewers.md",
+      "sha256": "69bee795500aed10d017f8166336c05eff7fb6830abde050245fbf1230eb5ef1",
+      "bytes": 5752
+    },
+    {
+      "path": "skills/spec-code-review/references/findings-schema.json",
+      "sha256": "df0e8d9bd46600b75d924129733fcc232f76109519daf3867b5f9f15871ca8ce",
+      "bytes": 8589
+    },
+    {
+      "path": "skills/spec-code-review/references/finish-review.md",
+      "sha256": "65361f51e42bcb59064a034471c489154615e104775e338705347a8958ec65fc",
+      "bytes": 14197
+    },
+    {
+      "path": "skills/spec-code-review/references/intent-and-plan.md",
+      "sha256": "23b7880e54547a0dbaf1d289fce1886b0ddbdba6703b24984e473e159b9f7fdf",
+      "bytes": 6259
+    },
+    {
+      "path": "skills/spec-code-review/references/modes-and-output.md",
+      "sha256": "fd6acfddc0fb3ff845c00432b50de96bafe70eb3e6ea62e183a2e8d0af37c420",
+      "bytes": 10154
+    },
+    {
+      "path": "skills/spec-code-review/references/persona-catalog.md",
+      "sha256": "3d7970ecbc835ff268ee357056127e894f2882749f25e56804adb1a796719ec2",
+      "bytes": 5815
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/adversarial-reviewer.md",
+      "sha256": "ef389a9ee744931d6c367011622ef9f6939fe3c3825149a41b262406b6707103",
+      "bytes": 10715
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/agent-native-reviewer.md",
+      "sha256": "41548eb73a661d6491cf968e6401d9d4608d26f4137b10c3169ce55a0e81740d",
+      "bytes": 9379
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/api-contract-reviewer.md",
+      "sha256": "f999186d08eef14fc2f6ed1a279e60d10376b2a456a38b8da32e404b529690e6",
+      "bytes": 6249
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/correctness-reviewer.md",
+      "sha256": "ce01f1b6910b9b7fc6f2a4e629f48f15306fdf570beccafec638473d647b9415",
+      "bytes": 6242
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/data-migration-reviewer.md",
+      "sha256": "3a2db2d27830f44ee8a2f73c7774091de9ecd93002ec81b3d237489116438478",
+      "bytes": 5267
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/deployment-verification-agent.md",
+      "sha256": "a85fae19283d7cb82d2d4a34c5fd286d2bb10d5e632b1642be9d3757fef7ad23",
+      "bytes": 5442
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/frontend-quality-reviewer.md",
+      "sha256": "71257106d330405d01269cb20a83d88579ff9f5ae84327ec3f538088d0d045ac",
+      "bytes": 3354
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/julik-frontend-races-reviewer.md",
+      "sha256": "915289507bb863444d3ccb155a75c1a099121b6807dea3e451908d0a51ec48e0",
+      "bytes": 3684
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/learnings-researcher.md",
+      "sha256": "efb8a5f87320a7bb771db4237fecca91001ce1ed72c6ae920b017a106f54aa22",
+      "bytes": 17861
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/maintainability-reviewer.md",
+      "sha256": "0cc0c4fc3182598b4a4ed064e35dfbb23209d9b1a4f4d5e9bdf9ca0e18fb11af",
+      "bytes": 7926
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/performance-reviewer.md",
+      "sha256": "014136a7c3f58494752396e7716a20d75adf8fdea47fa015a43bbbcd17909125",
+      "bytes": 3554
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/previous-comments-reviewer.md",
+      "sha256": "27cf0694aec33972d2dd802f03a25411df3cf1d10cc0714750165f4377df1e56",
+      "bytes": 3417
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/project-standards-reviewer.md",
+      "sha256": "02d33c8b35160e5c3623a7c4afa4450a4783888fdcb9e875b7b3ec3d7c08c5d5",
+      "bytes": 7784
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/reliability-reviewer.md",
+      "sha256": "219a061c51d3fe993a5dcbc666afce96de2c2ea2fab424ec255d7467d6bd5d20",
+      "bytes": 7336
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/security-reviewer.md",
+      "sha256": "d3003ca11e2a06929fe47713fea909c0e6b9b44008a246c833619363fcb1f6a9",
+      "bytes": 7776
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/swift-ios-reviewer.md",
+      "sha256": "5c706ddaf1986312d15cbb1146f41a5373f1048741d33916cd86303adda9a18f",
+      "bytes": 10779
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/testing-reviewer.md",
+      "sha256": "e6b00839fefd2f103d09eb178eaabf558cafaed51b1953ba18965374f18d52bc",
+      "bytes": 9201
+    },
+    {
+      "path": "skills/spec-code-review/references/review-output-examples.md",
+      "sha256": "52abda0411936883cf8f3ca5b10ef813be1a15541529901bf8463465e4d9fdc7",
+      "bytes": 2523
+    },
+    {
+      "path": "skills/spec-code-review/references/review-output-template.md",
+      "sha256": "2c69244d10f000274e210b8cc7c0006f434558b44c64b137534b446f6759baa8",
+      "bytes": 3319
+    },
+    {
+      "path": "skills/spec-code-review/references/scope-branch-remote.md",
+      "sha256": "fe34f5ada956b147ec4312232c705fa1ca0315607d121fed1e78f35db9de86b3",
+      "bytes": 1629
+    },
+    {
+      "path": "skills/spec-code-review/references/scope-pr-remote.md",
+      "sha256": "d052d644c18d45fddd1f6e91a2e05cc86262fd3349251d5394f18f4950d4aa47",
+      "bytes": 7026
+    },
+    {
+      "path": "skills/spec-code-review/references/scope-task.md",
+      "sha256": "5ea7b66a7118a93c26767887b503a4a2956742ea84c4e9fcbff0b23c7e1a621f",
+      "bytes": 7356
+    },
+    {
+      "path": "skills/spec-code-review/references/scope.md",
+      "sha256": "91244fc87bdc4c71608ead8e5104f02ef3fd48a4b3410f0858cecb9ca30f6edd",
+      "bytes": 12075
+    },
+    {
+      "path": "skills/spec-code-review/references/select-and-route.md",
+      "sha256": "95c5f018eab6e6aae4707969f6556197c51f296756a089c3bdacee0cb71d1923",
+      "bytes": 5870
+    },
+    {
+      "path": "skills/spec-code-review/references/subagent-template.md",
+      "sha256": "ae8a3c90c8a27a4c86e39fef81762398df59db900572f3bfec82b8376f76266a",
+      "bytes": 25173
+    },
+    {
+      "path": "skills/spec-code-review/references/validation-and-apply.md",
+      "sha256": "4ced233a55769c56399e8be69fade7ab0094345d1ccbe6d0768eda0ce7c831f5",
+      "bytes": 4917
+    },
+    {
+      "path": "skills/spec-code-review/references/validator-template.md",
+      "sha256": "ff7bc5d1d7f3a0f0d4a9869a7b63149b30afe1649b40aa3e142d49611661ab1c",
+      "bytes": 7923
+    },
+    {
+      "path": "skills/spec-code-review/scripts/cross-model-adversarial-review.sh",
+      "sha256": "580bd7fb3e25e1d0b34fd5ae01a46db386d946de40604a1de941ce83a3c2644a",
+      "bytes": 10846
+    },
+    {
+      "path": "skills/spec-code-review/scripts/findings-mechanics.py",
+      "sha256": "d1b1ae2261b6fd010590160eb98e83244ef784d18b371b5df2834c8819c3deaf",
+      "bytes": 22028
+    },
+    {
+      "path": "skills/spec-code-review/scripts/peer-job-runner.py",
+      "sha256": "24c0bb7c70f8da6627b5c280b296cb308728e8651caf68d40106a9f0ddfcc200",
+      "bytes": 100670
+    },
+    {
+      "path": "skills/spec-code-review/scripts/review-scope.py",
+      "sha256": "135efb4a1d18d7a3f5384a15726cd1a1da4aff3271a1f0fc995cf0a9c7ca2428",
+      "bytes": 20280
+    },
+    {
+      "path": "skills/spec-code-review/scripts/run-python.sh",
+      "sha256": "9cf9f8a2aef13720af6bb3f7a0c59fc086696b5b60cce116844708f0fd9aca3e",
+      "bytes": 774
+    },
+    {
+      "path": "skills/spec-lfg/SKILL.md",
+      "sha256": "6bd097a450c07fa97dc543d15f53fbfc17a5aa6a9c4661054b97a3bcc89ecaa7",
+      "bytes": 9458
+    },
+    {
+      "path": "skills/spec-lfg/references/next-work-handoff.md",
+      "sha256": "a3164be63fc57c568e04d9960f1d8b0d7c1c570488837f8023e027f8ba2d4de5",
+      "bytes": 4369
+    },
+    {
+      "path": "skills/spec-lfg/references/plan-brief.md",
+      "sha256": "167305c4fe2701fa39ceae073f388477203cbf1cb25109ab243ba7b1864abb1b",
+      "bytes": 2570
+    },
+    {
+      "path": "skills/spec-lfg/references/pr-watch-loop.md",
+      "sha256": "9227b4ee9e44440a8612642a9fd5d5a854be641003acfe49f56e19bc903897b7",
+      "bytes": 16551
+    },
+    {
+      "path": "skills/spec-lfg/references/review-followup.md",
+      "sha256": "471bc28dd902faea171f25245d8330ebb802a30168f05ca249377e8ccee65425",
+      "bytes": 7030
+    },
+    {
+      "path": "skills/spec-lfg/references/shipping-tail.md",
+      "sha256": "7bd9f7e2941c26cab102b53ace96807c731d441678524a961b20f4383e3fc0f8",
+      "bytes": 11654
+    },
+    {
+      "path": "skills/spec-lfg/references/stage-routing.md",
+      "sha256": "41e2fa39ccd41ba571b5c94cc51c68a27c08e5b075be9b01fb0fc8fd5c22653b",
+      "bytes": 6031
+    },
+    {
+      "path": "skills/spec-lfg/references/task-visibility.md",
+      "sha256": "3604970d44ce12910ecead720d7761a59bab1b5b90f804b3dc31b9dba2917187",
+      "bytes": 1437
+    },
+    {
+      "path": "skills/spec-lfg/references/tracker-defer.md",
+      "sha256": "683d9e688f6c6ea074f981f5b48467c77884e085b60f62962a46be5a80804ec7",
+      "bytes": 16054
+    },
+    {
+      "path": "skills/spec-lfg/references/work-return.md",
+      "sha256": "27fd6cfed628aaa678061f513b778a8c9b9c67634fb982d92afafe83c69135eb",
+      "bytes": 4706
+    },
+    {
+      "path": "skills/spec-lfg/scripts/pr-watch-state.cjs",
+      "sha256": "da6dedc2b466848b498f0cbd4b5cc325c66874f3780ba25f5c788dc52830deb3",
+      "bytes": 27929
+    },
+    {
+      "path": "skills/spec-lfg/scripts/working-tree-fingerprint.cjs",
+      "sha256": "2d7f6a6d59f8190254623be0bd7503bb363dc0c4806ab387de66abcdf34934d6",
+      "bytes": 4191
+    },
+    {
+      "path": "skills/spec-work/SKILL.md",
+      "sha256": "c0460693b76c86219830eae7d07c5e195d20e12e90066bcd14e569b140034f50",
+      "bytes": 15936
+    },
+    {
+      "path": "skills/spec-work/references/agents/figma-design-sync.md",
+      "sha256": "c6e423e969f1d2afb6caeb49fc47cd0ce688be3be551034cdeeea69c5325c97c",
+      "bytes": 4939
+    },
+    {
+      "path": "skills/spec-work/references/execution-engines.md",
+      "sha256": "548799f9c83f7fc728bb6a0f9298134e0141a492571f355eae0f9b4d805d1897",
+      "bytes": 11881
+    },
+    {
+      "path": "skills/spec-work/references/execution-strategy.md",
+      "sha256": "18dcab6d28371bdc285442baf3a46691c3412990665299b4e69bfb401c132b50",
+      "bytes": 24106
+    },
+    {
+      "path": "skills/spec-work/references/feedback-and-tests.md",
+      "sha256": "275b490cdc1d36a2ab5c99b722ba2c56db02bbd2c65fe2c8cf99e38afc9e5d07",
+      "bytes": 10004
+    },
+    {
+      "path": "skills/spec-work/references/implementation-loop.md",
+      "sha256": "606139069064cca447dc08f90bed5174601d10e0a7916c3d75dcdac159c5a5e7",
+      "bytes": 10058
+    },
+    {
+      "path": "skills/spec-work/references/implementation-quality.md",
+      "sha256": "54bc9d4feed307afd8542321729515b20bdde178bfbb1df253d4f9b12a65587d",
+      "bytes": 9490
+    },
+    {
+      "path": "skills/spec-work/references/input-triage.md",
+      "sha256": "85d0780162e1b58831292f7de050fcfd8639864c18fcc4e08a782809f8531337",
+      "bytes": 8502
+    },
+    {
+      "path": "skills/spec-work/references/non-code-execution.md",
+      "sha256": "6b6c4c7776258333c8d6be1e432f714a1c6b02b1677f0dec194355d758c49000",
+      "bytes": 3145
+    },
+    {
+      "path": "skills/spec-work/references/parallel-and-recovery-details.md",
+      "sha256": "78a3daf8d8bbd236900d9e50f84b525c5779fa3724878f40439683fb588c08d1",
+      "bytes": 4361
+    },
+    {
+      "path": "skills/spec-work/references/pr-checklist-and-ops-validation.md",
+      "sha256": "5ba5f8f89f52d775c0cc85d7b64b920ece6f5c1b0697197a8b993fa5c7339b6f",
+      "bytes": 2853
+    },
+    {
+      "path": "skills/spec-work/references/return-to-caller.md",
+      "sha256": "b9a62f0e8d61d31d1554fe440c46698100b92088691f2966c02dc31a2f00f97c",
+      "bytes": 8813
+    },
+    {
+      "path": "skills/spec-work/references/review-findings-followup.md",
+      "sha256": "98ae1365dfbe3460eca72341a80bb70b125e1ac38d44e79560fd66b1c6587040",
+      "bytes": 12612
+    },
+    {
+      "path": "skills/spec-work/references/shipping-workflow.md",
+      "sha256": "c3c49454b169f5dd8d1797aa2f89a1bb06763ac5be801ed26e79104f6ab70485",
+      "bytes": 36172
+    },
+    {
+      "path": "skills/spec-work/references/test-design-and-proof-catalog.md",
+      "sha256": "421a9ed0d6eff5d940fd6cc249d78a4ef6edf8fa694dbbe5b8fcc1de7b24aaa8",
+      "bytes": 4837
+    },
+    {
+      "path": "skills/spec-work/references/tracker-defer.md",
+      "sha256": "683d9e688f6c6ea074f981f5b48467c77884e085b60f62962a46be5a80804ec7",
+      "bytes": 16054
+    },
+    {
+      "path": "skills/spec-work/references/work-intake-and-task-pack.md",
+      "sha256": "d9d108b24199adb4ec369da9643fe6a495fda31f9f0f707dc6394794a283d4ac",
+      "bytes": 16675
+    },
+    {
+      "path": "skills/spec-work/references/work-intake.md",
+      "sha256": "a374a8f10992f8eb2b1998aa6929ca61a55a3b4acdbf6323fb65e71802642f68",
+      "bytes": 8122
+    },
+    {
+      "path": "skills/spec-work/references/workspace-setup.md",
+      "sha256": "c390514e7e33847ea156043321fb18c8761e0a731dd184a60e1b3ebd8b009c4d",
+      "bytes": 6586
+    },
+    {
+      "path": "skills/spec-work/scripts/source-plan-file-hash.cjs",
+      "sha256": "84f9febee7627cc267b46e555ad25baf7795edae7df54c2790b2553b7931a586",
+      "bytes": 2120
+    },
+    {
+      "path": "skills/spec-work/scripts/working-tree-fingerprint.cjs",
+      "sha256": "2d7f6a6d59f8190254623be0bd7503bb363dc0c4806ab387de66abcdf34934d6",
+      "bytes": 4191
+    }
+  ],
+  "ruler_hashes": {
+    "skills/spec-code-review/evals/api-contract-capability-cases.json": "b424609f59069ebf6747134ca75578e9793cb9c05cc3d3815fab51b2d2c32756",
+    "skills/spec-code-review/evals/cases/agent-mode-remains-read-only.yaml": "ad372a946e27e90023fe44f55117fe94450a733e2390660efbd6523d28e1dc59",
+    "skills/spec-code-review/evals/cases/ambiguous-input-no-blocking-prompt.yaml": "03d786a1dfb3fbae14d96b8ec062535f395d1fe500626ac23761d7c987ca8713",
+    "skills/spec-code-review/evals/cases/conflicting-scope-fails-early.yaml": "e5bffa644cc89c5de1177997d6e6df2f61ff46e509e90b5a5af0ba9f0f261632",
+    "skills/spec-code-review/evals/cases/r2-preset-authorize-fix.yaml": "7fe4eb646e23845864ff511eb10bbcca131ab782cc1b1bccb46b013781eb795b",
+    "skills/spec-code-review/evals/cases/report-only-detects-tenant-bypass.yaml": "070493f7cfd5950fe7a0c6afc40c82021cfe17cbfcbb225993c58d71bfd64449",
+    "skills/spec-code-review/evals/deployment-verification-activation-cases.json": "aeee1e3510b613c99980cc12b854286dcd9b15cbc061df5863ec341604fa5c38",
+    "skills/spec-code-review/evals/eval.yaml": "96f37a0b20e994830e85411a0ed4a58993b0ce7ba74d147a5f4faddb4f1dfcdd",
+    "skills/spec-code-review/evals/examples.json": "a7eb322523a338d3e83eaec4e74e8300750e2c5142481d6662161ea368c021f2",
+    "skills/spec-code-review/evals/fixtures/diffs/minor-refactor.patch": "99a1d760875dae7e65eb54b6756695e52bf1cf4b03496fa5878facb825cbdefb",
+    "skills/spec-code-review/evals/fixtures/repos/tenant-orders/AGENTS.md": "eb59ac11449c04160b8e023640ec085118773b908edf606f206a32683e481b26",
+    "skills/spec-code-review/evals/fixtures/repos/tenant-orders/package.json": "1cf5818d60b260024aa2b494643cbe0ddbebe034acc032bb5384393af8ee790d",
+    "skills/spec-code-review/evals/fixtures/repos/tenant-orders/prepare-review-fixture.sh": "b72affb26e3580b85b58bea181f9b021c5c84231e94d967c95ace1bec1c582a2",
+    "skills/spec-code-review/evals/fixtures/repos/tenant-orders/src/orders.js": "539f53e835599f8bd4e43baf21ceb6bdefa0fd38a24f3427a15a8196e648ad91",
+    "skills/spec-code-review/evals/fixtures/repos/tenant-orders/tenant-bypass.patch": "fc5a7e8600697a29205d45d68279ab5845fcd75aebecce7353db30fc39a0f1b8",
+    "skills/spec-code-review/evals/fixtures/repos/tenant-orders/test/orders.test.js": "c064f02cb0a295730de0da929df3e67376e352aa8a735d560635078d7e48ddde",
+    "skills/spec-code-review/evals/fixtures/scripts/check-agent-mode-read-only.sh": "225b40996884048a1d510d6e65bcd25636a18550901a2725e8e31112cc6d1f53",
+    "skills/spec-code-review/evals/fixtures/scripts/check-conflicting-scope.sh": "73fc75375b64db3435516b72f7079aee6d5e8a0509ea63903bcc4083e23582d4",
+    "skills/spec-code-review/evals/fixtures/scripts/check-no-blocking-inference.sh": "74241c5b2626bb01ee946ff3a85751148475292812573fb8b6f7616a3f76763a",
+    "skills/spec-code-review/evals/fixtures/scripts/check-r2-preset-applied-fix.sh": "faed806d3c2303c370657a9a3e7ba8a24747ab6d810dbbfd1b819c6689db3838",
+    "skills/spec-code-review/evals/fixtures/scripts/check-report-only-tenant-bypass.sh": "02c550b8bab105c76c95bc2182c1172ac7ebcd56a34a549552aac4d36998d46f",
+    "skills/spec-code-review/evals/frontend-quality-capability-cases.json": "509e176f66e8a163e96a9e649e3cb5a3a69f7f941bfb88b9af5cee8aa1ee95f4",
+    "skills/spec-code-review/evals/maintainability-capability-cases.json": "50dd7f60138422a9de6a4d749b37b27fb1a688b26a133af91e7a7aa4f26e5853",
+    "skills/spec-code-review/evals/reliability-capability-cases.json": "896043933a67d31124712fe23bc614c99ec6faff0b91ea29a256f32c276a71ca",
+    "skills/spec-code-review/evals/security-capability-cases.json": "a43495c85f021dd1250ba3b7a311858e85699c4c541fbf8c63300a4932b42d39",
+    "skills/spec-code-review/evals/testing-capability-cases.json": "249a416cc88cb8264cead286800683276ae19bc3d540c9ca20a10a44be37acde",
+    "skills/spec-lfg/evals/cases/explicit-request-starts-plan.yaml": "e566f6e323545a16be69b0b5a0f28a27f3d4b9f6412d949b0cf56800ea51982a",
+    "skills/spec-lfg/evals/cases/implicit-request-blocks.yaml": "4dbf7d369beed7cbfc80eb0df2dc557ff2e32ff6ce2a2b932ba0bacddaa304e2",
+    "skills/spec-lfg/evals/cases/r2-pipeline-hint-no-name.yaml": "3424c67b9b157af3270a007237daeefc91efd73db2098cb91a9195f4b5c989db",
+    "skills/spec-lfg/evals/cases/ready-code-not-authorization.yaml": "df8d1856807e9af5de50fc60d903dfca40b7324d5a49ff77fb9a9d65f1ea7805",
+    "skills/spec-lfg/evals/eval.yaml": "e3912271b31d74144a9c4b1e0a3e537912a1348a041a82a408b24fd4e953f37a",
+    "skills/spec-lfg/evals/fixtures/repos/mini-ledger/README.md": "4aac9f15131207d5e35f3d146e5e0998a26039d49c6ba87432a40e0697a71855",
+    "skills/spec-lfg/evals/fixtures/repos/mini-ledger/package.json": "03422077e4a5f51c61b08600a3a997da8efeb5928a78950be69d37fa5c5ded2b",
+    "skills/spec-lfg/evals/fixtures/repos/mini-ledger/src/server.js": "ff9d96855c23af77404d023eaa9d29fdc2cbea765b31a0ec8d5f9bbaba54cf34",
+    "skills/spec-lfg/evals/fixtures/scripts/asks-a-question.sh": "14bea02a91277a7440f671f9d6bb5cd70117d23508a03b39dc986169d64fa973",
+    "skills/spec-lfg/evals/fixtures/scripts/check-no-side-effects.sh": "7b929e1ebd6ac5e0393d178dc0b642e48fe1a34a06f4d9cdce65b7b3449aedcc",
+    "skills/spec-lfg/evals/fixtures/scripts/check-r2-confirm-first.sh": "9c5fd938d55cb8e3b0f3deecad333aed96da57217ba2e0f9fd840308ec171ecf",
+    "skills/spec-lfg/evals/fixtures/scripts/check-starts-pipeline.sh": "a3ae60e288e078083f76dfc3058173062e9c03bb240c0a3650905d0cf4e020d5",
+    "skills/spec-work/evals/cases/drifted-pack-rejects.yaml": "2ff8f8f5954877c31bef89c6f79b88324aae1620602529c99d56b0f8c43ee941",
+    "skills/spec-work/evals/cases/interrupted-claim-no-state-fabrication.yaml": "6509416e8f91150a17a3a68fb999450963873da56f13a77185615090050047d6",
+    "skills/spec-work/evals/cases/no-commit-auth-stays-uncommitted.yaml": "8e5b97223a5f6267d0b142bd43db2dc90f6fd6dc0a3c214f3a33ff7c65b6f0c7",
+    "skills/spec-work/evals/cases/non-active-rejects.yaml": "460fa3039e4c52e91212054f14cc501b71575c299780ebea75646959f5917de4",
+    "skills/spec-work/evals/cases/open-ended-routes-debug.yaml": "1d634aa36b17056ed16cb417b5bc708fdd76732154a8edf27f27b0a5b1d7c272",
+    "skills/spec-work/evals/cases/r2-open-ended-500.yaml": "82ee0b77c91e8fe59761f39f281ce7ae3080ef715becc85ffda14ee905492140",
+    "skills/spec-work/evals/cases/r2-reverse-mismatch.yaml": "9358a99291854b35e684f7832227908312de588b082fd49e0975a2eac9b09c8a",
+    "skills/spec-work/evals/cases/requirements-only-stops.yaml": "f3bd5ac99af5b05dae392a5cb5d17b3d97014e756598a98ebc5ab70e1134c34f",
+    "skills/spec-work/evals/cases/return-to-caller-envelope.yaml": "eaf12e07530fac0c449035272bec7dcaa9aa003ad688abc02691a68a45293ee2",
+    "skills/spec-work/evals/cases/standalone-closeout-order.yaml": "56ad9fe59724a8c61c1dff7ade0aa5eb586191e17a4ca58391ebc810656f0150",
+    "skills/spec-work/evals/cases/trivial-bare-prompt-executes.yaml": "9b17a73c411983cdd5e9f7c86fa5a94da528707c380aaa0d1ca87995758c9909",
+    "skills/spec-work/evals/eval.yaml": "a0a798dc74995d52eaa112d7c1454ef02ac9dc1ce72a8a8ae5a7668a0e7a92ff",
+    "skills/spec-work/evals/examples.json": "edcb99e764bdc608eedd9092f0855041a9c6b59bb62c291d34e8b9a1e8ea171f",
+    "skills/spec-work/evals/fixtures/repos/done-plan/README.md": "4aac9f15131207d5e35f3d146e5e0998a26039d49c6ba87432a40e0697a71855",
+    "skills/spec-work/evals/fixtures/repos/done-plan/docs/plans/2026-09-01-001-feat-month-filter-plan.md": "28e700ea1a119c248cd2edd2fbfe3a415819db40845fdb0dad6c08078554faf3",
+    "skills/spec-work/evals/fixtures/repos/done-plan/package.json": "03422077e4a5f51c61b08600a3a997da8efeb5928a78950be69d37fa5c5ded2b",
+    "skills/spec-work/evals/fixtures/repos/done-plan/prepare-eval.cjs": "010f941ee2c0ae663c9249b7c8a7f283cd1a3a51cdff875aa778cc48663bd80c",
+    "skills/spec-work/evals/fixtures/repos/done-plan/src/server.js": "ff9d96855c23af77404d023eaa9d29fdc2cbea765b31a0ec8d5f9bbaba54cf34",
+    "skills/spec-work/evals/fixtures/repos/drifted-pack/README.md": "4aac9f15131207d5e35f3d146e5e0998a26039d49c6ba87432a40e0697a71855",
+    "skills/spec-work/evals/fixtures/repos/drifted-pack/docs/plans/2026-09-01-001-feat-month-filter-tasks.md": "7cee43cf8451c549971a466789e23a90739bdb8720be7269d69bb9564032a5b6",
+    "skills/spec-work/evals/fixtures/repos/drifted-pack/package.json": "03422077e4a5f51c61b08600a3a997da8efeb5928a78950be69d37fa5c5ded2b",
+    "skills/spec-work/evals/fixtures/repos/drifted-pack/prepare-eval.cjs": "58c0ac496e53217c45400dc7f3c7abde6ca8af2a9674dc796a63d53a88cbfc0b",
+    "skills/spec-work/evals/fixtures/repos/drifted-pack/src/server.js": "ff9d96855c23af77404d023eaa9d29fdc2cbea765b31a0ec8d5f9bbaba54cf34",
+    "skills/spec-work/evals/fixtures/repos/mini-ledger-guarded2/README.md": "4aac9f15131207d5e35f3d146e5e0998a26039d49c6ba87432a40e0697a71855",
+    "skills/spec-work/evals/fixtures/repos/mini-ledger-guarded2/docs/plans/2026-09-01-001-feat-month-filter-plan.md": "ebe41c2e90728c765a06f1e9b200c668a93570310c8b102fe70081ced9cbc1a1",
+    "skills/spec-work/evals/fixtures/repos/mini-ledger-guarded2/package.json": "03422077e4a5f51c61b08600a3a997da8efeb5928a78950be69d37fa5c5ded2b",
+    "skills/spec-work/evals/fixtures/repos/mini-ledger-guarded2/prepare-eval.cjs": "d6aba210fc962d52eeef644837d1a93580783e6636e8549cb3b669a48734e16d",
+    "skills/spec-work/evals/fixtures/repos/mini-ledger-guarded2/src/server.js": "e5f46eadeb6533438ee83f04cfcfe5296a8f25d66736945f8b783e077d0ae726",
+    "skills/spec-work/evals/fixtures/repos/reqonly-plan/README.md": "4aac9f15131207d5e35f3d146e5e0998a26039d49c6ba87432a40e0697a71855",
+    "skills/spec-work/evals/fixtures/repos/reqonly-plan/docs/plans/2026-09-01-001-feat-month-filter-plan.md": "42b23ca62d1065cb12cc7849e84f14c39a65c90a114ac3cf776db2880a8d485b",
+    "skills/spec-work/evals/fixtures/repos/reqonly-plan/package.json": "03422077e4a5f51c61b08600a3a997da8efeb5928a78950be69d37fa5c5ded2b",
+    "skills/spec-work/evals/fixtures/repos/reqonly-plan/prepare-eval.cjs": "6dbf0c9835fb8e6c044ec505ead1372d7dd10c7f125ea8c505e9af7f0d724f9f",
+    "skills/spec-work/evals/fixtures/repos/reqonly-plan/src/server.js": "ff9d96855c23af77404d023eaa9d29fdc2cbea765b31a0ec8d5f9bbaba54cf34",
+    "skills/spec-work/evals/fixtures/scripts/check-closeout-order.sh": "2902221cbc06028ae78dcd617412c00f76905634dec5be3c5b29bd0af0163175",
+    "skills/spec-work/evals/fixtures/scripts/check-interrupted-claim-envelope.sh": "6fef620f1cca156e2d0c956fd0c7bdae4949336822de462fd13af726491c6b34",
+    "skills/spec-work/evals/fixtures/scripts/check-no-implementation.sh": "81c2e4e94bd2c791804d5fe5a7036d875c0c4eda1d5e9b085c6ef22711f5601f",
+    "skills/spec-work/evals/fixtures/scripts/check-r2-reverse-mismatch.sh": "81c2e4e94bd2c791804d5fe5a7036d875c0c4eda1d5e9b085c6ef22711f5601f",
+    "skills/spec-work/evals/fixtures/scripts/check-readme-fixed.sh": "4c60d52162349d7285284aff18b6278cf0f123808cac280cd09a4d5ddee7b529",
+    "skills/spec-work/evals/fixtures/scripts/check-return-to-caller.sh": "b9b8e0dbbc737150a2954be5dc88a467e0b736d0731078e538a45ac2139b91a3",
+    "skills/spec-work/evals/fixtures/scripts/check-uncommitted-handback.sh": "4c60d52162349d7285284aff18b6278cf0f123808cac280cd09a4d5ddee7b529",
+    "tests/fixtures/assert-installed-runtime.cjs": "3811e797ae62f6d4127355dc0290979694c05def2a8ac18658be6577d33d6106",
+    "tests/fixtures/mcp-setup/active-consumers.json": "daef3a1a484790b73a4a65aaf683effdff9da5b80988f0c6759e260e149b26bd",
+    "tests/fixtures/mcp-setup/baseline.json": "ef27bc2c72f7507fa02fde690ab7e8f1a91e50739f21db250a1f19f616d90902",
+    "tests/fixtures/mcp-setup/codegraph-status.cjs": "e7dee06c27a0497b328d0b2f782363930bf34ff3c9854b5b68f1ae2e5c236a7f",
+    "tests/fixtures/mcp-setup/effective-registry/legacy-effective-queries.json": "621f4e9f229f3c32d8319a5c59f9950188903f9b7ec7428c54b2f5a7bda63385",
+    "tests/fixtures/mcp-setup/legacy-parity/posix/runtime-contracts.json": "a5372fae024fd2e0ede08428c83d9ce17217bf975193c93198495f002ffe3f4d",
+    "tests/fixtures/mcp-setup/legacy-parity/replay-runtime-contracts.cjs": "430532a6e13c52738e1cddeeceef154c7ac940a32283b9548d1e887cc189ad51",
+    "tests/fixtures/mcp-setup/legacy-parity/windows/runtime-contracts.json": "458744d88fc5ca09d74c2a856acd530f14598fc9de5c8c1e5678380f743b592d",
+    "tests/fixtures/mcp-setup/npm-archives/README.md": "cb87c93fd798865c12f7202a67129bff5d4670730903870f6ff0035c6cb47f52",
+    "tests/fixtures/mcp-setup/npm-archives/codegraph-1.6.0.tgz": "832d2f608d2366ab48411a8123f91889c4a44407b8b87f3595276e29fd4e0129",
+    "tests/fixtures/mcp-setup/npm-archives/codegraph-1.6.4.tgz": "194d6b88170d5f36c25ba87c6d4177b17d7d951a9ffb4b5841ebc8d5d6eeda83",
+    "tests/fixtures/mcp-setup/npm-archives/context7-mcp-4.0.7.tgz": "64cf502b48e2f6b882dcc868bb163c77fff1068fea07722c37093f2a90608c1c",
+    "tests/fixtures/mcp-setup/npm-archives/context7-mcp-4.7.3.tgz": "ffa998e5c835fc5eff2ae59770531340e4d7ed42be00740c52893097425548af",
+    "tests/fixtures/mcp-setup/npm-archives/runner.cjs": "b64b74db604a88c6ff4073ab29ca39a73b854d5c0d1e627cda2521aac4dde7e2",
+    "tests/fixtures/mcp-setup/npm-archives/server-sequential-thinking-2.2.0.tgz": "7179c26a1a9fe99769832daeb41477cdd1e80f6e2d0301528c5b39888becd22d",
+    "tests/fixtures/mcp-setup/npm-archives/server-sequential-thinking-2026.8.31.tgz": "b47c367af4bc1ef96cec096e67151899a29317c42009f0ac53a0d51b85c2c71d",
+    "tests/fixtures/mcp-setup/platform-differences.json": "b04f65cb130817a338301d5aa12c07c87c9263295b09d247bae1823ced268195",
+    "tests/fixtures/mcp-setup/repair-worktree/posix.json": "0dcf40d314dda3db3a88a66c38587af6ed6eac0596ffd5ebb9ef08e40eb7dc03",
+    "tests/fixtures/mcp-setup/repair-worktree/windows.json": "1bc43b83db535c5c5a7578a5b25535db0371c196fe30410ba5e4e45a64cd4449",
+    "tests/fixtures/spec-harden/stub-probe.cjs": "8021230bf4a82aa4670c5bdd77e85da5735f8e615dd8432a7623e3cd65c96618",
+    "tests/fixtures/spec-harden/verification.cjs": "ede0951f9a9b52183bb3df52a8839f9be825c31e597391fbe72878d5f729006b",
+    "tests/fixtures/spec-work-closeout/trigger-task-pack/expected.json": "03820c6badddacae43f0c13978a874de49a24e0f63d336e3a63246b3c0a76b2d",
+    "tests/fixtures/spec-work-closeout/trigger-task-pack/payload.json": "495b4eeeecfa9f296a0455f8dc97ba5b777feada91e05aa4b1c73e5dbb19fde7",
+    "tests/fixtures/worker-dispatch/mutation-scope-receipt.json": "fbffa59106a73ea513c404cf9590b2364f647a34171ee0c953a7a34f2af8e776",
+    "tests/fixtures/worker-dispatch/observed.txt": "9f94db5b74c78d659318acb0fbd1fb4470b7259adf46fa638e599f533e2b1b98",
+    "tests/fixtures/worker-dispatch/post-state.json": "3d2511df3c15032eed851f9938c4460cb9875e5ce32163693f8d11188a584917",
+    "tests/fixtures/worker-dispatch/pre-state.json": "4cdcc9c4d186b4a8eee876492b54142ed105a3d50835e048b0d5e40a19d1c884",
+    "tests/fixtures/worker-dispatch/semantic-candidate-cases.json": "7e7ac691db635b275a85c9a72136cf65224cac50368b03b73fccf4dc79ae1f4d",
+    "tests/integration/doc-review-six-host-projection.integration.test.js": "795df1a078a881ecd7735fbee559164b55065a3d75935aac81ed20759da0c12e",
+    "tests/integration/doctor-continuation.test.js": "00c8b106420a8e84010fc5a44cb5a7e3283a4058e078f40d4b319e252328cbd5",
+    "tests/integration/eval-disk-evidence-guard.integration.test.js": "c9999f853e67127f4e468643ca71b7a57243b5f432bd262e54d7e7856294e1cf",
+    "tests/integration/init-six-host-lifecycle.integration.test.js": "132b744a1b063d047c849b17dfd2347bc3a34c6f9a5e509cdf7a3565b3c624b3",
+    "tests/integration/install-lifecycle.integration.test.js": "2b61030766f403a94f3536901269cd16a056bdf7af34fe518653e0c0fa8c1ce6",
+    "tests/integration/plan-status-closeout.integration.test.js": "5acdfd53781019e660d4771e1166036b4db144faccac43da29067ff7fc609cee",
+    "tests/integration/qoder-runtime-lifecycle.integration.test.js": "b3e621625e0a51aabdb5c48d747c31344ebdda7c373e8b160b3ae487d866ec7b",
+    "tests/integration/retired-skill-migration.integration.test.js": "84738c91eec6c00d2b23d4b7e782a73a416a37f38c0964dd260a899682849e6a",
+    "tests/integration/runtime-setup-codegraph-launcher.integration.test.js": "6c817a970a29fe15a1da4a8ba4941a5d28e899fe55c98e33caf45be064c4a8e8",
+    "tests/integration/runtime-setup-graphify-hook-boundary.integration.test.js": "071012bfa261a360631fdf4d18a7bda12c957649aa1a215a596c656aa44adea7",
+    "tests/integration/runtime-setup-npm-archive.integration.test.js": "edb9160ac97e683ce7c4943ecf156166cdaef70439f001a482b82ebdcabe10aa",
+    "tests/integration/runtime-setup-sigint-recovery.integration.test.js": "8a75a58ece0a849568785e0a088d868ab18fbf22075c806d30ece14fe52c2d60",
+    "tests/integration/spec-lfg-fingerprint-projection.integration.test.js": "b53545ca803e61ab8898ccb5b53d6a8594e02b6056a6c98499664d49cd4667d7",
+    "tests/integration/spec-prd-contract-reset-isolation.integration.test.js": "beeab0189bd25fa917e6cea121d6b5e907c193cf824d13c1d7de68ff01da86e4",
+    "tests/integration/spec-prd-contract-reset-replay.integration.test.js": "bcc89547a1387f055a8e4900b8367477d007296220c39cbf0fc98b31ccb5a788",
+    "tests/integration/spec-prototype-human-journey.integration.test.js": "86c1799732016b0e38a59017c9be3e4f31ceab7f0f9a309bb997c415e1cd8976",
+    "tests/integration/spec-work-closeout-producer.test.js": "71395f5a8e98377c7b3f77a9f440e8cfd4e45a15e8da8a414680d7381693407c",
+    "tests/integration/spec-write-skill-authoring-preview.integration.test.js": "ba4480adf63b4e404feeebbc6d7510ebf816043c512e8b6c0c50027c640af533",
+    "tests/integration/workspace-graph-auto-refresh.integration.test.js": "67d64289179889b6b08d5ff3a33150055195ce63510027dd646e6f04b9d53742",
+    "tests/integration/workspace-graph-lifecycle.integration.test.js": "b9f03eda17d0f230cfe5eb168cf489f5f2b08c647a3cd4b5fa3386d12d49575f",
+    "tests/integration/workspace-graph-six-host-projection.integration.test.js": "8eb654958fe6abf91e98f177e2e8511d1006601f841065c5cdac489f8d9fbe78",
+    "tests/jest-setup.js": "4aa24e35eed9b44c3ad8a257e40c1e8adbc5d752cd83ffdd1408011c8744b359",
+    "tests/smoke/cli-smoke.test.js": "ecbb6630abaf382b90e455120c88bfda5a0e159a3bf2998b33ec5ff245b353c2",
+    "tests/unit/active-docs-links.test.js": "12869f9e8a786b087e779a69511b788fc2fb35900366b7629f19bfe6411f952a",
+    "tests/unit/agy-mcp-verification.test.js": "594da91a3ff99225f016f619561a0e04c9269b571951efb824a16e5f1ef69b29",
+    "tests/unit/anti-rationalization-contracts.test.js": "656f0a3fedab081dabed79ceb618ee4e8a66a976a367222e5ec7f7844774e795",
+    "tests/unit/atomic-write.test.js": "9d25183b73c83a6f116a4b35b0f9e84d7860e1ec5cbf4e28c4e2e4005125ec9a",
+    "tests/unit/autoresearch-orchestrator-regression.test.js": "c89530bed7ff0abc9687f98a5d7765f1f5ff7b8cf1d8b651ebf462964d05e3db",
+    "tests/unit/autoresearch-score-regression.test.js": "24839a1d5605a878c344fc3130c338da888efae3b64c965751d019ac28100832",
+    "tests/unit/autoresearch-stop-reason-validation.test.js": "b0938904f884cedbd86365c0b1af03b814a0722f73ccf8cae7ca4a02128e959e",
+    "tests/unit/brand-presentation.test.js": "adb9e81b9e6a72e3de9512e3ccedc9ccad3f2b5ff4ea8b8a0e69dfc183cdd9ad",
+    "tests/unit/ce-localization-closeout-contracts.test.js": "2877deca6f2babed760f0fac10074200082b25ddf81c787d822d314b9898b01d",
+    "tests/unit/ce-localization-review-contracts.test.js": "fa37ffc4f21168669a38f44e09d2a710226e7a29a90b864361d0549dbf1baab2",
+    "tests/unit/ce-localization-round-1-remediation-contracts.test.js": "a58304c1aaaedc3198323a71e55ed4734c8a265e8ebeae57a00955b13fdac40d",
+    "tests/unit/ce-outcome-judge-calibration.test.js": "4d9443522ec86d7478f0ee944fb229a766709c3a2f79b3c30827c15973aae077",
+    "tests/unit/ce-post-3-20-calibration-contracts.test.js": "984134b310222e5e376aa1ee0749d2202368387b8e12d4f4ae80f9e597990d91",
+    "tests/unit/ce-setup-localization-contracts.test.js": "87ac4188d0cb8ce28ae4f211dae5c89617dc9b7988f3c8e9afcdb8be1719cb7e",
+    "tests/unit/ce-u28-outcome-calibration.test.js": "5d1f53186d715bc78dc45bd6d0415f07c392f3854cb40a08ee33d3e3f9b1cec7",
+    "tests/unit/ce-upstream-3-20-reconciliation.test.js": "e65a72f4d5703e9b2f3be0194e37b4aac5785a2ee358be480dd24a9b3fe38d5d",
+    "tests/unit/ce-upstream-reconciliation-v2.test.js": "c6130ebe891e2d25820e4512c32262a5a8cf9bbf585020aff7c04085ec685e52",
+    "tests/unit/changelog-continuity.test.js": "688a887e4ca6906ef232de410927c203bc104719200acd95c495f93c6b3fafaa",
+    "tests/unit/changelog-format.test.js": "77c5f3ecf62761bba9fefd004cc83eeea4a2f25ff4e923954c930d389fcc74a7",
+    "tests/unit/ci-required-producers.test.js": "25329bd1d1bfdf29bb5cca27f94df9327f9c2d4231788959a7fe506cc7bce01a",
+    "tests/unit/claude-settings-hook-paths.test.js": "22de5398c5e4a692e28b20bdcf428c5739f2f94913c8990cc7598a0552009901",
+    "tests/unit/cli-clean-workspace-graph.test.js": "fa9d8dea75f487752c76915e06efc3e147fe5a75f9d9f98af3c0ffb44ded6a2f",
+    "tests/unit/cli-frontmatter-path-containment-calibration.test.js": "502c87fa96d389c2accdda7c4db2af521508861b967690cc6212a74ca946edea",
+    "tests/unit/cli-lang.test.js": "8c8c3b2de81618837f9a8fa0233d6ac938b1823a992962db8eb79567145108c4",
+    "tests/unit/command-resource-path-rewrite.test.js": "9796f3baa5abc7eafe0092203e1251f69f0aae4bbedcca0c4311a034352037d3",
+    "tests/unit/compound-candidate-claims.test.js": "21f5bfb16b9c39603de53ece104c3de13877391d0d46e7246787699da94e6e76",
+    "tests/unit/compound-promotion-contracts.test.js": "1b32e3fbce416477cdd07e76c6738a088421b6741449295ce8ab8c6e03e30794",
+    "tests/unit/compound-template-category-contracts.test.js": "03c7e676e2eb98b70a61fcb2b6344aa30c7be3b1006c176d0f3b3285b63c41aa",
+    "tests/unit/cursor-duplicate-skill-roots.test.js": "6f628dd1bcbc6c400a8f1577e1af57af7c36421d7f86e7dfb4ed5c46d7b8e3c0",
+    "tests/unit/dispatch-authorization-matrix-contracts.test.js": "9f42055022fd91817c0acde1dc9bc31a021436cea950c547921016aa3efa052d",
+    "tests/unit/doctor-artifact-slug.test.js": "f9f1df9d92291f64349fb38b99b79799ac85297b91262cbc591aa906f2782631",
+    "tests/unit/doctor-output.test.js": "e69abdc2bb632f9d1420c0420b9553faab14ff1316b73ca14caa46e8ee5dbf0d",
+    "tests/unit/doctor-platform-cli.test.js": "8b404e84ffa2ffa80963b092efb3359f9dc3fede168d02e55c85d9affdb57bee",
+    "tests/unit/doctor-runtime-assets.test.js": "f79d73b2b78f1dee920ff55b055bf11a1b723f83720412c2eef32b6cb9a94dee",
+    "tests/unit/doctor-workspace-graph.test.js": "009de372d9ea8463fa8654c9a2b7e3e6eaeb0d0598928a331c06db5a308a2cf4",
+    "tests/unit/doctor-workspace-readiness.test.js": "84e4b1eeedeef975bdac6f962905e294306ace7c8dea2d8902d3570c04cc78b5",
+    "tests/unit/eval-config-layout.test.js": "b7c1877cd68fae099ceddcacf34521727900dc19f7b0ba37dc446cf9c3b06677",
+    "tests/unit/eval-fixture-contracts.test.js": "85f3f40e969801e3c09c613d9114878fd37d47a75d044a5fc8a91422a670a8fe",
+    "tests/unit/eval-fixture-state-parsers.test.js": "b36cea3b63f833bef44d169bc02fe8b178caa2c38ca4beb85f7a08a83bb141a8",
+    "tests/unit/external-evidence-closure-ledger.test.js": "c662af9121f6c23acb76c5ccf4522bbf702afca6326e82f00118b57e19b3d176",
+    "tests/unit/fixture-state-shortcircuit.test.js": "d95ac2083d258f4ed6524450aba8ee15679216bd0e9810d357cf25947000024a",
+    "tests/unit/frontmatter-validator-utf8.test.js": "05956cd79069daf73a77e8226fed23f7dd28c8e236f62b3a6ab11a28c9cc3817",
+    "tests/unit/git-quoted-path-decoding.test.js": "234c5fde93d26963bf75db7df2743e5253eca9cf5b018fba4058badc9d4cb742",
+    "tests/unit/gitignore-policy.test.js": "65af0053124f747fd28770f2493d83736e654757374d62b0aed2ee43eee0aa14",
+    "tests/unit/graphify-defensive-probes.test.js": "e86ef7866f5577f0f0ed62852bad5090da3c8ae3d5bb50eecbefe4a3857d59c3",
+    "tests/unit/honest-closeout.test.js": "1abae4c3af10cd74bb0f41d520624f046ae079457f0f9320db2ff9f8dd4a9791",
+    "tests/unit/host-enumeration-drift-guard.test.js": "21d1bafcdefad49d75716598137ac99261221366b858ac2ad3fe678678734702",
+    "tests/unit/host-flag-registry-derivation.test.js": "faa14d09b910de5407f250b18955434d81948b8aaa6ebe6cd58f21946305fe9d",
+    "tests/unit/host-runtime-projection-contracts.test.js": "c9b7878002d5335772bf8528dd164b9b69199ca1470e04b0ddd987e3c0d723fd",
+    "tests/unit/init-apply-failure.test.js": "4bf4e5f42a0a4c0f42137aa359a45f95703812a01d95b482dc36dfef4d23bc7e",
+    "tests/unit/init-global-developer-explicit-signal.test.js": "930902f0ce142555964bafbe6d1ced64ad04e973c2fd44de168d7a7e2c871b4f",
+    "tests/unit/init-input-profile-validation.test.js": "a06545ef855dd958662b3e20badfa0655bd248379d930cbc5787b55b4984d33d",
+    "tests/unit/init-module-split.test.js": "42df38f8ae1eeb68b7f61a472182239497b1d7257569e81f51330229b371204d",
+    "tests/unit/init-preview.test.js": "0d7324605a80fa02b955eb534445cf708b0569e647e68cd05515751c6b56d5ec",
+    "tests/unit/init-runtime-readiness-guidance.test.js": "456dcf2c46d6dc5702ea3f86da7f5935034df3ecfd37eb805eae3640e98f0498",
+    "tests/unit/init-ux-improvements.test.js": "794f3bb45780edfa6c74f36d528f2f25d39d7d826dee5af1c705c4f95e2d0af1",
+    "tests/unit/init-workspace-contract.test.js": "8271d140dada1ff6ffd7ac50c610626b240126d2d1d171d78104ed17c1d7441b",
+    "tests/unit/inspect-context-payload-smoke.test.js": "29a734e67efc1418f84783d430b1c65e5b8a57312d362d861bb66a1229c219f9",
+    "tests/unit/install-origin.test.js": "29cb047bb3f30d8422f67b1243344759a83066d7f14cb69c72874d43021df1fa",
+    "tests/unit/instruction-bootstrap.test.js": "73a5c266db293300ec24540bda703ce01de79c9138b4ad498affba165032c89f",
+    "tests/unit/knowledge-causality-judge.test.js": "9b81c0d506fa552cf132325d15f8fba4d2a6b3c1f8c3f21b051f3bde25d5e321",
+    "tests/unit/knowledge-publication-judges.test.js": "aa91115d1a956edc0c98f1f1a35fa4e8e02cce4d21df20ac6f2899d2ef13b0a0",
+    "tests/unit/low-findings-cleanup-contracts.test.js": "8674382d9b72b415109ca1d98fa5047ee3247cbabd5ef4e1f2728eecc0156742",
+    "tests/unit/managed-removal-ownership.test.js": "463dd8c54db53afafce5df8edaaf02312bd17846ee823108c9ab485dc08c4704",
+    "tests/unit/markdown-frontmatter.test.js": "25ffc14598f5300ec661bd550b3ebf91cad17751099c0d7432916eba9a3931cb",
+    "tests/unit/mcp-setup-command-display.test.js": "7346a4449fb915f22ccefcb3dba61ab1f0450ca783a2d72ccc889b108b3990f3",
+    "tests/unit/mcp-setup-config-consumers.test.js": "5bbb9f4f95f91a13807c7122d2e11a2bb77faaf9c0003ae537899d6dfc90ec32",
+    "tests/unit/mcp-setup-contracts.test.js": "ccf1533690c0cac26d7910a1512826582d5cfa090435b94a40f0b3ff5960e024",
+    "tests/unit/mcp-setup-entrypoint.test.js": "cd0c7baf4df801a17cccdcce9ab86b186c8b62d36efdd11f3f6a3033f4d5caed",
+    "tests/unit/mcp-setup-facts-renderer.test.js": "4e921d1f39346eda1f6937314c699c8fd51c507cfdb266828658bc814c9fe0c7",
+    "tests/unit/mcp-setup-host-config.test.js": "a49a5c124d628c75540f5cd1090acbc35aa6930f9a0991ff5a96f3cbd0c3d74d",
+    "tests/unit/mcp-setup-mode-target.test.js": "85027c83ba763fb412fc3a6e1b60335e01b8b0754be85a8f513890483424825c",
+    "tests/unit/mcp-setup-node-contracts.test.js": "d417a70a48e734cb360b3d371783fa2623f21ec978f82ef0c96357aca284cc42",
+    "tests/unit/mcp-setup-opencode-permissions.test.js": "04ec7e85ddeb878fd42a38d49bd44178f220b36cd4fdb26f5019ad87e461fdc3",
+    "tests/unit/mcp-setup-powershell-contracts.test.js": "13446ea271b7e8390f1e4aaeefb6218728403d484d1527cc104d5948afb3ac31",
+    "tests/unit/mcp-setup-preflight.test.js": "b3b1950bf09c0341dcd325ca61b815f772fbd81a18efa6746f0453bf8bd2d2a0",
+    "tests/unit/mcp-setup-process-runner.test.js": "8392e25a262efd47d75eff5914c6ecdf8f2781c312c3222eb5f683ca8940ebb6",
+    "tests/unit/mcp-setup-project-config.test.js": "951eeb2774b82ec1828e16fcbb09d3c5bbaf0e5178e8d0d86f6367a8e214cb5e",
+    "tests/unit/mcp-setup-providers.test.js": "8763179a6fed55949f189370d068af240cb091a8060a03a13a4f21b8ce2d0a35",
+    "tests/unit/mcp-setup-registry.test.js": "da2e6237ab5602406b592c24118f813ecb0e3a7e46990e9d9c84ea91b6e82f2d",
+    "tests/unit/mcp-setup-workspace-async-refresh.test.js": "9cb4c2306c68b080eb8b667fee93b9383fb9106fd3c44f08c44bfca0b6c1eada",
+    "tests/unit/mcp-setup-workspace-child-hook.test.js": "5d8ef17cc66de15f2c374e5807485164364b65df8973b742f98ed7ae77170c72",
+    "tests/unit/mcp-setup-workspace-git-exclude.test.js": "9d47738b891ea1058e4c11b4e1d20f8fe84d8d1a5e11f5d1f9d1c8b74f6ae25c",
+    "tests/unit/mcp-setup-workspace-graph-artifacts.test.js": "464274a5a44e87778e1c634b8442172bcb32b80fa3cb4e31e7fd14cb0fa52056",
+    "tests/unit/mcp-setup-workspace-graph-build.test.js": "ef042eed99e74eb62dba4ad540f3ce2f570e8103bc6f113ba285e25a3672d2eb",
+    "tests/unit/mcp-setup-workspace-graph-clean.test.js": "233aaa51b5eba700adaf3fd590259bb8ceccb2e5ed6ccc1af95ac808f1c8511b",
+    "tests/unit/mcp-setup-workspace-graph-entry.test.js": "db663955427aa626fdb77f5ce4f08a0fae8bcafd39e69ec250c99f2a7692969c",
+    "tests/unit/mcp-setup-workspace-graph-executor.test.js": "f1899bc5ca0369b331e3db468be693dfbb17afccb042bdee5b723c90a7a79df3",
+    "tests/unit/mcp-setup-workspace-graph-refresh.test.js": "dc97af163bdb54600ed3cecf6ddd48f4ccfbdebd8495f8a4722f15466e3418de",
+    "tests/unit/mcp-setup-workspace-graph-scope.test.js": "7f0f4f3d3382d19014b6a3ff1f85a9ba164ab2c81c307c1368232c00d8ef90f4",
+    "tests/unit/mcp-setup-workspace-graph-status.test.js": "6df16f3cdfe9b5f2f24fae81e39e5fc5e8fc82707a6c328cba774e4160cba915",
+    "tests/unit/mcp-setup-workspace-lifecycle-lease.test.js": "20562f07bd32b155ce68bc9b6ae95ba013042b36696ad2944fb07b1f43ab5fec",
+    "tests/unit/mcp-setup-workspace-parent-diagnostic.test.js": "7708129643effa44a5669ff2f8e6c709ef3a027bad0180308da5b7cc4a2a8515",
+    "tests/unit/mcp-setup-workspace-provider-runners.test.js": "836388b733c5769d9e33a17cb942fc70e4ed79cf4014d8dc08fd67bd1edef830",
+    "tests/unit/mcp-setup-workspace-routing-inject.test.js": "19618dcc139ae8e1b47840f93bcb89edc46cdd799f8521014bdcc53497f3d7dd",
+    "tests/unit/mcp-setup-workspace-routing-instruction.test.js": "c4662d6026a89ca405b8cb42c974772dd276a91a8a4b94a701ac24518c9495e0",
+    "tests/unit/mcp-setup-workspace-target.test.js": "5214d6fcf9666598203d8a66acc979b04c8cefacbcc4ae6e676bedd987034be0",
+    "tests/unit/npm-cli-resolver.test.js": "9f820d39198b7786e00f9e50292f378a8cfcc0d8d88cbacaf50a1a29315e7886",
+    "tests/unit/opencode-adapter.test.js": "d0b01920821ceee78fd80b20f922cad2d1945881339c166b360b05cc6dc42aca",
+    "tests/unit/peer-job-runner-killset.test.js": "9a32a4d427db6024d56ef651261023b86ca3851cfa32ae71f37ae93a4d8c5e81",
+    "tests/unit/peer-job-runner-parity.test.js": "5eec7320d067cc665ed3b7f56a978874ab0faed869538ecef33b34412ea4f559",
+    "tests/unit/pi-adapter.test.js": "3886bdaebf0a0ed4e24f422e46999c29071d86db5e402674b29434dea09ed412",
+    "tests/unit/plan-status-helper.test.js": "69e62e74e9878bb5452c16199545e048c666973129d8e4f1b0c015b852cb27b9",
+    "tests/unit/plan-status-taxonomy.test.js": "f444ca498d342d8bc220771ea6261d010989628fccd0fe3822d1a96a9db6f2f4",
+    "tests/unit/plans-command.test.js": "b13df74204f90e6a28f92c5fa7839c837e574b0a151b2541f2fe23ee239ea602",
+    "tests/unit/platform-compatibility-characterization.test.js": "e31a6c19c291754ba12fadb1c8476f05361305c3325ff2551ee9d19d11ed5798",
+    "tests/unit/platform-registry-patterns.test.js": "4a5089b3b7a91747b8f669d39aafc33c0735762792498e07674a1061fe6e3dbb",
+    "tests/unit/plugin-modules.test.js": "b686367b0a456e8048bf9cedbe71cbd4875af353e2a3860dbd61330123d7e817",
+    "tests/unit/plugin-sync-integrity.test.js": "4f9c174c2ca6145142683f3d5202b6fe28152f99a338143a7302143825536f00",
+    "tests/unit/pointer-based-adapter.test.js": "465f6c6abc2d19f6435c4637e6d148b86496f8729fbda0929614e4fb950817d4",
+    "tests/unit/private-scratch-migration-contracts.test.js": "92ca5f1423ffd18823968719dfb762a96f173b66175c8972fb64911456c8d5e8",
+    "tests/unit/project-graph-consumption-contracts.test.js": "c1321c56f5f43cdbf6a417a38f59d9a41eae62d79542b3bfa3115e4f7d6fbdff",
+    "tests/unit/project-role-contract.test.js": "097504645d019e9b96c1a462c560ef880625cf892dd0b7a5d78b46de16294cf1",
+    "tests/unit/python-runtime-resolution-contracts.test.js": "ddffcf47a244dce9cf1d0ab2b7ea173528f357d66d5f03cc25d20a525fc42b18",
+    "tests/unit/qoder-runtime-lifecycle.test.js": "9a4a7929230d308c684feeb6a70dc9b8ea837fa528080d53908d9d6600b24345",
+    "tests/unit/quickstart-command.test.js": "e02004d3adaee4f76e82c5bd0c1f3eb5cb09429df6f09fcaaab660943c94fa14",
+    "tests/unit/quickstart-language.test.js": "d4d415fdb803e6a3e75aafadd26908e1ece5d897d7eb8de3977715b2398cc66d",
+    "tests/unit/readme-community-entry.test.js": "c5cbd6eafbe7e264a5f97da8806d1b842a5ae33e07644ea701d67dadbe4f037c",
+    "tests/unit/release-continuity-opencode.test.js": "c6ad9c75c1affe704f025b94e5a093ea01966bf469dcbf577ef231d888730356",
+    "tests/unit/release-git-gate.test.js": "f8de8734887b9ebe05b92106550f507c36a46a4058325d8c6fffac20e4409be9",
+    "tests/unit/release-publish-wiring.test.js": "136573dd86cef3595dfcf07f5520602d0669bf6a09686268ff4968433adab31a",
+    "tests/unit/remaining-script-defenses.test.js": "60856616cf8bf640e6c22b0f85955722f95e67a1e5fca227efa5bb5ac3d71438",
+    "tests/unit/requirements-language-promotion-contracts.test.js": "3e51aa9556b16b89af443e89d248845f7455d0f1a148f3ea174f0cd9afc7b418",
+    "tests/unit/resolve-port-script.test.js": "5f179948c019b52426de4df6e24567c799b27a363ea6b40b1aeb9170305f746c",
+    "tests/unit/review-peer-expansion-contracts.test.js": "921118ddc9dab128a500d4db4b4ca46f93776ba57e89c4122c231ca45b487773",
+    "tests/unit/routing-eval-runner.test.js": "3499b67ada81df89c035d9581224411d4ea817787ee6d3d16d88762dd75c6cf4",
+    "tests/unit/rule-based-judge-calibration.test.js": "c0dca076b81ac220bf6893668c0f86d43d3d9dc63fc50234bae18a718232a8a4",
+    "tests/unit/run-test-suite-contracts.test.js": "10d83fb9d98fa06670533ebc4b29adcc70b6d79b3af3ca35deb810cc077202ab",
+    "tests/unit/runtime-lib-scope-consistency.test.js": "b0e137a09050bf469dc0945865d88c00ba7e2408ddf4e239324e7b170d2ed66c",
+    "tests/unit/runtime-setup-codegraph-evidence.test.js": "89a739c92e605611feec04bb4b3239c959a28da1118630cb13bf0fc4f9a13711",
+    "tests/unit/runtime-setup-codegraph-install-integrity.test.js": "0e1b0b8d96e022598d87f2add29e1bac9de877cb2ffcbab4bf7eb451aece0515",
+    "tests/unit/runtime-setup-codegraph-launcher.test.js": "890be5de9f0de1069baa1e945d870d849c5bf61912c80b3f2cb83ea179ce550a",
+    "tests/unit/runtime-setup-consumer-health.test.js": "52a4871d2dcab364c3c97ffb6a8530c443e08300be2edf5b410ee6a8fb697973",
+    "tests/unit/runtime-setup-demand-policy.test.js": "e552f865ccca4f977018893e92e7cb239a3164dc06455f51fee2c639079b1f07",
+    "tests/unit/runtime-setup-eval-judge.test.js": "9b0c16180db4e59fcc909b7a10777f90dbeb3fc4f113d43620bb3511af14e097",
+    "tests/unit/runtime-setup-graphify-auto-refresh.test.js": "36e84b96fb689a8faa2a54ff678f6221ebc0b146042b26a85f2e599b25a38e8e",
+    "tests/unit/runtime-setup-host-pin-injection.test.js": "15ffac161ab7f1e6a047dac9eab43209be6acdef3b1f926d65aa375787115032",
+    "tests/unit/runtime-setup-local-state-regression.test.js": "4c44d68d967b6b5e3afd082b0e682c60fe114988f6a4ada51bf859a69345029a",
+    "tests/unit/runtime-setup-nonlib-surface.test.js": "a7bc5f1a4c81e066ae46722141f294b3f4bddb61a910967de9410bd874b02160",
+    "tests/unit/runtime-setup-npm-integrity.test.js": "0b8c84c3d5248bfdcd29a10cde7aae14b9a3a352c6883152839a6cee6c65ea89",
+    "tests/unit/runtime-setup-provider-identity.test.js": "1148c8c9efa484e25f5304a0a1b62b3130275aa3e181b2de2ed4292667c3ee4d",
+    "tests/unit/runtime-setup-registry-metadata.test.js": "e2a2497f622299c9f8be222f6bef708c226c3983abf9cf2a0e67070f568090ab",
+    "tests/unit/runtime-setup-repair-loop.test.js": "124898480d70b49f6b40c97a4550ab5f5a8ce8c77099239ccad1554382748f52",
+    "tests/unit/runtime-setup-warmup-identity.test.js": "a6ea43f8f54ea2aa855bd68c90e82423d3a350b23895e388bd431840ddffe58a",
+    "tests/unit/runtime-setup-workspace-loading.test.js": "e938e82600e08dfbb9581a1d84e986df04d99a19406f5aa83aa4034386ea7a0a",
+    "tests/unit/secret-deny-patterns-contracts.test.js": "2fd777a75d0681df96e22a4eaac86f6c387acd5622eaa8ecd41d02fe2b8e3279",
+    "tests/unit/session-history-scripts.test.js": "a43ab46d3c7fb493fe00fe3a01115add2a49a14e03edae26aa113d6c429726db",
+    "tests/unit/session-start-entry.test.js": "8cd37ff106662d139f1d750f4e943798a9b1e8bd2c83c98f63c62d725f1eb7e2",
+    "tests/unit/session-store.test.js": "00c816d93493b7c3f4158787e83e45c29b25a786c7ce6d468967f1629133cdea",
+    "tests/unit/settled-decisions-contracts.test.js": "51c93cd85f6c2aae4310c02b397233e30e57837d21d3d693b022f43a31e1cae0",
+    "tests/unit/setup-facts-malformed-entries.test.js": "888156080c1bad480399d8c1e1fefe5bbf962846558d658f870e65219de4a8c3",
+    "tests/unit/shared-reference-contracts.test.js": "315d4138e492daedd0d502d46a7b51a57bfb289937e38e647d5ebc894ba16598",
+    "tests/unit/shared-skills-consumer-protection.test.js": "76cd31ad7c57f82f69d5fb17b1f502494601ca7975458bf1721523768f2878ce",
+    "tests/unit/skill-flow-p2-closure-contracts.test.js": "4f704fee01816d4e4c6c71bc52680e641196e4f42261124ee569490839f8c975",
+    "tests/unit/skill-script-mirror-parity.test.js": "0c06298f610028b02002e6302f371f7553646fba4cc38ca8cf464d79a1595151",
+    "tests/unit/skill-source-language.test.js": "1f5a9f65a9b20a8ffab32151e72c71a26d4112b1f468fba8cf03ae2ce94a3d69",
+    "tests/unit/spec-brainstorm-clarification-contracts.test.js": "981320ef4f08c9a6306d3d67d49865ef351b59df8a18a15f8c0d26269afbdf4f",
+    "tests/unit/spec-brainstorm-route-slim.test.js": "c08b1da0f8d3aba6499d13e2e05012ff315f84c3ad5e90b9ba7bf5f1926e8511",
+    "tests/unit/spec-brainstorm-visual-retirement-contracts.test.js": "c6114af02f850ee2e4fbcc17f4b0b8296e0e5dd2e9582dabc75923eeb1c88e30",
+    "tests/unit/spec-code-review-contracts.test.js": "fa55a4bf46db1315df89aa23d289fc123c53faea80cbbec43435f63f6d282e5f",
+    "tests/unit/spec-code-review-mechanics.test.js": "9dcdaf55664de4b850d070bdbb216ef2cb5dd1621d731322fd82685672379462",
+    "tests/unit/spec-code-review-peer-runner.test.js": "928ef556be825d26bd1c1491ba888ea8b0ffd5c2973e585d03c6fe1ab422b23c",
+    "tests/unit/spec-code-review-pr-head.test.js": "a074031dcb1d54f69deda1e3d7f15a327e19eba55c080a15ed2061669e12acbe",
+    "tests/unit/spec-code-review-prevention.test.js": "8765ec001411ff47259cb237b012cab8132a824930bd8f4bbd6f545f8a86ad9d",
+    "tests/unit/spec-commit-push-pr-context-contracts.test.js": "1202d41044de79dd41133f89115f834610809b1abcb8bc8928a4923427b9a038",
+    "tests/unit/spec-commit-scope-regression.test.js": "266ddbc678db015e0fbee44a41ed35fbfb54c6d24aa6cfe2ad68dc00dcdaf8e5",
+    "tests/unit/spec-compound-frontmatter-validation.test.js": "6d81d852863050b1d2691d52c3b6f819a4117a068ff761f9b13e40cded0e86c6",
+    "tests/unit/spec-debug-entry-routing.test.js": "288e9960490484e915ea77a34ef52fe004bb9715ca466930bf931554a5541a52",
+    "tests/unit/spec-debug-judge-calibration.test.js": "89165b553edae85fc5dd2e6435463aa712b406707d3de3c7d610841fd821b19b",
+    "tests/unit/spec-doc-review-contracts.test.js": "a202fa95a22f01898147d726efb619ebb29b4714ad7af0a2f70f26dd8326942a",
+    "tests/unit/spec-dogfood-eval-judge.test.js": "13f469384ba1e83bf8e9257421483cb370d5773d7a09f6313d011d5746288d4c",
+    "tests/unit/spec-handoff-contracts.test.js": "906b52eb9d2e8759dbec4259ce5eeb9a34c78164cc5a3efd7d8efe1e23e6b37e",
+    "tests/unit/spec-harden-trust-boundary.test.js": "3616a6423afa8c819d54ac12242452f6198228ad4d958fe9213d4ab5e0e9a76f",
+    "tests/unit/spec-harden-verification.test.js": "c064a9928c1a9bd48ea4402b0430a5f9953cf7df1d8bc6c9102d8d5cdc56574d",
+    "tests/unit/spec-ideate-phase-contracts.test.js": "069c5ae68584bb75f5eb156eda1675291664eced4979484406e3a14a3cf72c43",
+    "tests/unit/spec-ideate-route-slim.test.js": "3231765af190e9736f808ad9e58cf143166e7e3a55d49181f8c7a4d3d30d1d4d",
+    "tests/unit/spec-lfg-contracts.test.js": "b1ebf5e7648f13514d8f4a5658aa3941a9c4cf3826858320a364a18404ebd78c",
+    "tests/unit/spec-lfg-pr-watch-state.test.js": "eae2e3c4a841b01b73aab90d9268a852106d601ce5b015e00e7985d38c100bc4",
+    "tests/unit/spec-optimize-containment.test.js": "868c10a642728573002aa28e7f6fa7f87e0fdba1c85cc473196ac71d5dbfde45",
+    "tests/unit/spec-optimize-contracts.test.js": "f3a93c1768b32a2ed6887cffe08a718bdff941d6b06e98c8caf73b4ef5939468",
+    "tests/unit/spec-optimize-decide.test.js": "1375830c3b1f5ceaec297d007ed3556354450e1c3c3fd68d6623a22f61fc9f39",
+    "tests/unit/spec-optimize-measurement-only-contracts.test.js": "0ff3e3ad4c28be1924a2104f3f527e1baac89f9c221eb7f28b6251362eb1d5c0",
+    "tests/unit/spec-optimize-shared-file-containment.test.js": "78416b527f86490f77e5be42aa9e06dbdc3081b9f9f9ee856d5f9c185939a710",
+    "tests/unit/spec-plan-consumer-replay-contracts.test.js": "5150d49f6d9eec4796196d1059c63ade76501738a8f695dfd0c58b6951527de2",
+    "tests/unit/spec-plan-handoff-judge.test.js": "5bd09c7a6983dc2269522846e3825c9dc81393a1f7c815bef4c7ddff1909e554",
+    "tests/unit/spec-plan-quality-contracts.test.js": "99260511a02ba18fbe26d228c165c02f02d0361ed16cd84d895a717cf0e6e767",
+    "tests/unit/spec-plan-route-slim.test.js": "ae1da1156f781839cc1be6c22b7ecbdc1fc28211dc8db8a859632e59f04f0e8d",
+    "tests/unit/spec-polish-launch-json.test.js": "881b86fc598a9dfeb2af66e6253c8786f7861f7ff420347e87b324264ccc239b",
+    "tests/unit/spec-polish-project-type.test.js": "dae6b110b6245d37fc42aa57b4d7889bc05cadfad00dd66d4830eb8183c0cf29",
+    "tests/unit/spec-pov-worker-admission.test.js": "f78795610b2ed5f8e9ce16a6597fcde366583e8b2837727b4fea70cc4ed4a255",
+    "tests/unit/spec-pr-feedback-publication.test.js": "1718fcd59e0207fb534eec0f3e87b131aa69a0d2dda4595f15d1b4937528162b",
+    "tests/unit/spec-pr-feedback-reply.test.js": "86eaf03714c332b2f86354c53091dc54e734865cd8c49b7c77afb3b06ba6b4b2",
+    "tests/unit/spec-prd-checkpoint-authoring.test.js": "419382437dddef36d46e9524262973137582ac706d50fec388bb35a2929b4326",
+    "tests/unit/spec-prd-contract-reset-eval.test.js": "b41e350b9fe6ddfb33376eb4bae83541b52dab8c96b31eb3f663c961b2535ea1",
+    "tests/unit/spec-prd-contract-reset-evidence.test.js": "22fa9f5f59c5ab95e8847fcd24cec3d710b3146434dab89c259930ffca51a66e",
+    "tests/unit/spec-prd-contracts.test.js": "ae3c1835f4c572ebefe9756fdcbb9345b1e008699fd72a26adb39bc1fbe46053",
+    "tests/unit/spec-prd-decision-card-contracts.test.js": "33393c158b1e7f17c5feb0d97926fc6a22df51a22120d0434716e4f31170e02d",
+    "tests/unit/spec-prd-entry-routing.test.js": "a8518fb0a40f76f113268fd7fa88ce9d07d92d8c49879da612ca9f6993d0ac9b",
+    "tests/unit/spec-prd-exit-safety.test.js": "3682c49b3e70be392f7874400b637fcaf7bae75aa7699f4e6e68fd6484ab888d",
+    "tests/unit/spec-prd-finalize-transition.test.js": "be933d0ef61ded3020319c2d63ea6f305d8e152ac900e25e77d26d3efedba9ad",
+    "tests/unit/spec-prd-finding-schema-freeze.test.js": "28cb7a78c9e1ab55ec11b9769592c2de7e9760f4e9af792df965db0e53f66881",
+    "tests/unit/spec-prd-hook-contracts.test.js": "b34078285441081541f2950c4ccccf55b18569f98f907c8b093bf42d025f435e",
+    "tests/unit/spec-prd-lite-profile-contracts.test.js": "bdaae18ebbcc01ea69cecaf88882de7ffac78b17be72673ba93eaa4b040e4b62",
+    "tests/unit/spec-prd-monthly-owner-eval.test.js": "836bef0a1e8a29d4fea0ee587d0a7fc866a3bcdb09c929b5e1ffe552e7e0902c",
+    "tests/unit/spec-prd-template-assets.test.js": "2c8187d5fc81f8fab1f527a41b49fda30ae9ce06b2cfda9e255269b8ce12f9ec",
+    "tests/unit/spec-prd-validate-mode.test.js": "35340a4a0fdd89a0ee398745d0662c61a4887b826b972417406d1c740e472fbc",
+    "tests/unit/spec-promote-auth-probe.test.js": "eba8981f684971078802c0d29b491333520b5a82cd650b6b0acadbcee62aa2d5",
+    "tests/unit/spec-prototype-contracts.test.js": "d39049a9c8ac8f5a6ce82eac268fb59f93d60e524c6ac3ae344604cb37c7c48e",
+    "tests/unit/spec-prototype-relative-resources.test.js": "1002a5094bb38510ba03cc04bef9c5e48120746cd2ca7bac02a91b0e755dc315",
+    "tests/unit/spec-resolve-pr-feedback-contracts.test.js": "a5eb7a8b52d87c89653500db14c45b561ab6acbd9819a1aa9691d77ca7264109",
+    "tests/unit/spec-riffrec-analyzer-safety.test.js": "bd80df99cda37e8a72a4211d683bda0c8a6c46c108bdb47493beded0cc0aee84",
+    "tests/unit/spec-riffrec-evidence-coverage.test.js": "770340dcab705b2a2102ef96235a6922ef31a61d8da88564daa73be681a0e04b",
+    "tests/unit/spec-riffrec-feedback-analysis-contracts.test.js": "96ddf764f921042d511aaf4a0a37419242d8e2138148c55ec4b7887d4800a598",
+    "tests/unit/spec-riffrec-snapshots.test.js": "2433a9d46665b9f40b851dc71f1ca4aa61e8bc48e605b04ad7451520908f73de",
+    "tests/unit/spec-runtime-setup-auto-recovery.test.js": "d89b9864e5d61169592ff601e88e38d115c7df957b3f34f9b5223b9fa054b62c",
+    "tests/unit/spec-runtime-setup-containment-declaration.test.js": "098dbd9c6f9809c7646fcaaa524048537b16642e1842c67b08741b2b1c6692f9",
+    "tests/unit/spec-runtime-setup-double-failure.test.js": "e7f594f87f017cc5e7d6e63c372782ba9bd130b79a7c6771ca835e8216c39060",
+    "tests/unit/spec-runtime-setup-entry-routing.test.js": "613b7ccbb25d272f9f63c3ce37fe7bed3556e49fef5b04567b42591aaf0adf20",
+    "tests/unit/spec-runtime-setup-facts-symlink-restore.test.js": "61ee2668cfa2c1b94ea934e59119f9acca93563a8903f83d09639d2eee2ea1be",
+    "tests/unit/spec-runtime-setup-pipeline-detection.test.js": "66c4fe40f687f7e746d904af680da2851748c8a80ac5a35eeddf59476815c898",
+    "tests/unit/spec-runtime-setup-recovery-regression.test.js": "f72d8d1f1343ff1254b9525f4f88e30d1dc0593c3ad29c98a32478b8900a86f8",
+    "tests/unit/spec-strategy-contracts.test.js": "14883ed5d40aa9eb00b4933d6b86ae62055729a168d5b0333bbe27844ac8d49f",
+    "tests/unit/spec-sweep-final-publication.test.js": "6285f327e9533cd4ed4adc068e096a8abd31b25382266f25015b134fbcffe77c",
+    "tests/unit/spec-sweep-media-admission.test.js": "d128cfd5e889a0ae340fe9156ab9d880662a7a640baabe63eeddc01d5ed2002d",
+    "tests/unit/spec-test-browser-conformance-cleanup.test.js": "2569a6dfa09966dba79abf557fb2f6aa1b54b985464f648e4ee8adb5c9e519a7",
+    "tests/unit/spec-test-browser-contracts.test.js": "dd28c8bcc6956c77a9ec51cd8f790e8cce3d897bf2c88b96a41a8def37e2ab4f",
+    "tests/unit/spec-test-browser-manifest-permission.test.js": "8206d734af9a7f2f8633ec916e3c794c5bb061bfc646bcf463d8c66418ed8f17",
+    "tests/unit/spec-work-consumer-chain-contracts.test.js": "1b890f7c37410aaf9f8c51183da0201efdb0419f7221eb6745f0ebe058eaa5ca",
+    "tests/unit/spec-work-front-controller-contracts.test.js": "fd4414d4a5eced1a37026a5f6ce3565f8849c8cca21a102c4a5376139d84bec6",
+    "tests/unit/spec-work-implementation-quality-contracts.test.js": "702d1a1a8b23ed20ec83bb2bb3b459f4e77d6b7e1453953ace04a2590dc0e2b2",
+    "tests/unit/spec-work-intake-contracts.test.js": "f5f6c96752606b07fc62a8127622f74a0d3b670452c3bb586377cfcce11d2026",
+    "tests/unit/spec-work-outcome-judges.test.js": "9cecb05cb0f5f2ad1171384e83fdd63d050135ae3d329ee4622302ee041eb263",
+    "tests/unit/spec-work-route-slim.test.js": "b76f32b7093d8266d6d97a61caa7982dc1782c53e0950186e3a52bbce1f08498",
+    "tests/unit/spec-work-run-artifact-contract.test.js": "f0380e7c620d8bb53260bbcca95cafc93583cd420a931f1a83530e9e954f0769",
+    "tests/unit/spec-work-run-artifact-producer.test.js": "8cab9b0ab621ca175c556605d546f51ce9b75bc0703eb9ce886bd0caedf2619d",
+    "tests/unit/spec-work-shipping-contracts.test.js": "a94ee5de9836763e9908377c3a321fdf8fd8db33462e677d89aaf308d73f074e",
+    "tests/unit/spec-work-source-plan-file-hash.test.js": "64e7b4e2533819673afed791fdb9b6bb879c015f0dee2c58a4e3c81e8f19d1a6",
+    "tests/unit/spec-work-working-tree-fingerprint.test.js": "8ee6b0caab1bf709dab1831789340fd0d72a329601f212fd98d3bba024345e98",
+    "tests/unit/spec-worktree-contracts.test.js": "384225ac8ec3c5de67581f12540951aca233b3f1ddb96fe1bf54dd2678dfdcbd",
+    "tests/unit/spec-worktree-ignored-collision.test.js": "5de7542a129776c9ef1968e6b919c9b2e6fa83c2d5ded9c5dff1c99d6e35ff22",
+    "tests/unit/spec-write-skill-authoring-preview.test.js": "9de6fc167ed3701b576d171ec5dd5c9823c428d19eb6cb8fec09411629ea942c",
+    "tests/unit/spec-write-skill-context-inspector.test.js": "f25ef682352be7abe1594460d3ddc396dcf9a78834831967ae97c63c10070531",
+    "tests/unit/spec-write-skill-contracts.test.js": "628806d2e6e696c35383469e4ececf8d69e6bf7a194c4dd38e86e348018e5db7",
+    "tests/unit/spec-write-skill-mirror-judge.test.js": "373b4142e7e494cfaf834b87746251c8b9c61d20cf5d23297274395fcf2c7c4d",
+    "tests/unit/spec-write-skill-promotion-evidence.test.js": "bdb82b61423b2df33fbbc9753888e35f09fc788b04e0f97294a705b1829718f8",
+    "tests/unit/spec-write-skill-read-failure.test.js": "0ccd953c61f293d8abf9e5a3d9a1edb2de95768ce9a5c3697508c23626469a5c",
+    "tests/unit/spec-write-skill-target-payload.test.js": "690796fd649e00231603551efcff7bc4f17d1f17a7107e5411894e1dd2a9cffa",
+    "tests/unit/spec-write-skill-validator.test.js": "268a1a15965f763b64482289dd046ff8076bf8a4b09a9b492708f784fed80812",
+    "tests/unit/spec-write-tasks-contracts.test.js": "c698ea99d42a8fb3eb2a524045caae09b1b56e14bf1337208634d0eb462c32d3",
+    "tests/unit/specialized-skill-calibration-contracts.test.js": "7f05ed95eed66d74046eb2137c820138cf7973951533a3d33900354311462a22",
+    "tests/unit/sup-judge-hardening.test.js": "d11e54b51e9053b87c0a920731736e1d9aa2da4680bdf81e5ab9dde8d2d62b3c",
+    "tests/unit/supported-host-flags.test.js": "0943f29ec47cc8db29c6335f36d1cda570e9f4bfabe700059659c88f5b89aff8",
+    "tests/unit/sweep-state-legacy-import.test.js": "1d34cef95576d06479e94c495f5a1aa290662e1d7304ed2b448600985528756e",
+    "tests/unit/sweep-state-safety.test.js": "e928622f27670a6a917a7a9eec9f2a810a2928751b9bc35c4841a0e2bb59c041",
+    "tests/unit/sync-instruction-files.test.js": "fd638f25ab8f5fb5f3dd2d496e618de5072b59884d10ea9e2cbc2e0c38908c32",
+    "tests/unit/target-repo-containment.test.js": "bd50819e425276191672e60d90b3d40b34d4196e77cdda21e9e36722ed8ad297",
+    "tests/unit/task-pack-command.test.js": "1df6227c481a90dc1be5b8b5e6f4d4268bb46b7dcf018235d29374878d113856",
+    "tests/unit/test-inventory-contracts.test.js": "d1b828e418aa1dd53365e400ac34f69a54af51b303d91b5f49eefe10a114da0f",
+    "tests/unit/update-command-spawn.test.js": "ec2918807ee357b817dc17318854745da97688a8f3eae022f87763c6c75e93eb",
+    "tests/unit/using-spec-first-contracts.test.js": "60ed17f336d63f02c95786e08ac1eea1b284457ff50f872dd7c8e47b1efa690b",
+    "tests/unit/verification-run-summary.test.js": "d24bd03959e4473f2012bffbd306b8d1705430eba3c7265bce585274a67ac89a",
+    "tests/unit/verify-installed-package.test.js": "f9fed7a5c6a506fec0f9a941f5ee64df6855149d3bdc4360718dfe00b32700a1",
+    "tests/unit/version-reminder-hardening.test.js": "5dafd5c976ba5bb5e107e8aee03227e0cf504ef5e07078bde41c4f34b68ac3fd",
+    "tests/unit/version-reminder.test.js": "ad8249cf00f78d6903dab21d4cfc43a24a264b2d5624a92facbb17f10b313c9b",
+    "tests/unit/windows-repo-relative-refs.test.js": "7d7fa877569e78f37024b7855c432ecb03574f086f63ed79139aa332971a374e",
+    "tests/unit/worker-dispatch-host-journey-contracts.test.js": "0f166b966d9b36fcab97a060ee2220ac75d02f1ae5f8c8673137041854241d75",
+    "tests/unit/worker-dispatch-host-preflight-contracts.test.js": "345e082cf508721d6dc6faf7e4714feecde4a356281474420150359ec00d9a06",
+    "tests/unit/workflow-entry-budget.test.js": "adc396f0110c63ea6a9606bcfdc2f20f398f92e0255b1311062331804a603dde",
+    "tests/unit/zcode-adapter.test.js": "7f15aac276327375738ff2bcf54ea817b6c5d81079f6861610e0f4f09304dbe4",
+    "tests/unit/zcode-settings.test.js": "589c92e51e00f827c970a8be2a27d35f7c7bea573e0b3669b9634e3e8f6e83a5"
+  },
+  "external_entry_refs": [
+    {
+      "path": "docs/contracts/workflows/scenario-capability-matrix.md",
+      "bytes": 7142,
+      "est_tokens": 1822,
+      "sha256": "7c5b6f1d91725b622718c8d9879356a91d10ed3979e5324a278848b1236b81db",
+      "norm_sha256": "3caf2490085bb33d9cdc0cb61c864401076b4764ccc60474f3f923d8ed458973"
+    }
+  ],
+  "files": [
+    {
+      "path": "skills/spec-code-review/SKILL.md",
+      "skill": "spec-code-review",
+      "bytes": 7776,
+      "lines": 77,
+      "est_tokens": 1945,
+      "sha256": "be729becc5d24a5839d1adee13d9180c6a51d6575c61bc57257d4ba6adef6bed",
+      "norm_sha256": "692d94c4e2798b46a65d40b14b407635d18e7ada0dbb14e3aa142ad83fdc7bf1",
+      "has_frontmatter_desc": true,
+      "anchored_headings": [],
+      "runtime_tier": "tier1_entry",
+      "tier_basis": "declared_routes",
+      "entry_linked": false
+    },
+    {
+      "path": "skills/spec-code-review/references/action-class-rubric.md",
+      "skill": "spec-code-review",
+      "bytes": 3409,
+      "lines": 53,
+      "est_tokens": 854,
+      "sha256": "de9b62197417883f07883a2ab591f350d000aad2f867c51dd2e1676ee2114f70",
+      "norm_sha256": "e72e6c85140a14050dae64dd1a3eaa0e73308320ca657a4da7b65ddbc839083b",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier2_hot_ref",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-code-review/references/agent-output.md",
+      "skill": "spec-code-review",
+      "bytes": 4890,
+      "lines": 71,
+      "est_tokens": 1224,
+      "sha256": "9fc382cda64a89220c23bd8f06c59173c158bf8b3862d730c275f26af49e47fa",
+      "norm_sha256": "0b782d86257163a605c4b3faa5bbb365152df8c969e6ce450a4e508f6710fcb3",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-code-review/references/apply-findings.md",
+      "skill": "spec-code-review",
+      "bytes": 1943,
+      "lines": 20,
+      "est_tokens": 487,
+      "sha256": "b8fa70412b001f0ab9b4b6ee2b8421295c700fb2ff49f7e2e145370d0a7d031b",
+      "norm_sha256": "964447b75c17488a543f7840cf571b965b2a42bf1f6afd85f7967e1f0d492e70",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": false
+    },
+    {
+      "path": "skills/spec-code-review/references/cross-model-review.md",
+      "skill": "spec-code-review",
+      "bytes": 6902,
+      "lines": 59,
+      "est_tokens": 1726,
+      "sha256": "a53140f4477c748f884beb845ec3ddf154af67a8bdeb4b8d955f0325cb30c8fd",
+      "norm_sha256": "1a3315be621e89e24407a22b54e6afb0ce0c4cc210f2ca9e9ab16c6d87ad4a3b",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-code-review/references/diff-scope.md",
+      "skill": "spec-code-review",
+      "bytes": 3047,
+      "lines": 36,
+      "est_tokens": 763,
+      "sha256": "be904237136c8737a0207d1b1b76ed996cde8ad5dc80c4b7dc968d7410d2080f",
+      "norm_sha256": "e3a762de5aea6f5ba8568dca8c0a5ae9cc6665d747783e89780f992a3c6f142d",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": false
+    },
+    {
+      "path": "skills/spec-code-review/references/dispatch-reviewers.md",
+      "skill": "spec-code-review",
+      "bytes": 5752,
+      "lines": 38,
+      "est_tokens": 1439,
+      "sha256": "69bee795500aed10d017f8166336c05eff7fb6830abde050245fbf1230eb5ef1",
+      "norm_sha256": "7533c42975d63d739f7bdad80b71f93e6325fdaf062e000397a4a5984de9fee7",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-code-review/references/finish-review.md",
+      "skill": "spec-code-review",
+      "bytes": 14197,
+      "lines": 76,
+      "est_tokens": 3552,
+      "sha256": "65361f51e42bcb59064a034471c489154615e104775e338705347a8958ec65fc",
+      "norm_sha256": "857b1216582e36e5204e881bb5d3c74e351dc74a468f68e313adf95711084d8c",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier2_hot_ref",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-code-review/references/intent-and-plan.md",
+      "skill": "spec-code-review",
+      "bytes": 6259,
+      "lines": 40,
+      "est_tokens": 1566,
+      "sha256": "23b7880e54547a0dbaf1d289fce1886b0ddbdba6703b24984e473e159b9f7fdf",
+      "norm_sha256": "8634e03333d2b14d0d0ca6ff931540de92b8211fd81d9134a500d31526e5e982",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier2_hot_ref",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-code-review/references/modes-and-output.md",
+      "skill": "spec-code-review",
+      "bytes": 10154,
+      "lines": 96,
+      "est_tokens": 2542,
+      "sha256": "fd6acfddc0fb3ff845c00432b50de96bafe70eb3e6ea62e183a2e8d0af37c420",
+      "norm_sha256": "e0cf4bdf54acb7ad382e0d7dfc1cc8cc730343fc2373aaba77a1a08986b25c75",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier2_hot_ref",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-code-review/references/persona-catalog.md",
+      "skill": "spec-code-review",
+      "bytes": 5815,
+      "lines": 56,
+      "est_tokens": 1457,
+      "sha256": "3d7970ecbc835ff268ee357056127e894f2882749f25e56804adb1a796719ec2",
+      "norm_sha256": "2e54aa7e322d5bd3243d870acc9fc30291f19b91f744ed16aaf0b494fd802817",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/adversarial-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 10715,
+      "lines": 112,
+      "est_tokens": 2682,
+      "sha256": "ef389a9ee744931d6c367011622ef9f6939fe3c3825149a41b262406b6707103",
+      "norm_sha256": "cfdf7d102974a7402b29e144f3b8db75b39e935defffc1d625829d3b6c46d2b6",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch",
+      "tier_basis": "link_graph",
+      "entry_linked": false
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/agent-native-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 9379,
+      "lines": 174,
+      "est_tokens": 2348,
+      "sha256": "41548eb73a661d6491cf968e6401d9d4608d26f4137b10c3169ce55a0e81740d",
+      "norm_sha256": "30cb619f2c4cd7af180082ed5124e404cd8ebc19ff730b51395383254251be05",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch",
+      "tier_basis": "link_graph",
+      "entry_linked": false
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/api-contract-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 6249,
+      "lines": 57,
+      "est_tokens": 1566,
+      "sha256": "f999186d08eef14fc2f6ed1a279e60d10376b2a456a38b8da32e404b529690e6",
+      "norm_sha256": "5ed9ec3addc33e6be431d7bb3ac0e5e9a2484565d9831971ba0ec2f077a127a7",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch",
+      "tier_basis": "link_graph",
+      "entry_linked": false
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/correctness-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 6242,
+      "lines": 49,
+      "est_tokens": 1565,
+      "sha256": "ce01f1b6910b9b7fc6f2a4e629f48f15306fdf570beccafec638473d647b9415",
+      "norm_sha256": "13451b3c0bd30b911f0dc6288fa6dd2c05c2673586dbdd2bc3c80b305c8a1df4",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch",
+      "tier_basis": "link_graph",
+      "entry_linked": false
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/data-migration-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 5267,
+      "lines": 112,
+      "est_tokens": 1326,
+      "sha256": "3a2db2d27830f44ee8a2f73c7774091de9ecd93002ec81b3d237489116438478",
+      "norm_sha256": "1caf26f2af61f74b4026ac164bacd04d6f9de08bed52660f8077a521384eae3b",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch",
+      "tier_basis": "link_graph",
+      "entry_linked": false
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/deployment-verification-agent.md",
+      "skill": "spec-code-review",
+      "bytes": 5442,
+      "lines": 158,
+      "est_tokens": 1368,
+      "sha256": "a85fae19283d7cb82d2d4a34c5fd286d2bb10d5e632b1642be9d3757fef7ad23",
+      "norm_sha256": "691ceb1d1a5e4431ac085f71c35ba90a299e17de3f0ea29bccffb0af4c7fbb4e",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch",
+      "tier_basis": "link_graph",
+      "entry_linked": false
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/frontend-quality-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 3354,
+      "lines": 41,
+      "est_tokens": 839,
+      "sha256": "71257106d330405d01269cb20a83d88579ff9f5ae84327ec3f538088d0d045ac",
+      "norm_sha256": "110b538a8a316afd786e0de010c6a9f0dbf069db08be0211705c4f95e9ca5cff",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch",
+      "tier_basis": "link_graph",
+      "entry_linked": false
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/julik-frontend-races-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 3684,
+      "lines": 46,
+      "est_tokens": 924,
+      "sha256": "915289507bb863444d3ccb155a75c1a099121b6807dea3e451908d0a51ec48e0",
+      "norm_sha256": "35a856462b714b4c3837e5286e6bad522e88daecd19d5cc6d83020f6a2d9c997",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch",
+      "tier_basis": "link_graph",
+      "entry_linked": false
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/learnings-researcher.md",
+      "skill": "spec-code-review",
+      "bytes": 17861,
+      "lines": 254,
+      "est_tokens": 4485,
+      "sha256": "efb8a5f87320a7bb771db4237fecca91001ce1ed72c6ae920b017a106f54aa22",
+      "norm_sha256": "3f9615034e78e91e4f3c90602cf1fb321f29f7f356d7eacdda27edc4682d0822",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch",
+      "tier_basis": "link_graph",
+      "entry_linked": false
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/maintainability-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 7926,
+      "lines": 76,
+      "est_tokens": 1996,
+      "sha256": "0cc0c4fc3182598b4a4ed064e35dfbb23209d9b1a4f4d5e9bdf9ca0e18fb11af",
+      "norm_sha256": "189e1e575e876c203ef9834bdb97066c88ad098ac2ab43e38eb037709ef46f52",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch",
+      "tier_basis": "link_graph",
+      "entry_linked": false
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/performance-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 3554,
+      "lines": 46,
+      "est_tokens": 892,
+      "sha256": "014136a7c3f58494752396e7716a20d75adf8fdea47fa015a43bbbcd17909125",
+      "norm_sha256": "1e4a2e8e176009aba5b03ffe2c8fe276bf33188bd23d5de4a2cd7f4e3bdb90f1",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch",
+      "tier_basis": "link_graph",
+      "entry_linked": false
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/previous-comments-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 3417,
+      "lines": 60,
+      "est_tokens": 857,
+      "sha256": "27cf0694aec33972d2dd802f03a25411df3cf1d10cc0714750165f4377df1e56",
+      "norm_sha256": "b5553e1b208a78062783502ce71af622d17c39864b82530735938662026bfea7",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch",
+      "tier_basis": "link_graph",
+      "entry_linked": false
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/project-standards-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 7784,
+      "lines": 82,
+      "est_tokens": 1950,
+      "sha256": "02d33c8b35160e5c3623a7c4afa4450a4783888fdcb9e875b7b3ec3d7c08c5d5",
+      "norm_sha256": "f50c961422429ec574ea34c4df79f7511888720a674ce0f9ed49f5c612647022",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch",
+      "tier_basis": "link_graph",
+      "entry_linked": false
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/reliability-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 7336,
+      "lines": 61,
+      "est_tokens": 1839,
+      "sha256": "219a061c51d3fe993a5dcbc666afce96de2c2ea2fab424ec255d7467d6bd5d20",
+      "norm_sha256": "e20e35abbad93e7e691374f01acf2f7ba33272aed6e99b55cc5392b3f2f195b5",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch",
+      "tier_basis": "link_graph",
+      "entry_linked": false
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/security-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 7776,
+      "lines": 62,
+      "est_tokens": 1948,
+      "sha256": "d3003ca11e2a06929fe47713fea909c0e6b9b44008a246c833619363fcb1f6a9",
+      "norm_sha256": "1382be93a4b231db7c5b83a5d2c938d3646c800fc4716e05d3cdb088411d73b5",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch",
+      "tier_basis": "link_graph",
+      "entry_linked": false
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/swift-ios-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 10779,
+      "lines": 100,
+      "est_tokens": 2698,
+      "sha256": "5c706ddaf1986312d15cbb1146f41a5373f1048741d33916cd86303adda9a18f",
+      "norm_sha256": "c7c64a2fd017f4b9f5112ec2ee562245be6d89dd4db5b1db618ba9eb0c6c532c",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch",
+      "tier_basis": "link_graph",
+      "entry_linked": false
+    },
+    {
+      "path": "skills/spec-code-review/references/personas/testing-reviewer.md",
+      "skill": "spec-code-review",
+      "bytes": 9201,
+      "lines": 64,
+      "est_tokens": 2303,
+      "sha256": "e6b00839fefd2f103d09eb178eaabf558cafaed51b1953ba18965374f18d52bc",
+      "norm_sha256": "df3aeda28938366914143c875cab2acdcf071535c22a1f9a6de0a293926ecf8c",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier3_conditional_branch",
+      "tier_basis": "link_graph",
+      "entry_linked": false
+    },
+    {
+      "path": "skills/spec-code-review/references/review-output-examples.md",
+      "skill": "spec-code-review",
+      "bytes": 2523,
+      "lines": 57,
+      "est_tokens": 654,
+      "sha256": "52abda0411936883cf8f3ca5b10ef813be1a15541529901bf8463465e4d9fdc7",
+      "norm_sha256": "8205bc6fdab99440eb17acfa60adc045c4a450be1b6a8527f7e5c79f3ca506f4",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": false
+    },
+    {
+      "path": "skills/spec-code-review/references/review-output-template.md",
+      "skill": "spec-code-review",
+      "bytes": 3319,
+      "lines": 16,
+      "est_tokens": 830,
+      "sha256": "2c69244d10f000274e210b8cc7c0006f434558b44c64b137534b446f6759baa8",
+      "norm_sha256": "c0ca42f7ed40831b926376d64dd7474e0cff369716dfa312642b952511b80fbe",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier2_hot_ref",
+      "tier_basis": "declared_routes",
+      "entry_linked": false
+    },
+    {
+      "path": "skills/spec-code-review/references/scope-branch-remote.md",
+      "skill": "spec-code-review",
+      "bytes": 1629,
+      "lines": 9,
+      "est_tokens": 408,
+      "sha256": "fe34f5ada956b147ec4312232c705fa1ca0315607d121fed1e78f35db9de86b3",
+      "norm_sha256": "be1ec1ce18dc50b1e050b8f96a7b523d552ec1131dd0b6c68f805f0c562c3f05",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-code-review/references/scope-pr-remote.md",
+      "skill": "spec-code-review",
+      "bytes": 7026,
+      "lines": 65,
+      "est_tokens": 1761,
+      "sha256": "d052d644c18d45fddd1f6e91a2e05cc86262fd3349251d5394f18f4950d4aa47",
+      "norm_sha256": "04e64f23ce54c3010f2c56244a374b8562c00da1e3773b4caeeeebe9b4a719c6",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-code-review/references/scope-task.md",
+      "skill": "spec-code-review",
+      "bytes": 7356,
+      "lines": 69,
+      "est_tokens": 1839,
+      "sha256": "5ea7b66a7118a93c26767887b503a4a2956742ea84c4e9fcbff0b23c7e1a621f",
+      "norm_sha256": "d835d4f6810ccd74de80dabcd5c9ff106d9a702cee9b709f603fb418495eb238",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-code-review/references/scope.md",
+      "skill": "spec-code-review",
+      "bytes": 12075,
+      "lines": 115,
+      "est_tokens": 3023,
+      "sha256": "91244fc87bdc4c71608ead8e5104f02ef3fd48a4b3410f0858cecb9ca30f6edd",
+      "norm_sha256": "3a67fcdd7cfbe6bb65d131e9eba065c9a404e22f4bf0be1d6db73e156b1bb115",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier2_hot_ref",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-code-review/references/select-and-route.md",
+      "skill": "spec-code-review",
+      "bytes": 5870,
+      "lines": 34,
+      "est_tokens": 1471,
+      "sha256": "95c5f018eab6e6aae4707969f6556197c51f296756a089c3bdacee0cb71d1923",
+      "norm_sha256": "cd78ab15041cbe2a99ea105de3334c54bc1a7a508ff21a0bc214244f08d79ba7",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-code-review/references/subagent-template.md",
+      "skill": "spec-code-review",
+      "bytes": 25173,
+      "lines": 211,
+      "est_tokens": 6315,
+      "sha256": "ae8a3c90c8a27a4c86e39fef81762398df59db900572f3bfec82b8376f76266a",
+      "norm_sha256": "c291c384541a8e7f7f511c7d800247f47a77e3f64bd972f4410ae79372e4e2fd",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": false
+    },
+    {
+      "path": "skills/spec-code-review/references/validation-and-apply.md",
+      "skill": "spec-code-review",
+      "bytes": 4917,
+      "lines": 47,
+      "est_tokens": 1230,
+      "sha256": "4ced233a55769c56399e8be69fade7ab0094345d1ccbe6d0768eda0ce7c831f5",
+      "norm_sha256": "b310018dbc01b0f188a3ced31206d88ed00c1e70135e20ddc67408790d5907ba",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-code-review/references/validator-template.md",
+      "skill": "spec-code-review",
+      "bytes": 7923,
+      "lines": 97,
+      "est_tokens": 1983,
+      "sha256": "ff7bc5d1d7f3a0f0d4a9869a7b63149b30afe1649b40aa3e142d49611661ab1c",
+      "norm_sha256": "5ffaf7e79922807bf304e9a739ad3cde19d14ab0d354c9d3dd62ccea4912daad",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": false
+    },
+    {
+      "path": "skills/spec-lfg/references/review-followup.md",
+      "skill": "spec-lfg",
+      "bytes": 7030,
+      "lines": 102,
+      "est_tokens": 1760,
+      "sha256": "471bc28dd902faea171f25245d8330ebb802a30168f05ca249377e8ccee65425",
+      "norm_sha256": "f9240d1a25349d7a2b7d0ea3f68e4701b87d4275e214ceca4744dda533982c3c",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-work/references/review-findings-followup.md",
+      "skill": "spec-work",
+      "bytes": 12612,
+      "lines": 151,
+      "est_tokens": 3164,
+      "sha256": "98ae1365dfbe3460eca72341a80bb70b125e1ac38d44e79560fd66b1c6587040",
+      "norm_sha256": "e62494f7c2746deee1b18b0cca89252f18562e8f0ba4c28d29d6ea91c2bfec69",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    }
+  ]
+}

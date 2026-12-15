@@ -1,24 +1,8 @@
-# Branch Scope (`branch-remote`)
+# Named branch scope
 
-Read with `scope.md` only when the argument is a branch name and no open PR is preferred. Diff the remote/local ref without checkout.
-
-**If a branch name is provided as an argument:**
-
-Substitute the provided branch name as `<branch>`. Do **not** check out `<branch>`.
-
-If `git rev-parse --abbrev-ref HEAD` equals `<branch>`, use the **standalone (current branch)** path below — same tree, explicit branch name; do not use remote-only diff.
-
-Otherwise diff the remote/local ref **without checkout**:
-
-1. Try `gh pr view <branch> --json baseRefName,url,headRefName` — if a PR exists, prefer the **PR number/URL path** above (same remote diff rules).
-2. Else resolve `<branch>` as `origin/<branch>` or `<branch>` after `git fetch --no-tags origin <branch>` when needed.
-3. Resolve default base branch (same logic as standalone). Compute `BASE=$(git merge-base <base-ref> <branch-ref>)` and `git diff -U10 $BASE <branch-ref>`.
-4. If `<branch-ref>` cannot be resolved locally, stop: "Cannot diff branch `<branch>` without checkout. Check out that branch, pass its open PR URL/number, or review the current branch with `base:`."
-
-On success for remote branch diff, set **branch-remote scope**. The working tree is **not** `<branch>`. Include `<pr-scope-mode>branch-remote</pr-scope-mode>` and `<branch-head-ref><branch-ref></branch-head-ref>` in the Stage 4 review context bundle. Reviewers and Stage 5b validators must **not** Read/Grep workspace paths for files in `FILES:`. Inspect via `git show <branch-ref>:<path>` or diff hunks only.
-
-Produce:
-
-```
-echo "BASE:$BASE" && echo "FILES:" && git diff --name-only $BASE <branch-ref> && echo "DIFF:" && git diff -U10 $BASE <branch-ref> && echo "UNTRACKED:" && git ls-files --others --exclude-standard
-```
+1. If the requested name matches the current branch, follow the standalone path in `references/scope.md`. Include staged and unstaged work. Never switch branches.
+2. For another branch, check `gh pr view <branch> --json state,url,headRefName`. Use `references/scope-pr-remote.md` for a matching open PR. Verify the repository and branch identity before relying on a name match.
+3. Otherwise resolve the named branch from its verified remote-tracking ref or local branch. Respect an explicitly qualified ref. Fetch the requested branch without tags or checkout only when needed and authorized. Record the selected ref, repository and freshness. If the target is ambiguous or unavailable, stop with the unresolved target and a recovery path.
+4. Freeze its commit OID as `BRANCH_HEAD_OID`. Resolve the repository default base and unique merge base `BASE` as in `scope.md`, using that head in place of local HEAD. Read `git diff --no-ext-diff --no-textconv -U10 "$BASE" "$BRANCH_HEAD_OID" --` and use the remote pair in Stage 1b. A failed diff stops review. No local untracked paths belong to this scope.
+5. Pass `<pr-scope-mode>branch-remote</pr-scope-mode>` and `<branch-head-ref>` with the immutable OID to reviewers and validators. Read source, callers, plans, standards and learnings only from that commit or the supplied patch. Keep uncovered areas explicit.
+6. Recheck both selected refs before delivery. If either moved, obtain a fresh snapshot before a current-branch conclusion. If freshness cannot be established, limit the report to the frozen OIDs with degraded coverage. This path is report-only.

@@ -47,8 +47,17 @@ def example(repo, mode, output, expected=0):
 
 def seal(repo, receipt, expected=0):
     template = re.search(r'`(verify --tier 0 [^`]+)`', ENTRY).group(1)
-    values = {'<baseline.json>': repo.parent / 'baseline.json', '<receipt.json>': receipt}
-    args = [values.get(word, word) for word in shlex.split(template)]
+    words = shlex.split(template)
+    # 入口使用 ``...`` 作为紧凑占位符，引用文档使用具名占位符。
+    # 按选项绑定实际路径，使校验器跟随当前源码契约。
+    args = []
+    for index, word in enumerate(words):
+        if word == '...' and index and words[index - 1] == '--baseline':
+            args.append(repo.parent / 'baseline.json')
+        elif word == '...' and index and words[index - 1] == '--bench-receipt':
+            args.append(receipt)
+        else:
+            args.append(word)
     result = run(repo, args, expected)
     assert result['passed'] == (expected == 0)
     if not expected:

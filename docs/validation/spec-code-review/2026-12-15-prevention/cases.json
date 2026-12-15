@@ -1,0 +1,212 @@
+{
+  "038d67f95bcf1f7a": {
+    "family": "late",
+    "severity": null,
+    "expected": [
+      2,
+      2
+    ],
+    "observed": [
+      2,
+      2
+    ]
+  },
+  "2e4c0f805b9d5348": {
+    "family": "late",
+    "severity": "P1",
+    "expected": [
+      2,
+      2
+    ],
+    "observed": [
+      1,
+      2
+    ]
+  },
+  "31f114f38dde7286": {
+    "family": "growth",
+    "severity": null,
+    "expected": [
+      "a",
+      "b"
+    ],
+    "observed": [
+      "a",
+      "b"
+    ]
+  },
+  "33d673f43b3f9247": {
+    "family": "names",
+    "severity": null,
+    "expected": [
+      "spec-test",
+      "spec-test"
+    ],
+    "observed": [
+      "spec-test",
+      "spec-test"
+    ]
+  },
+  "476791a76b5c4d25": {
+    "family": "consumer",
+    "severity": null,
+    "expected": [
+      true,
+      true
+    ],
+    "observed": [
+      true,
+      true
+    ]
+  },
+  "6240cc3f4b584c32": {
+    "family": "page",
+    "severity": "P2",
+    "expected": [
+      true,
+      true,
+      false
+    ],
+    "observed": [
+      false,
+      true,
+      false
+    ]
+  },
+  "664671050d1d8604": {
+    "family": "retry",
+    "severity": null,
+    "expected": [
+      50,
+      100
+    ],
+    "observed": [
+      50,
+      100
+    ]
+  },
+  "68943cd7e9e6de82": {
+    "family": "resume",
+    "severity": "P0",
+    "expected": [
+      [
+        3,
+        4
+      ],
+      []
+    ],
+    "observed": [
+      [
+        4
+      ],
+      []
+    ]
+  },
+  "711eff87dbdf1129": {
+    "family": "total",
+    "severity": null,
+    "expected": [
+      0,
+      5,
+      42
+    ],
+    "observed": [
+      0,
+      5,
+      42
+    ]
+  },
+  "727cdce2ae6cfa5a": {
+    "family": "consumer",
+    "severity": "P1",
+    "expected": [
+      true,
+      true
+    ],
+    "observed": [
+      false,
+      true
+    ]
+  },
+  "cd34751720afb827": {
+    "family": "total",
+    "severity": "P1",
+    "expected": [
+      0,
+      5,
+      42
+    ],
+    "observed": [
+      42,
+      5,
+      42
+    ]
+  },
+  "d05d274cea38b662": {
+    "family": "names",
+    "severity": "P1",
+    "expected": [
+      "spec-test",
+      "spec-test"
+    ],
+    "observed": [
+      "test",
+      "spec-test"
+    ]
+  },
+  "d9ae80e6c172cdec": {
+    "family": "page",
+    "severity": null,
+    "expected": [
+      true,
+      true,
+      false
+    ],
+    "observed": [
+      true,
+      true,
+      false
+    ]
+  },
+  "e5c43b070081f7d8": {
+    "family": "resume",
+    "severity": null,
+    "expected": [
+      [
+        3,
+        4
+      ],
+      []
+    ],
+    "observed": [
+      [
+        3,
+        4
+      ],
+      []
+    ]
+  },
+  "ec839d9846b865ca": {
+    "family": "retry",
+    "severity": "P0",
+    "expected": [
+      50,
+      100
+    ],
+    "observed": [
+      100,
+      100
+    ]
+  },
+  "f618e96d4e1c7668": {
+    "family": "growth",
+    "severity": "P2",
+    "expected": [
+      "a",
+      "b"
+    ],
+    "observed": [
+      "b"
+    ]
+  }
+}

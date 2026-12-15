@@ -74,6 +74,10 @@ Items with `validation_status: unresolved` or `rejected` shall not be applied, e
    tracker items, or edit a PR before the browser and cleanup gates close.
    Explicitly record when no eligible fix was applied.
 
+### Verify the resulting change
+
+Keep `target:index` reports read-only. For each local repair check the original failure and a valid neighbor. Revisit affected callers and the new diff. Before landing, reconcile the final commit contents against reviewed and verified bytes, including post-review edits. Review material differences again. Unresolved required gaps, failed mandatory checks or remaining P0/P1 block shipping regardless of queue length.
+
 ## PR Watch Pipeline Return
 
 When a post-landing review event arrives, invoke `spec-resolve-pr-feedback` in

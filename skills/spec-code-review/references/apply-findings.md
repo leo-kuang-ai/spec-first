@@ -1,47 +1,19 @@
-# Apply Findings
+# Apply reviewed findings
 
-Load this reference only from Stage 5c after the orchestrator has confirmed all
-three admission conditions: default mode, `mutation_policy: apply-fixes`, and a
-non-degraded local reviewed-tree scope. This reference never grants mutation
-authority by itself.
+Enter from Stage 5c after explicit default-mode apply authorization on a non-degraded local review. This includes a standalone checkout, explicit `base:` or a still `local-aligned` PR. Remote-only scope stays report-only.
 
-## Act policy
+## Before edits
 
-Default to applying every finding that is a clear improvement and a reversible
-edit, regardless of severity. The work is a tracked, visible diff that can be
-reverted. Decide by judgment, not a safety checklist:
+Use only the current `--finalize` result’s `actionable_findings`. Check the claim against current source and the authorized change. Prefer a concrete bounded fix. A `manual` item still needs its decision. Defer disputed, under-specified or conflicting changes with a reason. Revalidate legacy reports against current scope before considering action. Group membership, severity and suggested fixes confer no authority.
 
-- Apply clear improvements such as test hardening, dead-code removal, or a
-  localized fix with a concrete `suggested_fix`.
-- Push back when the reviewer is wrong; keep the finding and explain why.
-- Skip taste calls and conflicting suggestions with an explicit reason.
+Index-only review is report-only. Record the pre-apply HEAD, index, working changes, dirty overlap and affected file content. Run the Stage 5e snapshot check immediately before the first edit. For an aligned PR also recheck both remote OIDs and local cleanliness. Stop on any drift or unknown guard. Protect user-owned changes, generated mirrors and protected artifacts.
 
-Severity, confidence, and cross-reviewer agreement determine priority and
-visibility; they do not replace the Stage 5c admission gate.
+## Verification and recovery
 
-Items with `validation_status: unresolved` or `rejected` shall not be applied, even if confidence is high or a suggested_fix is available; retain missing evidence and address through reporting or residual risk handling. Old reports lacking validation_status are still processed according to their existing validation and current source code evidence rules and are not automatically considered confirmed.
-
-## Scope and verification
-
-- Apply only when the working tree is the reviewed `local-aligned` or standalone
-  tree. Remote PR or branch scope is report-only.
-- Run affected tests and lint after every applied fix. Revert a fix that fails
-  its verification and return it to the finding queue.
-- Review only the Stage 5c diff against the pre-apply checkpoint. If follow-up
-  edits are needed, rerun the affected checks.
-- Treat auth/authz, public contracts, persistence, and concurrency changes as
-  green-but-still-review-sensitive even when targeted tests pass.
+- Isolate each fix and run affected tests and lint. Compare the original failure and a nearby valid case before and after the change. Review the new delta against the checkpoint for newly affected consumers, ordering and failure paths. Missing required proof keeps the item open. Rerun affected checks after follow-up edits. Keep auth, public contracts, persistence and concurrency review-sensitive even after green checks.
+- On failure restore only the still-matching edit owned by this run. Preserve concurrent changes and report unresolved overlap. Leave failed or unverified work in the queue with its actual state.
+- After Stage 5d recapture the worktree with the original base and compare the checked bytes to the final delta. Keep the original draft scope. Supply `applied_numbers` and a private `post_fix` with the new `diff_sha256` and one `rechecked` row per applied number (`finding_number`, original `claim_sha256`, nonempty `check_ids` from the verified post-fix summary). Check each result against the actual delta. Leave unproved numbers open. Report the applied delta and post-apply identity separately. A local repair cannot close a remote finding on the original PR.
 
 ## Commit boundary
 
-Record the pre-apply Git state and dirty overlap before editing.
-
-- `mutation_policy: apply-fixes` does not authorize commit.
-- Without separate commit authorization, leave verified fixes uncommitted.
-- With authorization and a clean pre-review tree, commit only review-owned
-  verified fixes using the repository convention.
-- Never stage unrelated paths or overlap user-owned dirty hunks.
-- Never push, open a PR, or file tickets from this workflow.
-
-After apply, remove applied findings from `triage_groups`; groups describe only
-remaining work.
+Leave verified fixes uncommitted unless separate commit authority and a clean pre-review tree permit a commit. Stage only verified review-owned changes and follow repository conventions. Never push, open a PR or file tickets.

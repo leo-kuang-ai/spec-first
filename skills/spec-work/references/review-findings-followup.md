@@ -145,6 +145,10 @@ Otherwise use the authorized batch path; when dispatch is not authorized/callabl
 
 Report: dispatch posture/reason code, batches executed, `#` applied vs skipped, returned artifact_path or its limitation, tests run, and commit status/authorization.
 
+### Verify the resulting change
+
+Treat staged-only reports as read-only. Match the reviewed scope and current bytes before repair. After any fix check the failure and an adjacent valid case, inspect the new diff and affected consumers, and retain any new risks. Before shipping match the final staged/commit bytes to reviewed and verified changes. Re-review material differences. Block readiness on unresolved required gaps, failed mandatory checks or remaining P0/P1, even with an empty fix queue. Keep independent confirmation separate from evidence that a repair worked.
+
 ## Handoff to Residual Work Gate
 
 Any actionable finding not applied in this pass is **residual work** — proceed to the Residual Work Gate with an updated count. Do not re-invoke `spec-code-review` solely to re-apply the same findings unless the diff changed materially after fixes.

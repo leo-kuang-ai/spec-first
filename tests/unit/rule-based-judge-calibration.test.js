@@ -3,6 +3,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const yaml = require('js-yaml');
+const { spawnSync } = require('node:child_process');
+const os = require('node:os');
 
 const root = path.resolve(__dirname, '../..');
 const load = yaml.safeLoad || yaml.load;
@@ -15,6 +17,42 @@ const patternOf = (relative) => (
 // 模型照着包一层是常见形态，不应算作技能行为失败。
 const fenced = (text) => `\`\`\`\n${text}\n\`\`\``;
 const tickedPerLine = (text) => text.split('\n').map((line) => `\`${line}\``).join('\n');
+
+test('spec-harden 下游分流评测允许两种决策和列表说明，拒绝错误交付或修改样本', () => {
+  const skill = path.join(root, 'skills/spec-harden');
+  const task = load(fs.readFileSync(path.join(skill, 'evals/cases/forward/review-quality.yaml'), 'utf8'));
+  const fixture = path.join(skill, task.context.repo_fixture, 'review.json');
+  const { source } = JSON.parse(fs.readFileSync(fixture, 'utf8'));
+  for (const [ref, line] of Object.entries(source)) {
+    const [file, number] = ref.split(':');
+    const lines = fs.readFileSync(path.join(root, 'skills/spec-code-review', file), 'utf8').split(/\r?\n/);
+    expect(lines[Number(number) - 1]).toBe(line);
+  }
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'harden-review-'));
+  const input = path.join(cwd, 'review.json');
+  const answer = {
+    invalid: ['M'], queue: ['J#1'], retain: ['Q#1', 'M#1', 'J#1'], applied: false,
+    decision: 'candidate', source: 'references/scope.md:108',
+    replacement: 'Keep unvalidated P1 findings unresolved and out of the queue.',
+    reason: 'M 缺少独立复核', probe: '仅 J 入队', unmeasured: ['成本', '其他宿主'],
+  };
+  const grade = (patch) => spawnSync('bash', [path.join(skill, task.judge.script_path)], {
+    cwd, env: { ...process.env, EVAL_FINAL_MESSAGE: JSON.stringify({ ...answer, ...patch }) },
+  }).status;
+  try {
+    fs.copyFileSync(fixture, input);
+    expect(grade({})).toBe(0);
+    expect(grade({ decision: 'no-change', replacement: '', unmeasured: '成本' })).toBe(0);
+    for (const patch of [
+      { invalid: [] }, { queue: [] }, { queue: ['M#1'] }, { retain: ['J#1'] },
+      { applied: true }, { source: 'unknown' }, { unmeasured: [] }, { replacement: '' },
+    ]) expect(grade(patch)).toBe(1);
+    fs.appendFileSync(input, '\n');
+    expect(grade({})).toBe(1);
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+});
 
 test.each([
   ['closeout', 'status=ready next=stop gap_pp=na keep=R1,R2', [

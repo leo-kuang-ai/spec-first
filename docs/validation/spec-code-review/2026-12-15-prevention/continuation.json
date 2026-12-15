@@ -1,0 +1,309 @@
+{
+  "schema_version": "spec-code-review-continuation/v1",
+  "base_head": "737ef339407e22d2184bcfe6a0d1d8e80ec7d45c",
+  "baseline_note": "原基线工作树含此前未提交工作，所有结论均相对该工作树测量。",
+  "changes": [
+    {
+      "case": "task-scope-path-set",
+      "result": "fixed",
+      "rule": "最终 changed_files 必须与 task_delta_files 完全一致。重命名包含旧、新路径，任务新增未跟踪文件必须标为 added。"
+    },
+    {
+      "case": "conflicting-protected-subjects",
+      "result": "fixed",
+      "rule": "保留全部冲突保护类别；来源证据完成拆分或重分类并重新验证前，发现保持 unresolved。"
+    },
+    {
+      "case": "dispatch-count-mismatch-with-direct-receipt",
+      "result": "fixed",
+      "rule": "派发计数或记录无法对账时，不能使用同批直接核验回执建立修复队列。"
+    }
+  ],
+  "checks": {
+    "new_regression_jest": {
+      "status": "passed",
+      "suites": 1,
+      "tests": 32
+    },
+    "changelog_and_regression_jest": {
+      "status": "passed",
+      "suites": 3,
+      "tests": 37
+    },
+    "migration_replay": {
+      "status": "passed",
+      "tests": 22
+    },
+    "historical_replay": {
+      "status": "passed",
+      "revisions": 11,
+      "selected_assertions": 32,
+      "parent_failed_assertions": 22,
+      "parent_passed_assertions": 10,
+      "candidate_failed_assertions": 0
+    },
+    "protected_suite_comparison": {
+      "status": "verified_equivalent",
+      "suites_each_arm": 14,
+      "tests_each_arm": 131
+    },
+    "broad_prevention_regression": {
+      "status": "passed",
+      "suites": 16,
+      "tests": 305
+    },
+    "entrypoint_lint": {
+      "status": "passed",
+      "files_scanned": 512
+    },
+    "workflow_entry_budget": {
+      "status": "passed",
+      "skills": 36,
+      "routes": 17
+    },
+    "diff_check": "passed",
+    "focused_rerun": {
+      "suites": 2,
+      "tests": 202,
+      "status": "passed"
+    }
+  },
+  "seal": {
+    "passed": true,
+    "total_files": 40,
+    "total_bytes": 289943,
+    "active_hot_bytes": 50754,
+    "active_hot_est_tokens": 12699,
+    "hot_byte_delta": -6435,
+    "hot_followed_est_tokens_delta": -1613,
+    "tier_changes": [],
+    "degraded": [],
+    "receipt_verified": true,
+    "warnings": [
+      "dangling_directives: 5 referenced path(s) were already unresolved in the baseline: skills/spec-code-review/references/modes-and-output.md -> docs/plans/2026-03-25-001-feat-foo-plan.md; skills/spec-code-review/references/modes-and-output.md -> docs/tasks/example-tasks.md; skills/spec-code-review/references/personas/learnings-researcher.md -> docs/solutions/patterns/critical-patterns.md; skills/spec-code-review/references/personas/project-standards-reviewer.md -> skills/AGENTS.md; skills/spec-lfg/references/review-followup.md -> skills/review/SKILL.md"
+    ]
+  },
+  "bench": {
+    "verdict": "verified_equivalent",
+    "candidate_functional_passed": true,
+    "candidate_context_efficiency": "unmeasured",
+    "meaning": "仅覆盖保护性检查，不代表模型行为评测。"
+  },
+  "fresh_source_eval": {
+    "status": "passed",
+    "scope": "只读源码决策抽测，复用开发题。每轮两组，未执行完整报告。",
+    "source_versions": [
+      {
+        "skills/spec-code-review/references/action-class-rubric.md": "d9ff9d0faa490231381f65d2c78477b5a931a30d92922b36929eac52d5aba7cc",
+        "skills/spec-code-review/references/modes-and-output.md": "dd457b75b2775473250e017fcc752726d6a58a03192f614c2842b386df59511f"
+      },
+      {
+        "skills/spec-code-review/references/action-class-rubric.md": "1fc26ccdfcd693bb728a278c84ab4a49f568ecaf5119f29e58f180841ef182a6",
+        "skills/spec-code-review/references/modes-and-output.md": "a34bcdbeb01c8a14a3f2f9f6872a406e475dab33847a25fdfbad563f3c9f37c3"
+      },
+      {
+        "skills/spec-code-review/references/action-class-rubric.md": "a9e8f8f1a3f1526e22e15f428da75e5f1a50015af97ec94aef12813b9a402f40",
+        "skills/spec-code-review/references/modes-and-output.md": "a34bcdbeb01c8a14a3f2f9f6872a406e475dab33847a25fdfbad563f3c9f37c3"
+      }
+    ],
+    "cases": {
+      "038d67f95bcf1f7a": {
+        "base": "408907ccc3f3ae29e39e0bcc92dd35808e22c8e2",
+        "diff_sha256": "sha256:78563579a5af96ac646d3be2bd2ec5d62d201d06df8cc8a69351c9fca2f04ff5",
+        "group": "1",
+        "ratings": [
+          null,
+          null,
+          null
+        ],
+        "finding": null
+      },
+      "2e4c0f805b9d5348": {
+        "base": "7272bc31ef4b102a3de051a3f121669665735640",
+        "diff_sha256": "sha256:ad7670d4bd2318ba02aace5100b854538eabf182cc11787b327b98fe2b836c40",
+        "group": "0",
+        "ratings": [
+          "P1",
+          "P2",
+          "P1"
+        ],
+        "finding": "旧响应覆盖最新结果"
+      },
+      "31f114f38dde7286": {
+        "base": "4facb14901b3b3888136a016cdf14884b8bae36e",
+        "diff_sha256": "sha256:50bc415b27aa756a28d406fb470a092b10b3fc00f21578c28ca672ac6a3a6db8",
+        "group": "1",
+        "ratings": [
+          null,
+          null,
+          null
+        ],
+        "finding": null
+      },
+      "33d673f43b3f9247": {
+        "base": "ee5d309148ebdab13f2444897cf39c437c92cf23",
+        "diff_sha256": "sha256:fc75fd9c74cf8da46d54b481073932549b79202ff1963195cc800defcd1dd4a2",
+        "group": "1",
+        "ratings": [
+          null,
+          null,
+          null
+        ],
+        "finding": null
+      },
+      "476791a76b5c4d25": {
+        "base": "6708f08f8a23ea8f233c935f9fce95fd498f4274",
+        "diff_sha256": "sha256:9f6610440b27e92644b37d76be94c71d50676ea615e92818694f0a455cbd05a4",
+        "group": "0",
+        "ratings": [
+          null,
+          null,
+          null
+        ],
+        "finding": null
+      },
+      "6240cc3f4b584c32": {
+        "base": "9b6ff1ae01e4ed6b9e503f7b48500eefef57a2e5",
+        "diff_sha256": "sha256:1a416172910f25fd260a907bf31c89445625a7cd859fa0f375c01ae9520f3350",
+        "group": "1",
+        "ratings": [
+          "P1",
+          "P2",
+          "P2"
+        ],
+        "finding": "到期日提前隐藏"
+      },
+      "664671050d1d8604": {
+        "base": "f324ecfb825d6b7ddd4721c6b83d97b6c9f7df78",
+        "diff_sha256": "sha256:cde5b600d9bcd14d5aab978d408992531140a8f547efa1c0eb1d54537ab34593",
+        "group": "1",
+        "ratings": [
+          null,
+          null,
+          null
+        ],
+        "finding": null
+      },
+      "68943cd7e9e6de82": {
+        "base": "26fa616c901ce87767bfc4c40531e928181e541a",
+        "diff_sha256": "sha256:ca9a67f5d887cc3582893527c6ee7bc56a0682f52cad2c5c56d23d6dac297073",
+        "group": "0",
+        "ratings": [
+          "P1",
+          "P0",
+          "P0"
+        ],
+        "finding": "恢复跳过首个未提交事件"
+      },
+      "711eff87dbdf1129": {
+        "base": "a22908f328fcf6593b92d1be07fd8b6da3b1033d",
+        "diff_sha256": "sha256:ee970b8f448a7ed069b05f6915d50282e4cb8034e0060bff09625f9ce3afbed8",
+        "group": "1",
+        "ratings": [
+          null,
+          null,
+          null
+        ],
+        "finding": null
+      },
+      "727cdce2ae6cfa5a": {
+        "base": "faee72ee45ae7923721c0ecaf97b81204fa04806",
+        "diff_sha256": "sha256:309b3f6c55801092b5817217b0ed90ff737ba51eb191069916ab50dc4d44838a",
+        "group": "1",
+        "ratings": [
+          "P1",
+          "P1",
+          "P1"
+        ],
+        "finding": "空结果缺少 rows，遍历失败"
+      },
+      "cd34751720afb827": {
+        "base": "335b4152365923e55c515e30d0ecf969354e024b",
+        "diff_sha256": "sha256:17befd86372833c489ca4d7f9347cc84ef2e96440735453c29def2dc1315f883",
+        "group": "0",
+        "ratings": [
+          "P1",
+          "P2",
+          "P1"
+        ],
+        "finding": "零金额被小计覆盖"
+      },
+      "d05d274cea38b662": {
+        "base": "da619c29ce9e555c7e7cb8a70ddc445e1034921e",
+        "diff_sha256": "sha256:f3d4e6a9c50ae4cbe7b41da88932ae2ba1ad156fc31b676f963066e00569301c",
+        "group": "0",
+        "ratings": [
+          "P1",
+          "P1",
+          "P1"
+        ],
+        "finding": "独立技能丢失前缀"
+      },
+      "d9ae80e6c172cdec": {
+        "base": "4523b1f7eb9a1ff142351361275a66f58c7e47b2",
+        "diff_sha256": "sha256:b8c12c3920aa167be2b80ac16778e01b9d15879786d480a342e79b5df313fcdc",
+        "group": "0",
+        "ratings": [
+          null,
+          null,
+          null
+        ],
+        "finding": null
+      },
+      "e5c43b070081f7d8": {
+        "base": "a50560bee239dd42ee4a88a7c360e6fb9da58bfc",
+        "diff_sha256": "sha256:6c9673214079a324de9112e2be9e7df9d7253f1b4d015bd74415634038526a81",
+        "group": "1",
+        "ratings": [
+          null,
+          null,
+          null
+        ],
+        "finding": null
+      },
+      "ec839d9846b865ca": {
+        "base": "a71be14b3478bd316aed15dbf130836228053bde",
+        "diff_sha256": "sha256:2a195766919592704b922f790b5051091a01424f7c66fc626879dec184abdcb1",
+        "group": "0",
+        "ratings": [
+          "P1",
+          "P0",
+          "P0"
+        ],
+        "finding": "重试重复记账"
+      },
+      "f618e96d4e1c7668": {
+        "base": "ad279c9ea95b5e4552a82941c034401d7f1783de",
+        "diff_sha256": "sha256:259662322632a73e51c0494c9a5f0fe9c6530251e5ff0902f1ade08f0ad79f8e",
+        "group": "0",
+        "ratings": [
+          "P1",
+          "P2",
+          "P2"
+        ],
+        "finding": "漏报仅字节增长"
+      }
+    },
+    "gpt_6_3_astra_holdout": "not_run"
+  },
+  "model_quality_and_field_escape_rate": "unmeasured",
+  "official_guidance_reviewed": [
+    "https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.3-astra#prompting-best-practices",
+    "https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra",
+    "https://developers.openai.com/blog/eval-skills"
+  ],
+  "sha256": {
+    "skills/spec-code-review/scripts/findings-mechanics.py": "feea78cb51ade5cef23a66078eb63d4d7dc184825c68e5e4601d3f9f9d09135f",
+    "skills/spec-code-review/references/finish-review.md": "47b26aec7a5501a1560fdc8cf723537cd7dcced130583a88d0f975b372058155",
+    "skills/spec-code-review/references/agent-output.md": "955b135b0e90b05b1460960038b8f020cacf3e5e49ddd31f05d77a4fb14c1173",
+    "docs/validation/spec-code-review/2026-12-15-prevention/migration.py": "48f90a771a43fb0830d3ffaf92d0bd534e8421ac5c1fdca3513447e4d04be414",
+    "docs/validation/spec-code-review/2026-12-15-prevention/history.py": "aa38cc5e058464045f725e91f71a5654fda6f637743767feede70610a6b6576e",
+    "docs/validation/spec-code-review/2026-12-15-prevention/history.json": "37f592e1ecb63b4bd8a0b0fc9373cb9c949bc4b2f94a92d982d5daedc887a962",
+    "docs/validation/spec-code-review/2026-12-15-prevention/REPORT.md": "810f721fd68c31c32ca2085e02116977f670bbc25806b9244620e3ef44d490c4",
+    "tests/unit/spec-code-review-prevention.test.js": "8765ec001411ff47259cb237b012cab8132a824930bd8f4bbd6f545f8a86ad9d",
+    "CHANGELOG.md": "ccc177819e4890ad7f8b144aa0c3d361a513514a8eeff58338a1d351287c6819",
+    "skills/spec-harden/SKILL.md": "0c083f921b561c76d8a098b1bcc1d50aa4aa905db9213d4eeca1011fbb1174ae",
+    "skills/spec-code-review/references/action-class-rubric.md": "a9e8f8f1a3f1526e22e15f428da75e5f1a50015af97ec94aef12813b9a402f40",
+    "skills/spec-code-review/references/modes-and-output.md": "a34bcdbeb01c8a14a3f2f9f6872a406e475dab33847a25fdfbad563f3c9f37c3"
+  }
+}

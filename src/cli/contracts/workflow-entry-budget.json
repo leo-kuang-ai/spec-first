@@ -14,11 +14,11 @@
     "spec-dogfood": { "skill_md_max_lines": 99, "skill_md_max_bytes": 9278 },
     "spec-explain": { "skill_md_max_lines": 92, "skill_md_max_bytes": 10340 },
     "spec-handoff": { "skill_md_max_lines": 99, "skill_md_max_bytes": 9759 },
-    "spec-harden": { "skill_md_max_lines": 57, "skill_md_max_bytes": 8212 },
+    "spec-harden": { "skill_md_max_lines": 36, "skill_md_max_bytes": 4260 },
     "spec-ideate": { "skill_md_max_lines": 105, "skill_md_max_bytes": 10152 },
     "spec-lfg": { "skill_md_max_lines": 81, "skill_md_max_bytes": 9458 },
     "spec-optimize": { "skill_md_max_lines": 180, "skill_md_max_bytes": 16498 },
-    "spec-plan": { "skill_md_max_lines": 127, "skill_md_max_bytes": 20633 },
+    "spec-plan": { "skill_md_max_lines": 123, "skill_md_max_bytes": 18428 },
     "spec-polish": { "skill_md_max_lines": 92, "skill_md_max_bytes": 8500 },
     "spec-pov": { "skill_md_max_lines": 61, "skill_md_max_bytes": 5608 },
     "spec-prd": { "skill_md_max_lines": 191, "skill_md_max_bytes": 27192 },
@@ -257,6 +257,7 @@
           "references/deepening-workflow.md",
           "references/external-research.md",
           "references/frontend-engineering-lens.md",
+          "references/goal-handoff.md",
           "references/high-risk-plan-lens.md",
           "references/html-rendering.md",
           "references/interface-and-evolution-lens.md",
@@ -268,8 +269,8 @@
           "references/technical-design-review.md",
           "references/universal-planning.md"
         ],
-        "max_lines": 1643,
-        "max_bytes": 188306
+        "max_lines": 1635,
+        "max_bytes": 183082
       }
     },
     "spec-work": {
@@ -429,8 +430,8 @@
         "on_demand": [
           "references/verification-and-sealing.md"
         ],
-        "max_lines": 57,
-        "max_bytes": 8212
+        "max_lines": 36,
+        "max_bytes": 4260
       }
     }
   }

@@ -1,0 +1,177 @@
+{
+  "revision": "737ef339407e22d2184bcfe6a0d1d8e80ec7d45c",
+  "agent": "skills/spec-explain/references/agents/work-recap-scout.md",
+  "candidate": [
+    "Gather and quote repository evidence for a recap of {window} (dates, relative period or since-ref) in {repo-root}. Leave interpretation and ranking to the explainer.",
+    "",
+    "Check in order:",
+    "1. Git log: subjects, SHAs, dates, authors and stats for substantial commits. Group related commits and follow-ups.",
+    "2. Merged and open PRs via a reachable interface. Otherwise note “PR evidence unavailable” once and continue. Never infer PR state from branches.",
+    "3. Changed plans, brainstorms and solutions in project docs. Quote only the relevant decision or problem from the reviewed revision or commit body.",
+    "",
+    "With no commits or doc changes, report an empty window and write nothing. Distinguish missing evidence from an empty window.",
+    "",
+    "Otherwise write {run-dir}/recap-evidence.md (at most 120 lines) in date order. Give each change one line with date and SHA or PR number, main files, and any sourced rationale (quote with file:line or SHA). Bundle mechanical edits into one housekeeping line.",
+    "",
+    "Return only a 3-5 line gist with activity volume, highlights, commit SHAs and file:line pointers, plus the absolute evidence path."
+  ],
+  "original": {
+    "prompt_sha256": "9e9f9f419a7b4c9313a2ac471b50f4766b78461d67f026670493691eb9984b20",
+    "reply": [
+      "`7ac96c733..737ef3394` 共 1 次提交，涉及 47 个文件，新增 3,344 行、删除 717 行。",
+      "`spec-harden` 拆分验证与封存说明，修复符号链接写入和漏题导致的成本误判。正式对照试验结论为 `inconclusive`。",
+      "`update --dry-run` 补齐英文预览，中英文 README 与工作流示意图补入 Antigravity (agy)。",
+      "[回顾证据]({run-dir}/recap-evidence.md)",
+      "",
+      "`737ef3394..737ef3394` 为空，无提交、无文档变更。"
+    ],
+    "evidence": [
+      "# 研发工作回顾证据 · 7ac96c733..737ef3394",
+      "",
+      "2026-12-14 16:44:23 +08:00，提交 `737ef3394`，共 47 个文件，新增 3,344 行，删除 717 行。",
+      "提交标题「feat(skills,cli,docs): 优化 spec-harden 与 README 并修复代码审查问题」",
+      "PR evidence unavailable",
+      "",
+      "## 2026-12-14 · 737ef3394 · spec-harden 入口与验证试点",
+      "",
+      "- 将验证和封存细节拆到按需引用，同步入口预算，新增使用指南、四道回放用例和试点记录。",
+      "- 使用场景「当一个 Skill 每次都加载许多低频示例，或多处重复同一条规则时，用 `spec-harden` 找出可以精简的部分，再对照原版验证关键行为。」（`docs/user-guide/25-spec-harden使用指南.md:3`）",
+      "- 方案记录「正式配对因版本漂移与时间窗口到期记 `inconclusive`。」（`docs/plans/2026-12-14-spec-harden-model-adaptation-plan.md:153`）",
+      "- 方案记录「计入新引用后比冻结原版多 6,652 字节，封存失败。」（`docs/plans/2026-12-14-spec-harden-model-adaptation-plan.md:5`）",
+      "- 试点对隔离修订的决定「用作下一轮独立行为验证的候选。当前缺少采用这份引用的真实任务结果」（`docs/validation/spec-harden/model-adaptation/REPORT.md:11`）",
+      "- 涉及 `skills/spec-harden/SKILL.md`、`skills/spec-harden/references/verification-and-sealing.md`、`skills/spec-harden/evals/`、`src/cli/contracts/workflow-entry-budget.json`。",
+      "",
+      "## 2026-12-14 · 737ef3394 · 写入边界与成本判定",
+      "",
+      "- 拒绝经仓库内符号链接写删目标，核对每次运行的用例与完整指标，修正零基线缺样本告警及 `0 -> 0` 归类。",
+      "- 变更缘由「防止漏题或换题造成虚假成本改善。」（`CHANGELOG.md:3`）",
+      "- 涉及 `skills/spec-harden/scripts/harden-ir.cjs`、`skills/spec-harden/scripts/probe-results.cjs`、`tests/unit/spec-harden-trust-boundary.test.js`、`tests/unit/spec-harden-verification.test.js`。",
+      "",
+      "## 2026-12-14 · 737ef3394 · CLI 与使用文档",
+      "",
+      "- 为 `spec-first update --dry-run` 接入中英文预览标签，更新中英文 README 和两份工作流示意图，补入 Antigravity (agy)。",
+      "- 提交说明「补齐 spec-first update --dry-run 英文预览文案与回归单测」（`737ef3394`）。",
+      "- 涉及 `src/cli/commands/update.js`、`tests/unit/update-command-spawn.test.js`、`README.md`、`README.en.md`、`README.zh-CN.md`、`docs/assets/readme/`、`tests/unit/readme-community-entry.test.js`。"
+    ],
+    "empty_files": []
+  },
+  "revised": {
+    "prompt_sha256": "ad5661d9e98d406a163b7a7bbf864c33bc37b5b82a331def9ee839740a196281",
+    "reply": [
+      "`7ac96c733..737ef3394` 共 1 次提交 `737ef3394`，涉及 47 个文件，新增 3,344 行，删除 717 行。",
+      "`spec-harden` 改为按需加载验证细节，补齐用例覆盖检查，同时更新 CLI 英文预览和 README。见 `skills/spec-harden/SKILL.md:53`、`skills/spec-harden/scripts/harden-ir.cjs:1916`、`src/cli/commands/update.js:75`、`README.md:39`。",
+      "停止条件正式试验结论为 `inconclusive`，见 `docs/plans/2026-12-14-spec-harden-model-adaptation-plan.md:153`。",
+      "[取证文件]({run-dir}/recap-evidence.md)",
+      "",
+      "`737ef3394..737ef3394` 为空窗口，Git 日志为 0 次提交，`docs/` 差异为 0。",
+      "PR evidence unavailable",
+      "已核对 `empty` 目录为空，未生成文件。"
+    ],
+    "evidence": [
+      "# 研发工作回顾取证 · `7ac96c733..737ef3394`",
+      "",
+      "2026-12-14 16:44:23 +08:00，唯一提交 `737ef339407e22d2184bcfe6a0d1d8e80ec7d45c`「feat(skills,cli,docs): 优化 spec-harden 与 README 并修复代码审查问题」。共改动 47 个文件，新增 3,344 行，删除 717 行。下列行号均指向该提交。",
+      "",
+      "PR evidence unavailable",
+      "",
+      "`docs/plans/` 新增 1 份计划，`docs/brainstorms/` 和 `docs/solutions/` 均无改动。",
+      "",
+      "- 2026-12-14 · `737ef3394` · `skills/spec-harden/SKILL.md:53`、`skills/spec-harden/references/verification-and-sealing.md` 按需加载验证和封存细节，入口第 56 行仅对用户明确的目标报告差距。计划记录原问题「默认只读路径也接收全部文字。」（`docs/plans/2026-12-14-spec-harden-model-adaptation-plan.md:32`）",
+      "- 2026-12-14 · `737ef3394` · `skills/spec-harden/evals/cases/`、`docs/validation/spec-harden/model-adaptation/REPORT.md:9` 归档四道决策回放，停止条件正式试验「正式配对因版本漂移与时间窗口到期记 `inconclusive`。」四组补测未达采纳阈值，工作树组合触发 `ratchet_hot_bloat`（`docs/plans/2026-12-14-spec-harden-model-adaptation-plan.md:153`、同文件第 155 行）。",
+      "- 2026-12-14 · `737ef3394` · `skills/spec-harden/scripts/harden-ir.cjs:1916`、`skills/spec-harden/scripts/probe-results.cjs:33` 核对每次运行的用例编号和重复次数，修正零基线与缺样本判定。计划记录「漏题、换题和重复补位导致的虚假降本」（`docs/plans/2026-12-14-spec-harden-model-adaptation-plan.md:154`）。",
+      "- 2026-12-14 · `737ef3394` · `skills/spec-harden/scripts/harden-ir.cjs:300`、`tests/unit/spec-harden-trust-boundary.test.js` 补充路径检查与回归用例，提交正文写明「拒绝经仓库内符号链接写删目标」（`737ef3394`）。",
+      "- 2026-12-14 · `737ef3394` · `src/cli/commands/update.js:75`、`tests/unit/update-command-spawn.test.js`，提交正文写明「补齐 spec-first update --dry-run 英文预览文案与回归单测」（`737ef3394`）。",
+      "- 2026-12-14 · `737ef3394` · `README.md:39`、`README.md:66`、`README.zh-CN.md`、`README.en.md` 补充只读试用和 CSV 导出示例，新增 `docs/user-guide/25-spec-harden使用指南.md:19`，说明「扫描给出静态估算，实际输入 Token 和执行轮次需要在任务运行时测量。」",
+      "- 2026-12-14 · `737ef3394` · 维护项合并记录。同步 `CHANGELOG.md`、`docs/catalog/runtime-capabilities.md`、`src/cli/contracts/workflow-entry-budget.json` 与 `docs/assets/readme/` 两份工作流图，提交正文写明「补齐工作流 SVG 中的 Antigravity (agy) 宿主并修正 readme-community-entry.test.js 旧仓库前缀」（`737ef3394`）。"
+    ],
+    "empty_files": []
+  },
+  "repair": {
+    "prompt_sha256": "b28e3966fcc2d216576abe7f991842b9d1e4c71c15b4366ace28854c3fab8bdf",
+    "prompt": [
+      "Gather and quote repository evidence for a recap of {window} (dates, relative period or since-ref) in {repo-root}. Leave interpretation and ranking to the explainer.",
+      "",
+      "Check in order:",
+      "1. Git log: subjects, SHAs, dates, authors and stats for substantial commits. Group related commits and follow-ups.",
+      "2. Merged and open PRs via a reachable interface. Otherwise note “PR evidence unavailable” once and continue. Never infer PR state from branches.",
+      "3. Changed plans, brainstorms and solutions in project docs. Quote only the relevant decision or problem from the reviewed revision or commit body.",
+      "",
+      "With no commits or doc changes, report an empty window and write nothing. Distinguish missing evidence from an empty window.",
+      "",
+      "Otherwise write {run-dir}/recap-evidence.md (at most 120 lines) in date order. Give each change one line with date and SHA or PR number, main files, and any sourced rationale (quote with file:line or SHA). Bundle mechanical edits into one housekeeping line.",
+      "",
+      "Return only a 3-5 line gist with activity volume and 2-3 highlights, plus the absolute evidence path. Give each highlight its commit SHA and file:line where the stated fact is visible. Check the cited lines at that revision and narrow the claim to what they show. Cite the commit alone for facts with no surviving lines."
+    ],
+    "reply": [
+      "`7ac96c733..737ef3394` 共 1 次提交，47 个文件，新增 3,344 行、删除 717 行。",
+      "`737ef3394` 试点报告记录入口缩短 41.2%，计入新引用后增加 6,652 字节，封存失败。`docs/validation/spec-harden/model-adaptation/REPORT.md:47`",
+      "`737ef3394` 逐次比较基线与候选的用例编号摘要。`skills/spec-harden/scripts/probe-results.cjs:35`",
+      "`737ef3394` 为 `update --dry-run` 增加英文预览标题。`src/cli/commands/update.js:75`",
+      "[查看证据]({run-dir}/recap-evidence.md)",
+      "",
+      "`737ef3394..737ef3394` 为空区间，0 次提交、0 处文档变更，未生成文件。PR evidence unavailable"
+    ],
+    "evidence": [
+      "# 7ac96c733..737ef3394",
+      "",
+      "2026-12-14 16:44:23 +08:00 · 737ef3394 · feat(skills,cli,docs): 优化 spec-harden 与 README 并修复代码审查问题 · 1 次提交，47 个文件，+3344 / −717 行。PR evidence unavailable",
+      "",
+      "- 2026-12-14 737ef3394 · `skills/spec-harden/SKILL.md:53` 指明规划具体探针、验证和修复时读取新增的 `skills/spec-harden/references/verification-and-sealing.md`。试点报告记录“入口缩短 41.2% 与封存失败同时成立”（`docs/validation/spec-harden/model-adaptation/REPORT.md:47`）。",
+      "- 2026-12-14 737ef3394 · 新增试点计划和四道回放用例（`skills/spec-harden/evals/cases/`）。计划记载“停止条件改写缺少收益证据，暂缓采纳。”（`docs/plans/2026-12-14-spec-harden-model-adaptation-plan.md:5`）。",
+      "- 2026-12-14 737ef3394 · `skills/spec-harden/scripts/harden-ir.cjs:1910` 核对每项指标的用例覆盖数，按排序后的用例编号计算摘要（同文件第 1916 行），`skills/spec-harden/scripts/probe-results.cjs:35` 逐次比较摘要，以“防止漏题或换题造成虚假成本改善”（`CHANGELOG.md:3`）。",
+      "- 2026-12-14 737ef3394 · `skills/spec-harden/scripts/probe-results.cjs:73` 在判定零基线增长前排除候选缺样本的情形，并单列完整的零到零对照（同文件第 75 行）。",
+      "- 2026-12-14 737ef3394 · `skills/spec-harden/scripts/harden-ir.cjs:300` 拒绝经符号链接路径写入或删除候选文件，给出 `symlink_target_in_patch`，增加 `tests/unit/spec-harden-trust-boundary.test.js` 覆盖。",
+      "- 2026-12-14 737ef3394 · `src/cli/commands/update.js:75` 增加英文预览标题，`update --dry-run` 使用消息表输出预览（同文件第 126 行），补充 `tests/unit/update-command-spawn.test.js`。",
+      "- 2026-12-14 737ef3394 · `README.md:187` 列出 Google Antigravity CLI 的版本验证记录，第 188、189 行将 Cursor 和 OpenCode 标注为“仅生成预览”。新增 `docs/user-guide/25-spec-harden使用指南.md` 并更新中英文首页。",
+      "- 2026-12-14 737ef3394 · 配套同步 `src/cli/contracts/workflow-entry-budget.json`、`docs/catalog/runtime-capabilities.md`、工作流 SVG 和 `tests/unit/readme-community-entry.test.js` 内的仓库前缀。"
+    ],
+    "empty_files": []
+  },
+  "other_window": {
+    "original": {
+      "reply": [
+        "2026-12-11，`d79bea258..6f84979a9` 共 1 次提交，涉及 5 个文件，新增 34 行、删除 4 行。",
+        "`spec-harden` 热棘轮新增字节增长判断，可拦截估算 token 数为零的二进制引用膨胀。",
+        "台账告警超过 10 条时会提示省略条数，JSON 保留全部变更。",
+        "[recap-evidence.md]({run-dir}/recap-evidence.md)"
+      ],
+      "evidence": [
+        "# spec-harden 工作证据 · `d79bea258..6f84979a9`",
+        "",
+        "2026-12-11 11:14:42 +08:00，提交 `6f84979a9`「fix(skills): spec-harden 热棘轮按字节拦二进制膨胀，台账截断留痕」。区间共 1 次提交，涉及 5 个文件，新增 34 行，删除 4 行。下列行号均对应 `6f84979a9`。",
+        "",
+        "PR evidence unavailable",
+        "",
+        "## 2026-12-11 · 6f84979a9 · 热棘轮加入字节增长判断",
+        "",
+        "- `--ratchet` 检查入口跟随引用后的总量，估算 token 或字节数任一增长即报 `ratchet_hot_bloat`。预先引用文件的增长计数使用相同条件。见 `skills/spec-harden/scripts/harden-ir.cjs:1136`、`skills/spec-harden/scripts/harden-ir.cjs:1174`。",
+        "- 原因见 `CHANGELOG.md:2`「`est_tokens` 只量文本：基线就已引用的二进制范围外文件变大时，热棘轮原先看不见」。",
+        "- S7 将二进制文件从 8 B 增至 4,104 B，断言增长 0 token、4,096 B 时验证退出码为 1。见 `tests/unit/spec-harden-verification.test.js:3262`。",
+        "- 入口说明热压缩率继续按 token 计算，入口预算由 14,552 B 调整为 14,787 B，行数上限为 57。见 `skills/spec-harden/SKILL.md:57`、`src/cli/contracts/workflow-entry-budget.json:17`。",
+        "",
+        "## 2026-12-11 · 6f84979a9 · 台账告警显示省略条数",
+        "",
+        "- 超过 10 条时列出前 10 条，再用 `tier_changes_truncated` 报告余数，JSON 的 `tier_changes` 保存全部条目。见 `skills/spec-harden/scripts/harden-ir.cjs:1266`。",
+        "- 原因见 `CHANGELOG.md:2`「台账告警超过 10 条时原先静默截断，可能吞掉 `external_ref_size_changed` 行」。",
+        "- S8 断言 12 条变更在 JSON 中完整保留，告警列出 10 条并提示还有 2 条。见 `tests/unit/spec-harden-verification.test.js:3276`。"
+      ]
+    },
+    "repair": {
+      "reply": [
+        "`d79bea258..6f84979a9` 共 1 次提交，5 个文件，新增 34 行、删除 4 行。",
+        "`6f84979a9` 热棘轮同时检查跟随引用后的 token 和字节数，任一增长即报错。`skills/spec-harden/scripts/harden-ir.cjs:1174`",
+        "`6f84979a9` 台账告警超过 10 条时，`tier_changes_truncated` 报告剩余条数。`skills/spec-harden/scripts/harden-ir.cjs:1268`",
+        "[查看证据]({run-dir}/recap-evidence.md)"
+      ],
+      "evidence": [
+        "# d79bea258..6f84979a9",
+        "",
+        "2026-12-11 11:14:42 +08:00 · 6f84979a9 · fix(skills): spec-harden 热棘轮按字节拦二进制膨胀，台账截断留痕 · 1 次提交，5 个文件，+34 / −4 行。PR evidence unavailable",
+        "",
+        "- 2026-12-11 6f84979a9 · `skills/spec-harden/scripts/harden-ir.cjs:1174` 在 hot 或 both 模式下检查跟随引用后的 token 或字节增长。原因是“二进制引用的膨胀在 token 上看不见”（同文件第 1173 行）。`tests/unit/spec-harden-verification.test.js:3262` 覆盖基线已引用的范围外二进制文件增长。",
+        "- 2026-12-11 6f84979a9 · `skills/spec-harden/scripts/harden-ir.cjs:1266` 展示前 10 条台账告警，第 1268 行用 `tier_changes_truncated` 报告剩余条数，原因是“审查者才知道要去 JSON 里看全量”（同文件第 1267 行）。`tests/unit/spec-harden-verification.test.js:3285` 断言省略 2 条时的提示。",
+        "- 2026-12-11 6f84979a9 · 配套同步 `skills/spec-harden/SKILL.md:57` 的收尾说明、`src/cli/contracts/workflow-entry-budget.json:17` 的入口预算和 `CHANGELOG.md:2` 的修复记录。"
+      ]
+    }
+  }
+}

@@ -74,7 +74,7 @@
 | `spec-pov` | 对外部输入给出**项目语境下的**采纳 / 否决 verdict |
 | `spec-strategy` | 创建或更新 `STRATEGY.md` |
 | `spec-simplify-code` | 在行为不变前提下简化近期改动 |
-| `spec-harden` | 精简已有 Skill 的入口和高频引用，用相同检查对比原版与候选版。首次使用可先看[只读诊断示例](./25-spec-harden使用指南.md) |
+| `spec-harden` | 用真实任务优化已有 Skill 和 Agent Prompt，预检必读内容预算，验证改动和下游交付。首次使用可先看[只读诊断示例](./25-spec-harden使用指南.md) |
 | `spec-product-pulse` | 按时间窗从配置信号生成产品 pulse 报告 |
 | `spec-sweep` | 扫配置的反馈源（如 Slack、GitHub Issues） |
 | `spec-riffrec-feedback-analysis` | 分析 Riffrec / 音视频反馈采集 |

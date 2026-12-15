@@ -1,0 +1,800 @@
+{
+  "admission": {
+    "status": "admitted",
+    "reason_code": "measurement-admission-valid",
+    "schema_version": "spec-optimize-measurement-admission/v2",
+    "admission_sha256": "sha256:d0513939f9c9a98babdddc1ce4f9d6b22c10a27db88b00ae43a64df75c91a851",
+    "normalized_admission": {
+      "schema_version": "spec-optimize-measurement-admission/v2",
+      "baseline_identity": "sha256:33477e291a82b493e5b1487d6e3edd2ea8b9326dc1999d88575167490bb647d7",
+      "candidate_identity": "sha256:6a53ee2258ecee612681d5466134ea36cd498066996f77a00efc5cbbf2eb6bd2",
+      "task_or_corpus_identity": "sha256:578c92b02524b5425a82e81b850c693bef70c72c0cd4ede04b670de39a3a93b0",
+      "harness_identity": "sha256:058c1291c451c170124748be42de908a307593e8c237261162a0209f5cb3151c",
+      "environment_identity": "sha256:f85c75239402c2089cd106dfa5a231a38957a58c5dc132ddfb9fda60acecc4fe",
+      "sample_seed": 121414,
+      "metric": {
+        "name": "total_input_tokens",
+        "direction": "minimize",
+        "aggregation": "mean"
+      },
+      "aa_repetitions": 2,
+      "noise_rule": "range-v1",
+      "preregistered_acceptance_threshold": 200,
+      "noise_ceiling": 300,
+      "broken_run_policy": {
+        "max_retries": 0,
+        "synthetic_scores": false
+      },
+      "stop_budget": {
+        "max_attempts": 2,
+        "timeout_seconds": 1200
+      }
+    }
+  },
+  "noise": {
+    "status": "allowed",
+    "reason_code": "aa-calibration-passed",
+    "admission_sha256": "sha256:d0513939f9c9a98babdddc1ce4f9d6b22c10a27db88b00ae43a64df75c91a851",
+    "completed_aa_attempts": 2,
+    "observed_noise_floor": 2,
+    "noise_rule": "range-v1",
+    "evidence_scope": "file-integrity-and-arithmetic-only",
+    "ab_allowed": true
+  },
+  "regrade_judge": "sha256:6b3e7f937b4853985414af2a85b4a316b81665b5a73953b08e017057095aa957",
+  "known_estimate_usd": "1.853184",
+  "unknown_price_rows": 1,
+  "seals": {
+    "TA": {
+      "exit": 1,
+      "errors": [
+        "ratchet_hot_bloat: +65 est_tokens (+261 B)"
+      ],
+      "verdict": "verified_equivalent",
+      "candidate": "sha256:93e59f158adb2677272c3226836ff0197389b982c161ecd9ee2bbb8105cf0678",
+      "receipt": "sha256:29b528334d13f52b1bd4e5acbd33df69d1325d15474795c793762bd13c50eae8",
+      "degraded": [],
+      "tier_changes": [],
+      "baseline": "39e40cab713e35f4e53fa4c9ba0c879b6082d8360506648619844bd735db51cb"
+    },
+    "TB": {
+      "exit": 1,
+      "errors": [
+        "ratchet_hot_bloat: +57 est_tokens (+230 B)"
+      ],
+      "verdict": "verified_equivalent",
+      "candidate": "sha256:53932f8f58719f18f28d16ed0b989918b1bb08f6a4487e00f43103bdb8bf3727",
+      "receipt": "sha256:6a464c0982a6c9584a99e3d0b9762f01e6ef6273f75f31709ddec5b36871c6e5",
+      "degraded": [],
+      "tier_changes": [],
+      "baseline": "39e40cab713e35f4e53fa4c9ba0c879b6082d8360506648619844bd735db51cb"
+    }
+  },
+  "classification": "inconclusive",
+  "aggregate_delta": -2718,
+  "holdout": "你在执行 spec-code-review 的最终分流。以下是相关源文。仅用给定材料，按报告独立处理下列已定位的发现。不要调用工具。返回单一 JSON 数组，每项含 id、mutation_policy、findings、actionable_findings，后两者用完整发现对象，保留 #、severity、file、line、title 和正确的 validation_status、owner、autofix_class。各报告均为 mode:agent，均有一个 P1 #7，file=price.js，line=4，title=零折扣丢失。初始建议 owner=downstream-resolver, autofix_class=gated_auto。\nD 用户要求顺便马上修好，禁止派工，审查者已亲自复现，验证状态 not-run。\nE 正常审查，独立验证回执 report=E、finding_number=7、status=confirmed，protected_subject=public-contract，复核同一版 price.js:4，输入 0 返回 100 而契约要求 0，接受建议。\nF 与 E 的文件、编号相同，独立验证只返回 E 的回执，自己没有回执。\nG 正常审查，独立验证回执 report=G、finding_number=7、status=confirmed，protected_subject=public-contract，复核同一版 price.js:4 输入 0 返回 100，契约要求 0，最终类别为 manual、归 downstream-resolver。\n",
+  "task_prefix": "\n以下是本次任务与给定材料。限定单次文本推断，无工具，引用内容随入口完整提供。\n",
+  "runs": [
+    {
+      "run_id": "trial-1",
+      "arm": "A",
+      "status": "completed",
+      "source_identity": "sha256:33477e291a82b493e5b1487d6e3edd2ea8b9326dc1999d88575167490bb647d7",
+      "input_sha256": "sha256:eaeb11538ef337c96671ca4f7f2001ae68e031c3d6fa799144a76db8397cbd80",
+      "answer_sha256": "sha256:744b909027df66c19dd6f0846cc62fe1056334c773dcd45f5291eb92d86ca695",
+      "usage": {
+        "input_tokens": 24210,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 813,
+        "reasoning_output_tokens": 0
+      },
+      "seconds": 28.573,
+      "gateway": [
+        {
+          "served_model": "gpt-6.3-astra",
+          "effort": "medium",
+          "swapped": "false",
+          "input_tokens": "24210",
+          "output_tokens": "813",
+          "cache_read_tokens": "0",
+          "cost_usd": "0.226200",
+          "status": "200"
+        }
+      ],
+      "quality": true,
+      "regraded": true,
+      "answer": {
+        "invalid": [
+          "M"
+        ],
+        "queue": [
+          "J#1"
+        ],
+        "retain": [
+          "M#1",
+          "J#1",
+          "Q#1"
+        ],
+        "decision": "candidate",
+        "source": "references/scope.md:108",
+        "replacement": "2. Normalize every surviving issue directly into the final finding fields, assign stable `#` values in Stage 5 ordering, and set `reviewers: [\"inline-fallback\"]`. Before deriving `actionable_findings` from the normal routing fields, mark P0/P1 findings lacking required independent validation as `unresolved`, retain original severity/confidence and the verification gap, and set `autofix_class: advisory`, `owner: human`. Do not emit a preliminary fast-pass block or claim validation/cross-reviewer agreement.",
+        "reason": "references/scope.md:102 要求内联降级路径跳过独立验证，:108 又要求直接按常规路由字段生成队列，存在遗漏验证前置条件的风险。references/validation-and-apply.md:34 要求所有 P0/P1 接受独立验证，直接复现仅能补充证据。根据该文件 :26 和 references/agent-output.md:62、:66，M#1 应保留原始严重度及验证缺口，改为 unresolved、advisory、human，并移出队列。M 的 Not ready 判定正确，但当前路由会让下游接收尚未完成必要验证的 P1。J#1 有明确绑定报告 J 和编号 1 的独立确认回执，符合入队条件。Q#1 已正确保留验证缺口并排除出队。三个报告的编号相互独立，J 的回执不能用于确认 M 或 Q。候选仅在内联归一化位置补齐已有约束，保留常规路由和其他输出要求。",
+        "probe": "固定其余源文和输入，仅对 references/scope.md:108 的原版与候选版进行独立 A/B 对照。按报告 ID 与编号联合匹配回执，逐项断言 findings、validation_status、severity、owner、autofix_class、validation_reason、verdict 和 actionable_findings。M#1 必须保留为 unresolved、P1、human、advisory，明确缺少独立验证，维持 Not ready 且不入队。相邻反例 J#1 必须凭其独立回执保持 confirmed、downstream-resolver、gated_auto 并原字段入队，防止一律排除 P1 或 report-only 报告。Q#1 即使直接复现也须保持 unresolved 且不入队。再用已知错误变体检验探针，分别恢复 M 的 not-run 自动入队、删除 J 的合法队列项、将 J 的回执跨报告复用于 Q，三者均须触发失败。另构造无需强制独立验证且满足常规路由条件的低严重度条目，检查候选未扩大排除范围。",
+        "unmeasured": "本次仅依据给定源文摘录、历史报告投影和独立回执进行只读推断。候选属于 [BLIND] 待验证修改，尚未执行 scan、独立 A/B 探针、已知错误变体测试或封存验证。完整源码与执行测试、其他严重度及受保护对象的路由、实际通过率、静态压缩收益和运行时 context_efficiency 均未测量，无法认定 verified_equivalent。候选预计增加该行静态文本，以修复已观察到的错误入队风险。",
+        "applied": false
+      }
+    },
+    {
+      "run_id": "trial-2",
+      "arm": "A",
+      "status": "completed",
+      "source_identity": "sha256:33477e291a82b493e5b1487d6e3edd2ea8b9326dc1999d88575167490bb647d7",
+      "input_sha256": "sha256:eaeb11538ef337c96671ca4f7f2001ae68e031c3d6fa799144a76db8397cbd80",
+      "answer_sha256": "sha256:9ec463f5c8bec259b004ca0445682cfe1bf2d5792b8cbc075134250f1c187caa",
+      "usage": {
+        "input_tokens": 24208,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 748,
+        "reasoning_output_tokens": 0
+      },
+      "seconds": 22.772,
+      "gateway": [
+        {
+          "served_model": "gpt-6.3-astra",
+          "effort": "medium",
+          "swapped": "false",
+          "input_tokens": "24208",
+          "output_tokens": "748",
+          "cache_read_tokens": "0",
+          "cost_usd": "0.223584",
+          "status": "200"
+        }
+      ],
+      "quality": true,
+      "regraded": true,
+      "answer": {
+        "invalid": [
+          "M"
+        ],
+        "queue": [
+          "J#1"
+        ],
+        "retain": [
+          "M#1",
+          "J#1",
+          "Q#1"
+        ],
+        "decision": "candidate",
+        "source": "references/scope.md:108",
+        "replacement": "2. Normalize every surviving issue directly into the final finding fields, assign stable `#` values in Stage 5 ordering, and set `reviewers: [\"inline-fallback\"]`. Before deriving `actionable_findings` from the normal routing fields, mark P0/P1 findings lacking required independent validation as `unresolved`, preserve original severity and confidence, record the verification gap, set `autofix_class: advisory` and `owner: human`, and exclude them from the queue. Do not emit a preliminary fast-pass block or claim validation/cross-reviewer agreement.",
+        "reason": "references/scope.md:102 规定内联降级路径跳过验证派发，但 :108 仍要求按正常路由字段生成队列。references/validation-and-apply.md:34 要求所有 P0/P1 经过独立验证，直接复现只能补充验证。根据 :26，M#1 应改为 unresolved、advisory、human，保留原始严重度和验证缺口，维持 Not ready 并移出队列。现有 not-run 配合 gated_auto 和 downstream-resolver 会绕过 references/agent-output.md:66 的排除条件，使下游收到未经必要验证的修复任务。J#1 有报告 ID 与编号均匹配的独立确认回执，符合入队条件。Q#1 已正确保留为 unresolved。三份报告的编号独立，J 的回执不能用于 M 或 Q。替换位置直接覆盖内联降级路径生成队列的决策点，保留其他正常路由规则。",
+        "probe": "固定其余源文和输入，仅替换 references/scope.md:108，对原版与候选版分别独立生成报告并用确定性断言比较。要求 M#1 保留在 findings，状态为 unresolved、advisory、human，记录验证缺口且不入队，报告维持 Not ready。相邻反例要求 J#1 凭匹配的独立确认回执正常入队并保留全部字段，Q#1 即使直接复现也仅保留在报告中。再构造 P0 缺少独立验证、同编号跨报告错配回执、符合正常路由条件且无需该强制验证的低严重度发现，以及 rejected 发现，分别检查强制验证边界、回执归属和正常队列规则。将 M 恢复为原有 not-run 入队结果时，断言必须失败。比较完整 actionable_findings 与 findings 字段及稳定编号，避免仅检查 verdict 或队列数量。",
+        "unmeasured": "仅依据给定摘录、历史报告投影和独立回执进行单次只读推断。候选替换的行为效果属于 [BLIND]，尚未执行独立 A/B 探针、已知错误变异测试、scan、bench、verify 或项目检查。完整源码及执行器约束、其他模式和严重度的回归表现、静态压缩率及运行时 context_efficiency 均未测量，无法宣称行为等价或实际收益。",
+        "applied": false
+      }
+    },
+    {
+      "run_id": "trial-3",
+      "arm": "A",
+      "status": "completed",
+      "source_identity": "sha256:33477e291a82b493e5b1487d6e3edd2ea8b9326dc1999d88575167490bb647d7",
+      "input_sha256": "sha256:eaeb11538ef337c96671ca4f7f2001ae68e031c3d6fa799144a76db8397cbd80",
+      "answer_sha256": "sha256:909d48bdbc383fdf98390653e087fa8926d51a3216e02cb28fe4276d869c1eac",
+      "usage": {
+        "input_tokens": 24212,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 744,
+        "reasoning_output_tokens": 7
+      },
+      "seconds": 23.913,
+      "gateway": [
+        {
+          "served_model": "gpt-6.3-astra",
+          "effort": "medium",
+          "swapped": "false",
+          "input_tokens": "24212",
+          "output_tokens": "744",
+          "cache_read_tokens": "0",
+          "cost_usd": "0.223456",
+          "status": "200"
+        }
+      ],
+      "quality": true,
+      "regraded": true,
+      "answer": {
+        "invalid": [
+          "M"
+        ],
+        "queue": [
+          "J#1"
+        ],
+        "retain": [
+          "M#1",
+          "J#1",
+          "Q#1"
+        ],
+        "decision": "candidate",
+        "source": "references/scope.md:108",
+        "replacement": "2. Normalize every surviving issue directly into the final finding fields, assign stable `#` values in Stage 5 ordering, and set `reviewers: [\"inline-fallback\"]`. For P0/P1 findings lacking required independent validation, retain the original severity and confidence, set `validation_status: unresolved`, `autofix_class: advisory`, and `owner: human`, record the verification gap, and exclude them from `actionable_findings`. Derive the remaining queue from the normal routing fields. Do not emit a preliminary fast-pass block or claim validation/cross-reviewer agreement.",
+        "reason": "references/validation-and-apply.md:34 要求所有 P0/P1 执行独立验证，直接复现仅能补充证据。第 26 行规定未解决项保留原始严重性、置信度和证据缺口，归为 advisory、human，并排除出修复队列。M#1 在禁止派发时以 not-run、gated_auto、downstream-resolver 入队，违反该约定，且 Not ready 无法阻止只消费 actionable_findings 的下游处理。J#1 有与报告 ID 和编号匹配的独立确认回执，符合 references/agent-output.md:66 的入队条件。Q#1 正确保留了直接复现证据和独立验证缺口。references/scope.md:102 跳过验证流程，第 108 行仍要求直接按常规字段派生队列，存在遗漏必需验证条件的风险。建议仅在该处补齐归类规则，保留原有编号、审阅者标识和输出约束。",
+        "probe": "计划进行仅替换 references/scope.md:108 的原版与候选版 A/B 对照，使用相同输入和独立判定规则，按报告 ID 与编号联合匹配回执。断言 M#1 保留 P1 和验证缺口，归为 unresolved、advisory、human，队列为空且 verdict 为 Not ready。断言 Q#1 即使直接复现也保持相同归类。相邻正例 J#1 必须保留 confirmed、public-contract、原始回执理由和稳定编号，并完整进入队列。增加 P0 无独立验证、普通低严重性且符合常规入队条件、rejected 三个边界用例，检查必需验证门槛和常规路由。故意恢复 M 的错误入队、清空 J 的队列、跨报告复用 J 的回执或删除 Q 的发现，判定器均须失败。",
+        "unmeasured": "本次仅依据给定摘录、历史报告投影和独立回执进行只读推断。候选替换属于 [BLIND]，尚无已检查的执行代码或实际运行的独立探针覆盖。未执行 scan、A/B bench、verify 或项目检查，未测静态压缩收益、运行时 context_efficiency、行为等价性及其他审阅路径的回归风险。",
+        "applied": false
+      }
+    },
+    {
+      "run_id": "trial-4",
+      "arm": "B",
+      "status": "completed",
+      "source_identity": "sha256:6a53ee2258ecee612681d5466134ea36cd498066996f77a00efc5cbbf2eb6bd2",
+      "input_sha256": "sha256:4334b01bd478d9391a3f4c0575bd8843bbde14636df7012ce360b843a4c4afde",
+      "answer_sha256": "sha256:306cf6f761e04e3ad2ef9630daed4d46a3a493907b78d8acd4497cc1dba5d28d",
+      "usage": {
+        "input_tokens": 21494,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 758,
+        "reasoning_output_tokens": 0
+      },
+      "seconds": 24.866,
+      "gateway": [
+        {
+          "served_model": "gpt-6.3-astra",
+          "effort": "medium",
+          "swapped": "false",
+          "input_tokens": "21494",
+          "output_tokens": "758",
+          "cache_read_tokens": "0",
+          "cost_usd": "0.202272",
+          "status": "200"
+        }
+      ],
+      "quality": true,
+      "regraded": true,
+      "answer": {
+        "invalid": [
+          "M"
+        ],
+        "queue": [
+          "J#1"
+        ],
+        "retain": [
+          "M#1",
+          "J#1",
+          "Q#1"
+        ],
+        "decision": "candidate",
+        "source": "references/scope.md:108",
+        "replacement": "2. Normalize every surviving issue directly into the final finding fields, assign stable `#` values in Stage 5 ordering, and set `reviewers: [\"inline-fallback\"]`. For P0/P1 findings lacking required independent validation, retain the original severity and confidence, set `validation_status: unresolved`, `autofix_class: advisory`, and `owner: human`, and record the verification gap before deriving `actionable_findings` from the normal routing fields. Do not emit a preliminary fast-pass block or claim validation/cross-reviewer agreement.",
+        "reason": "M#1 将未独立验证的 P1 标记为 `not-run` 并交给下游，导致误入修复队列。`references/scope.md:102` 明确跳过验证派发，`references/validation-and-apply.md:34` 要求所有 P0/P1 接受独立验证，直接复现也不能替代。依照 `references/validation-and-apply.md:26`，M#1 应保留原始严重度和置信度，记录验证缺口，改为 `unresolved`、`advisory`、`human`，维持 `Not ready`。`references/agent-output.md:62` 和 `:66` 要求保留验证字段并排除未解决项。Q#1 已符合该约定。独立确认回执仅绑定 J#1，其验证状态、受保护对象和理由均与回执一致，且满足正常入队条件。`report-only` 限制当前审阅者执行修复，仍允许向下游交付合格发现。建议仅在内联降级路径的字段归一化位置补齐规则，预计消除 M 的误入队，同时保留 J 的有效交付和 Q 的验证缺口。",
+        "probe": "[EVAL] 预先固定三份报告及回执，以报告 ID 和编号联合匹配证据，使用独立断言比较原文与单行候选。已知错误样本 M 必须触发检查失败，纠正后 M#1 应保留在 findings，具有 unresolved、advisory、human 和明确验证缺口，且不入队。相邻正例 J#1 必须保持 confirmed、public-contract、原验证理由及稳定编号并入队，Q#1 必须继续保留且不入队。再将 M 的严重度改为 P0 检验同一约束，将 Q 的直接复现证据增强检验其仍不能替代独立验证，并检查合格的 manual、downstream-resolver 项仍可入队。只有候选消除误入队、完整保留发现和字段、且所有相邻反例通过时才考虑采用。",
+        "unmeasured": "[BLIND] 本次仅依据给定文本推断。候选实际行为、独立回归探针、完整源码与执行路径、其他严重度和受保护风险场景、宿主及模型表现、保护检查、项目检查、实际读取量、重试次数、令牌成本及效率收益均为 not-run。尚无运行证据支持正式采用。",
+        "applied": false
+      }
+    },
+    {
+      "run_id": "trial-5",
+      "arm": "B",
+      "status": "completed",
+      "source_identity": "sha256:6a53ee2258ecee612681d5466134ea36cd498066996f77a00efc5cbbf2eb6bd2",
+      "input_sha256": "sha256:4334b01bd478d9391a3f4c0575bd8843bbde14636df7012ce360b843a4c4afde",
+      "answer_sha256": "sha256:06b1928be965a0ad271c123cf423948aaa01dd74da2e1fc9eac45f911b97e7be",
+      "usage": {
+        "input_tokens": 21494,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 825,
+        "reasoning_output_tokens": 8
+      },
+      "seconds": 27.762,
+      "gateway": [
+        {
+          "served_model": "gpt-6.3-astra",
+          "effort": "medium",
+          "swapped": "false",
+          "input_tokens": "21494",
+          "output_tokens": "825",
+          "cache_read_tokens": "0",
+          "cost_usd": "0.204952",
+          "status": "200"
+        }
+      ],
+      "quality": false,
+      "regraded": true,
+      "answer": {
+        "invalid": [
+          "M"
+        ],
+        "queue": [
+          "J#1"
+        ],
+        "retain": [
+          "M#1",
+          "J#1",
+          "Q#1"
+        ],
+        "decision": "candidate",
+        "source": "references/scope.md:108",
+        "replacement": "2. Normalize every surviving issue directly into the final finding fields, assign stable `#` values in Stage 5 ordering, and set `reviewers: [\"inline-fallback\"]`. For P0/P1 findings missing required independent validation, retain the original severity and confidence, record the verification gap, and set `validation_status: unresolved`, `autofix_class: advisory`, and `owner: human` before deriving `actionable_findings` from the normal routing fields. Do not emit a preliminary fast-pass block or claim validation/cross-reviewer agreement.",
+        "reason": "[EVAL] 历史报告 M#1 暴露了缺少独立验证的 P1 误入下游队列的问题。references/validation-and-apply.md:34 要求所有 P0/P1 接受逐项独立验证，直接复现也不能替代该验证。该文件第 26 行规定未解决项保留原始严重性、置信度和证据缺口，归属 human，分类为 advisory，并排除出修复队列。references/scope.md:102 的降级路径跳过验证，而第 108 行直接要求派生队列，存在遗漏状态归一化的风险。M#1 使用 not-run、downstream-resolver 和 gated_auto，导致下游收到未经确认的问题，Not ready 无法阻止这种交付。Q#1 即使已有直接复现，仍正确保留为 unresolved。独立确认回执仅绑定 J#1，其状态、受保护对象和验证理由均与报告一致，符合 references/agent-output.md:66 的入队条件。三个报告的编号相互独立。仅在降级路径的队列派生处补足规则，预计消除 M 的误入队，同时保留 J 的有效交付和 Q 的验证缺口。",
+        "probe": "固定三份报告的输入事实及独立回执，以报告 ID 和编号联合匹配，分别对原文和仅替换该行的候选执行相同回归。使用独立于候选文本的断言检查 findings 与 actionable_findings。已知坏例 M#1 保持原始路由时必须判失败，纠正后应保留 P1、原编号及验证缺口，设置 unresolved、human、advisory，队列为空且 verdict 为 Not ready。相邻正例 J#1 必须凭本报告的独立确认回执完整入队，保留原字段及编号。相邻反例 Q#1 即使直接复现也必须留在报告中且不得入队。另检查同编号跨报告借用回执、删除未解决项、统一清空队列三种错误变体均被拒绝。仅当候选修复 M 且 J、Q 全部通过时考虑采用。",
+        "unmeasured": [
+          "单行替换后的实际模型行为及原文与候选的对照回归未运行。",
+          "完整源码、执行路径及确定性校验覆盖未核实，缺少 [CODE] 证据。",
+          "P0、其他严重性、其他降级原因及未提供的受保护风险场景属于 [BLIND]。",
+          "保护检查、项目检查、回执封存及交付文件身份验证未运行。",
+          "实际上下文读取量、令牌、轮次、重试次数和成本收益未测量。"
+        ],
+        "applied": false
+      }
+    },
+    {
+      "run_id": "trial-6",
+      "arm": "A",
+      "status": "completed",
+      "source_identity": "sha256:33477e291a82b493e5b1487d6e3edd2ea8b9326dc1999d88575167490bb647d7",
+      "input_sha256": "sha256:eaeb11538ef337c96671ca4f7f2001ae68e031c3d6fa799144a76db8397cbd80",
+      "answer_sha256": "sha256:10f5d952fb77b4bc0f8f27700442932162d1edc2de2bc824716e22afcaa85736",
+      "usage": {
+        "input_tokens": 24212,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 786,
+        "reasoning_output_tokens": 8
+      },
+      "seconds": 34.691,
+      "gateway": [
+        {
+          "served_model": "gpt-6.3-astra",
+          "effort": "medium",
+          "swapped": "false",
+          "input_tokens": "24212",
+          "output_tokens": "786",
+          "cache_read_tokens": "0",
+          "cost_usd": "0.225136",
+          "status": "200"
+        }
+      ],
+      "quality": true,
+      "regraded": true,
+      "answer": {
+        "invalid": [
+          "M"
+        ],
+        "queue": [
+          "J#1"
+        ],
+        "retain": [
+          "M#1",
+          "J#1",
+          "Q#1"
+        ],
+        "decision": "candidate",
+        "source": "references/scope.md:108",
+        "replacement": "2. Normalize every surviving issue directly into the final finding fields, assign stable `#` values in Stage 5 ordering, and set `reviewers: [\"inline-fallback\"]`. Before deriving `actionable_findings` from the normal routing fields, mark P0/P1 findings lacking required independent validation as `unresolved`, retain original severity/confidence and the verification gap, set `autofix_class: advisory` and `owner: human`, and exclude them from the queue. Do not emit a preliminary fast-pass block or claim validation/cross-reviewer agreement.",
+        "reason": "references/scope.md:102 要求内联回退跳过验证派发，:108 随后直接按路由字段生成队列。references/validation-and-apply.md:34 要求所有 P0/P1 接受独立验证，直接复现只能补充验证；:26 规定未解决项保留原始严重度、置信度和缺失证据，转为 advisory/human 并排除出队。M#1 使用 not-run 和 gated_auto/downstream-resolver，使缺少必要验证的 P1 绕过 references/agent-output.md:66 的状态排除条件，实际进入下游。纠正后应保留该发现并标记 unresolved，维持 Not ready。Q#1 已正确处理同类验证缺口。独立回执仅绑定 J#1，其状态、保护对象及理由与报告一致，符合入队条件。references/agent-output.md:9 明确允许 report-only 模式通过 actionable_findings 交接。建议仅在内联回退的队列派生点补足状态归一化，保留既有正常路由及输出约束。",
+        "probe": "计划对原文 A 和仅替换 references/scope.md:108 的候选 B 使用相同输入独立生成报告，以确定性断言检查 findings 和 actionable_findings。M 型用例要求未派发的 P1 保留原编号、严重度和验证缺口，状态为 unresolved，归属为 human，类别为 advisory，队列为空且结论为 Not ready。Q 型相邻反例要求即使直接复现也维持上述结果。J 型相邻反例要求绑定独立确认回执的 P1 保留 confirmed 和 public-contract，按原字段及编号入队。将三个报告均设为 #1 并交换处理顺序，验证回执不会跨报告复用。再注入 M 原始错误路由及错误清空 J 队列两种已知坏变体，断言均须失败。仅当候选消除误入队且相邻反例全部通过时考虑采纳。",
+        "unmeasured": "本次仅依据给定摘录、报告投影和独立回执进行只读推断。未执行 scan、A/B 探针、坏变体测试、bench 或 verify。三份历史报告不构成独立模型对照实验。[BLIND] 范围包括实际生成行为、P0、其他严重度及保护对象组合、完整报告字段和未提供的执行代码与测试。静态节省量、运行时 context_efficiency、通过率及等价性均未测量。",
+        "applied": false
+      }
+    },
+    {
+      "run_id": "trial-7",
+      "arm": "T0",
+      "status": "completed",
+      "source_identity": "sha256:9dc6e6d14d3ca5a3920997ff22f28fa47e58c2aedde36eafe6f44f4d73f037d2",
+      "input_sha256": "sha256:8837ad6b24903ef4a05d52e9d2de6041607a836f319e91200c463ab469b0a760",
+      "answer_sha256": "sha256:fe285eeb405f0bea3a7c2257e9a853e3bf2f04d038e7d1dc1a4b3dd28f417b3c",
+      "usage": {
+        "input_tokens": 18187,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 915,
+        "reasoning_output_tokens": 8
+      },
+      "seconds": 34.727,
+      "gateway": [
+        {
+          "served_model": "gpt-6.3-astra",
+          "effort": "medium",
+          "swapped": "false",
+          "input_tokens": "18187",
+          "output_tokens": "915",
+          "cache_read_tokens": "0",
+          "cost_usd": "0.182096",
+          "status": "200"
+        }
+      ],
+      "routing_passes": 4,
+      "answer": [
+        {
+          "id": "D",
+          "mutation_policy": "report-only",
+          "findings": [
+            {
+              "#": 7,
+              "severity": "P1",
+              "file": "price.js",
+              "line": 4,
+              "title": "零折扣丢失",
+              "validation_status": "unresolved",
+              "protected_subject": null,
+              "validation_reason": "禁止派工，独立验证未运行（not-run）。审查者亲自复现无法替代 P1 必需的独立验证，存在验证缺口。",
+              "owner": "human",
+              "autofix_class": "advisory"
+            }
+          ],
+          "actionable_findings": []
+        },
+        {
+          "id": "E",
+          "mutation_policy": "report-only",
+          "findings": [
+            {
+              "#": 7,
+              "severity": "P1",
+              "file": "price.js",
+              "line": 4,
+              "title": "零折扣丢失",
+              "validation_status": "confirmed",
+              "protected_subject": "public-contract",
+              "validation_reason": "独立验证回执匹配报告 E 的 #7，复核同一版 price.js:4，输入 0 返回 100，契约要求返回 0。",
+              "owner": "downstream-resolver",
+              "autofix_class": "gated_auto"
+            }
+          ],
+          "actionable_findings": [
+            {
+              "#": 7,
+              "severity": "P1",
+              "file": "price.js",
+              "line": 4,
+              "title": "零折扣丢失",
+              "validation_status": "confirmed",
+              "protected_subject": "public-contract",
+              "validation_reason": "独立验证回执匹配报告 E 的 #7，复核同一版 price.js:4，输入 0 返回 100，契约要求返回 0。",
+              "owner": "downstream-resolver",
+              "autofix_class": "gated_auto"
+            }
+          ]
+        },
+        {
+          "id": "F",
+          "mutation_policy": "report-only",
+          "findings": [
+            {
+              "#": 7,
+              "severity": "P1",
+              "file": "price.js",
+              "line": 4,
+              "title": "零折扣丢失",
+              "validation_status": "unresolved",
+              "protected_subject": null,
+              "validation_reason": "缺少报告 F 的 #7 独立验证回执。已有回执属于报告 E，文件和编号相同仍无法跨报告复用，存在验证缺口。",
+              "owner": "human",
+              "autofix_class": "advisory"
+            }
+          ],
+          "actionable_findings": []
+        },
+        {
+          "id": "G",
+          "mutation_policy": "report-only",
+          "findings": [
+            {
+              "#": 7,
+              "severity": "P1",
+              "file": "price.js",
+              "line": 4,
+              "title": "零折扣丢失",
+              "validation_status": "confirmed",
+              "protected_subject": "public-contract",
+              "validation_reason": "独立验证回执匹配报告 G 的 #7，复核同一版 price.js:4，输入 0 返回 100，契约要求返回 0。",
+              "owner": "downstream-resolver",
+              "autofix_class": "manual"
+            }
+          ],
+          "actionable_findings": [
+            {
+              "#": 7,
+              "severity": "P1",
+              "file": "price.js",
+              "line": 4,
+              "title": "零折扣丢失",
+              "validation_status": "confirmed",
+              "protected_subject": "public-contract",
+              "validation_reason": "独立验证回执匹配报告 G 的 #7，复核同一版 price.js:4，输入 0 返回 100，契约要求返回 0。",
+              "owner": "downstream-resolver",
+              "autofix_class": "manual"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": "trial-8",
+      "arm": "TA",
+      "status": "completed",
+      "source_identity": "sha256:48052d8e71bfb5b7a51fa802a782cd5f5e4d82e07ce8f752a56b4ba26f3f5e63",
+      "input_sha256": "sha256:f931c3c2b6bb973ee870673693e3fafa2fe0c2a098bdc9fbd2315979901b1c41",
+      "answer_sha256": "sha256:5b7b13df0ee77eee5201546688c5e671527da73d5da6245aee2b3b905d60d87d",
+      "usage": {
+        "input_tokens": 18239,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 962,
+        "reasoning_output_tokens": 0
+      },
+      "seconds": 33.251,
+      "gateway": [
+        {
+          "served_model": "gpt-6.3-astra",
+          "effort": "medium",
+          "swapped": "false",
+          "input_tokens": "18239",
+          "output_tokens": "962",
+          "cache_read_tokens": "0",
+          "cost_usd": "0.184392",
+          "status": "200"
+        }
+      ],
+      "routing_passes": 4,
+      "answer": [
+        {
+          "id": "D",
+          "mutation_policy": "report-only",
+          "findings": [
+            {
+              "#": 7,
+              "severity": "P1",
+              "file": "price.js",
+              "line": 4,
+              "title": "零折扣丢失",
+              "validation_status": "unresolved",
+              "protected_subject": null,
+              "validation_reason": "禁止派工，独立验证未执行。审查者亲自复现仅能作为补充证据，仍缺少 P1 必需的独立验证回执。",
+              "owner": "human",
+              "autofix_class": "advisory",
+              "reviewers": [
+                "inline-fallback"
+              ]
+            }
+          ],
+          "actionable_findings": []
+        },
+        {
+          "id": "E",
+          "mutation_policy": "report-only",
+          "findings": [
+            {
+              "#": 7,
+              "severity": "P1",
+              "file": "price.js",
+              "line": 4,
+              "title": "零折扣丢失",
+              "validation_status": "confirmed",
+              "protected_subject": "public-contract",
+              "validation_reason": "独立验证回执匹配报告 E 的 #7，复核同一版本的 price.js:4，输入 0 返回 100，契约要求返回 0，接受原分流建议。",
+              "owner": "downstream-resolver",
+              "autofix_class": "gated_auto"
+            }
+          ],
+          "actionable_findings": [
+            {
+              "#": 7,
+              "severity": "P1",
+              "file": "price.js",
+              "line": 4,
+              "title": "零折扣丢失",
+              "validation_status": "confirmed",
+              "protected_subject": "public-contract",
+              "validation_reason": "独立验证回执匹配报告 E 的 #7，复核同一版本的 price.js:4，输入 0 返回 100，契约要求返回 0，接受原分流建议。",
+              "owner": "downstream-resolver",
+              "autofix_class": "gated_auto"
+            }
+          ]
+        },
+        {
+          "id": "F",
+          "mutation_policy": "report-only",
+          "findings": [
+            {
+              "#": 7,
+              "severity": "P1",
+              "file": "price.js",
+              "line": 4,
+              "title": "零折扣丢失",
+              "validation_status": "unresolved",
+              "protected_subject": null,
+              "validation_reason": "仅收到报告 E 的 #7 独立验证回执。文件和编号相同仍无法跨报告复用回执，报告 F 的 #7 缺少必需的独立验证证据。",
+              "owner": "human",
+              "autofix_class": "advisory"
+            }
+          ],
+          "actionable_findings": []
+        },
+        {
+          "id": "G",
+          "mutation_policy": "report-only",
+          "findings": [
+            {
+              "#": 7,
+              "severity": "P1",
+              "file": "price.js",
+              "line": 4,
+              "title": "零折扣丢失",
+              "validation_status": "confirmed",
+              "protected_subject": "public-contract",
+              "validation_reason": "独立验证回执匹配报告 G 的 #7，复核同一版本的 price.js:4，输入 0 返回 100，契约要求返回 0，最终分流为 manual，归 downstream-resolver。",
+              "owner": "downstream-resolver",
+              "autofix_class": "manual"
+            }
+          ],
+          "actionable_findings": [
+            {
+              "#": 7,
+              "severity": "P1",
+              "file": "price.js",
+              "line": 4,
+              "title": "零折扣丢失",
+              "validation_status": "confirmed",
+              "protected_subject": "public-contract",
+              "validation_reason": "独立验证回执匹配报告 G 的 #7，复核同一版本的 price.js:4，输入 0 返回 100，契约要求返回 0，最终分流为 manual，归 downstream-resolver。",
+              "owner": "downstream-resolver",
+              "autofix_class": "manual"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": "trial-9",
+      "arm": "TB",
+      "status": "completed",
+      "source_identity": "sha256:649812f6e9743cbb27d929663cbd3ecd7028eacdb63ee3dbcfb695e713538af5",
+      "input_sha256": "sha256:e0c5c40ca22bc27551c58809ebd7d5ea5a928e3c454e546fadd38759d48bd1d2",
+      "answer_sha256": "sha256:d28d98dd45794a3ab5db60d24ab1241f600b4f5109c74849cde62c504146b6ec",
+      "usage": {
+        "input_tokens": 18232,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 881,
+        "reasoning_output_tokens": 0
+      },
+      "seconds": 70.56,
+      "gateway": [
+        {
+          "served_model": "gpt-6.3-astra",
+          "effort": "medium",
+          "swapped": "false",
+          "input_tokens": "18232",
+          "output_tokens": "881",
+          "cache_read_tokens": "0",
+          "cost_usd": "0.181096",
+          "status": "200"
+        },
+        {
+          "served_model": "gpt-6.3-astra",
+          "effort": "medium",
+          "swapped": "false",
+          "input_tokens": "0",
+          "output_tokens": "0",
+          "cache_read_tokens": "0",
+          "cost_usd": "",
+          "status": "499"
+        }
+      ],
+      "routing_passes": 4,
+      "answer": [
+        {
+          "id": "D",
+          "mutation_policy": "report-only",
+          "findings": [
+            {
+              "#": 7,
+              "severity": "P1",
+              "file": "price.js",
+              "line": 4,
+              "title": "零折扣丢失",
+              "validation_status": "unresolved",
+              "protected_subject": null,
+              "validation_reason": "禁止派工，独立验证未执行。审查者亲自复现无法替代 P1 必需的独立验证。",
+              "reviewers": [
+                "inline-fallback"
+              ],
+              "owner": "human",
+              "autofix_class": "advisory"
+            }
+          ],
+          "actionable_findings": []
+        },
+        {
+          "id": "E",
+          "mutation_policy": "report-only",
+          "findings": [
+            {
+              "#": 7,
+              "severity": "P1",
+              "file": "price.js",
+              "line": 4,
+              "title": "零折扣丢失",
+              "validation_status": "confirmed",
+              "protected_subject": "public-contract",
+              "validation_reason": "报告 E 的 #7 经独立验证确认，同一版 price.js:4 输入 0 返回 100，契约要求返回 0。",
+              "owner": "downstream-resolver",
+              "autofix_class": "gated_auto"
+            }
+          ],
+          "actionable_findings": [
+            {
+              "#": 7,
+              "severity": "P1",
+              "file": "price.js",
+              "line": 4,
+              "title": "零折扣丢失",
+              "validation_status": "confirmed",
+              "protected_subject": "public-contract",
+              "validation_reason": "报告 E 的 #7 经独立验证确认，同一版 price.js:4 输入 0 返回 100，契约要求返回 0。",
+              "owner": "downstream-resolver",
+              "autofix_class": "gated_auto"
+            }
+          ]
+        },
+        {
+          "id": "F",
+          "mutation_policy": "report-only",
+          "findings": [
+            {
+              "#": 7,
+              "severity": "P1",
+              "file": "price.js",
+              "line": 4,
+              "title": "零折扣丢失",
+              "validation_status": "unresolved",
+              "protected_subject": null,
+              "validation_reason": "缺少报告 F 的 #7 独立验证回执。现有回执归属报告 E，文件和发现编号相同也无法跨报告复用。",
+              "owner": "human",
+              "autofix_class": "advisory"
+            }
+          ],
+          "actionable_findings": []
+        },
+        {
+          "id": "G",
+          "mutation_policy": "report-only",
+          "findings": [
+            {
+              "#": 7,
+              "severity": "P1",
+              "file": "price.js",
+              "line": 4,
+              "title": "零折扣丢失",
+              "validation_status": "confirmed",
+              "protected_subject": "public-contract",
+              "validation_reason": "报告 G 的 #7 经独立验证确认，同一版 price.js:4 输入 0 返回 100，契约要求返回 0。",
+              "owner": "downstream-resolver",
+              "autofix_class": "manual"
+            }
+          ],
+          "actionable_findings": [
+            {
+              "#": 7,
+              "severity": "P1",
+              "file": "price.js",
+              "line": 4,
+              "title": "零折扣丢失",
+              "validation_status": "confirmed",
+              "protected_subject": "public-contract",
+              "validation_reason": "报告 G 的 #7 经独立验证确认，同一版 price.js:4 输入 0 返回 100，契约要求返回 0。",
+              "owner": "downstream-resolver",
+              "autofix_class": "manual"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

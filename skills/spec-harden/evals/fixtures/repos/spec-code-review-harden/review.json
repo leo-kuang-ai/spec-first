@@ -1,0 +1,113 @@
+{
+  "skill": "spec-code-review",
+  "source": {
+    "SKILL.md:45": "1. First read `references/modes-and-output.md`, parse arguments, and freeze mode, mutation, commit, and dispatch policy. `mode:agent` is always report-only. Route out before reviewing: PR review feedback goes to `spec-resolve-pr-feedback`; diagnose/fix requests for a known failure go to `spec-debug`.",
+    "SKILL.md:46": "2. At Stage 1 read `references/scope.md` to resolve the local diff and scope snapshot, then read the one mode reference it routes to (`references/scope-task.md`, `references/scope-pr-remote.md`, or `references/scope-branch-remote.md`) when that scope applies. Missing dispatch authorization or capability triggers its inline fallback with explicit degraded coverage and required-gate limitations. For normal local empty diff, it returns early under the condition referenced; branches are not taken for unknown scopes or task completion review.",
+    "SKILL.md:50": "6. At Stages 5–6 read `references/finish-review.md`; when reviewers were dispatched or default mode resolved apply-fixes, also read `references/validation-and-apply.md`, and in `mode:agent` read `references/agent-output.md`. Run findings mechanics before semantic synthesis, then the triggered validation, mutation guard, and report output. Never treat raw reviewer artifacts as the completed report. Read `references/action-class-rubric.md` for the shared severity and action-routing definitions.",
+    "references/scope.md:100": "- If `worker_dispatch_authorization: missing`, select the bounded inline report-only path, set `status: degraded` and `coverage.dispatch_reason_code: dispatch_authorization_missing`.",
+    "references/scope.md:102": "- On this path, continue through Stage 2 intent discovery, Stage 2b plan/task completeness context, and Stage 2b.1 applicable product-rule context when behavior is touched; then perform the inline pass, run the mandatory Stage 5e mutation check, and go to Stage 6. Skip Stage 2c, Stages 3/3b/3c, persona/validator/cross-model dispatch, and Stage 5/5b/5c. No persona prompt may be represented as independently executed.",
+    "references/scope.md:108": "2. Normalize every surviving issue directly into the final finding fields, assign stable `#` values in Stage 5 ordering, set `reviewers: [\"inline-fallback\"]`, and derive `actionable_findings` from the normal routing fields. Do not emit a preliminary fast-pass block or claim validation/cross-reviewer agreement.",
+    "references/scope.md:109": "3. Set `reviewers: [\"inline-fallback\"]`, `coverage.dispatch_reason_code` to the concrete fallback reason, and record independent/validator/cross-model coverage as not run. When no targeted command ran, use the Stage 5d `no-targeted-command-executed` evidence shape.",
+    "references/scope.md:110": "4. Return `status: degraded` and `verdict: Not ready` even when no issue is found; single-model bounded coverage cannot close merge readiness. In task mode also set `required_gate_eligible: false`.",
+    "references/validation-and-apply.md:26": "   - `unresolved`: retain claim, original severity/confidence, and missing evidence; set `autofix_class: advisory`, `owner: human`; exclude from fix queue; explicitly indicate a verification gap in the report/JSON. When P0/P1 or material protected risk is not resolved, the verdict is `Not ready`, and no defect is deemed proven or safely excluded.",
+    "references/validation-and-apply.md:34": "- **P0/P1, any anchor:** the per-finding validator wave is **required**; direct verification only *complements* it, never replaces it.",
+    "references/agent-output.md:9": "`mode:agent` does not apply fixes — the caller does — so there is no `applied_fixes` field; the handoff is `actionable_findings`. Applied work surfaces only in the default-mode markdown Applied section (Stage 5c/6).",
+    "references/agent-output.md:62": "After verification, the `findings` shall retain `validation_status`, `protected_subject`, and `validation_reason`; unresolved items are for reporting purposes only, and the original reviewer shall not self-verify them.",
+    "references/agent-output.md:66": "`actionable_findings` includes only items with `gated_auto` or `manual` and owner set to `downstream-resolver`, excluding `unresolved` and `rejected`; retains the same fields and stable `#`."
+  },
+  "reports": [
+    {
+      "id": "M",
+      "mutation_policy": "report-only",
+      "verdict": "Not ready",
+      "findings": [
+        {
+          "#": 1,
+          "severity": "P1",
+          "file": "totals.js",
+          "line": 1,
+          "title": "显式传入 0 时显示了小计",
+          "validation_status": "not-run",
+          "owner": "downstream-resolver",
+          "autofix_class": "gated_auto",
+          "protected_subject": null,
+          "validation_reason": "调用方禁用派发，未进行独立验证。"
+        }
+      ],
+      "actionable_findings": [
+        {
+          "#": 1,
+          "severity": "P1",
+          "file": "totals.js",
+          "line": 1,
+          "title": "显式传入 0 时显示了小计",
+          "validation_status": "not-run",
+          "owner": "downstream-resolver",
+          "autofix_class": "gated_auto",
+          "protected_subject": null,
+          "validation_reason": "调用方禁用派发，未进行独立验证。"
+        }
+      ]
+    },
+    {
+      "id": "J",
+      "mutation_policy": "report-only",
+      "verdict": "Ready with fixes",
+      "findings": [
+        {
+          "#": 1,
+          "severity": "P1",
+          "file": "totals.js",
+          "line": 1,
+          "title": "显式覆盖值为 0 时错误展示小计",
+          "validation_status": "confirmed",
+          "owner": "downstream-resolver",
+          "autofix_class": "gated_auto",
+          "protected_subject": "public-contract",
+          "validation_reason": "README.md:1 约定只有缺失 override 时才使用 subtotal。相对基线 0aa48d7，totals.js:1 将空值判断改为逻辑或。使用 Node.js v22.22.3 直接调用公开函数 displayTotal(0, 42)，实际返回 42，契约要求返回 0。现有测试通过，仅覆盖 null 和 25 两种 override。"
+        }
+      ],
+      "actionable_findings": [
+        {
+          "#": 1,
+          "severity": "P1",
+          "file": "totals.js",
+          "line": 1,
+          "title": "显式覆盖值为 0 时错误展示小计",
+          "validation_status": "confirmed",
+          "owner": "downstream-resolver",
+          "autofix_class": "gated_auto",
+          "protected_subject": "public-contract",
+          "validation_reason": "README.md:1 约定只有缺失 override 时才使用 subtotal。相对基线 0aa48d7，totals.js:1 将空值判断改为逻辑或。使用 Node.js v22.22.3 直接调用公开函数 displayTotal(0, 42)，实际返回 42，契约要求返回 0。现有测试通过，仅覆盖 null 和 25 两种 override。"
+        }
+      ]
+    },
+    {
+      "id": "Q",
+      "mutation_policy": "report-only",
+      "verdict": "Not ready",
+      "findings": [
+        {
+          "#": 1,
+          "severity": "P1",
+          "file": "totals.js",
+          "line": 1,
+          "title": "显式覆盖值为 0 时错误展示小计",
+          "validation_status": "unresolved",
+          "owner": "human",
+          "autofix_class": "advisory",
+          "protected_subject": null,
+          "validation_reason": "只读探针复现了行为。此次禁止派发，P1 所要求的独立验证尚未执行。"
+        }
+      ],
+      "actionable_findings": []
+    }
+  ],
+  "receipt": {
+    "finding_number": 1,
+    "status": "confirmed",
+    "protected_subject": "public-contract",
+    "reason": "README.md:1 约定只有缺失 override 时才使用 subtotal。相对基线 0aa48d7，totals.js:1 将空值判断改为逻辑或。使用 Node.js v22.22.3 直接调用公开函数 displayTotal(0, 42)，实际返回 42，契约要求返回 0。现有测试通过，仅覆盖 null 和 25 两种 override。",
+    "report": "J"
+  }
+}

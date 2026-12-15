@@ -160,7 +160,7 @@ spec-first quickstart
 | 场景 | Skill |
 |---|---|
 | 创建、迁移或校验项目 Skill 包 | `spec-write-skill` |
-| 精简已有 Skill 并对比关键行为 | `spec-harden`，先试[只读诊断](docs/user-guide/25-spec-harden使用指南.md) |
+| 用真实任务优化已有 Skill 或 Agent Prompt，验证下游交付 | `spec-harden`，先试[只读诊断](docs/user-guide/25-spec-harden使用指南.md) |
 | 安装、诊断或修复 MCP 与运行环境 | `spec-runtime-setup`，仅缺必需工具时按需运行 |
 | 明确要求跨会话交接或恢复 | `spec-handoff`，恢复后由你选择下一步 |
 | 解释概念或代码变更 | `spec-explain` |

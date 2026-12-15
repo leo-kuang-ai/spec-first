@@ -125,7 +125,7 @@ using-spec-first（入口路由，可选）
 10. [研发侧需求澄清与计划准入流程](./22-PRD需求文档质量增强流程.md)
 11. [spec-prd 当前执行逻辑与流程图](./23-spec-prd当前执行逻辑.md)
 12. [公开入口与 Skill 目录](./24-公开入口与Skill目录.md)
-13. [用 spec-harden 精简已有 Skill](./25-spec-harden使用指南.md)
+13. [用 spec-harden 优化已有 Skill 和 Agent Prompt](./25-spec-harden使用指南.md)
 14. [常见问题](./04-常见问题.md)
 15. [最佳实践](./05-最佳实践.md)
 16. [三种开发模式](./08-三种开发模式.md)

@@ -21,6 +21,171 @@ const {
   applyFiles, verify, verifyWithoutReceipt, scanInProcess, singleFileFlow, repairedFlow, weakenFiles, weakenSpec, weakenBench,
 } = useHardenFixture();
 
+group('独立 Agent Prompt', () => {
+  const prompt = 'skills/foo/references/agents/report.md';
+  const source = 'Use [output](../output.md).';
+  const scanPrompt = (fx, file = prompt, ...flags) => cli(['scan', '--repo', fx.repo, '--prompt', file, '--json', ...flags]);
+
+  test('同一角色按整包为条件分支，直接调用时正文与一跳引用均计入，增长不能封存', () => {
+    const fx = buildFixture({ extraFiles: { [prompt]: source } });
+    expect(tierOf(runScan(fx).json, prompt)).toBe('tier3_conditional_branch');
+    const scan = scanPrompt(fx);
+    expect(scan.status).toBe(0);
+    expect(scan.json.scope.prompt_entry).toBe(prompt);
+    expect(scan.json.summary.active_hot_bytes).toBe(Buffer.byteLength(source));
+    expect(scan.json.external_entry_refs.map(ref => ref.path)).toEqual([OUT_REL]);
+    const baseline = saveReceipt(scan);
+    const files = { [prompt]: source + 'more' };
+    const bench = benchPatch(fx, files, { baseline });
+    expect(bench.status).toBe(0);
+    applyFiles(fx, files);
+    const preview = cli(['preflight', '--repo', fx.repo, '--baseline', baseline]);
+    const sealed = verify(fx, baseline, saveReceipt(bench), ['--ratchet']);
+    for (const result of [preview, sealed]) {
+      expect(result.json.hot_followed_byte_delta).toBe(4);
+      expect(hasCode(result, 'ratchet_hot_bloat')).toBe(true);
+    }
+  });
+
+  test('独立文本入口可精简封存，引用漂移拒绝启动', () => {
+    const file = 'prompts/weekly.txt';
+    const ref = 'docs/output.md';
+    const body = 'Read [output](../docs/output.md).';
+    const fx = buildFixture({ extraFiles: { [file]: body + ' repeat', [ref]: 'rules' } });
+    const baseline = saveReceipt(scanPrompt(fx, file));
+    const files = { [file]: body };
+    write(fx.at(ref), 'changed');
+    const drift = benchPatch(fx, files, { baseline });
+    expect(hasCode(drift, 'baseline_identity_mismatch')).toBe(true);
+    expect(probeLog(drift.env)).toHaveLength(0);
+    write(fx.at(ref), 'rules');
+    const bench = benchPatch(fx, files, { baseline });
+    expect(bench.status).toBe(0);
+    applyFiles(fx, files);
+    const sealed = verify(fx, baseline, saveReceipt(bench), ['--ratchet']);
+    expect(sealed.json).toMatchObject({ passed: true, receipt_verified: true, hot_followed_byte_delta: -7 });
+  });
+
+  test('同一文件的整包与独立调用口径不能互换，记录损坏不得静默降级', () => {
+    const fx = buildFixture({ extraFiles: { [prompt]: GUARD } });
+    const regular = saveReceipt(scanScope(fx, [prompt]));
+    const direct = saveReceipt(scanPrompt(fx));
+    const edit = { [prompt]: GUARD.slice(0, -1) };
+    const directBench = benchPatch(fx, edit, { baseline: direct });
+    applyFiles(fx, edit);
+    expect(hasCode(verify(fx, regular, saveReceipt(directBench)), 'baseline_manifest_mismatch')).toBe(true);
+    const damaged = readJson(direct);
+    writeJson(direct, { ...damaged, external_entry_refs: null });
+    expect(hasCode(verifyWithoutReceipt(fx, direct), 'baseline_invalid')).toBe(true);
+    delete damaged.scope.prompt_entry;
+    writeJson(direct, damaged);
+    expect(hasCode(verifyWithoutReceipt(fx, direct), 'baseline_invalid')).toBe(true);
+  });
+
+  test('仅改引用时探针仍从被调用角色开始，错指其他入口时零探针', () => {
+    const fx = buildFixture({ extraFiles: { [prompt]: source } });
+    const baseline = saveReceipt(scanPrompt(fx));
+    const files = { [OUT_REL]: 'shorter' };
+    const run = benchPatch(fx, files, { baseline, spec: { need: [source] } });
+    expect(run.status).toBe(0);
+    expect(run.json.probe_target_rel).toBe(prompt);
+    const wrong = benchPatch(fx, files, { baseline, extra: ['--target-rel', ENTRY_REL] });
+    expect(hasCode(wrong, 'prompt_target_mismatch')).toBe(true);
+    expect(probeLog(wrong.env)).toHaveLength(0);
+    const unrelated = benchPatch(fx, { 'other.md': 'unrelated' }, { baseline });
+    expect(hasCode(unrelated, 'prompt_target_mismatch')).toBe(true);
+    expect(probeLog(unrelated.env)).toHaveLength(0);
+    applyFiles(fx, files);
+    const sealed = verify(fx, baseline, saveReceipt(run), ['--ratchet']);
+    expect(sealed.json.hot_followed_byte_delta).toBe(Buffer.byteLength(files[OUT_REL]) - Buffer.byteLength(fx.example));
+    expect(sealed.json.passed).toBe(true);
+  });
+
+  test('无效目标不得回退为全仓扫描或零开销', () => {
+    const fx = buildFixture({ extraFiles: { [prompt]: source, 'blank.txt': '  ', 'binary.md': Buffer.from([0, 1]), '.agents/skills/foo/SKILL.md': source } });
+    fs.symlinkSync(fx.at(prompt), fx.at('alias.md'));
+    for (const file of ['', 'absent.md', 'blank.txt', 'binary.md', 'alias.md', 'skills/foo', '../outside.md', '.agents/skills/foo/SKILL.md']) {
+      expect({ file, status: scanPrompt(fx, file).status }).toEqual({ file, status: 2 });
+    }
+    expect(scanPrompt(fx, prompt, ...SCOPE).status).toBe(2);
+    expect(scanPrompt(fx, prompt, '--prompt', ENTRY_REL).status).toBe(2);
+    expect(scanPrompt(fx, prompt, '--routes', fx.yaml).status).toBe(2);
+    write(fx.at(prompt), '[runtime](../../../../.agents/skills/foo/SKILL.md)');
+    expect(hasCode(scanPrompt(fx), 'generated_input_excluded')).toBe(true);
+  });
+});
+
+group('候选预检', () => {
+  const preview = (fx, base, ...flags) => cli(['preflight', '--repo', fx.repo, '--baseline', base.path, ...flags, '--json']);
+
+  test('收缩候选通过静态预检，仍须独立收据才能封存', () => {
+    const fx = buildFixture();
+    const base = saveBaseline(fx);
+    const candidate = goodCut(fx.entry);
+    applyFiles(fx, { [ENTRY_REL]: candidate });
+    const result = preview(fx, base);
+    expect(result.status).toBe(0);
+    expect(result.json).toMatchObject({ mode: 'preflight', static_ok: true, changed_files: [ENTRY_REL], errors: [] });
+    expect(result.json).not.toHaveProperty('passed');
+    expect(result.json).not.toHaveProperty('receipt_verified');
+    expect(result.json.hot_followed_byte_delta).toBe(Buffer.byteLength(candidate) - Buffer.byteLength(fx.entry));
+    expect(hasCode(verifyWithoutReceipt(fx, base.path), 'bench_receipt_missing')).toBe(true);
+    expect(hasCode(preview(fx, base, '--target', '100', '--enforce-target'), 'target_not_met')).toBe(true);
+    expect(fs.readFileSync(fx.skill, 'utf8')).toBe(candidate);
+  });
+
+  test('新链接范围外文档的增长与正式封存计量一致', () => {
+    const fx = buildFixture({ extraFiles: { 'docs/large.md': 'Example '.repeat(1000) } });
+    const base = saveBaseline(fx);
+    const files = { [ENTRY_REL]: `${goodCut(fx.entry)}\n[Examples](../../docs/large.md)\n` };
+    const bench = benchPatch(fx, files, { baseline: base.path });
+    applyFiles(fx, files);
+    const result = preview(fx, base);
+    const seal = verify(fx, base.path, saveReceipt(bench), ['--ratchet']);
+    expect(result.status).toBe(1);
+    expect(result.json.static_ok).toBe(false);
+    for (const run of [result, seal]) expect(hasCode(run, 'ratchet_hot_bloat')).toBe(true);
+    for (const field of ['hot_followed_byte_delta', 'hot_followed_est_tokens_delta', 'tier_changes']) {
+      expect(result.json[field]).toEqual(seal.json[field]);
+    }
+  });
+
+  test('百分比衡量缩减量，未指定下限时允许零变化且不虚报节省', () => {
+    const fx = buildFixture();
+    const base = saveBaseline(fx);
+    expect(preview(fx, base).json).toMatchObject({
+      static_ok: true, target_ratio_pct: 70, meets_target: false,
+      hot_followed_byte_delta: 0, hot_followed_est_tokens_delta: 0,
+    });
+    const files = { [ENTRY_REL]: goodCut(fx.entry) };
+    const bench = benchPatch(fx, files, { baseline: base.path });
+    const receipt = saveReceipt(bench);
+    applyFiles(fx, files);
+    const ratio = preview(fx, base).json.hot_compression_ratio_pct;
+    expect(ratio).toBeGreaterThan(0);
+    expect(ratio).toBeLessThan(99);
+    for (const minimum of [ratio, ratio + 1]) {
+      const flags = ['--target', String(minimum), '--enforce-target'];
+      const result = preview(fx, base, ...flags);
+      const seal = verify(fx, base.path, receipt, ['--ratchet', ...flags]);
+      expect(result.status).toBe(minimum === ratio ? 0 : 1);
+      expect(seal.status).toBe(result.status);
+      expect(seal.json.meets_target).toBe(minimum === ratio);
+    }
+  });
+
+  test('拒绝缺失输入、隐式硬目标和可能混淆候选或放宽封存的参数', () => {
+    const fx = buildFixture();
+    const base = saveBaseline(fx);
+    expect(cli(['preflight', '--repo', fx.repo]).status).toBe(2);
+    expect(cli(['preflight', '--baseline', base.path]).status).toBe(2);
+    for (const flag of ['--enforce-target', '--bench-receipt', '--allow-pass-regression', '--ratchet-on', '--cand-dir']) {
+      expect(preview(fx, base, flag, 'other').status).toBe(2);
+    }
+    expect(preview(fx, base, '--enforce-target').status).toBe(2);
+  });
+});
+
 // ---------- U1 ----------
 
 group('U1 夹具健全性与套件护栏', () => {
@@ -2096,7 +2261,7 @@ group('U8 结构化拒绝与探针归因', () => {
 // ---------- U9 文档一致性 ----------
 
 group('U9 文档一致性', () => {
-  test('S1【护栏】usage 头列出的参数恰好是 parseArgs 认识的参数，五个命令都在', () => {
+  test('S1【护栏】usage 头列出的参数恰好是 parseArgs 认识的参数，所有命令都在', () => {
     const source = fs.readFileSync(SCRIPT, 'utf8');
     const header = source.slice(0, source.indexOf("'use strict';"));
     const usage = header.slice(header.indexOf('Usage ('));
@@ -2104,7 +2269,7 @@ group('U9 文档一致性', () => {
     const parsed = [...new Set([...source.matchAll(/a === '(--[a-z-]+)'/g)].map((m) => m[1]))].sort();
     expect(parsed.length).toBeGreaterThan(0);
     expect(documented).toEqual(parsed);
-    for (const cmd of ['scan', 'verify --tier 0', 'bench', 'bisect', 'audit-gen']) {
+    for (const cmd of ['scan', 'preflight', 'verify --tier 0', 'bench', 'bisect', 'audit-gen']) {
       expect(usage.includes(`harden-ir.cjs" ${cmd}`)).toBe(true);
     }
   });

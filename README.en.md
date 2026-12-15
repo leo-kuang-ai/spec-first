@@ -163,7 +163,7 @@ Choose the result you want. If you only need a recommendation, ask `using-spec-f
 | Task | Skill |
 |---|---|
 | Create, migrate, or validate a project Skill package | `spec-write-skill` |
-| Trim an existing Skill and check covered behavior | `spec-harden` with a [read-only first pass (Chinese)](docs/user-guide/25-spec-harden使用指南.md) |
+| Optimize an existing Skill or agent prompt on real tasks and verify downstream results | `spec-harden` with a [read-only first pass (Chinese)](docs/user-guide/25-spec-harden使用指南.md) |
 | Install, diagnose, or repair MCP servers and runtime tools | `spec-runtime-setup` (on demand when a required tool is missing) |
 | Explicitly hand off or resume a session | `spec-handoff` lets you choose the next step after resuming |
 | Explain a concept or change | `spec-explain` |

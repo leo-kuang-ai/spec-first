@@ -1,57 +1,36 @@
 ---
 name: spec-harden
-description: "Compress and refactor other agent-facing skills or prompts with A/B probe verification, and sink repeat mistakes into code. Use spec-write-skill to create skills, skill-upper for evals, darwin-skill for prompt search, spec-debug for fixes, or spec-work for delivery."
+description: "Optimize an existing Skill or agent prompt against real tasks. Diagnose behavior, streamline context, or refactor with regression probes. Use for a read-only improvement plan or verified changes to existing source. Route new packages and bug fixes to their owners."
 argument-hint: "[mode:plan | mode:apply | audit-gen] [target:<pct>] [scope:<paths> | mistake:<class>]"
 ---
 
 <!-- Adapted from backnotprop/pstack@f9979ee under MIT License. See co-located THIRD_PARTY_NOTICES.md. -->
 
-# Harden & Prune (`spec-harden` v6.7)
+# Optimize an existing Skill or agent prompt
 
-Shrink **Active Context Tokens** (`tier1_entry` + `tier2_hot_ref`) and remove over-scaffolding for frontier models while preserving covered behavior. Set `HARDEN_IR` to `<this-skill-dir>/scripts/harden-ir.cjs` (`$SKILL_DIR/scripts/harden-ir.cjs` when injected); its header lists all flags. Commands emit JSON with exit codes `0` (pass), `1` (verification failure), and `2` (rejected input).
+Start with one real task, its consumer and authorized source. Compare what reached the consumer with what they needed. Protect routing, first-pass fields, private facts, authorization, evidence and handoffs. Prefer correct completion, then fewer reads, retries and maintenance sites.
 
-## Modes and Decision Boundaries
+## Scope
 
-- **`mode:plan` *(default, read-only)***: Make zero edits. Report the `scan` radar, the `[CODE]`/`[EVAL]`/`[BLIND]` invariant map, concrete probe commands, and projected savings to stdout (never into the target directory), then wait for approval. A compact file (`<= 3 KB`) is a hint to skip it, not a reason to stop.
-- **`mode:apply`**: Execute in strict order:
-  1. Run `scan --json > <baseline.json>` while the working tree holds the original.
-  2. Stage `--orig` and the candidate outside the working tree; leave the working tree on the original until the probe verdict is in.
-  3. Read [Verification & Sealing Contract](references/verification-and-sealing.md), then run `bench` with `--baseline` (and targeted repair or `bisect` on failure).
-  4. Apply only an accepted candidate or verified repair; stop on failure or rejection.
-  5. Seal with `verify --tier 0 --baseline <baseline.json> --bench-receipt <receipt.json> --ratchet --json`, then run the target project's lint, typecheck, and tests.
-- **`audit-gen`**: Run `node "$HARDEN_IR" audit-gen` to count all anchored (`<!-- HIGH_LEVERAGE_ANCHOR -->`) or large (`>= 8 KiB`) files and list up to 25 (anchors first, then size). When a routes contract exists, correlate the queue with `scan --routes` and observed failures rather than size alone. A bare-model pass (`skill-up run --baseline`, `without_skill`) only suggests retirement; require a counterexample pair before cutting.
-- **Proceed autonomously:** Once `mode:apply` is authorized, drive the full loop through sealing and project checks without pausing mid-flow.
-- **Zero-edit outcome:** Retaining the original unchanged when evidence does not justify cutting is a valid completed audit.
-- **Pause and ask only when:** (1) `mode:plan` awaits approval, (2) `skill-up` is unavailable and needs fallback confirmation, or (3) any `--allow-*` escape hatch is needed (requires counterexample review).
-- **Hard exits (non-overridable):** Never edit generated runtime mirrors (`.claude/`, `.codex/`, `.cursor/`, `.agents/`, `.kiro/`, `.qoder/`, `.opencode/`, `.zcode/`, `.pi/`). Never delete a guardrail without reading its enforcing code and test. Creating a `git commit` requires separate approval.
-- **Must not infer:** Limit equivalence claims to passing independent probes. Report functional pass, top verdict (for example `verified_equivalent`), runtime cost efficiency (`context_efficiency`, distinct from static bytes), and adoption decision separately. Never treat repeated checks of one generated artifact as multiple independent model runs.
+- `mode:plan` (default) is read-only. In chat give evidence, a change or `no-change`, expected benefit, budget fit, a counterexample and next check. Respect supplied-material limits. Mark unknowns. Give commands on request.
+- `mode:apply` carries authorized local edits through verification and delivery. Use available equivalents. Pause only affected actions for missing critical inputs or authority, including dispatch, spend, external writes, commits, release or exceptions. Never edit generated mirrors.
+- `audit-gen` lists anchored or large files. Rank by observed failures, impact and frequency. Include relevant small files. A bare-model pass suggests a retest.
 
-## Four Must-Keep Classes and Coverage Gate
+Set `HARDEN_IR` to `<this-skill-dir>/scripts/harden-ir.cjs`. In `mode:plan`, omit `--json` (summary only): `node "$HARDEN_IR" scan --repo <dir> --scope <paths>` (comma-separated, add `--routes <contract.json>` when available). For one direct agent replace `--scope <paths>` and routes with `--prompt <repo-relative-file>`, and inspect its caller and return contract. Run `audit-gen` with package scope.
 
-Protect these four classes unless backed by inspected `[CODE]` or executable `[EVAL]`:
+## Decide what to change
 
-1. **Trigger and routing:** frontmatter `description`, activation conditions, explicit routing exclusions.
-2. **Output contracts:** required fields, JSON/frontmatter schemas, and downstream-consumed routing fields, queues, or anchors.
-3. **Boundaries and gates:** authorization scope, read-only limits, real blockers and stop conditions, `honest-closeout`, redaction, source/runtime boundary, and real-anchor stamping.
-4. **Private facts:** internal flags and tokens (for example `mode:agent`, `type: task-pack`) and local paths.
+Trace the decision from trigger to consumed artifact. Check current behavior and a nearby valid case. Keep historical failures as regressions. If already correct, seek a separate measured opportunity or retain it. For missing evidence propose the smallest discriminating probe.
 
-Tag high-risk invariants before cutting:
+- Delete decision-neutral repetition. Merge rules at their owner. Replace prescribed steps with outcomes and real stop conditions. Move rare guidance behind a one-hop trigger and count extra retrieval.
+- Move recurring deterministic errors to schema or lint with red/green tests. Keep semantic judgment and first-pass facts. Rewrite before adding. Add only facts whose absence explains a reproduced failure.
+- `[CODE]` needs enforcing code and tests. `[EVAL]` needs an independent probe run rejecting a bad variant and accepting a close positive. Protect untested `[BLIND]` behavior from deletion.
 
-- **`[CODE]`**: After reading the enforcing code and tests, delete post-hoc validation or error-branch prose; keep first-pass generation contracts (required fields, enums, triggers) unless the validator emits self-correcting schema hints.
-- **`[EVAL]`**: Verify with an independent probe that fails on a known-bad mutation; prefer `expect` -> `rule_based`/`script` -> independent `agent_judge` plus a nearby counterexample.
-- **`[BLIND]`**: Forbid blind deletion. Synthesize a minimal probe first, or apply lossless syntax tightening only.
+## Deliver
+Fix the goal and project budget before drafting. Compare hot bytes and estimated tokens including linked files. If either grows, rework or keep the original. Without tools flag uncertain fit. Report percentage gaps only for explicit targets. CLI default 70% is informational.
 
-## Workflow
+For execution, routes, commands or exceptions read [Verification and sealing](references/verification-and-sealing.md). Stay read-only if unavailable. Save the full original `scan --json` outside the tree. Stage there and run `preflight` before costly probes. Protect working behavior with `bench`. Test predeclared failures separately on both versions. Require all checks on the same candidate. Recheck after repair.
 
-1. **Scan (zero LLM tokens):** Run `node "$HARDEN_IR" scan --repo <dir> --scope <p1,p2> [--routes <contract.json>] --json > <baseline.json>`. Default scope is `AGENTS.md`, `CLAUDE.md`, and `skills` (`--preset generic` adds `.cursor/rules`). Without `--json`, inventories (`files`, `code_files`, `ruler_hashes`) are counts only and unusable as baselines (`baseline_invalid`). Prioritize `tier1_entry` + `tier2_hot_ref`, `code_shadow_candidates_top10`, and `sibling_clusters_top10`. Check `external_entry_refs` (outside scope), `entry_non_file_links` (existing non-regular targets), and `unreadable_inputs`.
-2. **Compress (Frontier-Model Transforms):** Cut only when there is an observable benefit hypothesis (observed misjudgment, duplicate read, or non-decision-changing prose) and a protecting probe.
-   - **Code-Shadow -> CLI Contract Pointer:** Remove post-hoc validation prose restating local scripts; keep the command, first-pass generation fields, and semantic failure boundaries.
-   - **Sibling Boilerplate & Generic Tutorials -> Base + Delta / Drop:** Pull shared persona or template sections into one base plus delta cards; drop generic debugging or style tutorials that frontier models handle natively.
-   - **Procedural `How` & Legacy Over-Defensiveness -> Declarative `What` + Calibrated Stops:** Replace step-by-step recipes, blanket style warnings, and legacy defensive rules that constrain or prematurely halt frontier models with target deliverables, decision boundaries, and fail-closed exits.
-   - **Cold-Path Templates/Examples -> Renderer or Contextual Lazy Pointer:** Offload bulky templates to a renderer or move low-frequency branches behind an observable trigger; keep references one-hop reachable and check that extra retrieval does not erase savings.
-   - **Recurring Mistakes -> Code-Before-Cut:** Sink verified repeat deterministic defects into schema or lint checks (incremental ratchet; inline exceptions require concrete `reason=...`, `expires=<YYYY-MM-DD>`, `approved-by=...`) plus red/green tests, then delete the prose.
-3. **Verify, Repair, and Seal:** Read [Verification & Sealing Contract](references/verification-and-sealing.md) whenever planning concrete `bench`/`skill-up` probe commands, using `--routes`, running `bench`, `bisect`, or `verify`, handling `--cand-dir`, ruler edits, non-zero exit codes, or requesting any `--allow-*` escape hatch.
-4. **Closeout and Done Criteria:**
-   - Record `verification-run-summary` and `honest-closeout`. Report covered probe pass counts, top verdict, measured `context_efficiency` with coverage (mark runtime cost unknown when only static bytes exist), every `degraded` entry, all `tier_changes` from the JSON output, and `[BLIND]` scope.
-   - Report gaps only against **explicit user targets** (remaining gap, protected must-keep clauses, and feasible next probe). CLI `--target` defaults to `70` for reporting and does not fail `verify` unless `--enforce-target` is passed; never treat `meets_target: false` without an explicit user target as a mandate to keep cutting. Stop unless another cut has a measurable benefit and a protecting probe, and never drop must-keep clauses to hit a numeric target.
-   - **Done when (`mode:apply`):** `verify --tier 0 --baseline <baseline.json> --bench-receipt <receipt.json> --ratchet --json` exits `0`, closeout is reported honestly, and target project lint, typecheck, and tests pass.
+Rehearse sealing in the copy. Check concurrent edits before applying. Run `verify --tier 0 --baseline ... --bench-receipt ... --ratchet --json` on delivery and run project checks. On failure restore only this run's still-matching changes. Preserve conflicts and recovery evidence.
+
+Report probe counts, quality, verdict, `tier_changes`, `degraded`, blind spots, measured `context_efficiency` and adoption separately. Missing cost blocks a required cost claim. A justified `no-change` completes an audit. Keep unmet goals open. Claim delivery only with matching evidence and successful sealing and checks.

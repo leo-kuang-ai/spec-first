@@ -23,12 +23,15 @@
  *   {"input_tokens": <n>, "turns": <n>}). Probe exit 0 means pass.
  *
  * Usage (each command lists only the options it reads; defaults in brackets):
- *   node "$SKILL_DIR/scripts/harden-ir.cjs" scan [--repo <dir>] [--scope <p1,p2>] [--preset spec-first|generic] [--routes <contract.json>] [--json]
+ *   node "$SKILL_DIR/scripts/harden-ir.cjs" scan [--repo <dir>] [--scope <p1,p2> | --prompt <file>] [--preset spec-first|generic] [--routes <contract.json>] [--json]
+ *     --prompt 指定本次直接加载的仓库相对路径（.md、.mdc、.txt），独立于整包路线，基线会记录该口径。
  *     Radar over the scope. --json keeps the full inventories (files, code_files, ruler_hashes).
  *     external_entry_refs, entry_non_file_links and unreadable_inputs are listed in full. Directory
  *     links are not expanded. Outside-repository references are path-only (outside_repo); they
  *     contribute no content, bytes or tokens to the inventory or the followed hot measure.
  *     --routes applies a routes contract (routes.<skill>.<route>: must_read / on_demand); scan only.
+ *   node "$SKILL_DIR/scripts/harden-ir.cjs" preflight --repo <candidate-copy> --baseline <scan.json> [--target <pct>] [--enforce-target] [--json]
+ *     Check the full staged tree with the hot ratchet before probes. static_ok covers structural checks only.
  *   node "$SKILL_DIR/scripts/harden-ir.cjs" verify --tier 0 [--repo <dir>] [--baseline <scan.json>] [--bench-receipt <bench.json>] [--scope <p1,p2>] [--preset spec-first|generic] [--target <70>] [--enforce-target] [--ratchet] [--ratchet-on hot|total|both] [--allow-modified-ruler] [--allow-baseline-ruler-failure] [--allow-pass-regression]
  *     Without --baseline: static checks only. With it: the working tree is compared against the
  *     baseline, and every change must be covered by the bench or bisect receipt in --bench-receipt,
@@ -105,19 +108,21 @@ function isGeneratedPath(rel, isDir = null) {
 }
 
 // 显式路径既看声明的路径，也看现有链接在仓库内解析到的路径；文件读失败仍由各调用方上报。
-function isGeneratedInput(repoRoot, full, expectedDir = null) {
+function isGeneratedInput(repoRoot, full, expectedDir = null, excludeDirs = null) {
   const rel = toPosix(path.relative(repoRoot, full));
+  const excluded = (name, isDir) => isGeneratedPath(name, isDir)
+    || (excludeDirs !== null && name.split('/').some(part => excludeDirs.has(part)));
   try {
     const real = fs.realpathSync(full);
     const isDir = fs.statSync(real).isDirectory();
-    return isGeneratedPath(rel, expectedDir ?? isDir) || isGeneratedPath(toPosix(path.relative(fs.realpathSync(repoRoot), real)), isDir);
+    return excluded(rel, expectedDir ?? isDir) || excluded(toPosix(path.relative(fs.realpathSync(repoRoot), real)), isDir);
   } catch {
-    return isGeneratedPath(rel, expectedDir);
+    return excluded(rel, expectedDir);
   }
 }
 
 function assertNotGeneratedInput(repoRoot, full, source) {
-  if (isGeneratedInput(repoRoot, full)) {
+  if (isGeneratedInput(repoRoot, full, null, ALWAYS_EXCLUDE_DIRS)) {
     const rel = toPosix(path.relative(repoRoot, full));
     throw new RejectedError(`generated_input_excluded: ${source} names "${rel}", which is excluded from the probe workspace; use a source path instead`);
   }
@@ -764,9 +769,9 @@ function loadRoutesContract(contractPath, repoRoot) {
 }
 
 // routesContract 是 loadRoutesContract 的成功结果（归一后的声明，加上来源路径与哈希），没给合同时为 null
-function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract = null, contentOverrides = null }) {
+function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract = null, contentOverrides = null, promptEntry = '', inventoryOnly = false }) {
   const t0 = Date.now();
-  const normalizedScope = normalizeScopePaths(repoRoot, scopePaths);
+  const normalizedScope = normalizeScopePaths(repoRoot, promptEntry ? [promptEntry] : scopePaths);
   // 读不了的目录与文件：不静默跳过，列出来让封存拒绝
   const absRoot = path.resolve(repoRoot);
   const unreadable = new Map();
@@ -778,7 +783,21 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
     try { return { ok: true, buffer: fs.readFileSync(absPath) }; }
     catch (err) { noteUnreadable(absPath, err); return { ok: false }; }
   };
-  const mdFiles = collectCanonicalMarkdown(repoRoot, normalizedScope, preset, noteUnreadable);
+  // 单独调用时，角色正文就是本次入口。整包扫描的按需分级仍由原有路线决定。
+  let mdFiles;
+  if (promptEntry) {
+    if (promptEntry !== normalizedScope[0] || routesContract) {
+      throw new RejectedError('invalid_prompt_entry: use one canonical repository-relative path without a routes contract');
+    }
+    const full = safeResolveInside(absRoot, promptEntry);
+    assertNotGeneratedInput(absRoot, full, '--prompt');
+    if (!/\.(?:md|mdc|txt)$/i.test(promptEntry) || findSymlinkInPath(absRoot, promptEntry) || !isRegularFile(full)) {
+      throw new RejectedError(`invalid_prompt_entry: expected a regular in-repository .md, .mdc or .txt source file: ${promptEntry}`);
+    }
+    mdFiles = [full];
+  } else {
+    mdFiles = collectCanonicalMarkdown(repoRoot, normalizedScope, preset, noteUnreadable);
+  }
   const mdContents = new Map();
   const inputBuffers = new Map();
   const incomingRefs = new Map();
@@ -803,8 +822,12 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
     const rel = toPosix(path.relative(repoRoot, full));
     // 给了替代内容的文件不读磁盘：A 臂身份复核时，目标文件读的是 --orig，工作树里那一份可能已经是候选
     const rf = contentOverrides && contentOverrides.has(rel) ? { ok: true, buffer: Buffer.from(contentOverrides.get(rel), 'utf8') } : readInput(full);
+    if (!rf.ok && promptEntry) throw new RejectedError(`invalid_prompt_entry: cannot read ${rel}`);
     if (!rf.ok) continue;
     const content = rf.buffer.toString('utf8');
+    if (promptEntry && (!content.trim() || rf.buffer.includes(0) || !Buffer.from(content).equals(rf.buffer))) {
+      throw new RejectedError(`invalid_prompt_entry: expected nonempty UTF-8 text: ${rel}`);
+    }
     const bytes = rf.buffer.length;
     const lines = content.split(/\r?\n/).length;
     const estTokens = estimateTokens(content);
@@ -825,7 +848,7 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
     perSkill[group].bytes += bytes;
     perSkill[group].lines += lines;
 
-    const isEntry = path.basename(rel) === 'SKILL.md' || group === '<root>';
+    const isEntry = rel === promptEntry || path.basename(rel) === 'SKILL.md' || group === '<root>';
     const { refs, hotLinks, broken, directives } = extractMarkdownRefs(content, full, repoRoot);
     for (const r of refs) {
       if (!incomingRefs.has(r)) incomingRefs.set(r, []);
@@ -885,7 +908,7 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
   const repoEntryLinked = new Set(entryLinkedSet);
   const slugs = new Set();
   const dirPrefixes = new Set();
-  const allRepoMd = normalizedScope.length > 0 ? collectCanonicalMarkdown(repoRoot, [], preset) : mdFiles;
+  const allRepoMd = normalizedScope.length > 0 && !promptEntry ? collectCanonicalMarkdown(repoRoot, [], preset) : mdFiles;
   for (const full of allRepoMd) {
     const rel = toPosix(path.relative(repoRoot, full));
     let txt = mdContents.get(rel);
@@ -965,7 +988,7 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
   const externalProtected = [];
   const codeShadow = [];
   const runtimeTopology = {
-    heuristic_basis: routesContract ? 'declared_routes_with_link_graph_fallback' : 'static_link_graph_estimate',
+    heuristic_basis: promptEntry ? 'prompt_entry' : (routesContract ? 'declared_routes_with_link_graph_fallback' : 'static_link_graph_estimate'),
     tier1_entry: { files: 0, bytes: 0, est_tokens: 0 },
     tier2_hot_ref: { files: 0, bytes: 0, est_tokens: 0 },
     tier3_conditional_branch: { files: 0, bytes: 0, est_tokens: 0 },
@@ -988,16 +1011,16 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
     const stem = bn.replace(/\.md$/, '');
     const declared = routesContract ? declaredRole(entry.path) : null;
     const entryLinked = repoEntryLinked.has(entry.path);
-    const tier = classifyRuntimeTier(entry.path, entryLinked, declared);
+    const tier = entry.path === promptEntry ? 'tier1_entry' : classifyRuntimeTier(entry.path, entryLinked, declared);
     entry.runtime_tier = tier;
-    entry.tier_basis = declared ? 'declared_routes' : 'link_graph';
+    entry.tier_basis = promptEntry ? 'prompt_entry' : (declared ? 'declared_routes' : 'link_graph');
     // 链接图的事实，与冷热分级分开记：封存据此发现「声明为按需、却被入口新引用」的文件
     entry.entry_linked = entryLinked;
     runtimeTopology[tier].files += 1;
     runtimeTopology[tier].bytes += entry.bytes;
     runtimeTopology[tier].est_tokens += entry.est_tokens;
 
-    const isRootOrEntry = entry.skill === '<root>' || bn === 'SKILL.md' || entry.path.startsWith('skills/_shared/');
+    const isRootOrEntry = entry.path === promptEntry || entry.skill === '<root>' || bn === 'SKILL.md' || entry.path.startsWith('skills/_shared/');
     if (!isRootOrEntry && !declared && (incomingRefs.get(entry.path) || []).length === 0) {
       const repoRefs = repoIncomingRefs.get(entry.path) || [];
       if (repoRefs.length > 0) externalProtected.push({ path: entry.path, referenced_by: [...new Set(repoRefs)].slice(0, 6) });
@@ -1073,19 +1096,27 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
   // 基线记下范围内自动发现的标尺哈希：bench/bisect 据此绑定 A 臂标尺身份，封存据此独立复核。
   const skillRoots = normalizedScope.length > 0 && sourceScope.length === 0 ? [] : skillRootsInScope(repoRoot, sourceScope);
   const rulerHashes = hashRulerPaths(repoRoot, [], { skillRoots, onError: noteUnreadable });
+  const evalSuites = inventoryOnly ? undefined : inspectEvalSuites(repoRoot, skillsInScope, perSkill).slice(0, 15);
+  // 整包题数无法说明本次被调用角色的覆盖程度，保留清单供查题。
+  if (promptEntry && evalSuites) {
+    for (const suite of evalSuites) {
+      suite.eval_to_file_ratio = null;
+      suite.blind_spot_risk = 'unassessed';
+    }
+  }
 
   return {
     schema_version: SCHEMA_VERSION,
     mode: 'scan',
-    scope: { normalized_paths: normalizedScope, is_default: normalizedScope.length === 0, preset },
+    scope: { normalized_paths: normalizedScope, is_default: normalizedScope.length === 0, preset, ...(promptEntry && { prompt_entry: promptEntry }) },
     // 冷热口径：没给路线合同时是链接图；给了则逐个 Skill 记录该 Skill 是否按声明分级
     tier_basis: routesContract
       ? Object.fromEntries(skillsInScope.filter((s) => s !== '<root>').sort().map((s) => [s, routesContract.routes[s] ? 'declared_routes' : 'link_graph']))
-      : 'link_graph',
+      : (promptEntry ? 'prompt_entry' : 'link_graph'),
     routes_source: routesContract ? routesContract.source : null,
     elapsed_ms: Date.now() - t0,
     manifest_rule: MANIFEST_RULE,
-    toolchain: detectSkillUpCli(),
+    toolchain: inventoryOnly ? undefined : detectSkillUpCli(),
     summary: {
       total_files: mdFiles.length,
       total_lines: totalLines,
@@ -1111,13 +1142,13 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
     code_shadow_candidates_top10: codeShadow.sort((a, b) => b.bytes - a.bytes).slice(0, 10),
     sibling_clusters_top10: siblingBoilerplate.slice(0, 10),
     duplicates_top10: duplicates.slice(0, 10),
-    eval_suite_inventory: inspectEvalSuites(repoRoot, skillsInScope, perSkill).slice(0, 15),
+    eval_suite_inventory: evalSuites,
     true_orphans_top15: trueOrphans.sort((a, b) => b.bytes - a.bytes).slice(0, 15),
     external_consumer_protected: externalProtected.slice(0, 15),
     anchors: anchorInventory,
     broken_links: allBrokenLinks.slice(0, 20),
     exceptions: { expired: [...codeExpired, ...mdExpired], malformed: [...codeMalformed, ...mdMalformed] },
-    rule_maturity: loadRuleMaturity(repoRoot),
+    rule_maturity: inventoryOnly ? undefined : loadRuleMaturity(repoRoot),
     warnings: scanWarnings,
     unreadable_inputs: [...unreadable].sort(([a], [b]) => a.localeCompare(b)).map(([p, error]) => ({ path: p, error })),
     dangling_directives: danglingDirectives,
@@ -1129,7 +1160,11 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
   };
 }
 
-function runVerifyTier0({
+function runVerifyTier0(options) {
+  return checkTree(options, false);
+}
+
+function checkTree({
   repoRoot,
   baselinePath,
   benchReceiptPath = '',
@@ -1142,15 +1177,22 @@ function runVerifyTier0({
   ratchetOn = 'hot',
   enforceTarget = false,
   preset,
-}) {
+}, preflight) {
   const errors = [];
   const warnings = [];
   // 生效并被接受的放行开关：通过的结论建立在降级之上时如实列出，下游引用结论时原样带上
   const degraded = [];
   // 短路拒绝：只带这一条原因返回，不再继续后面的门
-  const reject = (exitCode, errs) => ({ exitCode, output: { schema_version: SCHEMA_VERSION, mode: 'verify-tier0', passed: false, errors: errs, warnings } });
+  const reject = (exitCode, errs) => ({
+    exitCode,
+    output: {
+      schema_version: SCHEMA_VERSION,
+      ...(preflight ? { mode: 'preflight', static_ok: false } : { mode: 'verify-tier0', passed: false }),
+      errors: errs, warnings,
+    },
+  });
   if (!fs.existsSync(repoRoot) || !fs.statSync(repoRoot).isDirectory()) {
-    return { exitCode: 2, output: { schema_version: SCHEMA_VERSION, mode: 'verify-tier0', passed: false, errors: [`repo_not_found: ${repoRoot}`] } };
+    return reject(2, [`repo_not_found: ${repoRoot}`]);
   }
   if (ratchet && !baselinePath) warnings.push('ratchet_without_baseline: --ratchet has no effect without --baseline');
   let effectiveScope = normalizeScopePaths(repoRoot, scopePaths);
@@ -1209,7 +1251,10 @@ function runVerifyTier0({
   }
 
   let current;
-  try { current = runScan({ repoRoot, scopePaths: effectiveScope, preset: effectivePreset, routesContract }); }
+  try {
+    current = runScan({ repoRoot, scopePaths: effectiveScope, preset: effectivePreset, routesContract,
+      promptEntry: base?.scope?.prompt_entry, inventoryOnly: true });
+  }
   catch (err) {
     if (err instanceof RejectedError) return reject(2, [err.message]);
     throw err;
@@ -1405,6 +1450,22 @@ function runVerifyTier0({
 
     if (disappearedFiles.length > 0) warnings.push(`disappeared_baseline_files (${disappearedFiles.length}): ${disappearedFiles.slice(0, 6).join(', ')}`);
     if (enforceTarget && meetsTarget === false) errors.push(`target_not_met: ${primaryRatio}% < ${targetRatio}%`);
+  }
+
+  // 预检与封存共用同一口径。预检没有收据，也不能产生封存通过信号。
+  if (preflight) {
+    return {
+      exitCode: errors.length ? 1 : 0,
+      output: {
+        schema_version: SCHEMA_VERSION, mode: 'preflight', static_ok: errors.length === 0,
+        changed_files: changedOrAddedFiles, disappeared_files: disappearedFiles,
+        hot_followed_byte_delta: hotFollowedByteDelta,
+        hot_followed_est_tokens_delta: hotFollowedTokenDelta,
+        hot_compression_ratio_pct: hotCompressionRatioPct,
+        target_ratio_pct: targetRatio, meets_target: meetsTarget,
+        tier_changes: tierChanges, degraded, errors, warnings,
+      },
+    };
   }
 
   // 收据覆盖到的路径：交付文件、删除清单、带候选哈希的标尺。没带收据时三个集合都是空的
@@ -2298,6 +2359,15 @@ function readBaselineDoc(baselinePath) {
   for (const key of ['files', 'code_files']) {
     if (!Array.isArray(base[key])) return { ok: false, error: `baseline_invalid: "${key}" in baseline "${baselinePath}" must be an array; save the --json output of scan as the baseline` };
   }
+  const entry = base.scope?.prompt_entry;
+  const direct = base.tier_basis === 'prompt_entry' || base.files.some(file => file?.tier_basis === 'prompt_entry');
+  if ((direct || entry !== undefined) && (typeof entry !== 'string' || !entry || base.routes_source
+    || !Array.isArray(base.scope.normalized_paths) || base.scope.normalized_paths.length !== 1 || base.scope.normalized_paths[0] !== entry
+    || !Array.isArray(base.external_entry_refs) || base.external_entry_refs.some(ref => typeof ref?.path !== 'string')
+    || base.files.length !== 1 || base.files[0]?.path !== entry || base.files[0].runtime_tier !== 'tier1_entry'
+    || base.files[0].tier_basis !== 'prompt_entry' || base.tier_basis !== 'prompt_entry')) {
+    return { ok: false, error: 'baseline_invalid: inconsistent prompt entry; rescan with --prompt' };
+  }
   // 声明为必读却归为条件分支，是旧版 v6.7 计量口径的特征。
   const staleRoute = base.files.find((file) => file && file.tier_basis === 'declared_routes'
     && file.runtime_tier === 'tier3_conditional_branch');
@@ -2360,6 +2430,7 @@ function baselineManifestDigest(base) {
     code_files: byPath(base.code_files, 'sha256'),
     ruler_hashes: rulers,
     external_entry_refs: byPath(base.external_entry_refs, 'sha256'),
+    prompt_entry: base.scope?.prompt_entry,
   }));
 }
 
@@ -2367,6 +2438,9 @@ function baselineManifestDigest(base) {
 // 降级开关不参与；不符即结构化拒绝，探针一次也不跑。excludePaths：基线文件自己写在范围内时不算工作区的改动。
 function checkArmAIdentity({ base, repoRoot, targetRel = '', origContent = null, origName = '', armARulers = {}, excludePaths = [] }) {
   const drifted = [];
+  if (base.scope?.prompt_entry && (!repoRoot || (targetRel && targetRel !== base.scope.prompt_entry))) {
+    throw new RejectedError('prompt_target_mismatch: use --repo with the scanned prompt as --target-rel');
+  }
   if (!repoRoot) {
     // 裸单文件：探针只读得到目标文件，所以只按内容把它绑定到基线里的一个文件；
     // 基线若登记了标尺，这个工作区证明不了它们仍然是基线版本
@@ -2385,7 +2459,9 @@ function checkArmAIdentity({ base, repoRoot, targetRel = '', origContent = null,
   }
   const scope = Array.isArray(base.scope && base.scope.normalized_paths) ? base.scope.normalized_paths : [];
   // 单文件模式 A 臂读到的入口是 --orig 的内容，不是工作树里那一份：重扫按它算引用
-  const current = runScan({ repoRoot, scopePaths: scope, preset: (base.scope && base.scope.preset) || 'spec-first', contentOverrides: targetRel && origContent !== null ? new Map([[targetRel, origContent]]) : null });
+  const current = runScan({ repoRoot, scopePaths: scope, preset: base.scope?.preset || 'spec-first',
+    promptEntry: base.scope?.prompt_entry, inventoryOnly: true,
+    contentOverrides: targetRel && origContent !== null ? new Map([[targetRel, origContent]]) : null });
   const now = new Map([...(current.files || []), ...(current.code_files || [])].map((f) => [f.path, f.sha256]));
   for (const bf of [...(base.files || []), ...(base.code_files || [])]) {
     if (excludePaths.includes(bf.path)) continue;
@@ -2466,6 +2542,12 @@ function runBench({
     if (unreadableBase) return reject(unreadableBase);
   }
   const baseRulers = base ? Object.keys(base.ruler_hashes || {}) : [];
+  if (isPatchSet && base?.scope?.prompt_entry) {
+    if (targetRel && normalizeRelPath(targetRel) !== base.scope.prompt_entry) {
+      return reject('prompt_target_mismatch: use the scanned prompt as --target-rel');
+    }
+    targetRel = base.scope.prompt_entry;
+  }
 
   let origBytes = 0; let candBytes = 0; let specA; let specB; let workspaceMode; let appliedTargetPaths = [];
   let rulerIntegrity = 'single_file_unregistered';
@@ -2492,6 +2574,12 @@ function runBench({
     }
     if (isPatchSet) {
       const ps = loadCandDir(overlayRepo, candDir, { allowEvalEdits, rulerPaths });
+      if (base?.scope?.prompt_entry) {
+        const inputs = new Set([targetRel, ...base.external_entry_refs.filter(ref => !ref.outside_repo).map(ref => ref.path)]);
+        if (!ps.touched.some(rel => inputs.has(rel))) {
+          return reject('prompt_target_mismatch: the patch must include the scanned prompt or one of its direct references');
+        }
+      }
       ({ origBytes, candBytes, rulerIntegrity } = ps);
       appliedTargetPaths = ps.touched;
       // 补丁模式的目标文件：探针靠它知道该读哪个文件，所以各臂用同一个，且基线臂的工作区里要有它。
@@ -3284,8 +3372,13 @@ function parseArgs(argv) {
     json: false,
     errors: [],
   };
+  const preflightFlags = new Set(['--repo', '--baseline', '--target', '--enforce-target', '--json']);
   for (let i = 1; i < args.length; i += 1) {
     const a = args[i];
+    if (opts.cmd === 'preflight' && !preflightFlags.has(a)) {
+      opts.errors.push(`unsupported preflight argument: ${a}`);
+      break;
+    }
     const needVal = (flag) => {
       if (i + 1 >= args.length || args[i + 1].startsWith('--')) {
         opts.errors.push(`missing value for ${flag}`);
@@ -3314,6 +3407,11 @@ function parseArgs(argv) {
     else if (a === '--allow-pass-regression') opts.allowPassRegression = true;
     else if (a === '--overlay-exclude') { const raw = needVal(a); if (raw !== null) opts.overlayExclude = raw.split(',').map((s) => normalizeRelPath(s).replace(/\/+$/, '')).filter(Boolean); }
     else if (a === '--routes') { const raw = needVal(a); if (raw !== null) opts.routesPath = raw; }
+    else if (a === '--prompt') {
+      const raw = needVal(a);
+      if (opts.cmd !== 'scan' || opts.promptEntry || !raw?.trim()) opts.errors.push('scan requires one nonempty --prompt path');
+      else opts.promptEntry = normalizeRelPath(raw);
+    }
     else if (a === '--repo') { const raw = needVal(a); if (raw === null) continue; const v = path.resolve(raw); opts.repoRoot = v; opts.overlayRepo = v; }
     else if (a === '--target-rel') { const raw = needVal(a); if (raw !== null) opts.targetRel = raw; }
     else if (a === '--scope') { const raw = needVal(a); if (raw !== null) opts.scopePaths = raw.split(',').map((s) => s.trim()).filter(Boolean); }
@@ -3372,6 +3470,14 @@ function parseArgs(argv) {
     }
     else opts.errors.push(`unknown argument: ${a}`);
   }
+  if (opts.promptEntry && (args.includes('--scope') || args.includes('--routes'))) {
+    opts.errors.push('--prompt selects a standalone entry; omit --scope and --routes');
+  }
+  if (opts.cmd === 'preflight') {
+    if (!opts.overlayRepo || !opts.baselinePath) opts.errors.push('preflight requires --repo <candidate-copy> and --baseline <scan.json>');
+    if (opts.enforceTarget && !args.includes('--target')) opts.errors.push('preflight --enforce-target requires an explicit --target');
+    opts.ratchet = true;
+  }
   // 冷热口径必须前后一致：合同由基线记录，封存从基线重读，其余命令不另取合同
   if (opts.routesPath && opts.cmd !== 'scan') opts.errors.push('--routes is a scan option: the baseline records the routes contract and verify re-reads it from there');
   if (opts.passThreshold === null || opts.passThreshold > opts.k) opts.passThreshold = opts.k;
@@ -3383,7 +3489,7 @@ function parseArgs(argv) {
 function main() {
   const opts = parseArgs(process.argv);
   if (['--help', '-h'].includes(opts.cmd)) {
-    console.log(JSON.stringify({ schema_version: SCHEMA_VERSION, commands: ['scan', 'verify --tier 0', 'bench', 'bisect', 'audit-gen'] }, null, 2));
+    console.log(JSON.stringify({ schema_version: SCHEMA_VERSION, commands: ['scan', 'preflight', 'verify --tier 0', 'bench', 'bisect', 'audit-gen'] }, null, 2));
     process.exitCode = 0; return;
   }
   if (opts.errors.length > 0) {
@@ -3414,7 +3520,7 @@ function main() {
       routesContract = lc;
     }
     return emitGuarded('scan', () => {
-      const r = runScan({ repoRoot: opts.repoRoot, scopePaths: opts.scopePaths, preset: opts.preset, routesContract });
+      const r = runScan({ repoRoot: opts.repoRoot, scopePaths: opts.scopePaths, preset: opts.preset, routesContract, promptEntry: opts.promptEntry });
       // 非 --json 输出是给人看的摘要：清单与标尺哈希只报数量，全文用 --json 取
       const brief = {
         ...r,
@@ -3427,6 +3533,7 @@ function main() {
       return { exitCode: 0, output: opts.json ? r : brief };
     });
   }
+  if (opts.cmd === 'preflight') return emitGuarded('preflight', () => checkTree(opts, true));
   if (opts.cmd === 'verify' && opts.tier === 0) return emitGuarded('verify-tier0', () => runVerifyTier0(opts));
   if (opts.cmd === 'bench') return emitGuarded('bench', () => runBench(opts));
   if (opts.cmd === 'bisect') return emitGuarded('bisect', () => runBisect(opts));

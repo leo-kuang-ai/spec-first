@@ -60,7 +60,7 @@ def git_bytes(*args: str) -> subprocess.CompletedProcess[bytes]:
 
 
 def commit_sha(ref: str) -> str | None:
-    result = git("rev-parse", "--verify", f"{ref}^{{commit}}")
+    result = git("rev-parse", "--verify", "--end-of-options", f"{ref}^{{commit}}")
     if result.returncode != 0 or not result.stdout.strip():
         return None
     return result.stdout.strip()
@@ -82,10 +82,14 @@ def repo_root() -> Path:
     return Path.cwd().resolve()
 
 
-def has_learnings_corpus() -> bool:
-    """Return whether the fixed repo-owned docs/solutions corpus exists."""
-    repo = repo_root()
-    return (repo / "docs" / "solutions").is_dir()
+def has_learnings_corpus(head: str | None, cached: bool) -> bool:
+    if head is not None:
+        files = git_bytes("ls-tree", "-r", "--full-tree", "--name-only", "-z", head, "--", "docs/solutions/")
+    elif cached:
+        files = git_bytes("ls-files", "--cached", "-z", "--", ":(top)docs/solutions/")
+    else:
+        return (repo_root() / "docs" / "solutions").is_dir()
+    return files.returncode == 0 and bool(files.stdout)
 
 
 def fail_closed(reason: str, learnings_corpus: bool = False) -> dict[str, object]:
@@ -156,43 +160,114 @@ def capture_owned_files(paths: list[str]) -> dict[str, object]:
     return captured
 
 
-def compute_scope(base: str, head: str | None, included_paths: list[str] | None = None) -> tuple[dict[str, object] | None, str | None]:
+def checkout_identity() -> dict[str, object]:
+    ref = git_bytes("symbolic-ref", "--quiet", "HEAD")
+    staged = git_bytes("ls-files", "--stage", "-z", "--full-name", "--", ":/")
+    head = commit_sha("HEAD")
+    if ref.returncode not in (0, 1) or staged.returncode or (head is None and ref.returncode):
+        raise ValueError("cannot read checkout identity")
+    if any(not entry.partition(b"\t")[0].endswith(b" 0") for entry in staged.stdout.split(b"\0") if entry):
+        raise ValueError("unmerged index entries")
+    if head is None:
+        # 无提交仓库可以带显式基线，损坏的 HEAD 不能当作未出生分支。
+        if git_bytes("show-ref", "--verify", "--quiet", os.fsdecode(ref.stdout.rstrip(b"\n"))).returncode != 1:
+            raise ValueError("cannot resolve HEAD")
+    return {"head_sha": head, "ref": os.fsdecode(ref.stdout.rstrip(b"\n")) or None,
+            "index_sha256": hashlib.sha256(staged.stdout).hexdigest()}
+
+
+def patch_digests(diff_args: list[str]) -> dict[str, str]:
+    # 关闭重命名折叠，用 NUL 分隔的原始路径与同次输出的补丁对应，避免解析显示名。
+    result = git_bytes("diff", "--no-renames", "--no-color", "--no-ext-diff", "--no-textconv",
+                       "--no-relative", "--submodule=short", "--raw", "-z", "--patch", "--binary",
+                       "--full-index", *diff_args, "--")
+    if result.returncode:
+        raise ValueError("cannot capture per-file changes")
+    if not result.stdout:
+        return {}
+    raw, separator, patch = result.stdout.partition(b"\0\0")
+    records = raw.split(b"\0")
+    sections = re.split(rb"(?m)^diff --git ", patch)
+    if not separator or len(records) % 2 or sections[0]:
+        raise ValueError("invalid raw changes")
+    patches = {}
+    start = 1
+    for header, path in zip(records[::2], records[1::2]):
+        # 类型替换在 raw 中为一条 T 记录，patch 分别表示删除与新增。
+        end = start + (2 if header.endswith(b" T") else 1)
+        if not path or end > len(sections):
+            raise ValueError("missing per-file changes")
+        patches[os.fsdecode(path)] = hashlib.sha256(b"\0".join(sections[start:end])).hexdigest()
+        start = end
+    if start != len(sections) or len(patches) * 2 != len(records):
+        raise ValueError("inconsistent per-file changes")
+    return patches
+
+
+def compute_scope(base: str, head: str | None, included_paths: list[str] | None = None,
+                  cached: bool = False) -> tuple[dict[str, object] | None, str | None]:
     diff_args, reason = resolve_diff_args(base, head)
     if diff_args is None:
         return None, reason
     if head is not None and included_paths:
         return None, "included local files are invalid for remote commit scope"
+    if cached and (head is not None or included_paths):
+        return None, "index scope requires a local base without included files"
     try:
+        checkout = checkout_identity() if head is None else None
         included = capture_owned_files(included_paths or [])
     except (OSError, ValueError) as error:
-        return None, f"included file capture failed: {error}"
+        return None, f"scope capture failed: {error}"
 
-    names = git_bytes("diff", "--name-only", "-z", *diff_args)
-    numstat = git_bytes("diff", "--numstat", "-z", *diff_args)
-    deletions = git_bytes("diff", "--name-only", "--diff-filter=D", "-z", *diff_args)
-    patch = git_bytes("diff", "--binary", "--full-index", *diff_args)
-    if any(result.returncode != 0 for result in (names, numstat, deletions, patch)):
+    target_args = ["--cached", *diff_args] if cached else diff_args
+    options = ["--no-relative", "--no-ext-diff", "--no-textconv", "--find-renames", "-z", *target_args, "--"]
+    numstat = git_bytes("diff", "--numstat", *options)
+    deletions = git_bytes("diff", "--name-only", "--diff-filter=D", *options)
+    if numstat.returncode or deletions.returncode:
         return None, "git diff failed"
 
     try:
-        counts = numstat_entries(numstat.stdout)
-        files = sorted({os.fsdecode(name) for name in names.stdout.split(b"\0") if name}
-                       | {p for p, fact in included.items() if fact["kind"] == "file"})
+        patches = patch_digests(target_args)
+        # 审查暂存区时同时守护工作树，复查不得把两种目标的内容混用。
+        worktree = patch_digests(diff_args) if cached else {}
+        delta = []
+        if head is None:
+            unstaged = git_bytes("diff", "--no-relative", "--no-textconv", "--no-ext-diff", "--no-renames",
+                                 "--name-only", "-z", "--")
+            if unstaged.returncode:
+                return None, "cannot compare index and working tree"
+            delta = [name.decode("utf-8") for name in unstaged.stdout.split(b"\0") if name]
+        if head is None and checkout != checkout_identity():
+            return None, "checkout changed during capture"
+        counts, renames = numstat_entries(numstat.stdout)
+        if counts.keys() | {r["from"] for r in renames} != patches.keys():
+            return None, "changed paths disagree with the captured patch"
+        files = sorted(counts.keys() | {p for p, fact in included.items() if fact["kind"] == "file"})
         deleted = sorted(os.fsdecode(name) for name in deletions.stdout.split(b"\0") if name)
+        if not set(deleted) <= counts.keys():
+            return None, "deleted paths disagree with the captured patch"
         # Review consumers pass Unicode paths and cannot safely open paths containing surrogate escapes.
-        for name in set(files) | set(deleted) | counts.keys():
+        for name in set(files) | set(deleted) | counts.keys() | patches.keys() | worktree.keys():
             name.encode("utf-8")
     except UnicodeEncodeError:
         return None, "Git path cannot be represented as UTF-8 for review"
-    except (ValueError, StopIteration):
-        return None, "invalid numstat output"
-    digest_bytes = patch.stdout
+    except (ValueError, StopIteration, OSError) as error:
+        return None, f"invalid scope data: {error}"
+    digest_bytes = json.dumps(patches, sort_keys=True).encode("utf-8")
+    if cached:
+        digest_bytes = b"index\0" + digest_bytes
     if included:
         digest_bytes += b"\0" + json.dumps(included, sort_keys=True).encode("utf-8")
     return {
         "base": diff_args[0],
         "head": diff_args[1] if len(diff_args) == 2 else None,
         "diff_args": diff_args,
+        "checkout": checkout,
+        "target": "index" if cached else ("commits" if head is not None else "worktree"),
+        "renamed_files": renames,
+        "index_worktree_delta": sorted(delta),
+        "worktree_patches": worktree,
+        "patches": patches,
         "changed_files": files,
         "deleted_files": deleted,
         "files_changed": len(files),
@@ -213,7 +288,9 @@ def write_snapshot(path_value: str, scope: dict[str, object]) -> None:
     if target.exists() and target.is_symlink():
         raise ValueError("snapshot target must not be a symlink")
     payload = {
-        "schema_version": "spec-code-review-scope-snapshot/v2",
+        "schema_version": "spec-code-review-scope-snapshot/v3",
+        "checkout": scope["checkout"],
+        "patches": scope["patches"],
         "base": scope["base"],
         "head": scope["head"],
         "diff_sha256": scope["diff_sha256"],
@@ -221,6 +298,9 @@ def write_snapshot(path_value: str, scope: dict[str, object]) -> None:
         "files_changed": scope["files_changed"],
         "included_untracked": scope["included_untracked"],
     }
+    if scope["target"] == "index":
+        payload.update(schema_version="spec-code-review-scope-snapshot/index-v1",
+                       worktree_patches=scope["worktree_patches"])
     with tempfile.NamedTemporaryFile(
         mode="w", encoding="utf-8", dir=target.parent, delete=False
     ) as handle:
@@ -231,13 +311,35 @@ def write_snapshot(path_value: str, scope: dict[str, object]) -> None:
 
 
 def valid_snapshot(snapshot: object) -> bool:
-    if not isinstance(snapshot, dict) or snapshot.get("schema_version") != "spec-code-review-scope-snapshot/v2":
+    if not isinstance(snapshot, dict):
+        return False
+    if snapshot.get("schema_version") == "spec-code-review-scope-snapshot/index-v1":
+        if snapshot.get("head") is not None or snapshot.get("included_untracked") != {} or "worktree_patches" not in snapshot:
+            return False
+    elif snapshot.get("schema_version") != "spec-code-review-scope-snapshot/v3" or "worktree_patches" in snapshot:
         return False
     oid = lambda value: isinstance(value, str) and re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", value) is not None
     if not oid(snapshot.get("base")) or "head" not in snapshot:
         return False
     if snapshot["head"] is not None and not oid(snapshot["head"]):
         return False
+    checkout = snapshot.get("checkout")
+    if snapshot["head"] is None:
+        if (not isinstance(checkout, dict) or set(checkout) != {"head_sha", "ref", "index_sha256"}
+                or (checkout["head_sha"] is not None and not oid(checkout["head_sha"]))
+                or (checkout["ref"] is not None and not isinstance(checkout["ref"], str))
+                or not (checkout["head_sha"] or checkout["ref"])
+                or not isinstance(checkout["index_sha256"], str)
+                or not re.fullmatch(r"[0-9a-f]{64}", checkout["index_sha256"])):
+            return False
+    elif checkout is not None:
+        return False
+    for patches in (snapshot.get("patches"), snapshot.get("worktree_patches", {})):
+        if not isinstance(patches, dict) or any(
+            not name or not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest)
+            for name, digest in patches.items()
+        ):
+            return False
     digest = snapshot.get("diff_sha256")
     if not isinstance(digest, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
         return False
@@ -283,7 +385,8 @@ def verify_snapshot(path_value: str) -> dict[str, object]:
             "mutation_detected": None,
             "mutated_paths": [],
         }
-    scope, reason = compute_scope(snapshot.get("base"), snapshot.get("head"), list(snapshot["included_untracked"]))
+    scope, reason = compute_scope(snapshot.get("base"), snapshot.get("head"), list(snapshot["included_untracked"]),
+                                  cached="worktree_patches" in snapshot)
     if scope is None:
         return {
             "status": "unknown",
@@ -294,17 +397,24 @@ def verify_snapshot(path_value: str) -> dict[str, object]:
         }
     expected_files = sorted(snapshot.get("changed_files") or [])
     observed_files = sorted(scope["changed_files"])
-    mutation_detected = (
-        snapshot.get("diff_sha256") != scope["diff_sha256"]
-        or expected_files != observed_files
-        or snapshot["included_untracked"] != scope["included_untracked"]
-    )
-    mutated_paths = sorted(set(expected_files) | set(observed_files)) if mutation_detected else []
+    before = snapshot.get("checkout") or {}
+    after = scope["checkout"] or {}
+    head_changed = any(before.get(key) != after.get(key) for key in ("head_sha", "ref"))
+    index_changed = before.get("index_sha256") != after.get("index_sha256")
+    paths = set(expected_files).symmetric_difference(observed_files)
+    for key in ("patches", "included_untracked", "worktree_patches"):
+        if key not in snapshot:
+            continue
+        paths.update(name for name in snapshot[key].keys() | scope[key].keys()
+                     if snapshot[key].get(name) != scope[key].get(name))
+    mutation_detected = head_changed or index_changed or bool(paths) or snapshot["diff_sha256"] != scope["diff_sha256"]
     return {
         "status": "complete",
         "reason_code": "reviewer_mutation_detected" if mutation_detected else None,
         "mutation_detected": mutation_detected,
-        "mutated_paths": mutated_paths,
+        "mutated_paths": sorted(paths),
+        "head_changed": head_changed,
+        "index_changed": index_changed,
         "expected_diff_sha256": snapshot.get("diff_sha256"),
         "observed_diff_sha256": scope["diff_sha256"],
         "expected_files_changed": snapshot.get("files_changed"),
@@ -312,8 +422,9 @@ def verify_snapshot(path_value: str) -> dict[str, object]:
     }
 
 
-def numstat_entries(output: bytes) -> dict[str, tuple[str, str]]:
+def numstat_entries(output: bytes) -> tuple[dict[str, tuple[str, str]], list[dict[str, str]]]:
     entries = {}
+    renames = []
     parts = iter(output.split(b"\0"))
     for entry in parts:
         if not entry:
@@ -321,22 +432,25 @@ def numstat_entries(output: bytes) -> dict[str, tuple[str, str]]:
         added, deleted, name = entry.split(b"\t", 2)
         if not name:
             # -z's rename record uses an empty path followed by the old and new paths, without parsing the bracketed syntax used for display.
-            if not next(parts):
+            old = next(parts)
+            if not old:
                 raise ValueError("missing numstat rename source")
             name = next(parts)
+            renames.append({"from": os.fsdecode(old), "to": os.fsdecode(name)})
         path = os.fsdecode(name)
         if not name or path in entries:
             raise ValueError("invalid or duplicate numstat path")
         if (added, deleted) != (b"-", b"-") and not (added.isdigit() and deleted.isdigit()):
             raise ValueError("invalid numstat counts")
         entries[path] = (added.decode("ascii"), deleted.decode("ascii"))
-    return entries
+    return entries, renames
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--base")
     parser.add_argument("--head")
+    parser.add_argument("--cached", action="store_true")
     parser.add_argument("--snapshot-out")
     parser.add_argument("--verify-snapshot")
     parser.add_argument("--include-untracked", action="append", default=[])
@@ -346,14 +460,16 @@ def main() -> int:
         print(json.dumps(verify_snapshot(args.verify_snapshot), sort_keys=True))
         return 0
 
-    learnings_corpus = has_learnings_corpus()
+    learnings_corpus = not args.cached and args.head is None and has_learnings_corpus(None, False)
     if not args.base:
         print(json.dumps(fail_closed("base endpoint required", learnings_corpus), sort_keys=True))
         return 0
-    scope, reason = compute_scope(args.base, args.head, args.include_untracked)
+    scope, reason = compute_scope(args.base, args.head, args.include_untracked, args.cached)
     if scope is None:
         print(json.dumps(fail_closed(reason or "scope computation failed", learnings_corpus), sort_keys=True))
         return 0
+    if args.cached or args.head is not None:
+        learnings_corpus = has_learnings_corpus(scope["head"], args.cached)
 
     files = scope["changed_files"]
     counts = scope["numstat"]
@@ -372,10 +488,16 @@ def main() -> int:
         for name, pattern in SIGNAL_PATTERNS.items()
         if any(pattern.search(file) for file in files)
     ]
-    lite = 1 <= executable_lines <= 39 and uncounted == 0 and not signals
+    lite = 1 <= executable_lines <= 39 and uncounted == 0 and not signals and not scope["renamed_files"]
 
     result = {
         "status": "complete",
+        "base": scope["base"],
+        "head": scope["head"],
+        "checkout": scope["checkout"],
+        "target": scope["target"],
+        "renamed_files": scope["renamed_files"],
+        "index_worktree_delta": scope["index_worktree_delta"],
         "reason": None,
         "exec_lines": executable_lines,
         "uncounted_files": uncounted,
