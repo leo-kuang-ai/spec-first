@@ -9,10 +9,7 @@ description: Standalone entry governor for spec-first. Use before substantial wo
 
 ## Workflow Contract Summary
 
-- **Input:** User intent, current workflow, artifact type, failure or environment signals, and project routing rules.
-- **Output:** Hand control to one public workflow, standalone skill, command, or Direct Lane. The route map also defines `runtime-maintenance` and bounded source review.
-- **Authority:** User intent and project source govern routing. Selection authorizes no downstream work, commit, or landing and creates no state.
-- **Consumers:** The user, public workflows, standalone skills, and host entrypoints.
+Input is user intent, current workflow, artifact type, failure or environment signals, and project routing rules. Output is control handed to one public workflow, standalone skill, command, or Direct Lane; the route map also covers `runtime-maintenance` and bounded source review. User intent and project source govern routing. Selection creates no state and authorizes no downstream work, commit, landing, or other side effect. Consumers are the user, public workflows, standalone skills, and host entrypoints.
 
 ## Fast Paths
 
