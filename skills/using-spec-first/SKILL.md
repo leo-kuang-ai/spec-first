@@ -17,20 +17,16 @@ description: Standalone entry governor for spec-first. Use before substantial wo
 ## Fast Paths
 
 - Continue an active public workflow or bounded worker; do not restart routing.
-- Use the Direct Lane only for current-context explanations, lightweight facts, command-output explanations, narrow lookups, one user-supplied document, or a single clearly scoped low-risk edit.
-- Do **not** use the Direct Lane when the request includes document review/critique, a failure/error/stack trace, environment/setup/runtime concerns, an explicit workflow name, handoff/context reset, knowledge promotion, or an unresolved build goal, target user, success/acceptance criterion, or mutually exclusive implementation direction. If a Direct Lane task expands to multi-file behavior, architecture, governance, runtime, an unknown root cause, or a sensitive surface, stop and route again.
+- Direct Lane is for current-context explanations, lightweight facts, command-output explanations, narrow lookups, one user-supplied document, or one clearly scoped low-risk edit. If it expands to review, failure diagnosis, setup/runtime, architecture, governance, multi-file behavior, an unresolved goal, or a sensitive surface, stop and route again.
 
 ## Route Selection
 
-These rules also apply when loaded standalone. Route failures, regressions, flakes, errors, or explicit fix requests to `spec-debug`, never Direct Lane. In an active workflow, the current owner handles failures and hands off only when they exceed its scope. Honor an explicitly named workflow. Route PR feedback to `spec-resolve-pr-feedback`, a green-PR request to `spec-lfg`, external adoption decisions to `spec-pov`, and cross-session handoffs to `spec-handoff`.
+Read [Public Route Map](references/public-route-map.md) for any request outside Fast Paths, an explicit route, or an answer to “what next?”. Select exactly one entrypoint and do not chain automatically. Route failures, regressions, flakes, errors, or fix requests to `spec-debug`; keep an active workflow’s feedback loop until scope is exceeded. Honor explicit routes: PR feedback to `spec-resolve-pr-feedback`, green-PR requests to `spec-lfg`, external adoption decisions to `spec-pov`, and cross-session handoffs to `spec-handoff`. Use `spec-runtime-setup` for missing required capabilities and continue in degraded mode when optional capabilities are unavailable.
 
-Hosts may shorten descriptions. Use the loaded instructions and route map for triggers, exclusions, and authority; length alone proves neither truncation nor misrouting.
+Use loaded instructions and the route map for triggers, exclusions, and authority; description length alone proves neither truncation nor misrouting. Prefer readiness, failure, or review routes when they match, otherwise use intent and artifact type. At low confidence, ask at most one route-changing question, then wait.
 
-For every request outside the fast paths, and to validate an explicit public route or answer “what next?”, read [Public Route Map](references/public-route-map.md). Select exactly one entrypoint; do not automatically chain the flow. Prefer readiness, failure, or review routes when they match; otherwise use immediate intent and artifact type. **Checkpoint — ask:** at low confidence, ask at most one route-changing question, then stop and wait for the answer before routing further.
-
-For active work, announce one localized line equivalent to `Entering <entrypoint>: <one concrete reason>`, then follow the selected route. If a standalone skill is user-invoked only, recommend it and wait. For recommendation-only requests, return exactly one recommendation and wait:
-
-Route missing required capabilities to `spec-runtime-setup`. If an optional capability is unavailable, disclose the limitation and continue. Do not automatically chain requirements to execution.
+For active work, announce `Entering <entrypoint>: <one concrete reason>` in the configured language. For recommendation-only, comparison, or next-step requests, return one recommendation, reason, and next action, then wait. When execution is explicitly requested, continue under existing authorization unless a route-changing fact or new side-effect authorization is missing.
+Use the repository’s configured user language. Recommend a user-invoked standalone skill and wait.
 
 ```text
 Recommended entrypoint: <spec-*, standalone skill, or terminal command>
@@ -38,9 +34,7 @@ Reason: <one concrete reason>
 Next action: <one action the user can take now>
 ```
 
-Use the repository's configured user language. **Checkpoint — wait:** For recommendation-only, comparison, or next-step requests, give one entry and reason, then wait. When explicitly requested to execute, continue under existing authorization unless a route-changing fact or new side-effect authorization is missing.
-
-For the first substantive result, identify host, target, entrypoint, time, outcome, source, and unfinished work. A welcome message, route recommendation, setup receipt, or file alone does not prove success. Do not create example files or automatically commit, release, or promote knowledge. The current owner retains the existing authorization.
+For the first substantive result, identify host, target, entrypoint, time, outcome, source, and unfinished work. A welcome, route recommendation, setup receipt, or file alone does not prove success. Do not create example files or automatically commit, release, or promote knowledge. The current owner retains existing authorization.
 
 ## Exit Boundaries
 
