@@ -1,4 +1,5 @@
 # Changelog
+- v1.16.3 2026-12-16 20:30:00 codex: docs(governance): 将项目级任务与文档同步要求改为按影响面记录，保留大型变更、合同、宿主投影和发布内容的必要检查。 (internal)
 - v1.16.3 2026-12-16 20:10:00 codex: refactor(init): 收窄双语入口注入的语言规则与 spec-debug 触发范围，补充历史错误不自动改路由及入口选择不授予副作用授权的边界，增加受管 block 回归断言。 (internal)
 - v1.16.3 2026-12-16 19:49:26 codex: refactor(init): 压缩双语工作流入口注入规则的重复路由表述，保留失败回退、显式 workflow 选择与 Direct Lane 边界；同步优化源文件 src/cli/lang-policy.js，未刷新根 instruction 或宿主 runtime。 (internal)
 - v1.16.3 2026-12-16 13:40:00 agy-validation: chore(spec-runtime-setup): 补充 Graphify query 退出码 3/4 行为回归测试与本地配置示例说明，记录存量 Skill 优化方案，并清理历史验证、归档迭代与旧 wiki 文件。 (internal)
