@@ -13,14 +13,14 @@ argument-hint: "[bare baseline converge] [--installation-only] [--check|--verify
 | Field | Contract |
 | --- | --- |
 | When to use | Host runtime setup, MCP setup, helper-tool readiness, missing runtime assets, or project-local setup fact refresh. |
-| When not to use | Ordinary planning, implementation, review, debugging, or code impact questions that can proceed from direct source evidence; route those through `using-spec-first` (`spec-plan` / `spec-work` / `spec-debug` / `spec-code-review`). |
+| When not to use | Ordinary planning, implementation, review, debugging, or impact questions answerable from direct source evidence; route via `using-spec-first` (`spec-plan` / `spec-work` / `spec-debug` / `spec-code-review`). |
 | Input | Current host, repo target, loaded skill(s), `setup-registry.json`, host config status, git/workspace target facts, and project instruction. |
 | Outputs | Readiness ledger v2, provider readiness v2 facts, generated runtime manifest freshness, setup scenario fingerprint, project-local config bootstrap status, optional project setup facts under `.spec-first/config/`, and a grouped status block. |
 | Artifacts | `.spec-first/config/tool-facts.json`, `.spec-first/config/runtime-capabilities.json`, `.spec-first/config.local.example.yaml`, `.spec-first/config.local.yaml` (when explicitly created), `.gitignore` local-config safety rule, and `.spec-first/workspace/scenario-fingerprint-setup.json`. |
 | Failure modes | Missing dependencies, host config write failure, ambiguous parent workspace target, symlink escape, invalid registry schema, helper install failure, or unsupported host. |
 | Downstream consumers | `using-spec-first`, plan/work/review/debug workflows, doctor/update guidance, and humans repairing setup. |
 
-Core boundary: The Node module establishes deterministic readiness facts; the LLM workflow determines how to utilize these facts. Setup shall not require sufficient semantic understanding of code, nor shall it mandate that routine work depend on external analysis services.
+Core boundary: Node modules establish deterministic readiness facts; the LLM workflow decides how to use them. Setup never requires semantic code understanding or mandates external analysis services for routine work.
 
 ## Scenario Capability
 
@@ -40,7 +40,7 @@ Load references only when their trigger is present (all one hop from this entryp
 
 ## Source Of Truth And Loaded Skill Entry
 
-The canonical package source-of-truth is `skills/spec-runtime-setup/setup-registry.json`, validated by the co-located `setup-registry.schema.json`, with schema version `setup-registry.v11`. The generated host consumes the registry projection from the already-loaded skill directory; this projection is the generated runtime, not a second source. Complete Runtime Setup essentials include `sequential-thinking`, `context7`, CodeGraph, and Graphify; ffmpeg is included only upon explicit selection or `--workflow video`; `agent-browser` in unrequested states remains report-only and non-blocking (and `dependency_status: ready` never implies `execution_readiness: ready`). `--only codegraph` / `--only graphify` are for advanced subset repair and do not alter essential definitions.
+The canonical package source-of-truth is `skills/spec-runtime-setup/setup-registry.json`, validated by the co-located `setup-registry.schema.json`, with schema version `setup-registry.v11`. The loaded skill's registry projection is generated runtime, not a second source. Complete Runtime Setup essentials include `sequential-thinking`, `context7`, CodeGraph, and Graphify; ffmpeg is included only upon explicit selection or `--workflow video`; `agent-browser` in unrequested states remains report-only and non-blocking (and `dependency_status: ready` never implies `execution_readiness: ready`). `--only codegraph|graphify` is advanced subset repair and does not alter essential definitions.
 
 Generated host runtime mirrors and host-local MCP config files are projections or outputs, not source. If setup prose or scripts change, update source first and use `spec-first init` only for runtime regeneration.
 
@@ -68,9 +68,7 @@ Do not use Write, Update, Edit, or other host file-editing tools to modify `.spe
 
 Project-local setup separates two surfaces: (1) setup-owned facts (`.spec-first/config/tool-facts.json`, `runtime-capabilities.json`, `scenario-fingerprint-setup.json`), and (2) local config bootstrap (`.spec-first/config.local.example.yaml`, `.spec-first/config.local.yaml`, `.gitignore` rule for `.spec-first/*.local.yaml`). Missing local override means `defaults-active`. Before any project-local write, read `references/project-config.md`. Project-local config actions never install providers or edit host config; host/provider actions never migrate legacy local config keys.
 
-Active `.spec-first/config.local.yaml` consumers are: `verification_profile_path`; `feedback_sources` and `sweep_*` (`spec-sweep`); `pulse_*` (`spec-product-pulse`); `spec_promote_spiral_optout` (`spec-promote`); `plan_skip_scoping_confirm`; and `plan_output`, `brainstorm_output`, and `ideate_output` are respectively read by `spec-plan`, `spec-brainstorm`, and `spec-ideate`.
-
-`plan_output`, `brainstorm_output`, and `ideate_output` are all active local rendering preferences. The consumer reads only the uncomments and valid `md` / `html` values; missing, invalid, or still commented values are respectively fallback to `spec-plan=md`, `spec-brainstorm=md`, `spec-ideate=html`. Pipeline override is still decided independently by each consumer. Runtime Setup exposes and protects only these keys, does not invoke the corresponding workflow, and does not elevate local rendering preferences to runtime authority. Missing local config is not a blocker.
+Active `.spec-first/config.local.yaml` consumers are: `verification_profile_path`; `feedback_sources` and `sweep_*` (`spec-sweep`); `pulse_*` (`spec-product-pulse`); `spec_promote_spiral_optout` (`spec-promote`); `plan_skip_scoping_confirm`; and `plan_output` / `brainstorm_output` / `ideate_output` (read by `spec-plan` / `spec-brainstorm` / `spec-ideate` as active local rendering preferences: only uncommented valid `md` / `html` values count; missing, invalid, or still commented values fall back to `spec-plan=md`, `spec-brainstorm=md`, `spec-ideate=html`; each consumer decides pipeline override independently). Runtime Setup exposes and protects only these keys, does not invoke the corresponding workflow, and never elevates local rendering preferences to runtime authority. Missing local config is not a blocker.
 
 ## Workflow Modes
 
@@ -84,7 +82,7 @@ Select responsibility and mode from the current user request before running any 
 
 ## Default Diagnostic Flow
 
-1. Select responsibility and mode first; return immediately for pure semantic questions. Resolve target: `--repo <path>` must resolve to the exact Git repository root (nested paths fail closed; use `--folder` for nested logical projects). `--folder <path>` selects the exact logical project directory and does not require Git; CodeGraph/Graphify/setup facts stay under that folder, while generated runtime readiness uses the enclosing Git root when nested (or the folder itself when standalone). Missing/stale runtime emits structured `next_action_command={cwd,command,args}` plus `next_action_headless_command` (never `cd ... && ...`); the folder is never passed to Git-only `init --repo`. Without a target flag, a pure non-Git directory with no child repos becomes the single folder target; when child repos exist, the parent diagnostic is returned first. When there is no target, the existing resolver distinguishes between single-directory and multi-repo parent directories, and scope expansion is prohibited. Parent directory bare / bare --all-repos / --check are all read-only diagnostics; batch installation uses `--installation-only --all-repos`, batch capability uses `--only codegraph,graphify --all-repos`.
+1. Select responsibility and mode first; return immediately for pure semantic questions. Resolve target: `--repo <path>` must resolve to the exact Git repository root (nested paths fail closed; use `--folder` for nested logical projects). `--folder <path>` selects the exact logical project directory and does not require Git; CodeGraph/Graphify/setup facts stay under that folder, while generated runtime readiness uses the enclosing Git root when nested (or the folder itself when standalone). Missing/stale runtime emits structured `next_action_command={cwd,command,args}` plus `next_action_headless_command` (never `cd ... && ...`); the folder is never passed to Git-only `init --repo`. Without a target flag, the existing resolver distinguishes single-directory and multi-repo parent directories: a pure non-Git directory with no child repos becomes the single folder target; when child repos exist, the parent diagnostic is returned first; scope expansion is prohibited. Parent directory bare / bare --all-repos / --check are all read-only diagnostics; batch installation uses `--installation-only --all-repos`, batch capability uses `--only codegraph,graphify --all-repos`.
 2. For diagnosis only, run `node "$SKILL_DIR/scripts/setup.cjs" --check` preserving target flags.
 3. Report target, host advisory, config status (`defaults-active` when local override is absent), readiness, and next action. Report conflicts with path/key/reason without auto-appending `--repair-host-config`.
 4. For authorized installation or repair, preview with `--plan` using the same target and selection; keep the returned readiness scope (`--installation-only` for installation, `--only <selected_ids>` for artifacts). After bounded registry-permitted repair, re-run the same actual probe.
@@ -106,7 +104,7 @@ On-demand blocking (`setup-registry.v11`): uses `readiness_policy=always-require
 
 ## Subset / Repair Flow And Provider Hook Guardrails
 
-Use `--only codegraph`, `--only graphify`, `--only codegraph,graphify`, or Graphify `--refresh` for advanced subset repair (load `references/provider-and-host-modes.md` for full provider, `--user-scope`, OpenCode/Pi, and `--repair-host-config` rules):
+Use `--only codegraph`, `--only graphify`, `--only codegraph,graphify`, or Graphify `--refresh` for advanced subset repair (load `references/provider-and-host-modes.md` for full rules):
 
 1. Preview with `--plan` using the same selection; execute apply only when authorized for that subset mutation (`--only` itself does not grant authorization).
 2. Host conflict still requires independent `--repair-host-config` authorization; higher-precedence conflicts, unsafe paths, unreadable config, and literal secrets always fail closed.

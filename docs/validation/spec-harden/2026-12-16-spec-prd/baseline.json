@@ -1,0 +1,1044 @@
+{
+  "schema_version": "harden-ir.v6.7",
+  "mode": "scan",
+  "scope": {
+    "normalized_paths": [
+      "skills/spec-prd"
+    ],
+    "is_default": false,
+    "preset": "spec-first"
+  },
+  "tier_basis": {
+    "spec-prd": "declared_routes"
+  },
+  "routes_source": {
+    "path": "src/cli/contracts/workflow-entry-budget.json",
+    "sha256": "fd0dd74d443e2910001e2ad7ec36089a6b2177cf80091aaa7cbdee827deb16a9"
+  },
+  "elapsed_ms": 224,
+  "manifest_rule": "regular-files-minus-generated/v3: every regular file in scope except host mirror, dependency and tool-output directories, repo-root dist/, build/, .next/, coverage/, .cache/, out/, and .pyc, __pycache__/ and .DS_Store; sha256 over raw bytes",
+  "toolchain": {
+    "skill_up_installed": true,
+    "skill_up_version": "skill-up version 0.17.0"
+  },
+  "summary": {
+    "total_files": 21,
+    "total_lines": 3421,
+    "total_bytes": 295784,
+    "total_est_tokens": 73989,
+    "active_hot_bytes": 27192,
+    "active_hot_est_tokens": 6806,
+    "active_hot_pct": 9.2,
+    "duplicate_wasted_bytes": 0,
+    "sibling_boilerplate_clusters": 2,
+    "sibling_boilerplate_savings_est_bytes": 4139,
+    "code_shadow_files": 4,
+    "code_shadow_bytes": 125853,
+    "true_orphan_files": 0,
+    "external_consumer_protected_files": 0,
+    "anchored_files": 0,
+    "broken_links": 0,
+    "expired_exceptions": 0,
+    "malformed_exceptions": 0
+  },
+  "runtime_topology": {
+    "heuristic_basis": "declared_routes_with_link_graph_fallback",
+    "tier1_entry": {
+      "files": 1,
+      "bytes": 27192,
+      "est_tokens": 6806
+    },
+    "tier2_hot_ref": {
+      "files": 0,
+      "bytes": 0,
+      "est_tokens": 0
+    },
+    "tier3_conditional_branch": {
+      "files": 0,
+      "bytes": 0,
+      "est_tokens": 0
+    },
+    "tier4_cold_or_template": {
+      "files": 20,
+      "bytes": 268592,
+      "est_tokens": 67183
+    }
+  },
+  "per_skill_top10": [
+    {
+      "skill": "spec-prd",
+      "files": 21,
+      "bytes": 295784,
+      "lines": 3421
+    }
+  ],
+  "code_shadow_candidates_top10": [
+    {
+      "path": "skills/spec-prd/references/prd-output-template.md",
+      "bytes": 49894,
+      "runtime_tier": "tier4_cold_or_template",
+      "matched_scripts": [
+        {
+          "script": "check-prd-artifact.js",
+          "direct_mention": true,
+          "overlap_count": 30
+        },
+        {
+          "script": "finalize-prd-artifact.js",
+          "direct_mention": true,
+          "overlap_count": 2
+        },
+        {
+          "script": "reason-codes.js",
+          "direct_mention": false,
+          "overlap_count": 9
+        }
+      ],
+      "unique_symbol_overlaps": 30
+    },
+    {
+      "path": "skills/spec-prd/references/prd-readiness-lens.md",
+      "bytes": 34560,
+      "runtime_tier": "tier4_cold_or_template",
+      "matched_scripts": [
+        {
+          "script": "check-glossary-drift.js",
+          "direct_mention": true,
+          "overlap_count": 1
+        },
+        {
+          "script": "check-prd-artifact.js",
+          "direct_mention": true,
+          "overlap_count": 51
+        },
+        {
+          "script": "finalize-prd-artifact.js",
+          "direct_mention": true,
+          "overlap_count": 4
+        },
+        {
+          "script": "reason-codes.js",
+          "direct_mention": false,
+          "overlap_count": 36
+        }
+      ],
+      "unique_symbol_overlaps": 53
+    },
+    {
+      "path": "skills/spec-prd/SKILL.md",
+      "bytes": 27192,
+      "runtime_tier": "tier1_entry",
+      "matched_scripts": [
+        {
+          "script": "check-glossary-drift.js",
+          "direct_mention": true,
+          "overlap_count": 1
+        },
+        {
+          "script": "finalize-prd-artifact.js",
+          "direct_mention": true,
+          "overlap_count": 0
+        },
+        {
+          "script": "reason-codes.js",
+          "direct_mention": true,
+          "overlap_count": 0
+        }
+      ],
+      "unique_symbol_overlaps": 6
+    },
+    {
+      "path": "skills/spec-prd/references/phase1-analysis-and-closure.md",
+      "bytes": 14207,
+      "runtime_tier": "tier4_cold_or_template",
+      "matched_scripts": [
+        {
+          "script": "check-prd-artifact.js",
+          "direct_mention": true,
+          "overlap_count": 17
+        }
+      ],
+      "unique_symbol_overlaps": 17
+    }
+  ],
+  "sibling_clusters_top10": [
+    {
+      "dir": "skills/spec-prd/references",
+      "heading": "## Contents",
+      "file_count": 5,
+      "total_bytes": 2720,
+      "extract_savings_est_bytes": 2176
+    },
+    {
+      "dir": "skills/spec-prd/references",
+      "heading": "## Trigger Boundary",
+      "file_count": 3,
+      "total_bytes": 2945,
+      "extract_savings_est_bytes": 1963
+    }
+  ],
+  "duplicates_top10": [],
+  "eval_suite_inventory": [
+    {
+      "skill": "spec-prd",
+      "has_eval_yaml": false,
+      "engine": null,
+      "case_count": 0,
+      "md_file_count": 21,
+      "eval_to_file_ratio": 0,
+      "blind_spot_risk": "high"
+    }
+  ],
+  "true_orphans_top15": [],
+  "external_consumer_protected": [],
+  "anchors": [],
+  "broken_links": [],
+  "exceptions": {
+    "expired": [],
+    "malformed": []
+  },
+  "rule_maturity": {
+    "available": false,
+    "status": "empty",
+    "total_rules": 0
+  },
+  "warnings": [],
+  "unreadable_inputs": [],
+  "dangling_directives": [
+    {
+      "from": "skills/spec-prd/SKILL.md",
+      "target": "spec-prd/SKILL.md",
+      "form": "plain",
+      "tried": [
+        "skills/spec-prd/spec-prd/SKILL.md",
+        "spec-prd/SKILL.md"
+      ]
+    },
+    {
+      "from": "skills/spec-prd/references/domain-language-and-decision-ledger.md",
+      "target": "spec-prd/SKILL.md",
+      "form": "plain",
+      "tried": [
+        "skills/spec-prd/references/spec-prd/SKILL.md",
+        "spec-prd/SKILL.md",
+        "skills/spec-prd/spec-prd/SKILL.md"
+      ]
+    },
+    {
+      "from": "skills/spec-prd/references/grill-with-docs-integration.md",
+      "target": "grill-with-docs/SKILL.md",
+      "form": "plain",
+      "tried": [
+        "skills/spec-prd/references/grill-with-docs/SKILL.md",
+        "grill-with-docs/SKILL.md",
+        "skills/spec-prd/grill-with-docs/SKILL.md"
+      ]
+    },
+    {
+      "from": "skills/spec-prd/references/grill-with-docs-integration.md",
+      "target": "grilling/SKILL.md",
+      "form": "plain",
+      "tried": [
+        "skills/spec-prd/references/grilling/SKILL.md",
+        "grilling/SKILL.md",
+        "skills/spec-prd/grilling/SKILL.md"
+      ]
+    },
+    {
+      "from": "skills/spec-prd/references/grill-with-docs-integration.md",
+      "target": "domain-modeling/SKILL.md",
+      "form": "plain",
+      "tried": [
+        "skills/spec-prd/references/domain-modeling/SKILL.md",
+        "domain-modeling/SKILL.md",
+        "skills/spec-prd/domain-modeling/SKILL.md"
+      ]
+    }
+  ],
+  "entry_non_file_links": [],
+  "code_files": [
+    {
+      "path": "skills/spec-prd/SKILL.md",
+      "sha256": "e388a200f187887ab134bb7fcb4741e8a6355df8ad71fbd8a3730393c099a88a",
+      "bytes": 27192
+    },
+    {
+      "path": "skills/spec-prd/assets/overlays/securities.md",
+      "sha256": "41a059aa02d7f5a0c1df597fbf14446d030dd808eb845a100c29c0c40aeb223f",
+      "bytes": 30031
+    },
+    {
+      "path": "skills/spec-prd/assets/templates/00-generic.md",
+      "sha256": "09d2971a54895ce00fa9de747616415cf7ad71ab651fc03a862495de25646278",
+      "bytes": 13111
+    },
+    {
+      "path": "skills/spec-prd/assets/templates/10-app.md",
+      "sha256": "77ac5a7d96c11c29f9ab1d1cc6332963605044110774d231f4f583728808726f",
+      "bytes": 4894
+    },
+    {
+      "path": "skills/spec-prd/assets/templates/20-admin.md",
+      "sha256": "9d3456f639614caec1a46582e8920131f1d1cfacec5ccf28a8f78a79d4034416",
+      "bytes": 4757
+    },
+    {
+      "path": "skills/spec-prd/assets/templates/30-backend.md",
+      "sha256": "f15ff727272c8f4b96aa56fb4b83aa7fd2b2544f0893c74f5841e2a5abccfff8",
+      "bytes": 4801
+    },
+    {
+      "path": "skills/spec-prd/assets/templates/40-h5-pc.md",
+      "sha256": "dec952c699d69fb9eb4edd964b5b5a0386d700ca177a0159bf90f9913c0dcd2b",
+      "bytes": 2832
+    },
+    {
+      "path": "skills/spec-prd/assets/templates/50-cli-devtool.md",
+      "sha256": "6215afc0c53ccfe4a3a4d86cd94fac2ad5bbbf07c7624c6ab5c229190b0e139b",
+      "bytes": 4668
+    },
+    {
+      "path": "skills/spec-prd/assets/templates/60-mixed.md",
+      "sha256": "1fc6cf2e87acf8ad289c80372ffd47f1e708b686eb83f9f865f8ecdc942a8dee",
+      "bytes": 2851
+    },
+    {
+      "path": "skills/spec-prd/assets/templates/70-large-requirement-index.md",
+      "sha256": "b7e8af70f87865a9491acd9307692e6521cc1734c6a4877d987fc8bbf163b64e",
+      "bytes": 2652
+    },
+    {
+      "path": "skills/spec-prd/references/design-source-evidence.md",
+      "sha256": "ec1bacebe192f495368528c4d990387e654800ad8c08358d50ff81ba017f01c9",
+      "bytes": 8178
+    },
+    {
+      "path": "skills/spec-prd/references/domain-language-and-decision-ledger.md",
+      "sha256": "703baf29e4c4422f7b664ca2677ccc43a9e003de447ab03de090d3beca381b7f",
+      "bytes": 23434
+    },
+    {
+      "path": "skills/spec-prd/references/evidence-and-topology.md",
+      "sha256": "e596b313e36f2ace3a635da75e5dd28a9993ff9e8220b1f8fb9227c56748f95b",
+      "bytes": 15142
+    },
+    {
+      "path": "skills/spec-prd/references/execution-protocols.md",
+      "sha256": "558745bdf4d7ec1c235c39bb0acbd750b539d7e4210e46e7e1214c6bb060a6ae",
+      "bytes": 13715
+    },
+    {
+      "path": "skills/spec-prd/references/grill-with-docs-integration.md",
+      "sha256": "cfb0ddcac01e085e7a3d8f4baa63b2d715a0675880e8e42e05c7e34211859952",
+      "bytes": 12667
+    },
+    {
+      "path": "skills/spec-prd/references/large-input-checkpoint.md",
+      "sha256": "2d6a23ca8f0d11a0fe2283b761bf104f8d8fcfe03c2c8a078465b0a17ed362be",
+      "bytes": 5947
+    },
+    {
+      "path": "skills/spec-prd/references/phase1-analysis-and-closure.md",
+      "sha256": "37e317d323457f58f2d2e9b2dcf8f3fcfae4055e7c5fe1d42b0f031b0fe1777e",
+      "bytes": 14207
+    },
+    {
+      "path": "skills/spec-prd/references/prd-output-template.md",
+      "sha256": "1ea70d8e8ff34325831fbb36307101e236f6fe835bf7182f636e3f607f4e5de7",
+      "bytes": 49894
+    },
+    {
+      "path": "skills/spec-prd/references/prd-readiness-lens.md",
+      "sha256": "286ea832ee9ed88b15efe3a9d572aa95df9bc1d4cc278a1a4255effc3cfd4f6e",
+      "bytes": 34560
+    },
+    {
+      "path": "skills/spec-prd/references/product-analysis-lite.md",
+      "sha256": "465b94f085904363524dc11cade3b65e1058d79f37359da766bba8f2774d4dc4",
+      "bytes": 8286
+    },
+    {
+      "path": "skills/spec-prd/references/product-expert-lens.md",
+      "sha256": "d7823a7edcf52e590e0c40fa810a738e8b968531a10b6424a16f6c06bc60e2ca",
+      "bytes": 11965
+    },
+    {
+      "path": "skills/spec-prd/scripts/check-glossary-drift.js",
+      "sha256": "afd9b5d407ce96ac3ab42848fb0f2b02ce8a046e8fcff1d7929373d3b36ab904",
+      "bytes": 5723
+    },
+    {
+      "path": "skills/spec-prd/scripts/check-prd-artifact.js",
+      "sha256": "72901d06f1711e0471c62593c473fd560d72e5f8ccb614df0fab224f50e237ef",
+      "bytes": 74921
+    },
+    {
+      "path": "skills/spec-prd/scripts/finalize-prd-artifact.js",
+      "sha256": "852b4be04be14c9c872e1765cc59709b2bc77a1ee038a3efe0b7815cb64d7f75",
+      "bytes": 17807
+    },
+    {
+      "path": "skills/spec-prd/scripts/lib/reason-codes.js",
+      "sha256": "7509fbb8df72b0c2e597b11910e541971494edec83c9aa020642f4774da6f18c",
+      "bytes": 4588
+    }
+  ],
+  "ruler_hashes": {
+    "skills/spec-prd/scripts/check-glossary-drift.js": "afd9b5d407ce96ac3ab42848fb0f2b02ce8a046e8fcff1d7929373d3b36ab904",
+    "skills/spec-prd/scripts/check-prd-artifact.js": "72901d06f1711e0471c62593c473fd560d72e5f8ccb614df0fab224f50e237ef",
+    "tests/fixtures/assert-installed-runtime.cjs": "3811e797ae62f6d4127355dc0290979694c05def2a8ac18658be6577d33d6106",
+    "tests/fixtures/mcp-setup/active-consumers.json": "daef3a1a484790b73a4a65aaf683effdff9da5b80988f0c6759e260e149b26bd",
+    "tests/fixtures/mcp-setup/baseline.json": "ef27bc2c72f7507fa02fde690ab7e8f1a91e50739f21db250a1f19f616d90902",
+    "tests/fixtures/mcp-setup/codegraph-status.cjs": "e7dee06c27a0497b328d0b2f782363930bf34ff3c9854b5b68f1ae2e5c236a7f",
+    "tests/fixtures/mcp-setup/effective-registry/legacy-effective-queries.json": "621f4e9f229f3c32d8319a5c59f9950188903f9b7ec7428c54b2f5a7bda63385",
+    "tests/fixtures/mcp-setup/legacy-parity/posix/runtime-contracts.json": "a5372fae024fd2e0ede08428c83d9ce17217bf975193c93198495f002ffe3f4d",
+    "tests/fixtures/mcp-setup/legacy-parity/replay-runtime-contracts.cjs": "430532a6e13c52738e1cddeeceef154c7ac940a32283b9548d1e887cc189ad51",
+    "tests/fixtures/mcp-setup/legacy-parity/windows/runtime-contracts.json": "458744d88fc5ca09d74c2a856acd530f14598fc9de5c8c1e5678380f743b592d",
+    "tests/fixtures/mcp-setup/npm-archives/README.md": "cb87c93fd798865c12f7202a67129bff5d4670730903870f6ff0035c6cb47f52",
+    "tests/fixtures/mcp-setup/npm-archives/codegraph-1.6.0.tgz": "832d2f608d2366ab48411a8123f91889c4a44407b8b87f3595276e29fd4e0129",
+    "tests/fixtures/mcp-setup/npm-archives/codegraph-1.6.4.tgz": "194d6b88170d5f36c25ba87c6d4177b17d7d951a9ffb4b5841ebc8d5d6eeda83",
+    "tests/fixtures/mcp-setup/npm-archives/context7-mcp-4.0.7.tgz": "64cf502b48e2f6b882dcc868bb163c77fff1068fea07722c37093f2a90608c1c",
+    "tests/fixtures/mcp-setup/npm-archives/context7-mcp-4.7.3.tgz": "ffa998e5c835fc5eff2ae59770531340e4d7ed42be00740c52893097425548af",
+    "tests/fixtures/mcp-setup/npm-archives/runner.cjs": "b64b74db604a88c6ff4073ab29ca39a73b854d5c0d1e627cda2521aac4dde7e2",
+    "tests/fixtures/mcp-setup/npm-archives/server-sequential-thinking-2.2.0.tgz": "7179c26a1a9fe99769832daeb41477cdd1e80f6e2d0301528c5b39888becd22d",
+    "tests/fixtures/mcp-setup/npm-archives/server-sequential-thinking-2026.8.31.tgz": "b47c367af4bc1ef96cec096e67151899a29317c42009f0ac53a0d51b85c2c71d",
+    "tests/fixtures/mcp-setup/platform-differences.json": "b04f65cb130817a338301d5aa12c07c87c9263295b09d247bae1823ced268195",
+    "tests/fixtures/mcp-setup/repair-worktree/posix.json": "0dcf40d314dda3db3a88a66c38587af6ed6eac0596ffd5ebb9ef08e40eb7dc03",
+    "tests/fixtures/mcp-setup/repair-worktree/windows.json": "1bc43b83db535c5c5a7578a5b25535db0371c196fe30410ba5e4e45a64cd4449",
+    "tests/fixtures/spec-harden/stub-probe.cjs": "8021230bf4a82aa4670c5bdd77e85da5735f8e615dd8432a7623e3cd65c96618",
+    "tests/fixtures/spec-harden/verification.cjs": "ede0951f9a9b52183bb3df52a8839f9be825c31e597391fbe72878d5f729006b",
+    "tests/fixtures/spec-work-closeout/trigger-task-pack/expected.json": "03820c6badddacae43f0c13978a874de49a24e0f63d336e3a63246b3c0a76b2d",
+    "tests/fixtures/spec-work-closeout/trigger-task-pack/payload.json": "495b4eeeecfa9f296a0455f8dc97ba5b777feada91e05aa4b1c73e5dbb19fde7",
+    "tests/fixtures/worker-dispatch/mutation-scope-receipt.json": "fbffa59106a73ea513c404cf9590b2364f647a34171ee0c953a7a34f2af8e776",
+    "tests/fixtures/worker-dispatch/observed.txt": "9f94db5b74c78d659318acb0fbd1fb4470b7259adf46fa638e599f533e2b1b98",
+    "tests/fixtures/worker-dispatch/post-state.json": "3d2511df3c15032eed851f9938c4460cb9875e5ce32163693f8d11188a584917",
+    "tests/fixtures/worker-dispatch/pre-state.json": "4cdcc9c4d186b4a8eee876492b54142ed105a3d50835e048b0d5e40a19d1c884",
+    "tests/fixtures/worker-dispatch/semantic-candidate-cases.json": "7e7ac691db635b275a85c9a72136cf65224cac50368b03b73fccf4dc79ae1f4d",
+    "tests/integration/doc-review-six-host-projection.integration.test.js": "795df1a078a881ecd7735fbee559164b55065a3d75935aac81ed20759da0c12e",
+    "tests/integration/doctor-continuation.test.js": "00c8b106420a8e84010fc5a44cb5a7e3283a4058e078f40d4b319e252328cbd5",
+    "tests/integration/eval-disk-evidence-guard.integration.test.js": "c9999f853e67127f4e468643ca71b7a57243b5f432bd262e54d7e7856294e1cf",
+    "tests/integration/init-six-host-lifecycle.integration.test.js": "132b744a1b063d047c849b17dfd2347bc3a34c6f9a5e509cdf7a3565b3c624b3",
+    "tests/integration/install-lifecycle.integration.test.js": "2b61030766f403a94f3536901269cd16a056bdf7af34fe518653e0c0fa8c1ce6",
+    "tests/integration/plan-status-closeout.integration.test.js": "5acdfd53781019e660d4771e1166036b4db144faccac43da29067ff7fc609cee",
+    "tests/integration/qoder-runtime-lifecycle.integration.test.js": "b3e621625e0a51aabdb5c48d747c31344ebdda7c373e8b160b3ae487d866ec7b",
+    "tests/integration/retired-skill-migration.integration.test.js": "84738c91eec6c00d2b23d4b7e782a73a416a37f38c0964dd260a899682849e6a",
+    "tests/integration/runtime-setup-codegraph-launcher.integration.test.js": "6c817a970a29fe15a1da4a8ba4941a5d28e899fe55c98e33caf45be064c4a8e8",
+    "tests/integration/runtime-setup-graphify-hook-boundary.integration.test.js": "071012bfa261a360631fdf4d18a7bda12c957649aa1a215a596c656aa44adea7",
+    "tests/integration/runtime-setup-npm-archive.integration.test.js": "edb9160ac97e683ce7c4943ecf156166cdaef70439f001a482b82ebdcabe10aa",
+    "tests/integration/runtime-setup-sigint-recovery.integration.test.js": "8a75a58ece0a849568785e0a088d868ab18fbf22075c806d30ece14fe52c2d60",
+    "tests/integration/spec-lfg-fingerprint-projection.integration.test.js": "b53545ca803e61ab8898ccb5b53d6a8594e02b6056a6c98499664d49cd4667d7",
+    "tests/integration/spec-prd-contract-reset-isolation.integration.test.js": "beeab0189bd25fa917e6cea121d6b5e907c193cf824d13c1d7de68ff01da86e4",
+    "tests/integration/spec-prd-contract-reset-replay.integration.test.js": "bcc89547a1387f055a8e4900b8367477d007296220c39cbf0fc98b31ccb5a788",
+    "tests/integration/spec-prototype-human-journey.integration.test.js": "86c1799732016b0e38a59017c9be3e4f31ceab7f0f9a309bb997c415e1cd8976",
+    "tests/integration/spec-work-closeout-producer.test.js": "71395f5a8e98377c7b3f77a9f440e8cfd4e45a15e8da8a414680d7381693407c",
+    "tests/integration/spec-write-skill-authoring-preview.integration.test.js": "ba4480adf63b4e404feeebbc6d7510ebf816043c512e8b6c0c50027c640af533",
+    "tests/integration/workspace-graph-auto-refresh.integration.test.js": "67d64289179889b6b08d5ff3a33150055195ce63510027dd646e6f04b9d53742",
+    "tests/integration/workspace-graph-lifecycle.integration.test.js": "b9f03eda17d0f230cfe5eb168cf489f5f2b08c647a3cd4b5fa3386d12d49575f",
+    "tests/integration/workspace-graph-six-host-projection.integration.test.js": "8eb654958fe6abf91e98f177e2e8511d1006601f841065c5cdac489f8d9fbe78",
+    "tests/jest-setup.js": "4aa24e35eed9b44c3ad8a257e40c1e8adbc5d752cd83ffdd1408011c8744b359",
+    "tests/smoke/cli-smoke.test.js": "ecbb6630abaf382b90e455120c88bfda5a0e159a3bf2998b33ec5ff245b353c2",
+    "tests/unit/active-docs-links.test.js": "12869f9e8a786b087e779a69511b788fc2fb35900366b7629f19bfe6411f952a",
+    "tests/unit/agy-mcp-verification.test.js": "594da91a3ff99225f016f619561a0e04c9269b571951efb824a16e5f1ef69b29",
+    "tests/unit/anti-rationalization-contracts.test.js": "656f0a3fedab081dabed79ceb618ee4e8a66a976a367222e5ec7f7844774e795",
+    "tests/unit/atomic-write.test.js": "9d25183b73c83a6f116a4b35b0f9e84d7860e1ec5cbf4e28c4e2e4005125ec9a",
+    "tests/unit/autoresearch-orchestrator-regression.test.js": "c89530bed7ff0abc9687f98a5d7765f1f5ff7b8cf1d8b651ebf462964d05e3db",
+    "tests/unit/autoresearch-score-regression.test.js": "24839a1d5605a878c344fc3130c338da888efae3b64c965751d019ac28100832",
+    "tests/unit/autoresearch-stop-reason-validation.test.js": "b0938904f884cedbd86365c0b1af03b814a0722f73ccf8cae7ca4a02128e959e",
+    "tests/unit/brand-presentation.test.js": "adb9e81b9e6a72e3de9512e3ccedc9ccad3f2b5ff4ea8b8a0e69dfc183cdd9ad",
+    "tests/unit/ce-localization-closeout-contracts.test.js": "2877deca6f2babed760f0fac10074200082b25ddf81c787d822d314b9898b01d",
+    "tests/unit/ce-localization-review-contracts.test.js": "fa37ffc4f21168669a38f44e09d2a710226e7a29a90b864361d0549dbf1baab2",
+    "tests/unit/ce-localization-round-1-remediation-contracts.test.js": "a58304c1aaaedc3198323a71e55ed4734c8a265e8ebeae57a00955b13fdac40d",
+    "tests/unit/ce-outcome-judge-calibration.test.js": "4d9443522ec86d7478f0ee944fb229a766709c3a2f79b3c30827c15973aae077",
+    "tests/unit/ce-post-3-20-calibration-contracts.test.js": "984134b310222e5e376aa1ee0749d2202368387b8e12d4f4ae80f9e597990d91",
+    "tests/unit/ce-setup-localization-contracts.test.js": "87ac4188d0cb8ce28ae4f211dae5c89617dc9b7988f3c8e9afcdb8be1719cb7e",
+    "tests/unit/ce-u28-outcome-calibration.test.js": "5d1f53186d715bc78dc45bd6d0415f07c392f3854cb40a08ee33d3e3f9b1cec7",
+    "tests/unit/ce-upstream-3-20-reconciliation.test.js": "e65a72f4d5703e9b2f3be0194e37b4aac5785a2ee358be480dd24a9b3fe38d5d",
+    "tests/unit/ce-upstream-reconciliation-v2.test.js": "c6130ebe891e2d25820e4512c32262a5a8cf9bbf585020aff7c04085ec685e52",
+    "tests/unit/changelog-continuity.test.js": "688a887e4ca6906ef232de410927c203bc104719200acd95c495f93c6b3fafaa",
+    "tests/unit/changelog-format.test.js": "77c5f3ecf62761bba9fefd004cc83eeea4a2f25ff4e923954c930d389fcc74a7",
+    "tests/unit/ci-required-producers.test.js": "25329bd1d1bfdf29bb5cca27f94df9327f9c2d4231788959a7fe506cc7bce01a",
+    "tests/unit/claude-settings-hook-paths.test.js": "22de5398c5e4a692e28b20bdcf428c5739f2f94913c8990cc7598a0552009901",
+    "tests/unit/cli-clean-workspace-graph.test.js": "fa9d8dea75f487752c76915e06efc3e147fe5a75f9d9f98af3c0ffb44ded6a2f",
+    "tests/unit/cli-frontmatter-path-containment-calibration.test.js": "502c87fa96d389c2accdda7c4db2af521508861b967690cc6212a74ca946edea",
+    "tests/unit/cli-lang.test.js": "8c8c3b2de81618837f9a8fa0233d6ac938b1823a992962db8eb79567145108c4",
+    "tests/unit/command-resource-path-rewrite.test.js": "9796f3baa5abc7eafe0092203e1251f69f0aae4bbedcca0c4311a034352037d3",
+    "tests/unit/compound-candidate-claims.test.js": "21f5bfb16b9c39603de53ece104c3de13877391d0d46e7246787699da94e6e76",
+    "tests/unit/compound-promotion-contracts.test.js": "1b32e3fbce416477cdd07e76c6738a088421b6741449295ce8ab8c6e03e30794",
+    "tests/unit/compound-template-category-contracts.test.js": "03c7e676e2eb98b70a61fcb2b6344aa30c7be3b1006c176d0f3b3285b63c41aa",
+    "tests/unit/cursor-duplicate-skill-roots.test.js": "6f628dd1bcbc6c400a8f1577e1af57af7c36421d7f86e7dfb4ed5c46d7b8e3c0",
+    "tests/unit/dispatch-authorization-matrix-contracts.test.js": "9f42055022fd91817c0acde1dc9bc31a021436cea950c547921016aa3efa052d",
+    "tests/unit/doctor-artifact-slug.test.js": "f9f1df9d92291f64349fb38b99b79799ac85297b91262cbc591aa906f2782631",
+    "tests/unit/doctor-output.test.js": "e69abdc2bb632f9d1420c0420b9553faab14ff1316b73ca14caa46e8ee5dbf0d",
+    "tests/unit/doctor-platform-cli.test.js": "8b404e84ffa2ffa80963b092efb3359f9dc3fede168d02e55c85d9affdb57bee",
+    "tests/unit/doctor-runtime-assets.test.js": "f79d73b2b78f1dee920ff55b055bf11a1b723f83720412c2eef32b6cb9a94dee",
+    "tests/unit/doctor-workspace-graph.test.js": "009de372d9ea8463fa8654c9a2b7e3e6eaeb0d0598928a331c06db5a308a2cf4",
+    "tests/unit/doctor-workspace-readiness.test.js": "84e4b1eeedeef975bdac6f962905e294306ace7c8dea2d8902d3570c04cc78b5",
+    "tests/unit/eval-config-layout.test.js": "b7c1877cd68fae099ceddcacf34521727900dc19f7b0ba37dc446cf9c3b06677",
+    "tests/unit/eval-fixture-contracts.test.js": "85f3f40e969801e3c09c613d9114878fd37d47a75d044a5fc8a91422a670a8fe",
+    "tests/unit/eval-fixture-state-parsers.test.js": "b36cea3b63f833bef44d169bc02fe8b178caa2c38ca4beb85f7a08a83bb141a8",
+    "tests/unit/external-evidence-closure-ledger.test.js": "c662af9121f6c23acb76c5ccf4522bbf702afca6326e82f00118b57e19b3d176",
+    "tests/unit/fixture-state-shortcircuit.test.js": "d95ac2083d258f4ed6524450aba8ee15679216bd0e9810d357cf25947000024a",
+    "tests/unit/frontmatter-validator-utf8.test.js": "05956cd79069daf73a77e8226fed23f7dd28c8e236f62b3a6ab11a28c9cc3817",
+    "tests/unit/git-quoted-path-decoding.test.js": "234c5fde93d26963bf75db7df2743e5253eca9cf5b018fba4058badc9d4cb742",
+    "tests/unit/gitignore-policy.test.js": "65af0053124f747fd28770f2493d83736e654757374d62b0aed2ee43eee0aa14",
+    "tests/unit/graphify-defensive-probes.test.js": "e86ef7866f5577f0f0ed62852bad5090da3c8ae3d5bb50eecbefe4a3857d59c3",
+    "tests/unit/honest-closeout.test.js": "1abae4c3af10cd74bb0f41d520624f046ae079457f0f9320db2ff9f8dd4a9791",
+    "tests/unit/host-enumeration-drift-guard.test.js": "21d1bafcdefad49d75716598137ac99261221366b858ac2ad3fe678678734702",
+    "tests/unit/host-flag-registry-derivation.test.js": "faa14d09b910de5407f250b18955434d81948b8aaa6ebe6cd58f21946305fe9d",
+    "tests/unit/host-runtime-projection-contracts.test.js": "c9b7878002d5335772bf8528dd164b9b69199ca1470e04b0ddd987e3c0d723fd",
+    "tests/unit/init-apply-failure.test.js": "4bf4e5f42a0a4c0f42137aa359a45f95703812a01d95b482dc36dfef4d23bc7e",
+    "tests/unit/init-global-developer-explicit-signal.test.js": "930902f0ce142555964bafbe6d1ced64ad04e973c2fd44de168d7a7e2c871b4f",
+    "tests/unit/init-input-profile-validation.test.js": "a06545ef855dd958662b3e20badfa0655bd248379d930cbc5787b55b4984d33d",
+    "tests/unit/init-module-split.test.js": "42df38f8ae1eeb68b7f61a472182239497b1d7257569e81f51330229b371204d",
+    "tests/unit/init-preview.test.js": "0d7324605a80fa02b955eb534445cf708b0569e647e68cd05515751c6b56d5ec",
+    "tests/unit/init-runtime-readiness-guidance.test.js": "456dcf2c46d6dc5702ea3f86da7f5935034df3ecfd37eb805eae3640e98f0498",
+    "tests/unit/init-ux-improvements.test.js": "794f3bb45780edfa6c74f36d528f2f25d39d7d826dee5af1c705c4f95e2d0af1",
+    "tests/unit/init-workspace-contract.test.js": "8271d140dada1ff6ffd7ac50c610626b240126d2d1d171d78104ed17c1d7441b",
+    "tests/unit/inspect-context-payload-smoke.test.js": "29a734e67efc1418f84783d430b1c65e5b8a57312d362d861bb66a1229c219f9",
+    "tests/unit/install-origin.test.js": "29cb047bb3f30d8422f67b1243344759a83066d7f14cb69c72874d43021df1fa",
+    "tests/unit/instruction-bootstrap.test.js": "73a5c266db293300ec24540bda703ce01de79c9138b4ad498affba165032c89f",
+    "tests/unit/knowledge-causality-judge.test.js": "9b81c0d506fa552cf132325d15f8fba4d2a6b3c1f8c3f21b051f3bde25d5e321",
+    "tests/unit/knowledge-publication-judges.test.js": "aa91115d1a956edc0c98f1f1a35fa4e8e02cce4d21df20ac6f2899d2ef13b0a0",
+    "tests/unit/low-findings-cleanup-contracts.test.js": "8674382d9b72b415109ca1d98fa5047ee3247cbabd5ef4e1f2728eecc0156742",
+    "tests/unit/managed-removal-ownership.test.js": "463dd8c54db53afafce5df8edaaf02312bd17846ee823108c9ab485dc08c4704",
+    "tests/unit/markdown-frontmatter.test.js": "25ffc14598f5300ec661bd550b3ebf91cad17751099c0d7432916eba9a3931cb",
+    "tests/unit/mcp-setup-command-display.test.js": "7346a4449fb915f22ccefcb3dba61ab1f0450ca783a2d72ccc889b108b3990f3",
+    "tests/unit/mcp-setup-config-consumers.test.js": "5bbb9f4f95f91a13807c7122d2e11a2bb77faaf9c0003ae537899d6dfc90ec32",
+    "tests/unit/mcp-setup-contracts.test.js": "ccf1533690c0cac26d7910a1512826582d5cfa090435b94a40f0b3ff5960e024",
+    "tests/unit/mcp-setup-entrypoint.test.js": "cd0c7baf4df801a17cccdcce9ab86b186c8b62d36efdd11f3f6a3033f4d5caed",
+    "tests/unit/mcp-setup-facts-renderer.test.js": "4e921d1f39346eda1f6937314c699c8fd51c507cfdb266828658bc814c9fe0c7",
+    "tests/unit/mcp-setup-host-config.test.js": "a49a5c124d628c75540f5cd1090acbc35aa6930f9a0991ff5a96f3cbd0c3d74d",
+    "tests/unit/mcp-setup-mode-target.test.js": "85027c83ba763fb412fc3a6e1b60335e01b8b0754be85a8f513890483424825c",
+    "tests/unit/mcp-setup-node-contracts.test.js": "d417a70a48e734cb360b3d371783fa2623f21ec978f82ef0c96357aca284cc42",
+    "tests/unit/mcp-setup-opencode-permissions.test.js": "04ec7e85ddeb878fd42a38d49bd44178f220b36cd4fdb26f5019ad87e461fdc3",
+    "tests/unit/mcp-setup-powershell-contracts.test.js": "13446ea271b7e8390f1e4aaeefb6218728403d484d1527cc104d5948afb3ac31",
+    "tests/unit/mcp-setup-preflight.test.js": "b3b1950bf09c0341dcd325ca61b815f772fbd81a18efa6746f0453bf8bd2d2a0",
+    "tests/unit/mcp-setup-process-runner.test.js": "8392e25a262efd47d75eff5914c6ecdf8f2781c312c3222eb5f683ca8940ebb6",
+    "tests/unit/mcp-setup-project-config.test.js": "951eeb2774b82ec1828e16fcbb09d3c5bbaf0e5178e8d0d86f6367a8e214cb5e",
+    "tests/unit/mcp-setup-providers.test.js": "8763179a6fed55949f189370d068af240cb091a8060a03a13a4f21b8ce2d0a35",
+    "tests/unit/mcp-setup-registry.test.js": "da2e6237ab5602406b592c24118f813ecb0e3a7e46990e9d9c84ea91b6e82f2d",
+    "tests/unit/mcp-setup-workspace-async-refresh.test.js": "9cb4c2306c68b080eb8b667fee93b9383fb9106fd3c44f08c44bfca0b6c1eada",
+    "tests/unit/mcp-setup-workspace-child-hook.test.js": "5d8ef17cc66de15f2c374e5807485164364b65df8973b742f98ed7ae77170c72",
+    "tests/unit/mcp-setup-workspace-git-exclude.test.js": "9d47738b891ea1058e4c11b4e1d20f8fe84d8d1a5e11f5d1f9d1c8b74f6ae25c",
+    "tests/unit/mcp-setup-workspace-graph-artifacts.test.js": "464274a5a44e87778e1c634b8442172bcb32b80fa3cb4e31e7fd14cb0fa52056",
+    "tests/unit/mcp-setup-workspace-graph-build.test.js": "ef042eed99e74eb62dba4ad540f3ce2f570e8103bc6f113ba285e25a3672d2eb",
+    "tests/unit/mcp-setup-workspace-graph-clean.test.js": "233aaa51b5eba700adaf3fd590259bb8ceccb2e5ed6ccc1af95ac808f1c8511b",
+    "tests/unit/mcp-setup-workspace-graph-entry.test.js": "db663955427aa626fdb77f5ce4f08a0fae8bcafd39e69ec250c99f2a7692969c",
+    "tests/unit/mcp-setup-workspace-graph-executor.test.js": "f1899bc5ca0369b331e3db468be693dfbb17afccb042bdee5b723c90a7a79df3",
+    "tests/unit/mcp-setup-workspace-graph-refresh.test.js": "dc97af163bdb54600ed3cecf6ddd48f4ccfbdebd8495f8a4722f15466e3418de",
+    "tests/unit/mcp-setup-workspace-graph-scope.test.js": "7f0f4f3d3382d19014b6a3ff1f85a9ba164ab2c81c307c1368232c00d8ef90f4",
+    "tests/unit/mcp-setup-workspace-graph-status.test.js": "6df16f3cdfe9b5f2f24fae81e39e5fc5e8fc82707a6c328cba774e4160cba915",
+    "tests/unit/mcp-setup-workspace-lifecycle-lease.test.js": "20562f07bd32b155ce68bc9b6ae95ba013042b36696ad2944fb07b1f43ab5fec",
+    "tests/unit/mcp-setup-workspace-parent-diagnostic.test.js": "7708129643effa44a5669ff2f8e6c709ef3a027bad0180308da5b7cc4a2a8515",
+    "tests/unit/mcp-setup-workspace-provider-runners.test.js": "836388b733c5769d9e33a17cb942fc70e4ed79cf4014d8dc08fd67bd1edef830",
+    "tests/unit/mcp-setup-workspace-routing-inject.test.js": "19618dcc139ae8e1b47840f93bcb89edc46cdd799f8521014bdcc53497f3d7dd",
+    "tests/unit/mcp-setup-workspace-routing-instruction.test.js": "c4662d6026a89ca405b8cb42c974772dd276a91a8a4b94a701ac24518c9495e0",
+    "tests/unit/mcp-setup-workspace-target.test.js": "5214d6fcf9666598203d8a66acc979b04c8cefacbcc4ae6e676bedd987034be0",
+    "tests/unit/npm-cli-resolver.test.js": "9f820d39198b7786e00f9e50292f378a8cfcc0d8d88cbacaf50a1a29315e7886",
+    "tests/unit/opencode-adapter.test.js": "d0b01920821ceee78fd80b20f922cad2d1945881339c166b360b05cc6dc42aca",
+    "tests/unit/peer-job-runner-killset.test.js": "9a32a4d427db6024d56ef651261023b86ca3851cfa32ae71f37ae93a4d8c5e81",
+    "tests/unit/peer-job-runner-parity.test.js": "5eec7320d067cc665ed3b7f56a978874ab0faed869538ecef33b34412ea4f559",
+    "tests/unit/pi-adapter.test.js": "3886bdaebf0a0ed4e24f422e46999c29071d86db5e402674b29434dea09ed412",
+    "tests/unit/plan-status-helper.test.js": "69e62e74e9878bb5452c16199545e048c666973129d8e4f1b0c015b852cb27b9",
+    "tests/unit/plan-status-taxonomy.test.js": "f444ca498d342d8bc220771ea6261d010989628fccd0fe3822d1a96a9db6f2f4",
+    "tests/unit/plans-command.test.js": "b13df74204f90e6a28f92c5fa7839c837e574b0a151b2541f2fe23ee239ea602",
+    "tests/unit/platform-compatibility-characterization.test.js": "e31a6c19c291754ba12fadb1c8476f05361305c3325ff2551ee9d19d11ed5798",
+    "tests/unit/platform-registry-patterns.test.js": "4a5089b3b7a91747b8f669d39aafc33c0735762792498e07674a1061fe6e3dbb",
+    "tests/unit/plugin-modules.test.js": "b686367b0a456e8048bf9cedbe71cbd4875af353e2a3860dbd61330123d7e817",
+    "tests/unit/plugin-sync-integrity.test.js": "4f9c174c2ca6145142683f3d5202b6fe28152f99a338143a7302143825536f00",
+    "tests/unit/pointer-based-adapter.test.js": "465f6c6abc2d19f6435c4637e6d148b86496f8729fbda0929614e4fb950817d4",
+    "tests/unit/private-scratch-migration-contracts.test.js": "92ca5f1423ffd18823968719dfb762a96f173b66175c8972fb64911456c8d5e8",
+    "tests/unit/project-graph-consumption-contracts.test.js": "c1321c56f5f43cdbf6a417a38f59d9a41eae62d79542b3bfa3115e4f7d6fbdff",
+    "tests/unit/project-role-contract.test.js": "097504645d019e9b96c1a462c560ef880625cf892dd0b7a5d78b46de16294cf1",
+    "tests/unit/python-runtime-resolution-contracts.test.js": "ddffcf47a244dce9cf1d0ab2b7ea173528f357d66d5f03cc25d20a525fc42b18",
+    "tests/unit/qoder-runtime-lifecycle.test.js": "9a4a7929230d308c684feeb6a70dc9b8ea837fa528080d53908d9d6600b24345",
+    "tests/unit/quickstart-command.test.js": "e02004d3adaee4f76e82c5bd0c1f3eb5cb09429df6f09fcaaab660943c94fa14",
+    "tests/unit/quickstart-language.test.js": "d4d415fdb803e6a3e75aafadd26908e1ece5d897d7eb8de3977715b2398cc66d",
+    "tests/unit/readme-community-entry.test.js": "c5cbd6eafbe7e264a5f97da8806d1b842a5ae33e07644ea701d67dadbe4f037c",
+    "tests/unit/release-continuity-opencode.test.js": "c6ad9c75c1affe704f025b94e5a093ea01966bf469dcbf577ef231d888730356",
+    "tests/unit/release-git-gate.test.js": "f8de8734887b9ebe05b92106550f507c36a46a4058325d8c6fffac20e4409be9",
+    "tests/unit/release-publish-wiring.test.js": "136573dd86cef3595dfcf07f5520602d0669bf6a09686268ff4968433adab31a",
+    "tests/unit/remaining-script-defenses.test.js": "60856616cf8bf640e6c22b0f85955722f95e67a1e5fca227efa5bb5ac3d71438",
+    "tests/unit/requirements-language-promotion-contracts.test.js": "3e51aa9556b16b89af443e89d248845f7455d0f1a148f3ea174f0cd9afc7b418",
+    "tests/unit/resolve-port-script.test.js": "5f179948c019b52426de4df6e24567c799b27a363ea6b40b1aeb9170305f746c",
+    "tests/unit/review-peer-expansion-contracts.test.js": "921118ddc9dab128a500d4db4b4ca46f93776ba57e89c4122c231ca45b487773",
+    "tests/unit/routing-eval-runner.test.js": "3499b67ada81df89c035d9581224411d4ea817787ee6d3d16d88762dd75c6cf4",
+    "tests/unit/rule-based-judge-calibration.test.js": "c0dca076b81ac220bf6893668c0f86d43d3d9dc63fc50234bae18a718232a8a4",
+    "tests/unit/run-test-suite-contracts.test.js": "10d83fb9d98fa06670533ebc4b29adcc70b6d79b3af3ca35deb810cc077202ab",
+    "tests/unit/runtime-lib-scope-consistency.test.js": "b0e137a09050bf469dc0945865d88c00ba7e2408ddf4e239324e7b170d2ed66c",
+    "tests/unit/runtime-setup-codegraph-evidence.test.js": "89a739c92e605611feec04bb4b3239c959a28da1118630cb13bf0fc4f9a13711",
+    "tests/unit/runtime-setup-codegraph-install-integrity.test.js": "0e1b0b8d96e022598d87f2add29e1bac9de877cb2ffcbab4bf7eb451aece0515",
+    "tests/unit/runtime-setup-codegraph-launcher.test.js": "890be5de9f0de1069baa1e945d870d849c5bf61912c80b3f2cb83ea179ce550a",
+    "tests/unit/runtime-setup-consumer-health.test.js": "52a4871d2dcab364c3c97ffb6a8530c443e08300be2edf5b410ee6a8fb697973",
+    "tests/unit/runtime-setup-demand-policy.test.js": "e552f865ccca4f977018893e92e7cb239a3164dc06455f51fee2c639079b1f07",
+    "tests/unit/runtime-setup-eval-judge.test.js": "9b0c16180db4e59fcc909b7a10777f90dbeb3fc4f113d43620bb3511af14e097",
+    "tests/unit/runtime-setup-graphify-auto-refresh.test.js": "36e84b96fb689a8faa2a54ff678f6221ebc0b146042b26a85f2e599b25a38e8e",
+    "tests/unit/runtime-setup-host-pin-injection.test.js": "15ffac161ab7f1e6a047dac9eab43209be6acdef3b1f926d65aa375787115032",
+    "tests/unit/runtime-setup-local-state-regression.test.js": "4c44d68d967b6b5e3afd082b0e682c60fe114988f6a4ada51bf859a69345029a",
+    "tests/unit/runtime-setup-nonlib-surface.test.js": "a7bc5f1a4c81e066ae46722141f294b3f4bddb61a910967de9410bd874b02160",
+    "tests/unit/runtime-setup-npm-integrity.test.js": "0b8c84c3d5248bfdcd29a10cde7aae14b9a3a352c6883152839a6cee6c65ea89",
+    "tests/unit/runtime-setup-provider-identity.test.js": "1148c8c9efa484e25f5304a0a1b62b3130275aa3e181b2de2ed4292667c3ee4d",
+    "tests/unit/runtime-setup-registry-metadata.test.js": "e2a2497f622299c9f8be222f6bef708c226c3983abf9cf2a0e67070f568090ab",
+    "tests/unit/runtime-setup-repair-loop.test.js": "124898480d70b49f6b40c97a4550ab5f5a8ce8c77099239ccad1554382748f52",
+    "tests/unit/runtime-setup-warmup-identity.test.js": "a6ea43f8f54ea2aa855bd68c90e82423d3a350b23895e388bd431840ddffe58a",
+    "tests/unit/runtime-setup-workspace-loading.test.js": "e938e82600e08dfbb9581a1d84e986df04d99a19406f5aa83aa4034386ea7a0a",
+    "tests/unit/secret-deny-patterns-contracts.test.js": "2fd777a75d0681df96e22a4eaac86f6c387acd5622eaa8ecd41d02fe2b8e3279",
+    "tests/unit/session-history-scripts.test.js": "a43ab46d3c7fb493fe00fe3a01115add2a49a14e03edae26aa113d6c429726db",
+    "tests/unit/session-start-entry.test.js": "8cd37ff106662d139f1d750f4e943798a9b1e8bd2c83c98f63c62d725f1eb7e2",
+    "tests/unit/session-store.test.js": "00c816d93493b7c3f4158787e83e45c29b25a786c7ce6d468967f1629133cdea",
+    "tests/unit/settled-decisions-contracts.test.js": "51c93cd85f6c2aae4310c02b397233e30e57837d21d3d693b022f43a31e1cae0",
+    "tests/unit/setup-facts-malformed-entries.test.js": "888156080c1bad480399d8c1e1fefe5bbf962846558d658f870e65219de4a8c3",
+    "tests/unit/shared-reference-contracts.test.js": "315d4138e492daedd0d502d46a7b51a57bfb289937e38e647d5ebc894ba16598",
+    "tests/unit/shared-skills-consumer-protection.test.js": "76cd31ad7c57f82f69d5fb17b1f502494601ca7975458bf1721523768f2878ce",
+    "tests/unit/skill-flow-p2-closure-contracts.test.js": "4f704fee01816d4e4c6c71bc52680e641196e4f42261124ee569490839f8c975",
+    "tests/unit/skill-script-mirror-parity.test.js": "0c06298f610028b02002e6302f371f7553646fba4cc38ca8cf464d79a1595151",
+    "tests/unit/skill-source-language.test.js": "1f5a9f65a9b20a8ffab32151e72c71a26d4112b1f468fba8cf03ae2ce94a3d69",
+    "tests/unit/spec-brainstorm-clarification-contracts.test.js": "981320ef4f08c9a6306d3d67d49865ef351b59df8a18a15f8c0d26269afbdf4f",
+    "tests/unit/spec-brainstorm-route-slim.test.js": "c08b1da0f8d3aba6499d13e2e05012ff315f84c3ad5e90b9ba7bf5f1926e8511",
+    "tests/unit/spec-brainstorm-visual-retirement-contracts.test.js": "c6114af02f850ee2e4fbcc17f4b0b8296e0e5dd2e9582dabc75923eeb1c88e30",
+    "tests/unit/spec-code-review-contracts.test.js": "fa55a4bf46db1315df89aa23d289fc123c53faea80cbbec43435f63f6d282e5f",
+    "tests/unit/spec-code-review-mechanics.test.js": "9dcdaf55664de4b850d070bdbb216ef2cb5dd1621d731322fd82685672379462",
+    "tests/unit/spec-code-review-peer-runner.test.js": "928ef556be825d26bd1c1491ba888ea8b0ffd5c2973e585d03c6fe1ab422b23c",
+    "tests/unit/spec-code-review-pr-head.test.js": "a074031dcb1d54f69deda1e3d7f15a327e19eba55c080a15ed2061669e12acbe",
+    "tests/unit/spec-code-review-prevention.test.js": "8765ec001411ff47259cb237b012cab8132a824930bd8f4bbd6f545f8a86ad9d",
+    "tests/unit/spec-commit-push-pr-context-contracts.test.js": "1202d41044de79dd41133f89115f834610809b1abcb8bc8928a4923427b9a038",
+    "tests/unit/spec-commit-scope-regression.test.js": "266ddbc678db015e0fbee44a41ed35fbfb54c6d24aa6cfe2ad68dc00dcdaf8e5",
+    "tests/unit/spec-compound-frontmatter-validation.test.js": "6d81d852863050b1d2691d52c3b6f819a4117a068ff761f9b13e40cded0e86c6",
+    "tests/unit/spec-debug-entry-routing.test.js": "288e9960490484e915ea77a34ef52fe004bb9715ca466930bf931554a5541a52",
+    "tests/unit/spec-debug-judge-calibration.test.js": "89165b553edae85fc5dd2e6435463aa712b406707d3de3c7d610841fd821b19b",
+    "tests/unit/spec-doc-review-contracts.test.js": "a202fa95a22f01898147d726efb619ebb29b4714ad7af0a2f70f26dd8326942a",
+    "tests/unit/spec-dogfood-eval-judge.test.js": "13f469384ba1e83bf8e9257421483cb370d5773d7a09f6313d011d5746288d4c",
+    "tests/unit/spec-handoff-contracts.test.js": "906b52eb9d2e8759dbec4259ce5eeb9a34c78164cc5a3efd7d8efe1e23e6b37e",
+    "tests/unit/spec-harden-trust-boundary.test.js": "3616a6423afa8c819d54ac12242452f6198228ad4d958fe9213d4ab5e0e9a76f",
+    "tests/unit/spec-harden-verification.test.js": "c064a9928c1a9bd48ea4402b0430a5f9953cf7df1d8bc6c9102d8d5cdc56574d",
+    "tests/unit/spec-ideate-phase-contracts.test.js": "069c5ae68584bb75f5eb156eda1675291664eced4979484406e3a14a3cf72c43",
+    "tests/unit/spec-ideate-route-slim.test.js": "3231765af190e9736f808ad9e58cf143166e7e3a55d49181f8c7a4d3d30d1d4d",
+    "tests/unit/spec-lfg-contracts.test.js": "b1ebf5e7648f13514d8f4a5658aa3941a9c4cf3826858320a364a18404ebd78c",
+    "tests/unit/spec-lfg-pr-watch-state.test.js": "eae2e3c4a841b01b73aab90d9268a852106d601ce5b015e00e7985d38c100bc4",
+    "tests/unit/spec-optimize-containment.test.js": "868c10a642728573002aa28e7f6fa7f87e0fdba1c85cc473196ac71d5dbfde45",
+    "tests/unit/spec-optimize-contracts.test.js": "f3a93c1768b32a2ed6887cffe08a718bdff941d6b06e98c8caf73b4ef5939468",
+    "tests/unit/spec-optimize-decide.test.js": "1375830c3b1f5ceaec297d007ed3556354450e1c3c3fd68d6623a22f61fc9f39",
+    "tests/unit/spec-optimize-measurement-only-contracts.test.js": "0ff3e3ad4c28be1924a2104f3f527e1baac89f9c221eb7f28b6251362eb1d5c0",
+    "tests/unit/spec-optimize-shared-file-containment.test.js": "78416b527f86490f77e5be42aa9e06dbdc3081b9f9f9ee856d5f9c185939a710",
+    "tests/unit/spec-plan-consumer-replay-contracts.test.js": "5150d49f6d9eec4796196d1059c63ade76501738a8f695dfd0c58b6951527de2",
+    "tests/unit/spec-plan-handoff-judge.test.js": "5bd09c7a6983dc2269522846e3825c9dc81393a1f7c815bef4c7ddff1909e554",
+    "tests/unit/spec-plan-quality-contracts.test.js": "99260511a02ba18fbe26d228c165c02f02d0361ed16cd84d895a717cf0e6e767",
+    "tests/unit/spec-plan-route-slim.test.js": "b6423058c93f68cdfef7fd5a187ba48b16d86015c1f046dbef5a22fd36e2ff56",
+    "tests/unit/spec-polish-launch-json.test.js": "881b86fc598a9dfeb2af66e6253c8786f7861f7ff420347e87b324264ccc239b",
+    "tests/unit/spec-polish-project-type.test.js": "dae6b110b6245d37fc42aa57b4d7889bc05cadfad00dd66d4830eb8183c0cf29",
+    "tests/unit/spec-pov-worker-admission.test.js": "f78795610b2ed5f8e9ce16a6597fcde366583e8b2837727b4fea70cc4ed4a255",
+    "tests/unit/spec-pr-feedback-publication.test.js": "1718fcd59e0207fb534eec0f3e87b131aa69a0d2dda4595f15d1b4937528162b",
+    "tests/unit/spec-pr-feedback-reply.test.js": "86eaf03714c332b2f86354c53091dc54e734865cd8c49b7c77afb3b06ba6b4b2",
+    "tests/unit/spec-prd-checkpoint-authoring.test.js": "419382437dddef36d46e9524262973137582ac706d50fec388bb35a2929b4326",
+    "tests/unit/spec-prd-contract-reset-eval.test.js": "b41e350b9fe6ddfb33376eb4bae83541b52dab8c96b31eb3f663c961b2535ea1",
+    "tests/unit/spec-prd-contract-reset-evidence.test.js": "22fa9f5f59c5ab95e8847fcd24cec3d710b3146434dab89c259930ffca51a66e",
+    "tests/unit/spec-prd-contracts.test.js": "ae3c1835f4c572ebefe9756fdcbb9345b1e008699fd72a26adb39bc1fbe46053",
+    "tests/unit/spec-prd-decision-card-contracts.test.js": "33393c158b1e7f17c5feb0d97926fc6a22df51a22120d0434716e4f31170e02d",
+    "tests/unit/spec-prd-entry-routing.test.js": "a8518fb0a40f76f113268fd7fa88ce9d07d92d8c49879da612ca9f6993d0ac9b",
+    "tests/unit/spec-prd-exit-safety.test.js": "3682c49b3e70be392f7874400b637fcaf7bae75aa7699f4e6e68fd6484ab888d",
+    "tests/unit/spec-prd-finalize-transition.test.js": "be933d0ef61ded3020319c2d63ea6f305d8e152ac900e25e77d26d3efedba9ad",
+    "tests/unit/spec-prd-finding-schema-freeze.test.js": "28cb7a78c9e1ab55ec11b9769592c2de7e9760f4e9af792df965db0e53f66881",
+    "tests/unit/spec-prd-hook-contracts.test.js": "b34078285441081541f2950c4ccccf55b18569f98f907c8b093bf42d025f435e",
+    "tests/unit/spec-prd-lite-profile-contracts.test.js": "bdaae18ebbcc01ea69cecaf88882de7ffac78b17be72673ba93eaa4b040e4b62",
+    "tests/unit/spec-prd-monthly-owner-eval.test.js": "836bef0a1e8a29d4fea0ee587d0a7fc866a3bcdb09c929b5e1ffe552e7e0902c",
+    "tests/unit/spec-prd-template-assets.test.js": "2c8187d5fc81f8fab1f527a41b49fda30ae9ce06b2cfda9e255269b8ce12f9ec",
+    "tests/unit/spec-prd-validate-mode.test.js": "35340a4a0fdd89a0ee398745d0662c61a4887b826b972417406d1c740e472fbc",
+    "tests/unit/spec-promote-auth-probe.test.js": "eba8981f684971078802c0d29b491333520b5a82cd650b6b0acadbcee62aa2d5",
+    "tests/unit/spec-prototype-contracts.test.js": "d39049a9c8ac8f5a6ce82eac268fb59f93d60e524c6ac3ae344604cb37c7c48e",
+    "tests/unit/spec-prototype-relative-resources.test.js": "1002a5094bb38510ba03cc04bef9c5e48120746cd2ca7bac02a91b0e755dc315",
+    "tests/unit/spec-resolve-pr-feedback-contracts.test.js": "a5eb7a8b52d87c89653500db14c45b561ab6acbd9819a1aa9691d77ca7264109",
+    "tests/unit/spec-riffrec-analyzer-safety.test.js": "bd80df99cda37e8a72a4211d683bda0c8a6c46c108bdb47493beded0cc0aee84",
+    "tests/unit/spec-riffrec-evidence-coverage.test.js": "770340dcab705b2a2102ef96235a6922ef31a61d8da88564daa73be681a0e04b",
+    "tests/unit/spec-riffrec-feedback-analysis-contracts.test.js": "96ddf764f921042d511aaf4a0a37419242d8e2138148c55ec4b7887d4800a598",
+    "tests/unit/spec-riffrec-snapshots.test.js": "2433a9d46665b9f40b851dc71f1ca4aa61e8bc48e605b04ad7451520908f73de",
+    "tests/unit/spec-runtime-setup-auto-recovery.test.js": "d89b9864e5d61169592ff601e88e38d115c7df957b3f34f9b5223b9fa054b62c",
+    "tests/unit/spec-runtime-setup-containment-declaration.test.js": "098dbd9c6f9809c7646fcaaa524048537b16642e1842c67b08741b2b1c6692f9",
+    "tests/unit/spec-runtime-setup-double-failure.test.js": "e7f594f87f017cc5e7d6e63c372782ba9bd130b79a7c6771ca835e8216c39060",
+    "tests/unit/spec-runtime-setup-entry-routing.test.js": "613b7ccbb25d272f9f63c3ce37fe7bed3556e49fef5b04567b42591aaf0adf20",
+    "tests/unit/spec-runtime-setup-facts-symlink-restore.test.js": "61ee2668cfa2c1b94ea934e59119f9acca93563a8903f83d09639d2eee2ea1be",
+    "tests/unit/spec-runtime-setup-pipeline-detection.test.js": "66c4fe40f687f7e746d904af680da2851748c8a80ac5a35eeddf59476815c898",
+    "tests/unit/spec-runtime-setup-recovery-regression.test.js": "f72d8d1f1343ff1254b9525f4f88e30d1dc0593c3ad29c98a32478b8900a86f8",
+    "tests/unit/spec-strategy-contracts.test.js": "14883ed5d40aa9eb00b4933d6b86ae62055729a168d5b0333bbe27844ac8d49f",
+    "tests/unit/spec-sweep-final-publication.test.js": "6285f327e9533cd4ed4adc068e096a8abd31b25382266f25015b134fbcffe77c",
+    "tests/unit/spec-sweep-media-admission.test.js": "d128cfd5e889a0ae340fe9156ab9d880662a7a640baabe63eeddc01d5ed2002d",
+    "tests/unit/spec-test-browser-conformance-cleanup.test.js": "2569a6dfa09966dba79abf557fb2f6aa1b54b985464f648e4ee8adb5c9e519a7",
+    "tests/unit/spec-test-browser-contracts.test.js": "dd28c8bcc6956c77a9ec51cd8f790e8cce3d897bf2c88b96a41a8def37e2ab4f",
+    "tests/unit/spec-test-browser-manifest-permission.test.js": "8206d734af9a7f2f8633ec916e3c794c5bb061bfc646bcf463d8c66418ed8f17",
+    "tests/unit/spec-work-consumer-chain-contracts.test.js": "1b890f7c37410aaf9f8c51183da0201efdb0419f7221eb6745f0ebe058eaa5ca",
+    "tests/unit/spec-work-front-controller-contracts.test.js": "fd4414d4a5eced1a37026a5f6ce3565f8849c8cca21a102c4a5376139d84bec6",
+    "tests/unit/spec-work-implementation-quality-contracts.test.js": "702d1a1a8b23ed20ec83bb2bb3b459f4e77d6b7e1453953ace04a2590dc0e2b2",
+    "tests/unit/spec-work-intake-contracts.test.js": "f5f6c96752606b07fc62a8127622f74a0d3b670452c3bb586377cfcce11d2026",
+    "tests/unit/spec-work-outcome-judges.test.js": "9cecb05cb0f5f2ad1171384e83fdd63d050135ae3d329ee4622302ee041eb263",
+    "tests/unit/spec-work-route-slim.test.js": "b76f32b7093d8266d6d97a61caa7982dc1782c53e0950186e3a52bbce1f08498",
+    "tests/unit/spec-work-run-artifact-contract.test.js": "f0380e7c620d8bb53260bbcca95cafc93583cd420a931f1a83530e9e954f0769",
+    "tests/unit/spec-work-run-artifact-producer.test.js": "8cab9b0ab621ca175c556605d546f51ce9b75bc0703eb9ce886bd0caedf2619d",
+    "tests/unit/spec-work-shipping-contracts.test.js": "a94ee5de9836763e9908377c3a321fdf8fd8db33462e677d89aaf308d73f074e",
+    "tests/unit/spec-work-source-plan-file-hash.test.js": "64e7b4e2533819673afed791fdb9b6bb879c015f0dee2c58a4e3c81e8f19d1a6",
+    "tests/unit/spec-work-working-tree-fingerprint.test.js": "8ee6b0caab1bf709dab1831789340fd0d72a329601f212fd98d3bba024345e98",
+    "tests/unit/spec-worktree-contracts.test.js": "384225ac8ec3c5de67581f12540951aca233b3f1ddb96fe1bf54dd2678dfdcbd",
+    "tests/unit/spec-worktree-ignored-collision.test.js": "5de7542a129776c9ef1968e6b919c9b2e6fa83c2d5ded9c5dff1c99d6e35ff22",
+    "tests/unit/spec-write-skill-authoring-preview.test.js": "9de6fc167ed3701b576d171ec5dd5c9823c428d19eb6cb8fec09411629ea942c",
+    "tests/unit/spec-write-skill-context-inspector.test.js": "f25ef682352be7abe1594460d3ddc396dcf9a78834831967ae97c63c10070531",
+    "tests/unit/spec-write-skill-contracts.test.js": "628806d2e6e696c35383469e4ececf8d69e6bf7a194c4dd38e86e348018e5db7",
+    "tests/unit/spec-write-skill-mirror-judge.test.js": "373b4142e7e494cfaf834b87746251c8b9c61d20cf5d23297274395fcf2c7c4d",
+    "tests/unit/spec-write-skill-promotion-evidence.test.js": "bdb82b61423b2df33fbbc9753888e35f09fc788b04e0f97294a705b1829718f8",
+    "tests/unit/spec-write-skill-read-failure.test.js": "0ccd953c61f293d8abf9e5a3d9a1edb2de95768ce9a5c3697508c23626469a5c",
+    "tests/unit/spec-write-skill-target-payload.test.js": "690796fd649e00231603551efcff7bc4f17d1f17a7107e5411894e1dd2a9cffa",
+    "tests/unit/spec-write-skill-validator.test.js": "268a1a15965f763b64482289dd046ff8076bf8a4b09a9b492708f784fed80812",
+    "tests/unit/spec-write-tasks-contracts.test.js": "c698ea99d42a8fb3eb2a524045caae09b1b56e14bf1337208634d0eb462c32d3",
+    "tests/unit/specialized-skill-calibration-contracts.test.js": "7f05ed95eed66d74046eb2137c820138cf7973951533a3d33900354311462a22",
+    "tests/unit/sup-judge-hardening.test.js": "d11e54b51e9053b87c0a920731736e1d9aa2da4680bdf81e5ab9dde8d2d62b3c",
+    "tests/unit/supported-host-flags.test.js": "0943f29ec47cc8db29c6335f36d1cda570e9f4bfabe700059659c88f5b89aff8",
+    "tests/unit/sweep-state-legacy-import.test.js": "1d34cef95576d06479e94c495f5a1aa290662e1d7304ed2b448600985528756e",
+    "tests/unit/sweep-state-safety.test.js": "e928622f27670a6a917a7a9eec9f2a810a2928751b9bc35c4841a0e2bb59c041",
+    "tests/unit/sync-instruction-files.test.js": "fd638f25ab8f5fb5f3dd2d496e618de5072b59884d10ea9e2cbc2e0c38908c32",
+    "tests/unit/target-repo-containment.test.js": "bd50819e425276191672e60d90b3d40b34d4196e77cdda21e9e36722ed8ad297",
+    "tests/unit/task-pack-command.test.js": "1df6227c481a90dc1be5b8b5e6f4d4268bb46b7dcf018235d29374878d113856",
+    "tests/unit/test-inventory-contracts.test.js": "d1b828e418aa1dd53365e400ac34f69a54af51b303d91b5f49eefe10a114da0f",
+    "tests/unit/update-command-spawn.test.js": "ec2918807ee357b817dc17318854745da97688a8f3eae022f87763c6c75e93eb",
+    "tests/unit/using-spec-first-contracts.test.js": "60ed17f336d63f02c95786e08ac1eea1b284457ff50f872dd7c8e47b1efa690b",
+    "tests/unit/verification-run-summary.test.js": "d24bd03959e4473f2012bffbd306b8d1705430eba3c7265bce585274a67ac89a",
+    "tests/unit/verify-installed-package.test.js": "f9fed7a5c6a506fec0f9a941f5ee64df6855149d3bdc4360718dfe00b32700a1",
+    "tests/unit/version-reminder-hardening.test.js": "5dafd5c976ba5bb5e107e8aee03227e0cf504ef5e07078bde41c4f34b68ac3fd",
+    "tests/unit/version-reminder.test.js": "ad8249cf00f78d6903dab21d4cfc43a24a264b2d5624a92facbb17f10b313c9b",
+    "tests/unit/windows-repo-relative-refs.test.js": "7d7fa877569e78f37024b7855c432ecb03574f086f63ed79139aa332971a374e",
+    "tests/unit/worker-dispatch-host-journey-contracts.test.js": "0f166b966d9b36fcab97a060ee2220ac75d02f1ae5f8c8673137041854241d75",
+    "tests/unit/worker-dispatch-host-preflight-contracts.test.js": "345e082cf508721d6dc6faf7e4714feecde4a356281474420150359ec00d9a06",
+    "tests/unit/workflow-entry-budget.test.js": "adc396f0110c63ea6a9606bcfdc2f20f398f92e0255b1311062331804a603dde",
+    "tests/unit/zcode-adapter.test.js": "7f15aac276327375738ff2bcf54ea817b6c5d81079f6861610e0f4f09304dbe4",
+    "tests/unit/zcode-settings.test.js": "589c92e51e00f827c970a8be2a27d35f7c7bea573e0b3669b9634e3e8f6e83a5"
+  },
+  "external_entry_refs": [
+    {
+      "path": "docs/contracts/domain-glossary.md",
+      "bytes": 3873,
+      "est_tokens": 1261,
+      "sha256": "6c16fdd75f22f72014cf9b9cb1f843906b5a38ff645a888accdfffb3fb534d41",
+      "norm_sha256": "5542623a996f90264af655754c910f7408273022c8ee9ecd7eb76c18f15d5228"
+    },
+    {
+      "path": "docs/contracts/project-graph-consumption.md",
+      "bytes": 24774,
+      "est_tokens": 6991,
+      "sha256": "b16b3960b52b3ddbda7ae8f1dca7e2514dde4efaa5671e961783a4d34aa6bf04",
+      "norm_sha256": "dace8989342a767a7aaa5ecc3c20778e5e5f74f2eef5a457373c6493bd845c6e"
+    },
+    {
+      "path": "docs/contracts/workflows/mutation-enforcement.md",
+      "bytes": 3237,
+      "est_tokens": 1120,
+      "sha256": "049156fba398641b3e1ecb1a9c8b872b3414a056b2fc05987e9fa6a0e8376b4b",
+      "norm_sha256": "dc2079aa2debbadea62b1c116f0568d63202c30d06b8a932462d85954c1baeab"
+    },
+    {
+      "path": "docs/contracts/workflows/scenario-capability-matrix.md",
+      "bytes": 7142,
+      "est_tokens": 1822,
+      "sha256": "7c5b6f1d91725b622718c8d9879356a91d10ed3979e5324a278848b1236b81db",
+      "norm_sha256": "3caf2490085bb33d9cdc0cb61c864401076b4764ccc60474f3f923d8ed458973"
+    },
+    {
+      "path": "skills/spec-prd/scripts/lib/reason-codes.js",
+      "bytes": 4588,
+      "est_tokens": 1148,
+      "sha256": "7509fbb8df72b0c2e597b11910e541971494edec83c9aa020642f4774da6f18c",
+      "norm_sha256": "ee30b8ce189de1c194692682dcfeded6dcc5c1b9ebbf502f898aba7d22ba86a0"
+    }
+  ],
+  "files": [
+    {
+      "path": "skills/spec-prd/SKILL.md",
+      "skill": "spec-prd",
+      "bytes": 27192,
+      "lines": 192,
+      "est_tokens": 6806,
+      "sha256": "e388a200f187887ab134bb7fcb4741e8a6355df8ad71fbd8a3730393c099a88a",
+      "norm_sha256": "a246a61a4720f94d4c0d18e60e7f83db2ea50180c5098810b79c13cb47ebc063",
+      "has_frontmatter_desc": true,
+      "anchored_headings": [],
+      "runtime_tier": "tier1_entry",
+      "tier_basis": "declared_routes",
+      "entry_linked": false
+    },
+    {
+      "path": "skills/spec-prd/assets/overlays/securities.md",
+      "skill": "spec-prd",
+      "bytes": 30031,
+      "lines": 365,
+      "est_tokens": 7513,
+      "sha256": "41a059aa02d7f5a0c1df597fbf14446d030dd808eb845a100c29c0c40aeb223f",
+      "norm_sha256": "7bac4ff324fdf842ab57e478ecdadca814a43ccae648180dd00336c6e472eabb",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-prd/assets/templates/00-generic.md",
+      "skill": "spec-prd",
+      "bytes": 13111,
+      "lines": 267,
+      "est_tokens": 3284,
+      "sha256": "09d2971a54895ce00fa9de747616415cf7ad71ab651fc03a862495de25646278",
+      "norm_sha256": "c52bcd39ca337c22a84a98cdffe5928e7f38aed5ef380c7703da4758a4935be0",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-prd/assets/templates/10-app.md",
+      "skill": "spec-prd",
+      "bytes": 4894,
+      "lines": 89,
+      "est_tokens": 1224,
+      "sha256": "77ac5a7d96c11c29f9ab1d1cc6332963605044110774d231f4f583728808726f",
+      "norm_sha256": "255b3d8c37ce41f6ab1d8793b4cb547d156fcfaecebe77dd32da5f9a45d620d1",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-prd/assets/templates/20-admin.md",
+      "skill": "spec-prd",
+      "bytes": 4757,
+      "lines": 95,
+      "est_tokens": 1190,
+      "sha256": "9d3456f639614caec1a46582e8920131f1d1cfacec5ccf28a8f78a79d4034416",
+      "norm_sha256": "a982ebb64b2910ea19b2bb71c04980001e6c67bd71974a028f64868e03bdbb2c",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-prd/assets/templates/30-backend.md",
+      "skill": "spec-prd",
+      "bytes": 4801,
+      "lines": 96,
+      "est_tokens": 1201,
+      "sha256": "f15ff727272c8f4b96aa56fb4b83aa7fd2b2544f0893c74f5841e2a5abccfff8",
+      "norm_sha256": "28ab24caf5c0636d26a1d1ed10af7199e01b62980d5559a94f389f7d9ae3a024",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-prd/assets/templates/40-h5-pc.md",
+      "skill": "spec-prd",
+      "bytes": 2832,
+      "lines": 61,
+      "est_tokens": 708,
+      "sha256": "dec952c699d69fb9eb4edd964b5b5a0386d700ca177a0159bf90f9913c0dcd2b",
+      "norm_sha256": "e9c3abd8fa56ba82812de211431e306eac83439d4ea22ea683205543cfa30266",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-prd/assets/templates/50-cli-devtool.md",
+      "skill": "spec-prd",
+      "bytes": 4668,
+      "lines": 82,
+      "est_tokens": 1167,
+      "sha256": "6215afc0c53ccfe4a3a4d86cd94fac2ad5bbbf07c7624c6ab5c229190b0e139b",
+      "norm_sha256": "261c50db9134f8fd3d722f53e396cb551a69e57c7779d646f0e9b08ed36105a1",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-prd/assets/templates/60-mixed.md",
+      "skill": "spec-prd",
+      "bytes": 2851,
+      "lines": 64,
+      "est_tokens": 713,
+      "sha256": "1fc6cf2e87acf8ad289c80372ffd47f1e708b686eb83f9f865f8ecdc942a8dee",
+      "norm_sha256": "e6cd05407d2f76f2717d9077eeb4f859f144dcd0fa675795deb9715b9791a5a2",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-prd/assets/templates/70-large-requirement-index.md",
+      "skill": "spec-prd",
+      "bytes": 2652,
+      "lines": 65,
+      "est_tokens": 663,
+      "sha256": "b7e8af70f87865a9491acd9307692e6521cc1734c6a4877d987fc8bbf163b64e",
+      "norm_sha256": "1a836ce9b48cb631783c2896e5e2704e74b9d58eba50b6857a3e6550fc79d72b",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-prd/references/design-source-evidence.md",
+      "skill": "spec-prd",
+      "bytes": 8178,
+      "lines": 115,
+      "est_tokens": 2045,
+      "sha256": "ec1bacebe192f495368528c4d990387e654800ad8c08358d50ff81ba017f01c9",
+      "norm_sha256": "9a7ae54d1219709d7de5711d3f1113f9af309e999378fb4e381ffdc726e95a0b",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-prd/references/domain-language-and-decision-ledger.md",
+      "skill": "spec-prd",
+      "bytes": 23434,
+      "lines": 246,
+      "est_tokens": 5862,
+      "sha256": "703baf29e4c4422f7b664ca2677ccc43a9e003de447ab03de090d3beca381b7f",
+      "norm_sha256": "0a7d263d9bcfe593f6fb079266857ea93e22d4eb6d75db3965d0759357633c23",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-prd/references/evidence-and-topology.md",
+      "skill": "spec-prd",
+      "bytes": 15142,
+      "lines": 207,
+      "est_tokens": 3786,
+      "sha256": "e596b313e36f2ace3a635da75e5dd28a9993ff9e8220b1f8fb9227c56748f95b",
+      "norm_sha256": "c4276061dc632aacf348c16cde623bc0a5ee65838ab0845406d3df868443393e",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-prd/references/execution-protocols.md",
+      "skill": "spec-prd",
+      "bytes": 13715,
+      "lines": 79,
+      "est_tokens": 3431,
+      "sha256": "558745bdf4d7ec1c235c39bb0acbd750b539d7e4210e46e7e1214c6bb060a6ae",
+      "norm_sha256": "3ee8413649a7d5a1167a387f178e1b1eb29160f530e9adec71c54ed3f6c91688",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-prd/references/grill-with-docs-integration.md",
+      "skill": "spec-prd",
+      "bytes": 12667,
+      "lines": 179,
+      "est_tokens": 3169,
+      "sha256": "cfb0ddcac01e085e7a3d8f4baa63b2d715a0675880e8e42e05c7e34211859952",
+      "norm_sha256": "496b40e035e7db25a568a330d05f3796649f1e96a6f1062e4883541c8ab0943b",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-prd/references/large-input-checkpoint.md",
+      "skill": "spec-prd",
+      "bytes": 5947,
+      "lines": 113,
+      "est_tokens": 1487,
+      "sha256": "2d6a23ca8f0d11a0fe2283b761bf104f8d8fcfe03c2c8a078465b0a17ed362be",
+      "norm_sha256": "4048e42f4dd81358382fbdc41e7ee524f11f3c6da1315c5f2ee8db3e99468ad8",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-prd/references/phase1-analysis-and-closure.md",
+      "skill": "spec-prd",
+      "bytes": 14207,
+      "lines": 52,
+      "est_tokens": 3556,
+      "sha256": "37e317d323457f58f2d2e9b2dcf8f3fcfae4055e7c5fe1d42b0f031b0fe1777e",
+      "norm_sha256": "d75d0e80b84909dd0740a659cb1ccef1e272ef6a18d3ba9585306830822f2f89",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-prd/references/prd-output-template.md",
+      "skill": "spec-prd",
+      "bytes": 49894,
+      "lines": 588,
+      "est_tokens": 12476,
+      "sha256": "1ea70d8e8ff34325831fbb36307101e236f6fe835bf7182f636e3f607f4e5de7",
+      "norm_sha256": "6fe40acdbbb98db3126578bb3b30aa0cd31d11c0dfdd1b09e98df8bc7e80c90a",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-prd/references/prd-readiness-lens.md",
+      "skill": "spec-prd",
+      "bytes": 34560,
+      "lines": 185,
+      "est_tokens": 8642,
+      "sha256": "286ea832ee9ed88b15efe3a9d572aa95df9bc1d4cc278a1a4255effc3cfd4f6e",
+      "norm_sha256": "dc36a81397b95450cd2d76631ad2de6ee60d714a2236d4fc11c4b95cd4f50879",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-prd/references/product-analysis-lite.md",
+      "skill": "spec-prd",
+      "bytes": 8286,
+      "lines": 158,
+      "est_tokens": 2072,
+      "sha256": "465b94f085904363524dc11cade3b65e1058d79f37359da766bba8f2774d4dc4",
+      "norm_sha256": "536ffd76fff0623f23657e3cd41b752926f85eb7114c73986e1bdbf56cef4314",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    },
+    {
+      "path": "skills/spec-prd/references/product-expert-lens.md",
+      "skill": "spec-prd",
+      "bytes": 11965,
+      "lines": 123,
+      "est_tokens": 2994,
+      "sha256": "d7823a7edcf52e590e0c40fa810a738e8b968531a10b6424a16f6c06bc60e2ca",
+      "norm_sha256": "8746a8537c0671d4efa101102ecb82cc70ef70ea28586162cd0cccc7f439e9cf",
+      "has_frontmatter_desc": false,
+      "anchored_headings": [],
+      "runtime_tier": "tier4_cold_or_template",
+      "tier_basis": "declared_routes",
+      "entry_linked": true
+    }
+  ]
+}

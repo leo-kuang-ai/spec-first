@@ -1,0 +1,43 @@
+{
+  "schema_version": "harden-ir.v6.7",
+  "mode": "verify-tier0",
+  "passed": true,
+  "ratchet": true,
+  "ratchet_on": "hot",
+  "scope": {
+    "normalized_paths": [
+      "skills/spec-optimize"
+    ],
+    "is_default": false,
+    "preset": "spec-first"
+  },
+  "elapsed_ms": 116,
+  "total_files": 13,
+  "total_bytes": 136837,
+  "total_est_tokens": 34252,
+  "active_hot_bytes": 15972,
+  "active_hot_est_tokens": 3995,
+  "byte_delta": -526,
+  "hot_byte_delta": -526,
+  "hot_followed_byte_delta": -526,
+  "hot_followed_est_tokens_delta": -131,
+  "compression_ratio_pct": 0.38,
+  "hot_compression_ratio_pct": 0.46,
+  "hot_compression_in_scope_only_pct": 3.17,
+  "hot_external_followed": [],
+  "hot_external_pre_referenced_delta": [],
+  "tier_changes": [],
+  "tier_basis": {
+    "spec-optimize": "declared_routes"
+  },
+  "degraded": [],
+  "target_ratio_pct": 70,
+  "meets_target": false,
+  "disappeared_files": [],
+  "receipt_verified": true,
+  "broken_links_count": 0,
+  "errors": [],
+  "warnings": [
+    "dangling_directives: 1 referenced path(s) were already unresolved in the baseline: skills/spec-optimize/references/agents/learnings-researcher.md -> docs/solutions/patterns/critical-patterns.md"
+  ]
+}

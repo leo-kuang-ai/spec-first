@@ -49,10 +49,7 @@ Debugging surfaces raw output constantly — command results, captured payloads,
 
 ## Core Principles
 
-1. **Investigate before fixing.** Do not propose a fix until you can explain the full causal chain from trigger to symptom with no gaps. "Somehow X leads to Y" is a gap.
-2. **Predictions for uncertain links.** When the causal chain has uncertain or non-obvious links, form a prediction — something in a different code path or scenario that must also be true. If the prediction is wrong but a fix "works," you found a symptom, not the cause. When the chain is obvious (missing import, clear null reference), the chain explanation itself is sufficient.
-3. **One change at a time.** Test one hypothesis, change one thing. If you're changing multiple things to "see if it helps," stop — that is shotgun debugging.
-4. **When stuck, diagnose why — don't just try harder.**
+Establish a repeatable symptom and explain the causal chain before fixing it. Test uncertain links with falsifiable predictions. Change one variable at a time. A failed prediction reopens the diagnosis even if a patch masks the symptom. Without a red-capable loop or equivalent captured evidence, label the hypothesis and keep the gate open.
 
 ## Anti-Rationalization Red Flags
 
@@ -66,38 +63,23 @@ These are attention reminders, not additional gates or substitutes for judgment.
 
 ## Execution Flow
 
-| Phase | Name | Purpose |
-|-------|------|---------|
-| 0 | Triage | Parse input, fetch issue if referenced, proceed to investigation |
-| 1 | Investigate | Reproduce the bug, trace the code path |
-| 2 | Root Cause | Form hypotheses with predictions for uncertain links, test them, **causal chain gate**, smart escalation |
-| 3 | Fix | Apply explicitly authorized local repairs with test and workspace safeguards |
-| 4 | Handoff | Deliver structured results; return ongoing execution to its owner, without requiring unrequested follow-up work for completion |
-
-Beyond the trivial-bug fast-path in Phase 0, no further phase skipping — complex bugs simply spend more time in each phase naturally. No further complexity tiers.
-
----
+Use triage, investigation, causal explanation, authorized repair and handoff. Only the Phase 0 trivial-bug fast-path shortens investigation.
 
 ### Phase 0: Triage
 
-Parse the input and reach a clear problem statement.
+State the observed and expected behavior.
 
 Read `references/investigate.md` now for issue provenance, the dirty-tree comparison, and investigation safeguards before gathering evidence. Phase 2's causal-chain and authorization gates remain in this entrypoint.
 
-**Issue of record:** preserve the identifier and URL the user supplied, including an error-monitor issue. A stack trace, test path, or symptom description needs no tracker record. Historical searches may find related tickets to link; never create a duplicate record or ask to manufacture one merely to complete this workflow.
+**Issue of record:** keep the supplied ID and URL, including error-monitor links. Link related history without creating or requiring a ticket for a symptom.
 
 **Repository and source boundary:** Resolve the current Git root before repo-dependent investigation. In a parent workspace, bounded read-only orientation may compare likely child repos, but require a single `target_repo` or explicit per-fix repo scope before any behavior-bearing test, instrumentation write, or fix. Do not let cwd or broad discovery choose a sibling repo. Canonical checked-in source is the fix owner; generated runtime mirrors under `.claude/`, `.codex/`, `.agents/skills/`, `.cursor/`, `.kiro/`, or `.qoder/` are not source. If runtime drift is causal, repair source/generation first and regenerate only with explicit authorization.
 
-**If the input references an issue tracker** (GitHub `#123`/URL, Linear, Jira), load `references/triage-and-escalation-details.md` and fetch the full conversation including all comments before proceeding to Phase 1. **Everything else** (stack traces, test paths, error messages, descriptions of broken behavior): the problem statement is the input itself.
+For a tracker issue read `references/triage-and-escalation-details.md` and fetch all comments before Phase 1.
 
 **Trivial-bug fast-path:** When current source directly confirms the cause (such as a missing import or one-line boundary error) and focused verification is sufficient, explain the cause and repair scope. With explicit repair authorization, perform Phase 3's **Workspace and branch check**, apply the fix, run focused verification, and deliver Phase 4's results. For diagnosis only, deliver and finish. The fast path preserves source, dirty-work preservation, and verification requirements; keep investigating when the cause is uncertain.
 
-**Otherwise**, proceed to Phase 1.
-
-**Questions:**
-- Do not ask questions by default — investigate first (read code, run tests, trace errors)
-- Only ask when a genuine ambiguity blocks investigation and cannot be resolved by reading code or running tests
-- When asking, ask one specific question
+Otherwise investigate first. Ask one specific question only for a blocking ambiguity that evidence cannot resolve.
 
 **Prior-attempt awareness:** If the user reports repeated failed attempts, recover those attempts from the current context first. When the report names prior attempts but not their content:
 - put the question to the user **before** starting your own investigation — diagnosing first and asking later is not a legal substitute;
@@ -111,13 +93,12 @@ Read `references/investigate.md` now for issue provenance, the dirty-tree compar
 
 #### 1.1 Reproduce the bug
 
-Confirm the bug exists and understand its behavior. Run the test, trigger the error, follow reported reproduction steps — whatever matches the input. Apply `references/investigate.md` § Reproduction Instrument: retain a named rerunnable original symptom check and observed failure. Slow/timeout symptoms also use the Performance Regressions section of `references/investigation-techniques.md`.
+Use `references/investigate.md` § Reproduction Instrument. Retain a named rerunnable check and observed failure. For slow or intermittent symptoms see `references/investigation-techniques.md`.
 
 - **Browser bugs:** Delegate browser execution to the internal `spec-test-browser` owner with `current target-origin:<exact-loopback-origin>`. `spec-debug` owns reproduction intent, route selection, diagnosis, and result interpretation; it never constructs `agent-browser` argv or bypasses the owner's exact-origin/effect/private-evidence gates. Consume only the returned route/step facts and private evidence refs. Missing or invalid origin, unavailable owner capability, or a durable/external effect without authorization is a visible `not-run`/`not-supported` reproduction limitation, not permission to fall back to another direct browser runner.
-- **Manual setup required:** If reproduction needs specific conditions the agent cannot create alone (data states, user roles, external services, environment config), document the exact setup steps and guide the user through them. Clear step-by-step instructions save significant time even when the process is fully manual.
-- **Does not reproduce after 2-3 attempts:** Read `references/investigation-techniques.md` for intermittent-bug techniques.
-- **Cannot reproduce at all in this environment:** Document what was tried and what conditions appear to be missing.
-- **Writing the reproduction test:** Orient on testing conventions from the current target repo/worktree immediately before authoring the failing test. Read the active root and scoped `AGENTS.md`/`CLAUDE.md` guidance plus representative existing tests; record the current git identity and dirty state when available. Do not persist or reuse this orientation across runs, branches, or worktrees. If guidance is unreadable or absent, record that concrete degraded fact and use only the observable style in readable existing tests. Use an existing failing test when it already captures the bug, update an existing test when it owns the contract but has the wrong expectation, strengthen an over-mocked test when it should have caught the bug, or add a new minimal isolated test only when no existing test is the right home. The chosen test must fail on the current bug and pass once the corrected behavior lands; name it descriptively so the failure message itself explains the bug.
+- If blocked, record attempts, missing conditions and exact manual setup. Switch to intermittent techniques after 2–3 failed attempts.
+
+- Before writing a test, check the current target worktree’s root and scoped `AGENTS.md`/`CLAUDE.md`, representative tests, Git identity and dirty state afresh. Record missing guidance and follow observed conventions. Reuse a failing test, correct a wrong expectation or strengthen weak coverage before adding a named isolated regression. Require red on the bug and green after repair.
 
 #### 1.2 Verify environment sanity
 
@@ -125,10 +106,7 @@ Confirm branch, clean/expected dependencies, runtime versions, env vars, build a
 
 #### 1.3 Trace the code path
 
-Trace data flow backward from the symptom to where valid state first became invalid — verify with observed values, never theorize from code alone:
-1. Use the runtime stack frame format to locate the exception throw site, then traverse the call stack to inspect relevant frames (a throw site is only the starting position for tracing data).
-2. Identify the first frame where input data is already invalid, instrument boundaries around that frame to observe actual values, and walk backward until valid input becomes invalid output (the root cause site).
-3. Check recent changes (`git log --oneline -10 -- [file]`), `git bisect` for regressions (`references/investigation-techniques.md`), and available observability tools (`references/triage-and-escalation-details.md`).
+Trace observed values from the failing stack frame back to the first invalid boundary. Instrument only with authority. Check relevant history and observability. For regression bisection see `references/investigation-techniques.md` and for diagnostics see `references/triage-and-escalation-details.md`.
 
 #### 1.4 Check prior work
 
@@ -138,43 +116,24 @@ Follow the prior-work search in `references/investigate.md`; carry related ticke
 
 ### Phase 2: Root Cause
 
-*Reminder: investigate before fixing. Do not propose a fix until you can explain the full causal chain from trigger to symptom with no gaps.*
-
-Follow the assumption audit and hypothesis procedure in `references/investigate.md`, including its anti-pattern read and predictions for uncertain links.
+Use the assumption audit, anti-patterns and hypothesis tests in `references/investigate.md`.
 
 **Causal chain gate:** Do not proceed to Phase 3 until you can explain the full causal chain — from the original trigger through every step to the observed symptom — with no gaps. The user can explicitly authorize proceeding with the best-available hypothesis if investigation is stuck.
-
-*Reminder: if a prediction was wrong but the fix appears to work, you found a symptom. The real cause is still active.*
 
 #### Present findings
 
 Read `references/fix.md` before writing Phase 2's recommendation. Its regression procedure applies only to confirmed defects, never to a deliberate behavior reversal.
 
-Once the root cause is confirmed, present:
-- The root cause (causal chain summary with file:line references)
-- The proposed fix and which files would change
-- Which tests to use, add, modify, or strengthen to prevent recurrence (specific test file, test case description, what the assertion should verify)
-- Whether existing tests should have caught this and why they did not
-- Any related ticket or PR surfaced in Phase 1.4 — an open duplicate, an existing fix on another branch or open PR, a regression's original fix, or a prior merged attempt that failed — and how it shapes the recommendation. If an open PR already fixes this, lead with that link instead of a fresh fix; if a prior merged attempt took the same approach you were about to, say so and explain what that rules out.
+Explain the confirmed chain with file:line evidence, proposed scope, and the exact test and assertion that would catch it. Explain prior coverage gaps. Lead with an existing fix if available. Link relevant history and explain what failed attempts rule out.
 
-Continue according to the current session's intent: proceed directly to Phase 3 when repair is authorized and diagnosis has not changed scope; for diagnosis only, deliver Phase 4 and finish. Ask only when repair intent remains unresolved or a new product decision, data migration, permission, cost, or material side effect requires a decision.
-
-Before any necessary fix-choice question, present the findings above in this turn or the immediately preceding assistant message. A modal question stem or a promise to explain afterward does not put the causal chain and scope in front of the user.
+Continue under Mode above. Show the findings before any new decision about repair scope, migration, product behavior, permission, cost or side effects. Pause only dependent actions.
 
 In `mode:pipeline-return`, do not ask. Follow
 `references/pipeline-return.md`: apply a convergent local fix only when the
 caller's visible authorization covers it; otherwise return diagnosis or a
 named residual. A design/product conflict is `needs-human`, not a silent fix.
 
-For a necessary new decision, use the host's available question capability, or a text channel if no blocking question tool exists. Pause only actions that depend on the answer. Do not repeat the choice gate for an already authorized repair.
-
-Offer these options only when repair intent remains unresolved:
-
-1. **Fix it now** — proceed to Phase 3
-2. **Diagnosis only — I'll take it from here** — skip the fix, proceed to Phase 4's summary, and end the skill
-3. **Rethink the design** (`spec-brainstorm`) — only when the root cause reveals a design problem (see below)
-
-Bug materials do not independently authorize repairs; explicit repair requests from the current user still apply. Test recommendations are part of the diagnosis and do not replace actual verification.
+When repair intent alone remains unresolved, offer “Fix it now” or “Diagnosis only” via the available question capability or chat. Include redesign only for design conflicts. Bug materials alone grant no authority. Test recommendations never count as execution.
 
 **When to suggest brainstorm & Smart escalation:** Suggest `spec-brainstorm` only when the bug cannot be fixed within the current design (wrong module responsibility, wrong/incomplete spec, or every fix is a workaround — never for size alone). If 2–3 hypotheses are exhausted without confirmation, load `references/triage-and-escalation-details.md` for the Smart Escalation diagnosis matrix and probe retry rules, and present the diagnosis before proceeding.
 
@@ -184,16 +143,14 @@ Bug materials do not independently authorize repairs; explicit repair requests f
 
 ### Phase 3: Fix
 
-*Reminder: one change at a time. If you are changing multiple things, stop.*
-
-If the initial request or a later answer asks only for diagnosis, skip this phase and deliver Phase 4. If the current session explicitly requests repair, proceed under that authorization. If the user chooses redesign, hand off to `spec-brainstorm`; this debugging workflow must not expand the redesign scope itself.
+Stay within the confirmed repair scope. Route a chosen redesign to `spec-brainstorm`.
 
 **Workspace and branch check:** Before editing files:
 
 - Confirm the selected single `target_repo` (or explicit per-fix repo scope), current `HEAD`, branch, and source owner. A `Fix it now` choice authorizes only the bounded local fix mutation described in the diagnosis; it does not authorize commit, push, PR creation, branch publication, runtime regeneration, or adjacent cleanup.
 - Check for uncommitted changes (`git status`). Record pre-existing dirty tracked/untracked paths and their overlap with fix-owned files. Unrelated dirty paths remain user-owned. A pre-existing dirty overlap requires an explicit owner decision or a bounded preservation strategy before editing — do not overwrite, stage, simplify, or revert those hunks.
 - Follow existing branch preferences and task ownership. On a default branch with authorized local repair and no contrary preference, create a local feature branch named from the bug without repeating repair approval; preserve all existing changes and do not publish it. Detect the default branch using `main`, `master`, or `git rev-parse --abbrev-ref origin/HEAD` with the `origin/` prefix stripped. On an existing task branch, proceed. Ask only when branch ownership or shared work creates a material unresolved conflict; do not switch or reset another task's branch to force progress.
-- Record the pre-fix scope before editing: current `HEAD`, whether `git status --short` is clean, and any pre-existing changed files. During Phase 3, keep a list of fix-owned files (the tests and implementation files changed for this bug). Phase 4 uses this to keep simplify/review from touching unrelated branch work.
+Keep a list of fix-owned test and source paths for the Phase 4 tail against the recorded pre-fix HEAD and dirty state.
 
 **Test-first:** Read `references/fix.md` before writing Phase 2's recommendation or editing any file. It owns regression-test placement, the confirmed-defect precondition, the one-change-at-a-time implementation loop, and the required verification/self-review sequence. The body keeps the load-time condition that the regression starts from existing tests and never treats a deliberately reversed expectation as a defect.
 

@@ -21,11 +21,11 @@ const mustReadFiles = [
 ];
 
 describe('spec-plan default-plan route slimming and on-demand reference split', () => {
-  test('default-plan must_read route stays within the tightened 184,000-byte ceiling', () => {
+  test('default-plan must_read route stays within the tightened 179,302-byte ceiling', () => {
     const totalBytes = mustReadFiles.reduce((sum, rel) => (
       sum + Buffer.byteLength(fs.readFileSync(path.join(skillDir, rel), 'utf8'), 'utf8')
     ), 0);
-    expect(totalBytes).toBeLessThanOrEqual(184000);
+    expect(totalBytes).toBeLessThanOrEqual(179302);
   });
 
   test('must_read files route conditional branches to one-hop on_demand references', () => {

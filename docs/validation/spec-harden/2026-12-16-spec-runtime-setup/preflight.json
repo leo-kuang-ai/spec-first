@@ -1,0 +1,20 @@
+{
+  "schema_version": "harden-ir.v6.7",
+  "mode": "preflight",
+  "static_ok": true,
+  "changed_files": [
+    "skills/spec-runtime-setup/SKILL.md"
+  ],
+  "disappeared_files": [],
+  "hot_followed_byte_delta": -401,
+  "hot_followed_est_tokens_delta": -100,
+  "hot_compression_ratio_pct": 0.96,
+  "target_ratio_pct": 70,
+  "meets_target": false,
+  "tier_changes": [],
+  "degraded": [],
+  "errors": [],
+  "warnings": [
+    "dangling_directives: 2 referenced path(s) were already unresolved in the baseline: skills/spec-runtime-setup/SKILL.md -> spec-runtime-setup/SKILL.md; skills/spec-runtime-setup/references/output-and-boundaries.md -> docs/ai/project-rules.md"
+  ]
+}

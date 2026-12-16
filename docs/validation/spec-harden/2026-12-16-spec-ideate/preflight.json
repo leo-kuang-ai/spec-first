@@ -1,0 +1,25 @@
+{
+  "schema_version": "harden-ir.v6.7",
+  "mode": "preflight",
+  "static_ok": true,
+  "changed_files": [
+    "skills/spec-ideate/SKILL.md",
+    "tests/unit/mcp-setup-providers.test.js",
+    "tests/unit/spec-debug-entry-routing.test.js",
+    "tests/unit/spec-plan-route-slim.test.js",
+    "tests/unit/spec-prd-entry-routing.test.js",
+    "tests/unit/spec-work-route-slim.test.js"
+  ],
+  "disappeared_files": [],
+  "hot_followed_byte_delta": -481,
+  "hot_followed_est_tokens_delta": -120,
+  "hot_compression_ratio_pct": 0.6,
+  "target_ratio_pct": 70,
+  "meets_target": false,
+  "tier_changes": [],
+  "degraded": [],
+  "errors": [],
+  "warnings": [
+    "dangling_directives: 11 referenced path(s) were already unresolved in the baseline: skills/spec-ideate/references/agents/learnings-researcher.md -> docs/solutions/patterns/critical-patterns.md; skills/spec-ideate/references/grounding.md -> AGENTS.md/CLAUDE.md/README.md/STRATEGY.md; skills/spec-ideate/references/html-rendering-visuals-and-style.md -> docs/style.css; skills/spec-ideate/references/html-rendering-visuals-and-style.md -> docs/DESIGN.md; skills/spec-ideate/references/html-rendering-visuals-and-style.md -> .spec-first/DESIGN.md; skills/spec-ideate/references/html-rendering.md -> docs/DESIGN.md; skills/spec-ideate/references/html-rendering.md -> docs/solutions/bar.md; skills/spec-ideate/references/html-rendering.md -> docs/brainstorms/...-requirements.md; skills/spec-ideate/references/html-rendering.md -> .spec-first/DESIGN.md; skills/spec-ideate/references/user-research-artifacts.md -> q3/report.md"
+  ]
+}

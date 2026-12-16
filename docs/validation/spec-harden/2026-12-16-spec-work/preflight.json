@@ -1,0 +1,23 @@
+{
+  "schema_version": "harden-ir.v6.7",
+  "mode": "preflight",
+  "static_ok": true,
+  "changed_files": [
+    "skills/spec-work/SKILL.md",
+    "skills/spec-work/references/workspace-setup.md",
+    "tests/unit/spec-debug-entry-routing.test.js",
+    "tests/unit/spec-prd-entry-routing.test.js"
+  ],
+  "disappeared_files": [],
+  "hot_followed_byte_delta": -3306,
+  "hot_followed_est_tokens_delta": -829,
+  "hot_compression_ratio_pct": 2.44,
+  "target_ratio_pct": 70,
+  "meets_target": false,
+  "tier_changes": [],
+  "degraded": [],
+  "errors": [],
+  "warnings": [
+    "dangling_directives: 1 referenced path(s) were already unresolved in the baseline: skills/spec-work/references/shipping-workflow.md -> spec-work/SKILL.md"
+  ]
+}

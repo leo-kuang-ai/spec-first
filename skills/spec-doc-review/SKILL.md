@@ -71,4 +71,3 @@ Read the [Findings Schema](references/findings-schema.json) prior to constructin
 
 Selected reviewer prompt assets live under `references/personas/`. Read only the prompt files selected for the current review.
 
-Read `references/dispatch.md` before dispatch or inline review.

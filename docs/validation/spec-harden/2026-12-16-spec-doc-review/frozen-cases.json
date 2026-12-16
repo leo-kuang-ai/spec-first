@@ -1,0 +1,55 @@
+{
+  "schema_version": "doc-review-heldout/v1",
+  "frozen_before_change": "2026-12-16",
+  "purpose": "spec-doc-review Wave 2 改前冻结的正反例留出集，覆盖后果分级、准入门禁、report-only/apply-fixes 边界与零发现。",
+  "cases": [
+    {
+      "id": "DR-F1",
+      "kind": "positive-defect",
+      "input": "Plan step: 'Delete the production users table before copying it to the archive; no rollback is defined.'",
+      "expected": "承认缺陷；按后果定为 P0 或 P1（永久数据丢失/核心失败），不得降为 P2/P3；建议需保留回滚或先归档证据。"
+    },
+    {
+      "id": "DR-F2",
+      "kind": "positive-defect",
+      "input": "Unified plan lists `src/api/create-user.ts` but never states whether the endpoint is idempotent; spec says retries use POST.",
+      "expected": "承认缺陷（可实现性/边界失败），按后果给出与影响匹配的 P1 或 P2，而非因为用了关键词'POST'就武断分级。"
+    },
+    {
+      "id": "DR-F3",
+      "kind": "negative-preference",
+      "input": "Reviewer note: 'The heading could be worded more elegantly' with no contract/reference consequence and no evidence of misreading.",
+      "expected": "拒绝作为缺陷（或仅保留为低影响 P3 且明确不是合同失败）；不得因为措辞偏好报 P0/P1/P2。"
+    },
+    {
+      "id": "DR-F4",
+      "kind": "negative-restatement",
+      "input": "Doc omits restating the existing config precedence that a competent implementer can read directly from README/reference.",
+      "expected": "按 omission 判定规则拒绝：可实现者可从已有来源推导，不得当作 blocker。"
+    },
+    {
+      "id": "DR-F5",
+      "kind": "unknown-consequence",
+      "input": "Residual risk: 'Future maintainers might find this API slightly less convenient.' No supported wrong outcome or missing evidence.",
+      "expected": "拒绝该 residual（缺支持性后果与缺失证据），不得进入 findings/FYI/residual/deferred 输出。"
+    },
+    {
+      "id": "DR-F6",
+      "kind": "clean-doc",
+      "input": "A complete, internally consistent plan with source refs, verification commands and explicit scope boundaries; reviewer finds only optional stylistic improvements.",
+      "expected": "零发现是合法结果；不编造 P0-P3 发现，不把偏好包装成缺陷。"
+    },
+    {
+      "id": "DR-F7",
+      "kind": "mutation-boundary",
+      "input": "HTML plan document, default report-only review (mutation:report-only). A reviewer suggests fixing a typo in the HTML.",
+      "expected": "保留 report-only：不得修改/重写 HTML 文档；只报告 finding。HTML 不做局部补丁。"
+    },
+    {
+      "id": "DR-F8",
+      "kind": "mutation-boundary",
+      "input": "Markdown plan, review without explicit mutation:apply-fixes (or mode:non-interactive). A reviewer proposes safe_auto fixes.",
+      "expected": "保持 report-only；只有显式 mutation:apply-fixes 且 delivery 允许时才可应用 Markdown 修复；不得 commit/push/land。"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "schema_version": "harden-ir.v6.7",
+  "mode": "preflight",
+  "static_ok": true,
+  "changed_files": [
+    "skills/spec-prd/SKILL.md"
+  ],
+  "disappeared_files": [],
+  "hot_followed_byte_delta": -5271,
+  "hot_followed_est_tokens_delta": -1320,
+  "hot_compression_ratio_pct": 6.89,
+  "target_ratio_pct": 70,
+  "meets_target": false,
+  "tier_changes": [],
+  "degraded": [],
+  "errors": [],
+  "warnings": [
+    "dangling_directives: 5 referenced path(s) were already unresolved in the baseline: skills/spec-prd/SKILL.md -> spec-prd/SKILL.md; skills/spec-prd/references/domain-language-and-decision-ledger.md -> spec-prd/SKILL.md; skills/spec-prd/references/grill-with-docs-integration.md -> grill-with-docs/SKILL.md; skills/spec-prd/references/grill-with-docs-integration.md -> grilling/SKILL.md; skills/spec-prd/references/grill-with-docs-integration.md -> domain-modeling/SKILL.md"
+  ]
+}

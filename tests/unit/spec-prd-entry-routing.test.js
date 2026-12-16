@@ -13,9 +13,9 @@ const readinessLensPath = path.join(skillDir, 'references/prd-readiness-lens.md'
 describe('spec-prd entry slimming and one-hop reference routing', () => {
   const skillMd = fs.readFileSync(skillMdPath, 'utf8');
 
-  test('SKILL.md stays within the 36,000-byte single-read ceiling', () => {
+  test('SKILL.md stays within the 21,921-byte entry budget', () => {
     const byteLength = Buffer.byteLength(skillMd, 'utf8');
-    expect(byteLength).toBeLessThanOrEqual(36000);
+    expect(byteLength).toBeLessThanOrEqual(21921);
   });
 
   test('SKILL.md routes Phase 1 analysis/closure and execution protocols in one hop', () => {

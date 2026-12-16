@@ -39,9 +39,9 @@ The output is the deterministic facts contract `spec-worktree-detect.v1`:
 
 `state=ordinary-checkout` and `state=submodule` mean creation may proceed if the workflow still needs isolation. For `state=submodule`, the new worktree is created under the submodule's own working tree (`<submodule-root>/.worktrees/<branch>`), not the superproject. `state=linked-worktree` means the current checkout is already isolated; report `worktree_root` and `branch`, then work in place instead of creating another worktree. `state=unknown` or any non-zero detect exit means stop and report `reason_code`; do not fall back to raw `git worktree add`.
 
-The script computes this by comparing resolved absolute `--absolute-git-dir` and resolved absolute `--git-common-dir`. Equal paths are an ordinary checkout. Different paths plus non-empty `--show-superproject-working-tree` are a submodule. Different paths plus empty superproject output are an existing linked worktree.
+The script compares resolved absolute `--absolute-git-dir` and `--git-common-dir`: equal paths are an ordinary checkout; different paths with non-empty `--show-superproject-working-tree` are a submodule; different paths with empty superproject output are an existing linked worktree.
 
-`detect --json` requires `node` on `PATH` to serialize the facts. When `node` is missing the command still prints a parseable `state=unknown`/`reason_code=output-contract-failed` object and exits non-zero, so a consumer always gets a structured reason_code rather than empty output.
+`detect --json` requires `node` on `PATH`. Without it the command still prints `state=unknown`/`reason_code=output-contract-failed` and exits non-zero, so consumers get a structured reason_code rather than empty output.
 
 ## Choose the mode
 
@@ -54,7 +54,7 @@ A branch can be checked out in only one worktree at a time. In existing-ref mode
 
 ## Creating a new-work worktree
 
-Invoke the bundled script through a `bash -c` wrapper whose command text includes `exec bash ...worktree-manager.sh`. On Claude Code, `${CLAUDE_SKILL_DIR}` resolves to the skill's own runtime directory across marketplace-cached installs and local plugin development. In source or non-Claude runtime contexts, use the repo-root fallback path so generated Codex assets can rewrite it to the installed skill directory. This shape intentionally matches the narrow `allowed-tools` pattern.
+Invoke through a `bash -c` wrapper whose command text includes `exec bash ...worktree-manager.sh`, matching the narrow `allowed-tools` pattern. `${CLAUDE_SKILL_DIR}` resolves to the skill runtime directory on Claude Code; elsewhere the repo-root fallback lets generated Codex assets rewrite it to the installed skill directory.
 
 ```bash
 bash -c 'if [ -n "${CLAUDE_SKILL_DIR:-}" ]; then exec bash "$CLAUDE_SKILL_DIR/scripts/worktree-manager.sh" "$@"; fi; exec bash "$(git rev-parse --show-toplevel)"/"skills/spec-worktree/scripts/worktree-manager.sh" "$@"' _ create [--copy-env] <branch-name> [from-branch]

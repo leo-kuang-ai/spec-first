@@ -1,0 +1,18 @@
+{
+  "schema_version": "harden-ir.v6.7",
+  "mode": "preflight",
+  "static_ok": true,
+  "changed_files": [
+    "skills/spec-simplify-code/SKILL.md"
+  ],
+  "disappeared_files": [],
+  "hot_followed_byte_delta": -166,
+  "hot_followed_est_tokens_delta": -41,
+  "hot_compression_ratio_pct": 0.56,
+  "target_ratio_pct": 70,
+  "meets_target": false,
+  "tier_changes": [],
+  "degraded": [],
+  "errors": [],
+  "warnings": []
+}

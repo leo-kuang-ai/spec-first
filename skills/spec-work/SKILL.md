@@ -71,11 +71,7 @@ Read `references/input-triage.md` in full now before classifying the invocation.
 
 ### Phase 1: Quick Start
 
-Read `references/workspace-setup.md` in full now for bounded plan reading, execution boundaries, task derivation, and engine selection. It invokes the work-intake and execution-strategy owners at their acting steps.
-
-Resolve an explicit `target_repo`, protect pre-existing dirty overlap, and modify canonical source rather than generated runtime. A scope-changing discovery returns to the plan owner. Local implementation does not imply `commit_authorization`; commit does not imply `landing_authorization`. Missing worker authorization uses inline/serial with `dispatch_authorization_missing`, `capability_probe: not_applicable`, and unknown capability, without worker discovery. Unknown isolation follows shared-directory rules.
-
-After bounded plan intake and task derivation, resolve any applicable non-default engine before selecting a unit, writing, dispatching, or committing. Inline remains the portable default. Task-pack checkpoints, source authority, and tail ownership remain unchanged.
+Use workspace setup to lock `target_repo`, dirty overlap, source ownership, task scope and execution engine before acting. Return changed scope to the plan owner. Local work, `commit_authorization` and `landing_authorization` are independent. Missing worker authority means inline/serial, `dispatch_authorization_missing`, `capability_probe: not_applicable` and unknown capability without discovery. Unknown isolation follows shared-directory rules.
 
 Before the first behavior-bearing mutation, read `references/feedback-and-tests.md`; before durable-surface mutation, read `references/implementation-quality.md`. Record `worker_capability_unproven` when capability discovery is unavailable or ambiguous. Requirements-only artifacts route back to `spec-plan <plan-path>` for enrichment.
 
@@ -86,13 +82,13 @@ Before the first behavior-bearing mutation, read `references/feedback-and-tests.
 | "Tests probably pass; call it complete." | Run verification appropriate to the slice, read exit/log evidence, and report passed or a concrete not-run reason. |
 | "The plan says new wrapper; just build it." | Read current source and recheck `reuse / extend / compose / new`; do not add a wrapper without a translation, sequencing, safety, or evidence responsibility. |
 | "Clean up nearby code while here." | Recheck active scope and changed paths; unnecessary debt belongs in the existing residual/defer sink. |
-| "Temporary or orphaned files do not matter." | Clean up this run\'s orphaned source, tests, references, logs, and runtime artifacts, then rerun the affected feedback loop. |
+| "Temporary or orphaned files do not matter." | Clean up this run's orphaned source, tests, references, logs, and runtime artifacts, then rerun the affected feedback loop. |
 
 These are attention reminders, not additional gates or substitutes for judgment.
 
 ### Phase 2: Execute
 
-Before the first implementation write, including a trivial route without tasks, read `references/implementation-loop.md`. It owns task execution, targeted verification, pattern reuse, simplification, UI checks, progress, and commit checkpoints. Follow `references/feedback-and-tests.md` before behavior changes and `references/implementation-quality.md` before durable-surface changes.
+Read `references/implementation-loop.md` before the first implementation write, even without tasks. Apply the Phase 1 feedback and durable-surface rules. Recheck `reuse / extend / compose / new` against current source. Clean up only this run’s orphans and repeat affected checks.
 
 One commit boundary remains unconditional: only the orchestrator may stage and commit an authorized, verified logical unit. Preserve pre-existing staged and unstaged work; never commit another task's index entries or whole-file changes merely because paths overlap.
 
@@ -118,9 +114,4 @@ If that read fails, preserve every changed file, commit, and workspace. Return o
 
 ## Compact Principles And Pitfalls
 
-- Execute settled scope from current source; ask once only when repo/docs cannot resolve a material ambiguity.
-- Reuse the correct owner and keep slices observable. Do not trade evidence, safety, accessibility, observability, or required verification for speed or lower LOC.
-- Track actual task/unit evidence and blockers; commits and plan status are not progress proof. The "closure plan" does not warrant independent status transition. No status is recorded during the implementation phase; Return-to-Caller returns only `plan_status_completion_candidate`. In standalone operation, only the owner actually responsible for final closure shall verify the preconditions as specified in §5.2 of `references/shipping-workflow.md` and manage the status.
-- Finish every in-scope unit and required review/verification before a completion claim. Keep failed/not-run/degraded limitations explicit.
-- Do not widen work into adjacent cleanup, imagined future abstractions, human-time “session phases,” or a new private decomposition. Return scope-changing discoveries to the plan/task owner.
-- Review each non-mechanical diff according to shipping owner's risk criteria, retaining justification for low-risk targeted reviews or actual downgrade when unavailable; commits and landings must always be separately authorized.
+Execute settled scope from current source. Ask only for material gaps the repository cannot resolve. Track unit evidence and blockers, including failed, not-run and degraded checks. Finish every in-scope unit and required verification. Preserve safety, accessibility and observability. Only the standalone closure owner may change plan status after §5.2 of `references/shipping-workflow.md`. Return-to-Caller reports only `plan_status_completion_candidate`.

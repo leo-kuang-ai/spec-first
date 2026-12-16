@@ -58,9 +58,9 @@ Every **new or materially rewritten learning**, in either track, must include:
 - **source_refs**: A non-empty array of verifiable references that lets a later reader recover the evidence behind the learning. Prefer repo-relative source/test/doc paths, issue or PR identifiers, and other stable evidence references. Mechanical validation checks only that this is a non-empty array of non-empty strings; the author must judge whether the references are trustworthy and sufficient.
 - **invalidation_condition**: A non-empty scalar or block string naming the concrete condition that requires the learning to be re-checked, revised, or retired. Mechanical validation checks only that content exists; the author must judge semantic adequacy.
 
-If the condition depends on external issues, versions, or behavioral dependencies, specify which external change would render the recommendation invalid, and describe how to perform a read-only verification of refresh. Remove workaround, upgrade dependencies, and rerun CI verification steps in the main body; do not pretend external conditions have been met. Retain `invalidation_condition`; do not add a synonymous retirement field in parallel; no batch migration of legacy documents that have not been modified.
+External-dependency invalidation semantics and refresh verification belong to the package's publication reference; keep a single `invalidation_condition` field and do not bulk-migrate untouched legacy docs.
 
-Use the package's `scripts/validate-frontmatter.py --promotion <doc-path>` on the candidate before publication. This adds checks for the two promotion fields to the default parser-safety checks; it does not validate all enums, prove the references support the claim or establish that the advice is still current. Check the remaining schema rules and evidence separately. Untouched legacy docs do not require bulk migration.
+Validate with `scripts/validate-frontmatter.py --promotion <doc-path>` per the package's assembly procedure; this checks only parser-safety and promotion-field shape, not enums, evidence sufficiency, or currentness.
 
 ## Bug Track Fields
 
