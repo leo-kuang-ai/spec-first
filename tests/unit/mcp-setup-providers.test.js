@@ -1031,6 +1031,93 @@ describe('Graphify provider', () => {
     });
   });
 
+  test.each([
+    [3, "Ambiguous: 'main' matches 54 nodes in different files.\n"],
+    [4, "No node matches 'main'.\n"],
+  ])('accepts Graphify lookup outcome exit code %s as query verified', (queryExitCode, queryOutput) => {
+    const provider = require('../../skills/spec-runtime-setup/scripts/providers/graphify.cjs');
+    const fixture = createGraphifyApplyFixture(`query-lookup-outcome-${queryExitCode}`);
+    try {
+      fs.mkdirSync(path.join(fixture.target, 'graphify-out'), { recursive: true });
+      fs.writeFileSync(
+        path.join(fixture.target, 'graphify-out', 'graph.json'),
+        JSON.stringify({ nodes: [{ id: 'main' }], links: [] }),
+      );
+      const context = {
+        ...fixture.context,
+        runner: (command, args, options) => {
+          if (command === fixture.launcher && args[0] === 'query') {
+            return {
+              command,
+              args,
+              exit_code: queryExitCode,
+              stdout: queryOutput,
+              stderr: '',
+              timeout: false,
+              timed_out: false,
+              signal: null,
+              error: null,
+            };
+          }
+          return fixture.context.runner(command, args, options);
+        },
+      };
+
+      expect(provider.verify(context).lifecycle.query_verified).toBe(true);
+      const result = provider.apply(context, provider.plan(context));
+      expect(result.lifecycle.query_verified).toBe(true);
+      expect(result.readiness_status).not.toBe('degraded');
+    } finally {
+      fs.rmSync(fixture.target, { recursive: true, force: true });
+      fs.rmSync(fixture.homeDir, { recursive: true, force: true });
+    }
+  });
+
+  test.each([
+    ['non-lookup failure exit code', { exit_code: 1, stdout: 'Traceback', stderr: '' }],
+    ['timeout', { exit_code: 0, stdout: '', stderr: '', timed_out: true }],
+    ['signal', { exit_code: 0, stdout: '', stderr: '', signal: 'SIGTERM' }],
+    ['spawn error', { exit_code: 0, stdout: '', stderr: '', error: 'ENOENT' }],
+  ])('rejects Graphify query probe on %s', (_label, override) => {
+    const provider = require('../../skills/spec-runtime-setup/scripts/providers/graphify.cjs');
+    const fixture = createGraphifyApplyFixture(`query-probe-failure-${_label.replace(/\s+/g, '-')}`);
+    try {
+      fs.mkdirSync(path.join(fixture.target, 'graphify-out'), { recursive: true });
+      fs.writeFileSync(
+        path.join(fixture.target, 'graphify-out', 'graph.json'),
+        JSON.stringify({ nodes: [{ id: 'main' }], links: [] }),
+      );
+      const context = {
+        ...fixture.context,
+        runner: (command, args, options) => {
+          if (command === fixture.launcher && args[0] === 'query') {
+            return {
+              command,
+              args,
+              exit_code: 0,
+              stdout: '',
+              stderr: '',
+              timeout: false,
+              timed_out: false,
+              signal: null,
+              error: null,
+              ...override,
+            };
+          }
+          return fixture.context.runner(command, args, options);
+        },
+      };
+
+      expect(provider.verify(context).lifecycle.query_verified).toBe(false);
+      const result = provider.apply(context, provider.plan(context));
+      expect(result.lifecycle.query_verified).toBe(false);
+      expect(result.readiness_status).toBe('degraded');
+    } finally {
+      fs.rmSync(fixture.target, { recursive: true, force: true });
+      fs.rmSync(fixture.homeDir, { recursive: true, force: true });
+    }
+  });
+
   test('does not relabel a scope-A artifact as scope B during verify', () => {
     const provider = require('../../skills/spec-runtime-setup/scripts/providers/graphify.cjs');
     const fixture = createGraphifyApplyFixture('nested-workspace-verify-scope');

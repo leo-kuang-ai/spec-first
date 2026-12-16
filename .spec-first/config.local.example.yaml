@@ -28,6 +28,11 @@
 # sweep_ack_cap: 25
 # sweep_lease_ttl_minutes: 60
 # sweep_shared_branch: false
+# The following are independent permission records consumed by spec-sweep; examples do not grant permissions, granting only occurs after actual authorization.
+# Only written by the corresponding workflow. Runtime Setup does not set the value to true.
+# sweep_commit_approved: false
+# sweep_branch_mutation_approved: false
+# sweep_landing_approved: false
 
 # --- Product pulse ---
 # Active consumer: spec-product-pulse reads these keys. Its first-run
@@ -57,13 +62,12 @@
 # spec_promote_spiral_optout: true
 
 # --- Document rendering ---
-# 以下三项分别由 spec-plan、spec-brainstorm 和 spec-ideate 读取；只接受未注释的
-# md 或 html。保持示例为注释状态，继续使用各 workflow 的默认值，Runtime Setup
-# 不会调用这些 workflow，也不会改变 consumer 自己的 pipeline override。
+# Uncomment a setting to choose md or html for its workflow. Leave it commented to use the default.
+# Each workflow owns its pipeline overrides. Runtime Setup does not run these workflows.
 
-# plan_output: html       # active: md | html (spec-plan 默认 md)
-# brainstorm_output: html # active: md | html (spec-brainstorm 默认 md)
-# ideate_output: html     # active: md | html (spec-ideate 默认 html)
+# plan_output: html       # active: md | html (spec-plan default md)
+# brainstorm_output: html # active: md | html (spec-brainstorm default md)
+# ideate_output: html     # active: md | html (spec-ideate default html)
 
 # --- Planning confirmation ---
 # Integrated local config surface for downstream planning workflows that choose

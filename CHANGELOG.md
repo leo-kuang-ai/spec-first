@@ -1,4 +1,5 @@
 # Changelog
+- v1.16.3 2026-12-16 13:40:00 agy-validation: chore(spec-runtime-setup): 补充 Graphify query 退出码 3/4 行为回归测试与本地配置示例说明，记录存量 Skill 优化方案，并清理历史验证、归档迭代与旧 wiki 文件。 (internal)
 - v1.16.3 2026-12-16 13:20:00 agy-validation: refactor(spec-runtime-setup): 压缩语义路由、核心边界、registry 投影、本地配置渲染偏好与默认目标解析等重复表述，保留授权/只读/主机 fail-closed/写安全与脚本入口契约；入口减少 401 字节并收紧预算，补充 3 例回归测试。详见 docs/validation/spec-harden/2026-12-16-spec-runtime-setup/REPORT.md。 (user-visible)
 - v1.16.3 2026-12-16 13:08:00 agy-validation: refactor(spec-sweep): 压缩 blocking-question 回退、派发 live-facts、转录 egress 授权与 fix 引用处理四处重复表述，保留不可信输入、授权缺失回退、共享分支 lease 与发布收尾不变量；入口减少 182 字节并收紧预算，补充 3 例回归测试。详见 docs/validation/spec-harden/2026-12-16-spec-sweep/REPORT.md。 (user-visible)
 - v1.16.3 2026-12-16 12:16:00 agy-validation: refactor(spec-simplify-code): 紧缩 blocking-question 回退与派发 live-facts 段表述，统一 isolation/model/parallelism 字段用语，保留三镜头、proof-test 保护与安全校验不变量；入口减少 166 字节并收紧预算，补充 3 例回归测试。详见 docs/validation/spec-harden/2026-12-16-spec-simplify-code/REPORT.md。 (user-visible)
