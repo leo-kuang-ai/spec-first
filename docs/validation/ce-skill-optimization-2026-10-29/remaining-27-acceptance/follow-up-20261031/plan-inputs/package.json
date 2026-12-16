@@ -1,7 +1,0 @@
-{
-  "name": "ceopt16-contract-successor-fixture",
-  "private": true,
-  "scripts": {
-    "test": "node --test tests/*.test.js"
-  }
-}
