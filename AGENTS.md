@@ -2,7 +2,6 @@
 
 <!-- 本治理区从 CLAUDE.md 自动派生(scripts/sync-instruction-files.js);改 CLAUDE.md 后运行 npm run sync:instructions 校验,加 write 参数重新生成;勿手改本区。-->
 
-> 历史实验不能作为跳过当前入口治理的依据。2026-08-20 报告已于 2026-09-20 勘误：原计数、加载范围与统计结论均有限制，不能推断模型已内化全部指令或外推团队收益。详见 `benchmarks/agentic/REPORT-20260820-sonnet5-saturation.md` 顶部勘误。当前任务按下方 Workflow 入口治理执行，并根据实际问题选择必要上下文。
 
 本文件为 Codex 和其他 AI agent 在本仓库工作时提供项目级执行指引。它不是完整角色契约，也不是 workflow 状态机。
 

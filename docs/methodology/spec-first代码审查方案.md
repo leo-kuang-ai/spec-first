@@ -9,7 +9,7 @@ objectives: [A-immediate-cleanup, C-reusable-checklist]
 
 > 基于 Ponytail 思想，对 spec-first 项目的 36,166 行指令进行系统性审查和优化
 
-复用这份 8 月方案时，请按各次运行实际加载的入口、约束、任务和有效样本解读“饱和”。9 月勘误限定了原报告的统计范围。后续补跑的数字各自对应文中具名的运行。为当前模型选择默认指导时，以目标任务和新的对照结果作决定。[原报告勘误](../../benchmarks/agentic/REPORT-20260820-sonnet5-saturation.md) · [现行设计方法](./skill-prompt-设计与优化方法论-v2.md)
+复用这份 8 月方案时，请按各次运行实际加载的入口、约束、任务和有效样本解读“饱和”。9 月勘误限定了历史统计范围。后续补跑的数字各自对应文中具名的运行。为当前模型选择默认指导时，以目标任务和新的对照结果作决定。原报告已删除，相关复算记录保留在本方案中 · [现行设计方法](./skill-prompt-设计与优化方法论-v2.md)
 
 ## 当前审查结论（2026-08-20）
 
@@ -196,7 +196,7 @@ Refs: docs/methodology/spec-first代码审查方案.md Phase 1B
 
 #### Step 1：盘点现有门的覆盖范围（Day 3）
 
-**已有门**（`benchmarks/agentic/tasks.py`，`REPORT-20260820-sonnet5-saturation.md` 已用它跑出 45 次有效运行）：
+**已有门**（`benchmarks/agentic/tasks.py`，相关历史运行曾使用该门完成，原报告已删除）：
 
 | Scorer | 任务 | 测什么 | 臂 | n | 状态 |
 |---|---|---|---|---|---|
@@ -209,7 +209,7 @@ Refs: docs/methodology/spec-first代码审查方案.md Phase 1B
 
 **⚠️ 2026-08-20 22:30 更正（仲裁复现，不要沿用上面"唯一真实回归"的原始措辞）**：
 
-原始报告 `REPORT-20260820-sonnet5-saturation.md` 里的 "spec-debug 4/5=80%" 是 `runs/20260820-190610/`（n=5，认证环境未记录）单次小样本结果，被当成"45 次运行里唯一的真实负回归"写进本文档并驱动了整个 Step 2 的优先级重排。执行模板 B 落地前按方案纪律先复现，结果如下（当前网关环境 `ANTHROPIC_AUTH_TOKEN`+`ANTHROPIC_BASE_URL`，`claude-sonnet-5`，全部零 API 失败）：
+早期单次记录中的 "spec-debug 4/5=80%" 来自 `runs/20260820-190610/`（n=5，认证环境未记录），被当成"45 次运行里唯一的真实负回归"写进本文档并驱动了整个 Step 2 的优先级重排。执行模板 B 落地前按方案纪律先复现，结果如下（当前网关环境 `ANTHROPIC_AUTH_TOKEN`+`ANTHROPIC_BASE_URL`，`claude-sonnet-5`，全部零 API 失败）：
 
 | 来源 | n | correct（spec-debug） | 备注 |
 |---|---|---|---|
@@ -368,7 +368,7 @@ python3 run.py --task trace-transfer,trace-amount \
 **Owner:** spec-debug 的根因维度
 
 **Refs:** 
-- `benchmarks/agentic/REPORT-20260820-sonnet5-saturation.md`
+- 早期行为门报告（原文件已删除）
 - `docs/methodology/Ponytail思想指导spec-first-Skill优化.md` §4.4、§8
 ```
 
@@ -382,7 +382,7 @@ python3 run.py --task trace-transfer,trace-amount \
 **假设**：`spec-debug` 是诊断 bug 的 skill，若被加载到纯实现任务（如"给已有函数加缓存"）
 上，会把模型导向"找 bug"式思维，反而干扰正常的 YAGNI 判断，产生比 baseline 更差的结果。
 
-**理论依据（原始，单次 n=5/n=6 小样本，已证明不稳定）**：`REPORT-20260820-sonnet5-saturation.md`
+**理论依据（原始，单次 n=5/n=6 小样本，已证明不稳定）**：早期单次记录
 过度设计判断维度（cache 任务，n=6）：
 - baseline: 5/5（100%，1 cell API 失败已排除）
 - spec-work: 6/6（100%）
