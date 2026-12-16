@@ -1,4 +1,5 @@
 # Changelog
+- v1.16.3 2026-12-17 09:00:00 codex: refactor(instructions): 按 GPT-6.3 Astra 提示词实践收窄顶层代码风格细节，合并交付模板并补充局部阻塞与长任务进度规则；同步派生 Claude/Codex 入口。 (internal)
 - v1.16.3 2026-12-16 20:45:00 codex: chore(instructions): 恢复 CLAUDE.md 与 AGENTS.md 的语言受管 block，并通过 canonical 同步链路重新派生 Codex 入口。 (internal)
 - v1.16.3 2026-12-16 20:30:00 codex: docs(governance): 将项目级任务与文档同步要求改为按影响面记录，保留大型变更、合同、宿主投影和发布内容的必要检查。 (internal)
 - v1.16.3 2026-12-16 20:10:00 codex: refactor(init): 收窄双语入口注入的语言规则与 spec-debug 触发范围，补充历史错误不自动改路由及入口选择不授予副作用授权的边界，增加受管 block 回归断言。 (internal)
