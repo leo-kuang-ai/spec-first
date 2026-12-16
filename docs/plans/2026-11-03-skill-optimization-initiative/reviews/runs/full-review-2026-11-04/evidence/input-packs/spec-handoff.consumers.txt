@@ -1,2 +1,0 @@
-# consumers: spec-handoff
-tests/unit/spec-handoff-contracts.test.js

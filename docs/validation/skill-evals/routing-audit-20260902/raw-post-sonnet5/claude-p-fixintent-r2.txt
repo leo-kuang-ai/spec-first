@@ -1,2 +1,0 @@
-ENTRY: spec-debug
-REASON: 用户明确指出"实现得不对""帮我修一下"，属于修复意图且带有 bug 标识，必须进入 spec-debug 而非 Direct Lane
