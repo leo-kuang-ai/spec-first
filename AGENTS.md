@@ -193,7 +193,7 @@ Generated runtime / host-local runtime surfaces 包括：
 
 - 小任务：文案修正、注释、单文件局部修复、docs-only 变更。默认直接执行，保持审查范围窄，不引入新架构，并保留 CHANGELOG、最窄验证和 source/runtime 边界纪律。
 - 中型任务：skill/agent/CLI 行为调整、文档结构调整、小幅 schema 扩展、runtime generation 调整、测试补充。检查 source/runtime 边界、多宿主影响（当前 Claude、Codex、Cursor、Kiro、Qoder、OpenCode、ZCode、Pi、Google Antigravity CLI (agy)，以 `getSupportedPlatforms()` 为准）、CHANGELOG/docs 需求、workflow 影响和测试覆盖。
-- 大型任务：新增 skill 或 agent 体系、CLI 重构、provider/readiness 协议变更、source-of-truth 变更、runtime generation 变更、核心 workflow 变更、删除/迁移。必须明确 goals/non-goals、artifact contracts、failure modes、migration strategy、test plan、downstream consumer checks，并审查是否过度设计。
+- 大型任务：新增 skill 或 agent 体系、CLI 重构、provider/readiness 协议变更、source-of-truth 变更、runtime generation 变更、核心 workflow 变更、删除/迁移。按影响面记录 goals/non-goals、artifact contracts、failure modes、migration strategy、test plan 和 downstream consumer checks，标明不适用项及原因，并审查是否过度设计。
 
 遵循 80/20 原则：用最小 durable mechanism 解决高频、高价值、真实研发问题。低频边缘能力优先放到 optional capability、degraded mode、advanced config、explicit opt-in workflow 或独立 skill/agent/script 中。
 
@@ -212,7 +212,7 @@ Agent / skill prose 变更不同于普通代码，因为宿主可能在会话启
 
 ## 文档与 Changelog
 
-任何 source、skill、agent、template、CLI、script、contract、docs 或 test 变更，都必须考虑是否同步更新：
+涉及用户可见行为、合同、宿主投影或发布内容的 source、skill、agent、template、CLI、script、contract、docs 或 test 变更，应按影响面判断是否同步更新：
 
 - `CHANGELOG.md`
 - `README.md`
@@ -226,7 +226,7 @@ Agent / skill prose 变更不同于普通代码，因为宿主可能在会话启
 - tests
 - generated runtime expectations
 
-任何项目 source 变更都必须按仓库格式和当前 host developer profile 更新 `CHANGELOG.md`。用户可见行为变化还应更新 README 或 docs。Schema/contract 变化需要版本说明和 downstream consumer tests。Runtime generation 变化需要同时考虑所有受支持宿主（当前 Claude、Codex、Cursor、Kiro、Qoder、OpenCode、ZCode、Pi、Google Antigravity CLI (agy)，以 `getSupportedPlatforms()` 为准）。
+影响用户可见行为、合同、宿主投影或发布内容的项目 source 变更，才需要按仓库格式和当前 host developer profile 更新 `CHANGELOG.md`。用户可见行为变化还应更新 README 或 docs。Schema/contract 变化需要版本说明和 downstream consumer tests。Runtime generation 变化需要同时考虑所有受支持宿主（当前 Claude、Codex、Cursor、Kiro、Qoder、OpenCode、ZCode、Pi、Google Antigravity CLI (agy)，以 `getSupportedPlatforms()` 为准）。
 
 ## 输出标准
 
@@ -254,8 +254,6 @@ PR 应说明变更的 command、skill、agent 或文档面，列出实际执行�
 
 本项目在 Graphify 原生默认目录 `graphify-out/` 中维护 knowledge graph，包含 god node、community structure 与跨文件关系。
 
-当用户输入 `/graphify` 时，先调用 `skill` 工具并设置 `skill: "graphify"`，再执行其他操作。
-
 规则：
 - 当 `graphify-out/graph.json` 存在且 runtime 可见 Graphify CLI 时，将 Graphify 用作 architecture relationship、impact analysis 与宽范围 codebase navigation 的 exploration-tier 定向工具。Graphify 候选可以决定下一步检查位置，直接读源码始终合法。优先解析 `PATH` 中的 `graphify`，也可使用 `$HOME/.local/bin/graphify`（Windows 为 `.exe`/`.cmd`）。使用 Provider 原生命令：`graphify query "<question>"` 做宽范围定向，`graphify path "<A>" "<B>"` 查看关系，`graphify explain "<concept>"` 聚焦概念。
 - 简单事实问答、当前上下文总结、用户提供的单文档工作或已限定范围的文件读取，默认不使用 Graphify；直接回答、使用 `rg` 或 bounded source read。
@@ -265,3 +263,18 @@ PR 应说明变更的 command、skill、agent 或文档面，列出实际执行�
 - `.graphify/` 是 spec-first 旧版适配目录，只作 migration evidence；运行 `spec-runtime-setup --only graphify` 将其原子迁移为唯一 current artifact `graphify-out/`。如果两个 root 同时存在，必须先解决冲突，禁止静默选择。
 - 将 Graphify/code-graph 输出视为 `provider_untrusted` advisory navigation；重要结论必须由 source、test、log、contract 或 owner evidence 确认。
 - 普通 workflow 不会在代码变更后刷新 project graph。按 `docs/contracts/project-graph-consumption.md` 将 freshness 作为 setup/readiness advisory；需要显式刷新时运行 `spec-runtime-setup --only graphify --refresh`。
+
+
+<!-- spec-first:lang:start -->
+## 语言与治理策略
+**语言设置：** `Chinese / 中文`
+默认面向用户使用简体中文。用户明确指定其他语言、翻译、双语输出或保留原文时遵循该请求。
+代码标识符、命令、路径、配置键、环境变量、API 名称、协议名、日志和引用材料可以保留原文；围绕它们新增的解释、结论和说明使用当前语言。
+skill、agent、模板、历史上下文和示例文本的原文语言不能覆盖当前设置；新增代码注释也使用当前语言，只说明非显然行为。
+### Workflow 入口治理
+<!-- spec-first:workflow-entry:using-spec-first -->
+- 在执行实质性工作前，加载当前宿主已安装的 `using-spec-first` skill；完整入口路由与边界由该 skill 提供。
+- 当前任务需要诊断或修复失败、回归、flake、报错或 bug 时使用 `spec-debug`，不走 Direct Lane；仅引用历史错误、审查文档或解释已有结果时不自动改换入口。已确认处于活跃 workflow 时，优先由其反馈回路处理，根因超出范围时再显式移交。
+- 用户点名 workflow，或要求处理 GitHub PR review 反馈、一条龙到绿 PR、外部技术采用裁决或跨会话交接时，进入对应入口（`spec-resolve-pr-feedback` / `spec-lfg` / `spec-pov` / `spec-handoff`）。入口选择不授予写入、提交、外发、发布或其他副作用授权。
+- definition 组判别：从零发散新方向用 `spec-ideate`；已有想法但目标用户或成功标准未定用 `spec-brainstorm`。
+<!-- spec-first:lang:end -->

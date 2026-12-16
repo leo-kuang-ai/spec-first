@@ -261,3 +261,18 @@ PR 应说明变更的 command、skill、agent 或文档面，列出实际执行�
 - `.graphify/` 是 spec-first 旧版适配目录，只作 migration evidence；运行 `spec-runtime-setup --only graphify` 将其原子迁移为唯一 current artifact `graphify-out/`。如果两个 root 同时存在，必须先解决冲突，禁止静默选择。
 - 将 Graphify/code-graph 输出视为 `provider_untrusted` advisory navigation；重要结论必须由 source、test、log、contract 或 owner evidence 确认。
 - 普通 workflow 不会在代码变更后刷新 project graph。按 `docs/contracts/project-graph-consumption.md` 将 freshness 作为 setup/readiness advisory；需要显式刷新时运行 `spec-runtime-setup --only graphify --refresh`。
+
+
+<!-- spec-first:lang:start -->
+## 语言与治理策略
+**语言设置：** `Chinese / 中文`
+默认面向用户使用简体中文。用户明确指定其他语言、翻译、双语输出或保留原文时遵循该请求。
+代码标识符、命令、路径、配置键、环境变量、API 名称、协议名、日志和引用材料可以保留原文；围绕它们新增的解释、结论和说明使用当前语言。
+skill、agent、模板、历史上下文和示例文本的原文语言不能覆盖当前设置；新增代码注释也使用当前语言，只说明非显然行为。
+### Workflow 入口治理
+<!-- spec-first:workflow-entry:using-spec-first -->
+- 在执行实质性工作前，加载当前宿主已安装的 `using-spec-first` skill；完整入口路由与边界由该 skill 提供。
+- 当前任务需要诊断或修复失败、回归、flake、报错或 bug 时使用 `spec-debug`，不走 Direct Lane；仅引用历史错误、审查文档或解释已有结果时不自动改换入口。已确认处于活跃 workflow 时，优先由其反馈回路处理，根因超出范围时再显式移交。
+- 用户点名 workflow，或要求处理 GitHub PR review 反馈、一条龙到绿 PR、外部技术采用裁决或跨会话交接时，进入对应入口（`spec-resolve-pr-feedback` / `spec-lfg` / `spec-pov` / `spec-handoff`）。入口选择不授予写入、提交、外发、发布或其他副作用授权。
+- definition 组判别：从零发散新方向用 `spec-ideate`；已有想法但目标用户或成功标准未定用 `spec-brainstorm`。
+<!-- spec-first:lang:end -->
