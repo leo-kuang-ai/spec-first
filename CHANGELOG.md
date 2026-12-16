@@ -1,5 +1,5 @@
 # Changelog
-- v1.16.3 2026-12-17 10:00:00 codex: refactor(using-spec-first): 合并 Direct Lane、路由选择和 recommendation-only 重复 checkpoint，保留失败路由、单入口、不自动串联、授权、降级和证据边界；入口从 49 行 / 5,347 字节降至 43 行 / 4,503 字节。 (internal)
+- v1.16.3 2026-12-17 10:00:00 codex: refactor(using-spec-first): 合并 Direct Lane、路由选择和 recommendation-only 重复 checkpoint，保留失败路由、单入口、不自动串联、授权、降级和证据边界；入口从 49 行 / 5,347 字节降至 43 行 / 4,538 字节。 (internal)
 - v1.16.3 2026-12-17 09:30:00 codex: docs(cleanup): 删除已勘误且不再作为当前决策依据的历史饱和度报告，移除入口提示并将当前文档引用改为无路径的历史说明；保留 Changelog 原始历史记录。 (internal)
 - v1.16.3 2026-12-17 09:00:00 codex: refactor(instructions): 按 GPT-6.3 Astra 提示词实践收窄顶层代码风格细节，合并交付模板并补充局部阻塞与长任务进度规则；同步派生 Claude/Codex 入口。 (internal)
 - v1.16.3 2026-12-16 20:45:00 codex: chore(instructions): 恢复 CLAUDE.md 与 AGENTS.md 的语言受管 block，并通过 canonical 同步链路重新派生 Codex 入口。 (internal)
