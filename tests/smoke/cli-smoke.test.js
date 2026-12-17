@@ -208,7 +208,7 @@ describe('CLI smoke checks', () => {
     expect(packedPaths.filter((entry) => entry.startsWith('.opencode/'))).toEqual([]);
     expect(packedPaths.filter((entry) => /(^|\/)evals\//.test(entry))).toEqual([]);
     expect(packedPaths).toContain('skills/spec-runtime-setup/scripts/setup.cjs');
-    const hardenScripts = ['harden-ir.cjs', 'probe-results.cjs'];
+    const hardenScripts = ['harden-evolve.cjs', 'harden-ir.cjs', 'harden-ops.cjs', 'probe-results.cjs'];
     for (const file of hardenScripts) {
       expect(packedPaths).toContain(`skills/spec-harden/scripts/${file}`);
     }

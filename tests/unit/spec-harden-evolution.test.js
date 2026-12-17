@@ -296,6 +296,9 @@ describe('spec-harden evolution engines (blind-eval, mine-traces, catalog-audit,
       expect(codes).toContain('instruction_contradiction_readonly_mutation');
       expect(codes).toContain('legacy_overthinking_prompt');
       expect(codes).toContain('reasoning_zero_temperature');
+      // Verify frontmatter line offset: line 7 is "Session started at {{timestamp}}."
+      const cacheFinding = scanRes.json.prompt_hygiene.find((f) => f.code === 'cache_busting_static_prefix');
+      expect(cacheFinding.line).toBe(7);
       expect(scanRes.json.warnings.some((w) => w.startsWith('cache_busting_static_prefix'))).toBe(true);
       expect(scanRes.json.warnings.some((w) => w.startsWith('instruction_contradiction_readonly_mutation'))).toBe(true);
 
@@ -304,6 +307,80 @@ describe('spec-harden evolution engines (blind-eval, mine-traces, catalog-audit,
       expect(selfScan.status).toBe(0);
       expect(selfScan.json.prompt_hygiene || []).toEqual([]);
       expect(selfScan.json.warnings).toEqual([]);
+    });
+  });
+
+  describe('7. Security & Code Review Regression Guards', () => {
+    test('evolve blocks path-traversal .harden-deleted.json without deleting host files and rejects overlapping --out-dir', () => {
+      const fx = buildFixture();
+      const baseline = saveBaseline(fx);
+      const victim = path.join(os.tmpdir(), `harden-victim-${Date.now()}.txt`);
+      write(victim, 'DO NOT DELETE');
+      try {
+        const candidatesDir = nextArtifact('evolve-traversal');
+        write(path.join(candidatesDir, '01-evil/skills/foo/SKILL.md'), `${fx.entry}\nEVIL\n`);
+        writeJson(path.join(candidatesDir, '01-evil/.harden-deleted.json'), [`../../../../../../../..${victim}`]);
+
+        // Overlapping --out-dir rejected before running
+        const badOut = cli([
+          'evolve', '--repo', fx.repo, '--baseline', baseline.path,
+          '--candidates-dir', candidatesDir, '--cmd', STUB_CMD,
+          '--out-dir', path.dirname(candidatesDir), '--json',
+        ]);
+        expect(badOut.status).toBe(2);
+        expect(String(badOut.json && badOut.json.error)).toMatch(/unsafe_out_dir/);
+
+        // Path-traversal candidate discarded cleanly without touching host victim file
+        const evo = cli([
+          'evolve', '--repo', fx.repo, '--baseline', baseline.path,
+          '--candidates-dir', candidatesDir, '--cmd', STUB_CMD, '--k', '1', '--json',
+        ]);
+        expect(evo.status).toBe(1);
+        expect(fs.existsSync(victim)).toBe(true);
+      } finally {
+        fs.rmSync(victim, { force: true });
+      }
+    });
+
+    test('stage-patch rejects overlapping --out-dir; apply idempotency preserves original rollback journal', () => {
+      const fx = buildFixture();
+      const baseline = saveBaseline(fx);
+      const stagedCopy = nextArtifact('staged-safe');
+      fs.cpSync(fx.repo, stagedCopy, { recursive: true });
+      const updated = `${fx.entry}\nSAFE_UPDATE\n`;
+      write(path.join(stagedCopy, 'skills/foo/SKILL.md'), updated);
+
+      // Passing parent of stagedCopy as --out-dir must be rejected
+      const badStage = cli([
+        'stage-patch', '--repo', fx.repo, '--staged', stagedCopy,
+        '--baseline', baseline.path, '--out-dir', path.dirname(stagedCopy), '--json',
+      ]);
+      expect(badStage.status).toBe(2);
+      expect(String(badStage.json && badStage.json.error)).toMatch(/unsafe_out_dir/);
+
+      // Stage cleanly, apply, then re-apply with SAME journal path -> journal must stay intact for rollback!
+      const patchDir = nextArtifact('staged-patch-ok');
+      expect(cli(['stage-patch', '--repo', fx.repo, '--staged', stagedCopy, '--baseline', baseline.path, '--out-dir', patchDir, '--json']).status).toBe(0);
+      const journalPath = nextArtifact('keep-journal.json');
+      expect(cli(['apply', '--repo', fx.repo, '--cand-dir', patchDir, '--baseline', baseline.path, '--journal', journalPath, '--json']).status).toBe(0);
+      const firstJournal = readJson(journalPath);
+      expect(firstJournal.entries).toHaveLength(1);
+
+      const secondApply = cli(['apply', '--repo', fx.repo, '--cand-dir', patchDir, '--baseline', baseline.path, '--journal', journalPath, '--json']);
+      expect(secondApply.status).toBe(0);
+      expect(secondApply.json.status).toBe('already_applied');
+      // Journal must NOT have been wiped to entries: []
+      expect(readJson(journalPath).entries).toHaveLength(1);
+    });
+
+    test('catalog-audit strips ./ prefix on --scope and rejects non-skill scopes instead of scanning everything', () => {
+      const okOne = cli(['catalog-audit', '--repo', REPO_ROOT, '--scope', './skills/spec-harden', '--json']);
+      expect(okOne.status).toBe(0);
+      expect(okOne.json.summary.total_skills).toBe(1);
+
+      const badScope = cli(['catalog-audit', '--repo', REPO_ROOT, '--scope', 'docs/user-guide', '--json']);
+      expect(badScope.status).toBe(2);
+      expect(String(badScope.json && badScope.json.error)).toMatch(/invalid_arguments/);
     });
   });
 });

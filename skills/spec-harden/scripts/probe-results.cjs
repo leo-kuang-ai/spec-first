@@ -366,6 +366,8 @@ function benchVerdictFromReceipt(recDoc, { rulerRewritten = false } = {}) {
     passRegression,
     third,
     defectFixesVerified,
+    anyEfficiencyRegressed: rows.some((r) => r.context_efficiency === 'regressed'),
+    hasCostMetrics: rows.some((r) => r.context_efficiency !== 'unmeasured'),
   };
 }
 

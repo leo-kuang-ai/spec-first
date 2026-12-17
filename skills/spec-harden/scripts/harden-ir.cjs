@@ -997,8 +997,7 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
       }
     }
   }
-  inScopeEntryHot.clear();
-  for (const rel of entryLinkedSet) if (mdContents.has(rel)) inScopeEntryHot.add(rel);
+  for (const rel of entryLinkedSet) inScopeEntryHot.add(rel);
 
   const repoIncomingRefs = new Map(incomingRefs);
   const repoEntryLinked = new Set(entryLinkedSet);
@@ -1725,6 +1724,8 @@ function checkTree({
 
     let allMatch = true;
     let passRegression = false;
+    let recountedEfficiencyRegressed = false;
+    let recountedHasCostMetrics = false;
     if (recDoc.mode === 'bench') {
       // 同版对照必须以 aa_control 出具：交付物等于 A 臂却标 verified_equivalent，证明不了等价。
       // baseline_ruler_failed 同时带着改标尺与第三臂失败两种降级，两个开关都要显式给出
@@ -1752,6 +1753,8 @@ function checkTree({
       // 手改或旧工具链可能只改了一边，矛盾本身说明收据不可信
       if (!recount.problem) {
         defectFixesVerified = recount.defectFixesVerified || 0;
+        recountedEfficiencyRegressed = recount.anyEfficiencyRegressed === true;
+        recountedHasCostMetrics = recount.hasCostMetrics === true;
         // A modified ruler can mask the lower pass count in the single top-level verdict.
         passRegression = !isControlReceipt && recount.passRegression === true;
         if (passRegression && !allowPassRegression && okVerdict) {
@@ -1772,7 +1775,7 @@ function checkTree({
           allMatch = false;
         }
       }
-      thirdArmFailed = thirdArmFailed || recount.third.some((r) => r && r.verdict !== 'verified_equivalent');
+      thirdArmFailed = thirdArmFailed || recount.third.some((r) => r && !['verified_equivalent', 'defect_fixed'].includes(r.verdict));
     } else if (recDoc.mode === 'bisect') {
       const okStatus = ['all_cuts_passed', 'bisected_and_repaired', 'candidate_passed_on_retry'].includes(recDoc.status)
         || (allowModifiedRuler && recDoc.status === 'passed_with_modified_ruler');
@@ -1961,14 +1964,16 @@ function checkTree({
         degraded.push('overlay_excluded');
         warnings.push(`overlay_excluded: ${excluded.length} path(s) were kept out of the probe workspace and are not covered by this receipt: [${excluded.join(', ')}]`);
       }
-      const receiptHasCostMetrics = hasReceipt && Array.isArray(recDoc.matrix)
-        && recDoc.matrix.some((row) => [row && row.arm_a_baseline, row && row.arm_b_candidate]
-          .some((arm) => Array.isArray(arm && arm.runs) && arm.runs.some((run) => run && run.metrics
-            && (Number.isFinite(run.metrics.input_tokens) || Number.isFinite(run.metrics.turns)))));
-      if (hasReceipt && receipt.k === 1 && receiptHasCostMetrics && recDoc.context_efficiency === 'regressed') {
+      const receiptHasCostMetrics = recDoc.mode === 'bench'
+        ? recountedHasCostMetrics
+        : (hasReceipt && Array.isArray(recDoc.matrix)
+          && recDoc.matrix.some((row) => [row && row.arm_a_baseline, row && row.arm_b_candidate]
+            .some((arm) => Array.isArray(arm && arm.runs) && arm.runs.some((run) => run && run.metrics
+              && (Number.isFinite(run.metrics.input_tokens) || Number.isFinite(run.metrics.turns))))));
+      if (hasReceipt && receipt.k === 1 && receiptHasCostMetrics) {
         warnings.push('single_run_k1: receipt was measured with k=1; adequate for deterministic checks, insufficient statistical power for stochastic LLM evals');
       }
-      if (recDoc.mode === 'bench' && recDoc.context_efficiency === 'regressed' && !recDoc.strict_pareto) {
+      if (recDoc.mode === 'bench' && recountedEfficiencyRegressed && !recDoc.strict_pareto) {
         warnings.push('efficiency_regressed_unblocked: candidate regressed runtime cost metrics, but bench ran without --strict-pareto');
       }
       if ((effectiveGoal === 'quality_repair' || effectiveGoal === 'combined') && defectFixesVerified === 0) {
@@ -4057,6 +4062,9 @@ function main() {
       runBench,
       checkTree,
       readBaselineDoc,
+      loadCandDir,
+      safeResolveInside,
+      assertNoSymlinkInWritePath,
       writeFileAtomic,
     }));
   }

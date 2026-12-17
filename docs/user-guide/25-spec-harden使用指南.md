@@ -1,6 +1,9 @@
 # 用 spec-harden 优化已有 Skill 和 Agent Prompt
 
-当一个 Skill 每次都加载许多低频示例，或在真实任务中出现错误分流、过早停止、重复读取时，用 `spec-harden` 找出可以删除、合并、下沉、按需加载、保留或补充的部分，再对照原版验证关键行为。没有可复现收益时，保留原版也是有效结果。首次使用建议挑一个熟悉的 Skill，先看只读诊断。
+当一个 Skill 每次都加载许多低频示例，或在真实任务中出现错误分流、过早停止、重复读取时，用 `spec-harden` 找出可以下沉到脚本/测试、删除、合并、按需加载、保留或补充的部分，再对照原版验证关键行为。没有可复现收益时，保留原版也是有效结果。首次使用建议挑一个熟悉的 Skill，先看只读诊断。
+
+> [!NOTE]
+> **执行边界（`loud convention`）**：`skills/spec-harden/scripts/harden-ir.cjs` 提供确定性本地扫描、三方哈希冲突检查、补丁落盘/回滚与未签名 JSON 收据内部一致性校验，**不是**宿主级强制阻断 hook，也不提供密码学来源证明。外部副作用、宿主运行时投射与跨会话授权仍依赖人工复核与项目测试。
 
 ## 第一次使用
 
@@ -8,7 +11,7 @@
 
 ```text
 使用 spec-harden mode:plan scope:skills/spec-code-review
-找出每次审查都要读的内容、重复规则和可以按需加载的示例。
+找出每次审查都要读的内容、发现层描述碰撞、重复规则和可以按需加载的示例。
 列出预计节省的上下文、必须保留的行为、下游消费者和验证方法。把真实失败回归与保护检查分开。只在会话里回答，不修改文件。
 ```
 
@@ -16,41 +19,75 @@
 
 在 spec-first 源码仓库试用新版本时，可以直接要求「读取 `skills/spec-harden/SKILL.md`，按这份源码执行下面的任务」。在 Codex 更新已安装的副本前，用 `node bin/spec-first.js init --codex --dry-run -y` 查看涉及的项目和用户级文件。核对范围后运行 `node bin/spec-first.js init --codex`，再开新会话。
 
+## 选择优化目标
+
+每轮执行先声明一个目标，基线、探针收据和封存结果必须保持同一值。
+
+- `slimming` 用于保持已验证行为并降低入口跟随的热上下文。封存时启用 context ratchet，入口、直接引用或已链接 `on_demand` 文件的正向增长都会产生 `ratchet_hot_bloat`。
+- `quality_repair` 用于修复已复现的正确性、路由、授权、证据或维护缺陷。必要的最小增长可以保留，但必须记录缺陷、受影响消费者和验证证据。该目标不强制 slimming ratchet。
+- `combined` 同时报告质量修复和成本变化，并沿用热上下文成本棘轮。质量通过不抵消成本增长，成本下降也不抵消行为回归。
+
+扫描时把目标写入基线（建议每条命令直接写出 `skills/spec-harden/scripts/harden-ir.cjs`，避免依赖跨调用 shell 变量）：
+
+```bash
+node skills/spec-harden/scripts/harden-ir.cjs scan \
+  --repo . --scope skills/spec-code-review \
+  --routes src/cli/contracts/workflow-entry-budget.json \
+  --goal quality_repair --json > /tmp/spec-harden-baseline.json
+```
+
+探针与封存复用同一基线。使用 `--cmd` 运行已有保护检查，用 `--defect-cmd` 运行先红后绿缺陷探针（要求原版 Arm A 失败、候选 Arm B 通过，封存记录 `defect_fixes_verified`）：
+
+```bash
+node skills/spec-harden/scripts/harden-ir.cjs bench \
+  --repo . --cand-dir /tmp/spec-harden-patch \
+  --baseline /tmp/spec-harden-baseline.json \
+  --goal quality_repair \
+  --cmd 'protect::npm run test:unit' \
+  --defect-cmd 'fix::node path/to/repro-defect.cjs' \
+  --json > /tmp/spec-harden-receipt.json
+
+node skills/spec-harden/scripts/harden-ir.cjs verify --tier 0 \
+  --repo . --baseline /tmp/spec-harden-baseline.json \
+  --bench-receipt /tmp/spec-harden-receipt.json \
+  --goal quality_repair --json
+```
+
+结果中的 `optimization_goal` 是本轮口径，`ratchet_enforced` 是实际是否执行瘦身棘轮。它们只证明脚本记录和封存边界一致。真实模型行为、运行成本、现场结果和 runtime projection 仍需分别取得对应证据，静态扫描或通过封存不能替代这些证据。
+
 ## 单独优化 Agent Prompt
 
 给出源文件和一次具体交付中的问题。可用下面的真实回顾任务试跑。
 
 ```text
-使用 spec-harden scope:skills/spec-explain/references/agents/work-recap-scout.md
-回顾 7ac96c733..737ef3394 时，证据文件里有出处，交给上游的简报却只有概述和文件路径。
+使用 spec-harden prompt:skills/spec-explain/references/agents/work-recap-scout.md
+回顾某个提交区间时，证据文件里有出处，交给上游的简报却只有概述和文件路径。
 请核对调用方要求，找出最小改法，说明怎样验证简报可直接追溯、空区间仍不写文件。
 ```
 
-一次调用中，模型会读完整份 Agent Prompt。即便它在整包中按需加载，单独诊断时也要把它当入口。Skill 会选用以下命令。手动复核时从仓库根目录执行。
+一次调用中，模型会读完整份 Agent Prompt。即便它在整包中按需加载，单独诊断时也要把它当入口。Skill 会选用以下命令（从仓库根目录执行）：
 
 ```bash
 node skills/spec-harden/scripts/harden-ir.cjs scan --repo . --prompt skills/spec-explain/references/agents/work-recap-scout.md
 ```
 
-`--prompt` 接受一个仓库内的 UTF-8 源文件（`.md`、`.mdc` 或 `.txt`）。整包分析用 `--scope` 和可选的 `--routes`。两种口径各自建立基线。上例正文为 2,162 B、约 545 个 token。核算净变化时，预检和交付还计入 `external_entry_refs` 中直接关联的仓库文件。调用方、其他分支和真实模型输入另查执行记录。
-
-本仓库保有上述 Git 历史时，可执行 `node docs/validation/spec-harden/skill-optimization/agent-prompt.cjs`。它在临时副本中复核[简报与证据](../validation/spec-harden/skill-optimization/REPORT.md#第三轮验收)，演示错误改稿如何被拒绝，以及候选通过后怎样核对交付内容。
+`--prompt` 接受一个仓库内的 UTF-8 源文件（`.md`、`.mdc` 或 `.txt`）。整包分析用 `--scope` 和可选的 `--routes`。两种口径各自建立基线。核算净变化时，预检和交付还计入 `external_entry_refs` 中直接关联的仓库文件。调用方、其他分支和真实模型输入另查执行记录。
 
 ## 读懂诊断结果
 
-`mode:plan` 是默认模式。先看入口文件和高频引用合计占用了多少上下文，再看哪些行为有验证依据。扫描给出静态估算，实际输入 Token 和执行轮次需要在任务运行时测量。
+`mode:plan` 是默认模式，输出四层互不代偿的**分层决策包**（`Structure`、`Behavior & Oracle`、`Cost & Reviewability`、`Field Outcome`）：
 
-在本仓库分析整包时，可补一句「扫描时用 `--routes src/cli/contracts/workflow-entry-budget.json` 区分必读和按需文件」。扫描会优先采用[路线声明](../../src/cli/contracts/workflow-entry-budget.json)中的 `must_read` 和 `on_demand`，其余文件按入口引用和目录规则估算。单独分析 Prompt 时，`eval_suite_inventory` 列出所在包的题数，`blind_spot_risk: unassessed` 表示需要核查哪些题实际调用了这个角色。
+- **双轴成本**：除正文热/冷字节与估算 Token 外，`scan` 与 `audit-gen` 还会输出发现层 `activation_index`（frontmatter `description` 字数/估算 Token、触发词与排除边界、同级 Skill 路由词碰撞告警）。
+- **路线合同**：在本仓库分析整包时，传 `--routes src/cli/contracts/workflow-entry-budget.json` 区分 `must_read`（热）和 `on_demand`（冷），见[路线声明](../../src/cli/contracts/workflow-entry-budget.json)。
+- **证据分级与文件处置正交**：每个文件同时标明处置结论（`retain` / `modify` / `merge` / `move_on_demand` / `delete_candidate` / `protect` / `evidence_missing`）与证据级别：
 
-| 诊断标记 | 决定能否精简时要看什么 |
+| 诊断标记 | 决定能否精简或删除时要看什么 |
 | --- | --- |
-| `[CODE]` | 核对实际执行约束的代码和测试。可精简重复解释，保留生成正确结果所需的字段和调用方式。 |
-| `[EVAL]` | 独立探针实际拒绝已知错误版本并接受相近正例。旧失败报告可以提供回归题，还需在当前版本上复现。 |
-| `[BLIND]` | 关键行为缺少验证。先保留规则，或只做不改变含义的改写。 |
+| `[CODE]` | 核对实际执行约束的代码和测试。重复性机械错误优先下沉到 schema/lint/脚本，再精简重复说明。 |
+| `[EVAL]` | 独立探针实际拒绝已知错误版本并接受相近正例。旧失败报告可作回归题，还需在当前版本上复现。 |
+| `[BLIND]` | 关键行为缺少验证。先保留规则，或只做不改变含义的改写，直至补齐区分探针。 |
 
-例如，审查报告的长示例可以考虑按需加载。要判断能否移动它，可用一个已知有缺陷的改动和一个相近的正确改动做对照，检查精简后能否指出前者的具体证据、避免误报后者，并遵守只读要求。
-
-## 确认范围后应用
+## 确认范围后应用与机械落盘
 
 ```text
 使用 spec-harden mode:apply scope:skills/spec-code-review target:30%
@@ -59,33 +96,69 @@ node skills/spec-harden/scripts/harden-ir.cjs scan --repo . --prompt skills/spec
 报告实际压缩率、通过次数、未验证行为和降级项。不提交、不推送。
 ```
 
-`target:30%` 表示显式要求减少 30% 的活跃上下文（可选）。未指定显式目标时，不以 CLI 报告字段中的默认 70% 倒逼继续删减；优先修复目标 Skill 的真实交付问题，再比较实际读取、重试或费用。仅在存在可观察收益与对应保护探针时继续，若缺少可信的行为检查可先停在诊断阶段，或保留原版并说明依据。
+`target:30%` 表示显式要求减少 30% 的活跃上下文（可选）。未指定显式目标时，不以 CLI 报告字段中的默认 70% 倒逼继续删减；`--enforce-target` 必须搭配显式 `--target` 使用。
 
-应用时，Skill 从原版完整扫描保存 `baseline.json`，在工作树外的完整副本中改写，先用 `preflight` 检查必读内容及引用，再核对项目自己的入口预算。模型对照前就能发现超限。下面的命令假定 `HARDEN_IR` 指向源码中的 `skills/spec-harden/scripts/harden-ir.cjs`，`CANDIDATE` 指向候选项目根目录。
+标准 `mode:apply` 机械闭环（在工作树外的完整副本中编辑）：
 
 ```bash
-node "$HARDEN_IR" preflight --repo "$CANDIDATE" --baseline baseline.json --json
+# 1. 候选预检（含多宿主投射保真度检查，如未改写路径或 Cursor 剥离 argument-hint）
+node skills/spec-harden/scripts/harden-ir.cjs preflight \
+  --repo /tmp/candidate-copy --baseline /tmp/spec-harden-baseline.json \
+  --check-projections --json
+
+# 2. 自动生成确定性补丁目录（变更文件 + .harden-deleted.json）
+node skills/spec-harden/scripts/harden-ir.cjs stage-patch \
+  --repo . --staged /tmp/candidate-copy \
+  --baseline /tmp/spec-harden-baseline.json \
+  --out-dir /tmp/spec-harden-patch --json
+
+# 3. 原版在位跑隔离 A/B 对照（可选 --aa-receipt 接入 A/A 噪声下限；记录输出/推理 Token 与 cost_usd）
+node skills/spec-harden/scripts/harden-ir.cjs bench \
+  --repo . --cand-dir /tmp/spec-harden-patch \
+  --baseline /tmp/spec-harden-baseline.json \
+  --cmd 'protect::npm run test:unit' \
+  --json > /tmp/spec-harden-receipt.json
+
+# 4. 三方哈希冲突检查后原子落盘并记录恢复日志
+node skills/spec-harden/scripts/harden-ir.cjs apply \
+  --repo . --cand-dir /tmp/spec-harden-patch \
+  --baseline /tmp/spec-harden-baseline.json \
+  --journal /tmp/spec-harden-journal.json --json
+
+# 5. 封存核验（slimming/combined 加 --ratchet；quality_repair 省略）并运行项目测试
+node skills/spec-harden/scripts/harden-ir.cjs verify --tier 0 \
+  --repo . --baseline /tmp/spec-harden-baseline.json \
+  --bench-receipt /tmp/spec-harden-receipt.json \
+  --ratchet --json
+
+# 若封存或项目测试失败，按恢复日志精准回滚（自动保留外部并发改动）
+node skills/spec-harden/scripts/harden-ir.cjs rollback \
+  --repo . --journal /tmp/spec-harden-journal.json --json
 ```
 
-`static_ok` 只表示静态检查结果。只要求净缩减时，核对要求的 `hot_followed_byte_delta` 或 `hot_followed_est_tokens_delta` 小于零。明确要求至少缩减 30% 时，预检和封存都加 `--target 30 --enforce-target`。不达标时保留原目标并报告差距。预检退出 1 表示检查失败，退出 2 表示输入被拒绝。
+拿到结果后，先核对四件事：
 
-随后在原版仍在位时执行 `bench`，独立检查已复现的目标缺陷，在副本预演封存。写入前检查并发改动，写入后用同一收据执行 `verify --tier 0 --ratchet` 和项目检查。失败时只恢复本次写入且仍匹配候选的文件。检查命令会继承环境变量，只在可信仓库中使用已核对的命令。可查看[实测记录](../validation/spec-harden/skill-optimization/REPORT.md)。
-
-拿到结果后，先检查三件事。
-
-1. **行为是否保留或改善？** 查看保护检查和预登记质量回归的通过次数。`verified_equivalent` 只覆盖实际通过的检查，`baseline_invalid` 不能事后改称成功。若没有运行真实模型评测，模型行为仍待验证。
-2. **成本是否真的改善？** 查看 `tier_changes` 和实际 `context_efficiency`。如果只把正文挪到入口仍要读取的文件，仍需计入。`context_efficiency` 为 `unmeasured` 时，运行成本的证据不足。
-3. **有哪些例外？** 逐项查看 `degraded` 和 `[BLIND]`。若出现 `external_ref_unbound`，先确认哪些引用没有纳入验证，再决定是否接受改动。
+1. **行为是否保留或改善？** 查看保护检查通过次数与 `defect_fixes_verified`。`verified_equivalent` 只覆盖实际通过的检查，`baseline_invalid` / `defect_not_reproduced` / `defect_unfixed` 不能事后改称成功。
+2. **成本是否真的改善？** 查看 `activation_index`、`tier_changes` 与实测 `context_efficiency`（含 `output_tokens`、`reasoning_tokens`、`cost_usd` 与 `--aa-receipt` 的 `within_noise` 判定）。如果 `context_efficiency` 为 `unmeasured`，运行成本证据不足。
+3. **多宿主投射是否保真？** 检查 `preflight --check-projections` 是否检出未改写路径或被特定宿主裁掉的 frontmatter 提示。
+4. **有哪些降级与告警？** 逐项查看 `degraded`（含 `anchor_retirement_approved`、`external_ref_unbound`）、`warnings`（含 `single_run_k1`、`efficiency_regressed_unblocked`、`no_machine_defect_probe`）和 `[BLIND]`。
 
 ## 批量诊断与模型升级后复测
 
 | 目的 | 在宿主会话中发送 |
 | --- | --- |
-| 比较两个 Skill | `使用 spec-harden mode:plan scope:skills/spec-plan,skills/spec-work，比较两者的必读内容和验证覆盖。` |
+| 比较两个 Skill | `使用 spec-harden mode:plan scope:skills/spec-plan,skills/spec-work，比较两者的必读内容、发现层碰撞和验证覆盖。` |
 | 选择首个试点 | `使用 spec-harden mode:plan scope:skills，按预计收益和验证难度推荐一个试点。` |
-| 模型升级后复查旧规则 | `使用 spec-harden audit-gen scope:skills，列出优先复测的文件及理由。` |
+| 模型升级后复查旧规则 | `使用 spec-harden audit-gen scope:skills，区分永久不变量与模型补偿脚手架，列出优先复测的文件及理由。` |
 
-`audit-gen` 统计带关键锚点或至少 8 KiB 的候选文件。`total_candidates` 是总数，`retest_queue` 最多展示 25 条，带锚点的文件优先。即使新模型不加载 Skill 也能通过一个任务，删除旧规则前仍要用正反例检查它原本保护的行为。
+`audit-gen` 支持 `--routes` 与 `--target-model <model>`，输出覆盖全部源码（含 `evals/`）的 `coverage_ledger`、`activation_index`、基于 `<!-- harden-rule: class=compensating|invariant added_for=<model> -->` 的跨代 `ablation_candidates` 与 `retest_queue`（最多 25 条，带锚点文件优先）。即使新模型不加载 Skill 也能通过单次任务，删除旧规则前仍须通过正反例检查；经反例评审与人工授权主动退役受保护锚点时，在 `preflight` 和 `verify` 显式传入 `--allow-anchor-retirement`（将显性记入 `retired_anchors` 与 `degraded`）。
+
+## 进阶演进能力（盲审、历史轨迹挖题、全目录审计与自动 Pareto 演化）
+
+- **匿名跨模型盲审（`blind-eval`）**：从磁盘直接读取原版与候选，匿名随机打乱顺序并写入独立 `blind-key.json`，可选 `--swap-order` 检测判官位置偏置；在 `bench` 中运行时自动将候选实测成本写回 `HARDEN_METRICS_FILE`。
+- **历史轨迹挖回归题（`mine-traces`）**：扫描 git `fix` 提交与 `docs/solutions/`，自动生成 `advisory_draft` 回归用例草案（需人工确认后方可作为正式预言机）。
+- **全目录发现层体检（`catalog-audit`）**：统计全仓所有 `SKILL.md` 的 `description` 常驻总 Token 预算（可配 `--max-catalog-tokens` 门禁）、生成 `N×N` 路由混淆矩阵与消歧探针，并定位跨 Skill 重复样板段落。
+- **有界 Pareto 自动演化（`evolve`）**：对多个原子候选补丁执行有界轮次（`--max-rounds`）的 `preflight` + `bench` 对照，仅保留 Pareto 支配的胜出候选并输出 `winning-patch/` 与 `winning-receipt.json`。
 
 ## 验证没通过怎么办
 
@@ -93,10 +166,12 @@ node "$HARDEN_IR" preflight --repo "$CANDIDATE" --baseline baseline.json --json
 | --- | --- |
 | `invalid_prompt_entry` 或 `generated_input_excluded` | 选择仓库内真实、非空的源文件。排查符号链接、宿主副本和生成目录中的引用。 |
 | `prompt_target_mismatch` | 传入原仓库 `--repo`，将 `--target-rel` 设为基线的 `scope.prompt_entry`。补丁应包含该入口或它直接引用的仓库文件。 |
-| `regressed` | 保留原版，检查失败用例。单文件且结果稳定时，可让 Skill 用 `bisect` 恢复必要段落。应用修复稿后，用这次二分的 JSON 收据封存。 |
-| `metrics_missing_on_candidate` | 核对两版每次执行的 `case_id`、重复次数及缺失指标。漏掉高成本用例会拉低平均值。补齐后重跑同题对照。 |
+| `defect_not_reproduced` 或 `defect_unfixed` | `--defect-cmd` 要求原版（Arm A）失败且候选（Arm B）通过。前者说明缺陷探针未在原版复现，后者说明候选尚未修复缺陷。 |
+| `regressed` | 保留原版，检查失败用例。单文件且结果稳定时，可用 `bisect` 恢复必要段落（自动保护 YAML frontmatter），并用二分收据封存。 |
+| `metrics_missing_on_candidate` | 核对两版每次执行的 `case_id`、重复次数及非负有限指标。漏题或换题会被拒绝。 |
 | `baseline_route_measurement_stale` | 用原来的路线声明重新扫描原版，再跑对照。 |
-| `receipt_inconsistent` | 保留原记录，重新运行对应的 `bench` 或 `bisect`。缺少原版记录的旧二分结果也需要重跑。 |
-| `ratchet_hot_bloat` | 检查入口及其引用文件的估算 Token 和字节数，找出增长来源。 |
+| `receipt_inconsistent` | 保留原记录，重新运行对应的 `bench` 或 `bisect`。 |
+| `ratchet_hot_bloat` | 检查入口、直接引用文件以及已链接 `on_demand` 文件的估算 Token 和字节数增长来源。 |
+| `concurrent_edit_conflict`（`apply`） | 工作树在扫描后被其他进程修改。检查报告中的冲突路径，决定合并或重新扫描，禁止强行覆盖。 |
 
-创建或迁移 Skill 包可查[公开入口与 Skill 目录](./24-公开入口与Skill目录.md)中的 `spec-write-skill`。维护者可查阅 [spec-harden 的完整执行说明](../../skills/spec-harden/SKILL.md)。
+创建或迁移 Skill 包可查[公开入口与 Skill 目录](./24-公开入口与Skill目录.md)中的 `spec-write-skill`。想查看三大模式、9 条子命令与退出码的端到端流程图，见 [spec-harden 执行流程全景](./26-spec-harden执行流程.md)；维护者可查阅 [spec-harden 的完整执行说明](../../skills/spec-harden/SKILL.md)。

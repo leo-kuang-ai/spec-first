@@ -59,7 +59,7 @@ node skills/spec-harden/scripts/harden-ir.cjs bench \
 - **Identity & Trust Boundaries:**
   - Arm A must match the baseline manifest (including in-repo external entry refs and auto-discovered rulers). Working-tree injection of a new auto-discovered ruler (e.g., an untracked `tests/conftest.cjs`) is rejected before any probe runs.
   - Run trusted commands only. Probes inherit the host environment and linked `node_modules`. Probes receive `HARDEN_TARGET_FILE`, platform-delimited `HARDEN_TARGET_FILES`, `HARDEN_WORKSPACE`, `HARDEN_OUTPUT_DIR`, and `HARDEN_METRICS_FILE`. Quote paths and avoid POSIX-only shell syntax when targeting Windows.
-  - Exit `0` passes; Arm A exit `126` or `127` reports `probe_not_runnable`. For single-file comparison without `--cand-dir`, pass `--target-rel <rel> --orig <orig> --cand <cand>` (requires full repo overlay; `--no-overlay` with `--target-rel` is rejected).
+  - Exit `0` passes; Arm A exit `126` or `127` reports `probe_not_runnable`. For single-file comparison without `--cand-dir`, pass `--repo <dir> --target-rel <rel> --orig <orig> --cand <cand>` (passing `--target-rel` without `--repo` is rejected).
 - **Cost Ledger & Noise Floor:**
   - `HARDEN_METRICS_FILE` (or `skill-up` `result.json` via `--output-dir "$HARDEN_OUTPUT_DIR"`) supports finite non-negative `input_tokens`, `turns`, `output_tokens`, `reasoning_tokens`, `cached_input_tokens`, `cost_usd`, and `tool_calls`. Negative, `NaN`, or mismatched case-ID metrics are rejected (`metrics_missing_on_candidate` / `receipt_inconsistent`).
   - Each arm defaults to `--k 3` and emits `metrics_stats` (`min`, `median`, `max`, `std`). Using `--k 1` records a `single_run_k1` warning.

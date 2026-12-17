@@ -21,7 +21,7 @@
 | 路径 | 类型 | 存放内容与边界 |
 |---|---|---|
 | [user-guide/](./user-guide/README.md) | 当前指南 | 安装、使用、首次走查、场景与排障 |
-| [methodology/](./methodology/README.md) | 当前基线与历史谱系 | 角色契约、方法论、专项提示词；历史快照单独标明 |
+| [methodology/](./methodology/README.md) | 当前基线 | 项目宪章（v4.0）与两份核心工程方法论基线 |
 | [contracts/](./contracts/README.md) | 当前契约 | 工程协议及 schema；稳定路径，不作为普通资料随意迁移 |
 | [adr/](./adr/README.md) | 决策记录 | 背景、取舍、后果及后继决策；编号不等于有效性 |
 | [catalog/](./catalog/README.md) | 派生导航 | 能力目录；生成文件遵循各自 producer，不能手写为第二真相源 |

@@ -5,7 +5,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { execFileSync, spawnSync } = require('node:child_process');
 
-const { parseFrontmatterFields } = require('./harden-ops.cjs');
+const { parseFrontmatterFields, assertSafeOutDir } = require('./harden-ops.cjs');
 const { sanitizeMetrics } = require('./probe-results.cjs');
 
 const toPosix = (p) => p.split(path.sep).join('/');
@@ -187,72 +187,52 @@ function runBlindEval({
       packets.push(packet);
 
       if (runnerCmd) {
-        const workDir = resolvedOut || fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'harden-blind-'));
-        const pktFile = path.join(workDir, `packet-${passId.replace(/[^a-z0-9_-]/gi, '_')}.json`);
-        const resFile = path.join(workDir, `result-${passId.replace(/[^a-z0-9_-]/gi, '_')}.json`);
-        writeFileAtomic(pktFile, `${JSON.stringify(packet, null, 2)}\n`);
-        const r = spawnSync(runnerCmd, {
-          shell: true,
-          encoding: 'utf8',
-          env: {
-            ...process.env,
-            HARDEN_BLIND_PACKET: pktFile,
-            HARDEN_BLIND_RESULT: resFile,
-            HARDEN_CASE_ID: caseId,
-          },
-          timeout: 120000,
-        });
-        if (!resolvedOut) {
-          // Read before cleanup
-          let parsed = null;
+        const isTempWork = !resolvedOut;
+        const workDir = isTempWork ? fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'harden-blind-')) : resolvedOut;
+        const passHash = crypto.createHash('sha256').update(passId).digest('hex').slice(0, 8);
+        const pktFile = path.join(workDir, `packet-${i + 1}-${pIdx + 1}-${passHash}.json`);
+        const resFile = path.join(workDir, `result-${i + 1}-${pIdx + 1}-${passHash}.json`);
+        let r;
+        let parsed = null;
+        try {
+          fs.rmSync(resFile, { force: true });
+          writeFileAtomic(pktFile, `${JSON.stringify(packet, null, 2)}\n`);
+          r = spawnSync(runnerCmd, {
+            shell: true,
+            encoding: 'utf8',
+            env: {
+              ...process.env,
+              HARDEN_BLIND_PACKET: pktFile,
+              HARDEN_BLIND_RESULT: resFile,
+              HARDEN_CASE_ID: caseId,
+            },
+            timeout: 120000,
+          });
           if (fs.existsSync(resFile)) {
             try { parsed = JSON.parse(fs.readFileSync(resFile, 'utf8')); } catch {}
           }
-          fs.rmSync(workDir, { recursive: true, force: true });
-          if (r.status !== 0 || !parsed || typeof parsed !== 'object') {
-            return reject(`blind_runner_failed: runner exited ${r.status} on ${passId}`);
-          }
-          const rawWinner = String(parsed.winner || 'tie').toLowerCase();
-          const unblindedWinner = rawWinner === 'x' ? slotX.arm : rawWinner === 'y' ? slotY.arm : 'tie';
-          const mx = sanitizeMetrics(parsed.metrics_x);
-          const my = sanitizeMetrics(parsed.metrics_y);
-          const armAM = isFlipped ? my : mx;
-          const armBM = isFlipped ? mx : my;
-          if (armAM) armAMetricsAgg.push(armAM);
-          if (armBM) armBMetricsAgg.push(armBM);
-          passOutcomes.push({
-            pass_id: passId,
-            raw_winner: rawWinner,
-            unblinded_winner: unblindedWinner,
-            arm_a_score: isFlipped ? parsed.score_y ?? null : parsed.score_x ?? null,
-            arm_b_score: isFlipped ? parsed.score_x ?? null : parsed.score_y ?? null,
-            reason: parsed.reason || '',
-          });
-        } else {
-          let parsed = null;
-          if (fs.existsSync(resFile)) {
-            try { parsed = JSON.parse(fs.readFileSync(resFile, 'utf8')); } catch {}
-          }
-          if (r.status !== 0 || !parsed || typeof parsed !== 'object') {
-            return reject(`blind_runner_failed: runner exited ${r.status} on ${passId}`);
-          }
-          const rawWinner = String(parsed.winner || 'tie').toLowerCase();
-          const unblindedWinner = rawWinner === 'x' ? slotX.arm : rawWinner === 'y' ? slotY.arm : 'tie';
-          const mx = sanitizeMetrics(parsed.metrics_x);
-          const my = sanitizeMetrics(parsed.metrics_y);
-          const armAM = isFlipped ? my : mx;
-          const armBM = isFlipped ? mx : my;
-          if (armAM) armAMetricsAgg.push(armAM);
-          if (armBM) armBMetricsAgg.push(armBM);
-          passOutcomes.push({
-            pass_id: passId,
-            raw_winner: rawWinner,
-            unblinded_winner: unblindedWinner,
-            arm_a_score: isFlipped ? parsed.score_y ?? null : parsed.score_x ?? null,
-            arm_b_score: isFlipped ? parsed.score_x ?? null : parsed.score_y ?? null,
-            reason: parsed.reason || '',
-          });
+        } finally {
+          if (isTempWork) fs.rmSync(workDir, { recursive: true, force: true });
         }
+        if (r.status !== 0 || !parsed || typeof parsed !== 'object') {
+          return reject(`blind_runner_failed: runner exited ${r.status} on ${passId}`);
+        }
+        const rawWinner = String(parsed.winner || 'tie').toLowerCase();
+        const unblindedWinner = rawWinner === 'x' ? slotX.arm : rawWinner === 'y' ? slotY.arm : 'tie';
+        const mx = sanitizeMetrics(parsed.metrics_x);
+        const my = sanitizeMetrics(parsed.metrics_y);
+        const armAM = isFlipped ? my : mx;
+        const armBM = isFlipped ? mx : my;
+        if (armAM) armAMetricsAgg.push(armAM);
+        if (armBM) armBMetricsAgg.push(armBM);
+        passOutcomes.push({
+          pass_id: passId,
+          raw_winner: rawWinner,
+          unblinded_winner: unblindedWinner,
+          arm_a_score: isFlipped ? parsed.score_y ?? null : parsed.score_x ?? null,
+          arm_b_score: isFlipped ? parsed.score_x ?? null : parsed.score_y ?? null,
+          reason: parsed.reason || '',
+        });
       }
     }
 
@@ -520,19 +500,25 @@ function runCatalogAudit({
     return reject(`skills_dir_not_found: "${skillsRoot}" does not exist`);
   }
 
+  const normalizedScopes = scopePaths
+    .map((p) => toPosix(String(p)).replace(/^(?:\.\/)+/, '').replace(/\/+$/, ''))
+    .filter(Boolean);
+  const scanAllSkills = normalizedScopes.length === 0 || normalizedScopes.some((p) => p === '.' || p === 'skills');
   const filterNames = new Set(
-    scopePaths
-      .map((p) => toPosix(String(p)).replace(/\/+$/, ''))
+    normalizedScopes
       .filter((p) => p.startsWith('skills/') && p.split('/').length >= 2)
       .map((p) => p.split('/')[1]),
   );
+  if (!scanAllSkills && filterNames.size === 0) {
+    return reject(`invalid_arguments: catalog-audit --scope must target "skills" or "skills/<name>" (got [${scopePaths.join(', ')}])`);
+  }
 
   const catalog = [];
   const paragraphMap = new Map(); // normalized paragraph -> { sample, bytes, skills: Set }
 
   for (const d of fs.readdirSync(skillsRoot, { withFileTypes: true })) {
     if (!d.isDirectory() || d.name.startsWith('.') || d.name === '_shared') continue;
-    if (filterNames.size > 0 && !filterNames.has(d.name)) continue;
+    if (!scanAllSkills && !filterNames.has(d.name)) continue;
     const smPath = path.join(skillsRoot, d.name, 'SKILL.md');
     if (!fs.existsSync(smPath)) continue;
     let raw = '';
@@ -671,6 +657,9 @@ function runEvolve({
   runBench,
   checkTree,
   readBaselineDoc,
+  loadCandDir,
+  safeResolveInside,
+  assertNoSymlinkInWritePath,
   writeFileAtomic,
 }) {
   const reject = (error) => ({ exitCode: 2, output: { schema_version: schemaVersion, mode: 'evolve', status: 'rejected', error } });
@@ -679,6 +668,11 @@ function runEvolve({
   }
   if (!fs.existsSync(candidatesDir) || !fs.statSync(candidatesDir).isDirectory()) {
     return reject(`candidates_dir_not_found: "${candidatesDir}" must be a directory containing per-round candidate patch subdirectories`);
+  }
+  const resolvedOut = outDir ? path.resolve(outDir) : '';
+  if (resolvedOut) {
+    const unsafeMsg = assertSafeOutDir(resolvedOut, [repoRoot, candidatesDir]);
+    if (unsafeMsg) return reject(unsafeMsg);
   }
   const bl = readBaselineDoc(baselinePath);
   if (!bl.ok) return reject(bl.error);
@@ -716,7 +710,27 @@ function runEvolve({
     const eff = benchDoc.context_efficiency || 'unmeasured';
     const defectFixes = Number(benchDoc.defect_fixes_verified || 0);
 
-    // 2. Build a temporary staged repo copy to run static preflight (hot bytes / ratchet / anchors)
+    const benchPassed = benchRes.exitCode === 0 && verdict === 'verified_equivalent';
+    if (!benchPassed) {
+      rounds.push({
+        round: i + 1,
+        candidate: name,
+        bench_verdict: verdict,
+        static_ok: false,
+        context_efficiency: eff,
+        defect_fixes_verified: defectFixes,
+        hot_followed_byte_delta: 0,
+        decision: 'discarded',
+        reason: `bench_failed: verdict=${verdict}`,
+      });
+      continue;
+    }
+
+    // 2. Build a temporary staged repo copy via validated loadCandDir (prevents path traversal & symlink escape)
+    const ps = loadCandDir(repoRoot, candPath, {
+      allowEvalEdits: Boolean(benchOpts.allowEvalEdits),
+      rulerPaths: benchOpts.rulerPaths || [],
+    });
     const tmpCopy = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'harden-evolve-'));
     let preRes = null;
     try {
@@ -727,26 +741,16 @@ function runEvolve({
           return b !== 'node_modules' && b !== '.git';
         },
       });
-      // Apply candidate patch files into tmpCopy
-      const applyPatchInto = (dir, relBase = '') => {
-        for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
-          if (ent.name === '.harden-deleted.json') continue;
-          const rel = relBase ? `${relBase}/${ent.name}` : ent.name;
-          const srcAbs = path.join(dir, ent.name);
-          if (ent.isDirectory()) { applyPatchInto(srcAbs, rel); continue; }
-          const dstAbs = path.join(tmpCopy, rel);
-          fs.mkdirSync(path.dirname(dstAbs), { recursive: true });
-          fs.copyFileSync(srcAbs, dstAbs);
-        }
-      };
-      applyPatchInto(candPath);
-      const delFile = path.join(candPath, '.harden-deleted.json');
-      if (fs.existsSync(delFile)) {
-        try {
-          for (const rel of JSON.parse(fs.readFileSync(delFile, 'utf8'))) {
-            fs.rmSync(path.join(tmpCopy, rel), { force: true });
-          }
-        } catch {}
+      for (const [rel, candBuf] of ps.fileOverrides.entries()) {
+        const dstAbs = safeResolveInside(tmpCopy, rel);
+        assertNoSymlinkInWritePath(tmpCopy, dstAbs);
+        fs.mkdirSync(path.dirname(dstAbs), { recursive: true });
+        writeFileAtomic(dstAbs, candBuf);
+      }
+      for (const rel of ps.deletedRels) {
+        const dstAbs = safeResolveInside(tmpCopy, rel);
+        assertNoSymlinkInWritePath(tmpCopy, dstAbs);
+        fs.rmSync(dstAbs, { force: true });
       }
       preRes = checkTree({
         ...benchOpts,
@@ -764,15 +768,11 @@ function runEvolve({
     const hotDelta = typeof preDoc.hot_followed_byte_delta === 'number' ? preDoc.hot_followed_byte_delta : 0;
 
     // 3. Pareto dominance check
-    const benchPassed = benchRes.exitCode === 0 && verdict === 'verified_equivalent';
     const costNotRegressed = eff !== 'regressed';
-    const eligible = benchPassed && staticOk && costNotRegressed;
 
     let decision = 'discarded';
     let reason = '';
-    if (!benchPassed) {
-      reason = `bench_failed: verdict=${verdict}`;
-    } else if (!staticOk) {
+    if (!staticOk) {
       reason = `preflight_failed: ${(preDoc.errors || []).slice(0, 2).join('; ')}`;
     } else if (!costNotRegressed) {
       reason = 'runtime_cost_regressed';
@@ -814,7 +814,6 @@ function runEvolve({
     });
   }
 
-  const resolvedOut = outDir ? path.resolve(outDir) : '';
   if (resolvedOut && best) {
     fs.rmSync(resolvedOut, { recursive: true, force: true });
     fs.mkdirSync(resolvedOut, { recursive: true });
@@ -863,7 +862,9 @@ function scanPromptHygiene(mdContents) {
   const findings = [];
   for (const [relPath, rawContent] of mdContents.entries()) {
     const text = String(rawContent || '');
-    const body = text.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '');
+    const fmMatch = text.match(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/);
+    const lineOffset = fmMatch ? fmMatch[0].split(/\r?\n/).length - 1 : 0;
+    const body = fmMatch ? text.slice(fmMatch[0].length) : text;
     const lines = body.split(/\r?\n/);
 
     let inFence = false;
@@ -895,7 +896,7 @@ function scanPromptHygiene(mdContents) {
           code: 'cache_busting_static_prefix',
           severity: 'warn',
           path: relPath,
-          line: i + 1,
+          line: i + 1 + lineOffset,
           detail: 'Dynamic timestamp/random/session token in static prefix breaks Prompt/Implicit Caching; move dynamic values to turn-level runtime payload.',
         });
       }
@@ -906,7 +907,7 @@ function scanPromptHygiene(mdContents) {
           code: 'legacy_overthinking_prompt',
           severity: 'info',
           path: relPath,
-          line: i + 1,
+          line: i + 1 + lineOffset,
           detail: 'Legacy chain-of-thought or redundant self-check boilerplate can trigger over-analysis and reasoning_tokens inflation on modern reasoning models.',
         });
       }
@@ -917,7 +918,7 @@ function scanPromptHygiene(mdContents) {
           code: 'reasoning_zero_temperature',
           severity: 'info',
           path: relPath,
-          line: i + 1,
+          line: i + 1 + lineOffset,
           detail: 'Hard-coded temperature=0 can degrade reasoning models (Gemini 3.x recommends default temperature 1.0); verify model compatibility.',
         });
       }
@@ -930,7 +931,7 @@ function scanPromptHygiene(mdContents) {
           code: 'instruction_contradiction_readonly_mutation',
           severity: 'warn',
           path: relPath,
-          line: i + 1,
+          line: i + 1 + lineOffset,
           detail: 'File declares a strict read-only boundary without a mode split, yet contains an unguarded mutation command.',
         });
       }

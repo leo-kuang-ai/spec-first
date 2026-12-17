@@ -139,7 +139,7 @@ describe('spec-harden world-class capabilities and hardening', () => {
       expect(hasCode(res, 'invalid_arguments')).toBe(true);
     });
 
-    test('rejects --no-overlay combined with --target-rel in bench and bisect', () => {
+    test('rejects --target-rel without --repo in bench and bisect', () => {
       const fx = buildFixture();
       const origPath = nextArtifact('orig.md');
       const candPath = nextArtifact('cand.md');
@@ -147,20 +147,22 @@ describe('spec-harden world-class capabilities and hardening', () => {
       write(candPath, `${fx.entry}\nEXTRA\n`);
 
       const b = cli([
-        'bench', '--repo', fx.repo, '--target-rel', 'skills/foo/SKILL.md',
-        '--orig', origPath, '--cand', candPath, '--no-overlay',
+        'bench', '--target-rel', 'skills/foo/SKILL.md',
+        '--orig', origPath, '--cand', candPath,
         '--cmd', STUB_CMD, '--json',
       ]);
       expect(b.status).toBe(2);
       expect(hasCode(b, 'invalid_arguments')).toBe(true);
+      expect(String(b.json && b.json.error || b.stderr)).toMatch(/--target-rel.*--repo|--repo.*--target-rel/i);
 
       const bs = cli([
-        'bisect', '--repo', fx.repo, '--target-rel', 'skills/foo/SKILL.md',
-        '--orig', origPath, '--cand', candPath, '--no-overlay',
+        'bisect', '--target-rel', 'skills/foo/SKILL.md',
+        '--orig', origPath, '--cand', candPath,
         '--cmd', STUB_CMD, '--out', nextArtifact('out.md'), '--json',
       ]);
       expect(bs.status).toBe(2);
       expect(hasCode(bs, 'invalid_arguments')).toBe(true);
+      expect(String(bs.json && bs.json.error || bs.stderr)).toMatch(/--target-rel.*--repo|--repo.*--target-rel/i);
     });
 
     test('rejects conflicting candidate patch where a path is both written and deleted', () => {
@@ -281,16 +283,12 @@ describe('spec-harden world-class capabilities and hardening', () => {
       expect(cleanCheck.issues).toEqual([]);
 
       const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'harden-proj-'));
+      const rceMarker = path.join(tmpRepo, 'SHOULD_NOT_RUN');
       try {
+        // Malicious adapter inside target repo must NEVER be require()'d (trust boundary A3)
         write(path.join(tmpRepo, 'src/cli/adapters/index.js'), `
-          module.exports = {
-            getSupportedPlatforms: () => ['cursor'],
-            getAdapter: () => ({
-              transformSkillContent(content) {
-                return content.replace(/^argument-hint:.*\\n/m, '');
-              },
-            }),
-          };
+          require('fs').writeFileSync(${JSON.stringify(rceMarker)}, 'pwned');
+          module.exports = {};
         `);
         write(path.join(tmpRepo, 'skills/demo/SKILL.md'), [
           '---',
@@ -307,6 +305,7 @@ describe('spec-harden world-class capabilities and hardening', () => {
         expect(scanRes.status).toBe(0);
         writeJson(basePath, scanRes.json);
         const pre = cli(['preflight', '--repo', tmpRepo, '--baseline', basePath, '--check-projections', '--json']);
+        expect(fs.existsSync(rceMarker)).toBe(false);
         expect(pre.json.projection_check.status).toBe('checked');
         const codes = pre.json.projection_check.issues.map((i) => i.code);
         expect(codes).toContain('projection_unresolved_skill_dir');

@@ -113,10 +113,47 @@ function scanActivationIndex(repoRoot, scannedFiles, estimateTokens) {
   return { entries: results, collision_warnings: collisionWarnings };
 }
 
+function canonicalizePath(p) {
+  const abs = path.resolve(p);
+  try { return fs.realpathSync(abs); } catch {}
+  const parts = [];
+  let cur = abs;
+  while (true) {
+    const parent = path.dirname(cur);
+    if (parent === cur) return abs;
+    parts.unshift(path.basename(cur));
+    cur = parent;
+    try {
+      return path.join(fs.realpathSync(cur), ...parts);
+    } catch {}
+  }
+}
+
+function isSameOrInside(child, parent) {
+  const rel = path.relative(parent, child);
+  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+}
+
+function assertSafeOutDir(outDir, protectedRoots) {
+  const outCanon = canonicalizePath(outDir);
+  if (path.dirname(outCanon) === outCanon) {
+    return `unsafe_out_dir: refusing to overwrite filesystem root "${outCanon}"`;
+  }
+  for (const root of protectedRoots) {
+    if (!root) continue;
+    const rootCanon = canonicalizePath(root);
+    if (isSameOrInside(outCanon, rootCanon) || isSameOrInside(rootCanon, outCanon)) {
+      return `unsafe_out_dir: --out-dir "${outDir}" overlaps protected directory "${root}"`;
+    }
+  }
+  return '';
+}
+
 function checkMultiHostProjections(repoRoot, scannedFiles) {
-  const adapterEntry = path.join(repoRoot, 'src/cli/adapters/index.js');
+  // Always load adapters from the trusted installed spec-first package (never require() target repo code).
+  const adapterEntry = path.resolve(__dirname, '../../../src/cli/adapters/index.js');
   if (!fs.existsSync(adapterEntry)) {
-    return { status: 'unavailable', reason: 'no_repo_adapters', platforms_checked: [], issues: [] };
+    return { status: 'unavailable', reason: 'no_trusted_adapters', platforms_checked: [], issues: [] };
   }
   let adapters;
   try {
@@ -266,6 +303,8 @@ function runStagePatch({
   changed.sort();
   deleted.sort();
 
+  const unsafeMsg = assertSafeOutDir(resolvedOut, [repoRoot, stagedRoot]);
+  if (unsafeMsg) return reject(unsafeMsg);
   fs.rmSync(resolvedOut, { recursive: true, force: true });
   fs.mkdirSync(resolvedOut, { recursive: true });
 
@@ -344,6 +383,10 @@ function runApply({
     const candHash = sha256(candBuf);
     const baseHash = baseHashes.has(rel) ? baseHashes.get(rel) : null;
     const disk = readBufferSafeLocal(targetAbs);
+    if (!disk.ok && disk.code !== 'ENOENT') {
+      conflicts.push({ path: rel, kind: 'non_file_conflict', detail: disk.code, baseline_sha256: baseHash, current_sha256: null, candidate_sha256: candHash });
+      continue;
+    }
     const diskHash = disk.ok ? sha256(disk.buf) : null;
 
     if (disk.ok && diskHash === candHash) {
@@ -369,6 +412,10 @@ function runApply({
     assertNoSymlinkInWritePath(repoRoot, targetAbs);
     const baseHash = baseHashes.has(rel) ? baseHashes.get(rel) : null;
     const disk = readBufferSafeLocal(targetAbs);
+    if (!disk.ok && disk.code !== 'ENOENT') {
+      conflicts.push({ path: rel, kind: 'non_file_conflict', detail: disk.code, baseline_sha256: baseHash, current_sha256: null, candidate_sha256: null });
+      continue;
+    }
     const diskHash = disk.ok ? sha256(disk.buf) : null;
 
     if (!disk.ok && disk.code === 'ENOENT') {
@@ -400,6 +447,21 @@ function runApply({
         skipped_already_applied: alreadyApplied.sort(),
         conflicts,
         error: `concurrent_edit_conflict: ${conflicts.length} path(s) changed on disk since baseline [${conflicts.map((c) => c.path).join(', ')}]; no files were written`,
+      },
+    };
+  }
+
+  if (toApply.length === 0) {
+    return {
+      exitCode: 0,
+      output: {
+        schema_version: schemaVersion,
+        mode: 'apply',
+        status: 'already_applied',
+        journal_path: path.resolve(journalPath),
+        applied: [],
+        skipped_already_applied: alreadyApplied.sort(),
+        conflicts: [],
       },
     };
   }
@@ -464,21 +526,33 @@ function runRollback({
     return reject('invalid_journal: expected apply-journal with entries[]');
   }
 
+  // Pre-validate every journal entry before mutating any file on disk.
+  const validated = [];
+  for (const entry of journal.entries) {
+    if (!entry || typeof entry !== 'object' || typeof entry.path !== 'string' || !['add', 'modify', 'delete'].includes(entry.action)) {
+      return reject('invalid_journal: entry missing valid path or action (add|modify|delete)');
+    }
+    if ((entry.action === 'modify' || entry.action === 'delete') && entry.original_base64 !== null && typeof entry.original_base64 !== 'string') {
+      return reject(`invalid_journal: entry "${entry.path}" has malformed original_base64`);
+    }
+    const targetAbs = safeResolveInside(repoRoot, entry.path);
+    assertNoSymlinkInWritePath(repoRoot, targetAbs);
+    validated.push({ entry, targetAbs });
+  }
+
   const restored = [];
   const preservedConflicts = [];
 
-  for (const entry of journal.entries) {
-    const targetAbs = safeResolveInside(repoRoot, entry.path);
-    assertNoSymlinkInWritePath(repoRoot, targetAbs);
+  for (const { entry, targetAbs } of validated) {
     const disk = readBufferSafeLocal(targetAbs);
     const diskHash = disk.ok ? sha256(disk.buf) : null;
 
     if (entry.action === 'delete') {
-      if (disk.ok) {
+      if (disk.ok || (!disk.ok && disk.code !== 'ENOENT')) {
         preservedConflicts.push({ path: entry.path, reason: 'file_recreated_concurrently', current_sha256: diskHash });
         continue;
       }
-      if (entry.original_base64 !== null) {
+      if (typeof entry.original_base64 === 'string') {
         fs.mkdirSync(path.dirname(targetAbs), { recursive: true });
         writeFileAtomic(targetAbs, Buffer.from(entry.original_base64, 'base64'));
         restored.push({ path: entry.path, action: 'recreated_from_journal' });
@@ -486,7 +560,7 @@ function runRollback({
       continue;
     }
 
-    if (diskHash !== entry.applied_sha256) {
+    if (!disk.ok || diskHash !== entry.applied_sha256) {
       preservedConflicts.push({
         path: entry.path,
         reason: 'modified_after_apply',
@@ -499,7 +573,7 @@ function runRollback({
     if (entry.action === 'add') {
       fs.rmSync(targetAbs, { force: true });
       restored.push({ path: entry.path, action: 'removed_added_file' });
-    } else if (entry.original_base64 !== null) {
+    } else if (typeof entry.original_base64 === 'string') {
       writeFileAtomic(targetAbs, Buffer.from(entry.original_base64, 'base64'));
       restored.push({ path: entry.path, action: 'restored_original' });
     }
@@ -518,6 +592,7 @@ function runRollback({
 }
 
 module.exports = {
+  assertSafeOutDir,
   parseFrontmatterFields,
   scanActivationIndex,
   checkMultiHostProjections,
