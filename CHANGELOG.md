@@ -1,4 +1,5 @@
 # Changelog
+- v1.16.3 2026-12-17 13:30:00 codex: refactor(spec-harden): 增加质量诊断与全包文件覆盖台账，区分瘦身和质量修复验收，audit-gen 输出逐文件 disposition 与复查队列；补充质量诊断按需 reference，保留确定性扫描、对照探针和封存边界。 (internal)
 - v1.16.3 2026-12-17 12:00:00 codex: refactor(using-spec-first): 对齐 conditional routing boundaries 的项目智能触发条件与普通上下文排除范围，补齐 workspace、app-audit、workflows 及当前宿主 managed runtime 路径；保留 host-native surface 不作 blanket exclusion。 (internal)
 - v1.16.3 2026-12-17 11:00:00 codex: refactor(using-spec-first): 合并 public route map 的主流程、输入产出表和 standalone skill 重复说明，保留 33 个 public entry 覆盖、internal-only 隔离、显式入口与授权边界；spec-harden tier-0 sealing verified，热区减少 1,284 字节 / 322 estimated tokens。 (internal)
 - v1.16.3 2026-12-17 10:30:00 codex: refactor(spec-harden): 对 using-spec-first 做第二轮有界去重，合并 workflow contract summary 元数据并保留输入、输出、授权、消费者语义；spec-harden tier-0 sealing verified_equivalent，热区减少 8 字节 / 2 estimated tokens。 (internal)

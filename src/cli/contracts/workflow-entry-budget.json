@@ -438,7 +438,8 @@
           "SKILL.md"
         ],
         "on_demand": [
-          "references/verification-and-sealing.md"
+          "references/verification-and-sealing.md",
+          "references/quality-diagnosis.md"
         ],
         "max_lines": 36,
         "max_bytes": 4260

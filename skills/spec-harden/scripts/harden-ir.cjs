@@ -3319,12 +3319,26 @@ function runAuditGen(opts) {
       || b.bytes - a.bytes);
   const retestQueue = candidates.slice(0, 25)
     .map((f) => ({ path: f.path, bytes: f.bytes, runtime_tier: f.runtime_tier, anchored_headings: f.anchored_headings, reason: f.anchored_headings.length ? 'retest_legacy_anchors_on_new_model' : 'bloated_skill_reablation' }));
+  const markdown = new Map(scan.files.map((f) => [f.path, f]));
+  const coverage_ledger = (scan.code_files || []).map((f) => {
+    const md = markdown.get(f.path);
+    const rel = f.path.replace(/\\/g, '/');
+    const surface = rel.endsWith('/SKILL.md') || rel === 'SKILL.md' ? 'entry'
+      : rel.includes('/references/') ? 'reference'
+      : rel.includes('/scripts/') ? 'script'
+      : rel.includes('/assets/') ? 'asset'
+      : /(?:^|\/)(?:test|tests|evals)(?:\/|$)/.test(rel) ? 'test_or_eval'
+      : /(?:NOTICE|LICENSE|README)/i.test(rel) ? 'notice_or_docs' : 'other';
+    return { path: f.path, bytes: f.bytes, surface, runtime_tier: md?.runtime_tier || null, disposition: 'evidence_missing' };
+  });
   return {
     exitCode: 0,
     output: {
       schema_version: SCHEMA_VERSION,
       mode: 'audit-gen',
-      note: 'Static retest queue only; run bench/evals against the target model before retiring any anchor or clause.',
+      note: 'Static coverage ledger and retest queue only; assign dispositions from source evidence, then run bench/evals before retiring any clause.',
+      total_files: coverage_ledger.length,
+      coverage_ledger,
       total_candidates: candidates.length,
       expired_exceptions: scan.exceptions.expired,
       eval_blind_spots: scan.eval_suite_inventory.filter((e) => e.blind_spot_risk === 'high'),
