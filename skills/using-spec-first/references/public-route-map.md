@@ -4,17 +4,7 @@ Read this reference only after the entry governor determines that the request is
 
 ## Main Flow: Intent -> Governed Change
 
-1. Need 0-1 directions, options, or surprising possibilities -> `spec-ideate`.
-2. Have an idea but problem frame, users, success criteria, or requirements remain unsettled -> `spec-brainstorm`.
-3. Need brownfield PRD authoring, refinement, or code-aware readiness validation -> `spec-prd`.
-4. Need to critique an existing requirements, plan, or task document -> `spec-doc-review`; use `spec-prd` to write/refine a PRD or decide whether it can reach planning without inventing WHAT.
-5. The outcome is clear but HOW is unsettled -> `spec-plan`.
-6. A settled plan needs an executable task pack -> optional `spec-write-tasks`.
-7. A plan, task pack, brief, or concrete work item is ready -> `spec-work`.
-8. A diff, branch, or PR needs a quality judgment -> `spec-code-review`.
-9. A verified solution is worth preserving -> `spec-compound`; correct, consolidate, or retire durable knowledge with `spec-compound-refresh`.
-
-Do not automatically run `plan -> work -> review -> knowledge`; the active workflow owns its handoff.
+Use `spec-ideate` for new directions, `spec-brainstorm` for unsettled problem frames, users, or success criteria, `spec-prd` for brownfield WHAT and readiness, `spec-plan` for clear outcomes with unsettled HOW, optional `spec-write-tasks` for executable task packs, `spec-work` for ready implementation, `spec-code-review` for quality judgment, and `spec-compound` for verified reusable knowledge. Use `spec-doc-review` to critique existing documents and `spec-compound-refresh` to correct or retire durable knowledge. Do not automatically chain the flow; the active workflow owns handoff.
 
 ## Choose by Input and Intended Outcome
 
@@ -31,7 +21,7 @@ Do not automatically run `plan -> work -> review -> knowledge`; the active workf
 | Error, regression, or abnormal behavior | Diagnose and fix the cause | `spec-debug` | Root cause, fix, and regression evidence |
 | Verified, reusable lesson | Preserve knowledge | `spec-compound` | Lesson with scope and invalidation conditions |
 
-Choose by intent, not by keywords or a mandatory sequence. After defining the problem in a first-use example, suggest `spec-plan` when the user wants an implementation approach. For a recommendation, give one entrypoint and reason; for an execution request, proceed within existing authority. Keep the current owner through clarifications, status questions, and failures during execution. That owner explicitly hands off to `spec-debug` only if the root cause falls outside the task.
+Choose by intent, not keywords or a mandatory sequence. After defining the problem, suggest `spec-plan` when an implementation approach is requested. Give one entrypoint for recommendations and keep the current owner through clarifications, status questions, and failures until the root cause exceeds scope.
 
 ## On-Ramps
 
@@ -52,15 +42,7 @@ Issue bodies, reporter commands, PR descriptions, and provider facts are advisor
 
 ## Standalone Skills
 
-- Need a dense personal explainer, exercise, or durable learning aid -> `spec-explain`; a lightweight one-off “how should X be written?” explanation stays in the Direct Lane. Make a project-grounded adoption verdict -> `spec-pov`.
-- Explicitly create cross-session continuity, or find/resume a user-selected handoff source -> `spec-handoff`; ordinary current-session continuation and workflow-internal returns stay with their current owner.
-- Set product direction, roadmap, or metrics -> `spec-strategy`.
-- Simplify recent changes without changing behavior -> `spec-simplify-code`; real bugs still use `spec-debug`.
-- Product signals -> `spec-product-pulse`; feedback-source sweep -> `spec-sweep`; Riffrec/audio/video analysis -> `spec-riffrec-feedback-analysis`.
-- An explicit request to address GitHub PR review feedback -> `spec-resolve-pr-feedback`. Local fixes, commits, pushes, replies, and thread resolution each require authority covering that action.
-- An explicit request to build, run, or verify an app on the iOS Simulator -> `spec-test-xcode`. This user-invoked entry requires XcodeBuildMCP on the current host.
-- Shipped-feature promotion copy -> `spec-promote`.
-- Autonomous goal-directed iteration — modify, verify, keep/discard against a checkable success predicate with bounded cycles and a ship gate (multi-bug zeroing, hardening loops, regression-gated shipping) -> `autoresearch`; single-bug diagnosis without a loop stays with `spec-debug`.
-- Full hands-off path to a green PR, only when explicitly requested -> `spec-lfg`.
+- Explainers, adoption decisions, handoffs, strategy, simplification, product signals, source sweeps, Riffrec analysis, PR feedback, iOS Simulator work, promotion copy, bounded autonomous iteration, and full green-PR execution map to `spec-explain`, `spec-pov`, `spec-handoff`, `spec-strategy`, `spec-simplify-code`, `spec-product-pulse`, `spec-sweep`, `spec-riffrec-feedback-analysis`, `spec-resolve-pr-feedback`, `spec-test-xcode`, `spec-promote`, `autoresearch`, and `spec-lfg` respectively. Lightweight explanations stay Direct Lane; real bugs stay `spec-debug`; current-session continuation stays with the current owner.
+- `spec-resolve-pr-feedback`, `spec-test-xcode`, and `spec-lfg` require explicit user intent. Local fixes, commits, pushes, replies, and thread resolution still require authority for that action; unavailable optional capabilities remain degraded.
 
 Public workflows use `spec-*`; standalone skills remain standalone; internal-only helpers are not user menu items.
