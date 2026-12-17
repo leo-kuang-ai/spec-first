@@ -1,6 +1,6 @@
 # Conditional Routing Boundaries
 
-Read this file only when the selected route touches runtime maintenance, existing scenario fingerprints, worker dispatch, the Codex startup reminder, handoff/context reset, knowledge promotion, ordinary-context exclusions, or any write, test, autofix, or commit in a parent multi-repo workspace. Apply only the matching section.
+Read this file only when the selected route touches project intelligence, runtime maintenance, existing scenario fingerprints, worker dispatch, the Codex startup reminder, handoff/context reset, knowledge promotion, ordinary-context exclusions, or any write, test, autofix, or commit in a parent multi-repo workspace. Apply only the matching section.
 
 ## Installed-reference scope
 
@@ -50,6 +50,7 @@ The boundaries in this file are self-contained runtime guidance. Paths under `do
 
 ## Ordinary Context Exclusions
 
-- Exclude `.spec-first/audits/**`, `.spec-first/governance/**`, and generated mirrors from ordinary task context by default.
+- Exclude `.spec-first/audits/**`, `.spec-first/governance/**`, `.spec-first/workspace/**`, `.spec-first/app-audit/**`, and `.spec-first/workflows/**` from ordinary task context by default.
+- Exclude generated spec-first runtime surfaces by their managed paths, including `.claude/**`, `.codex/**`, `.agents/skills/**`, `.cursor/skills/**`, `.cursor/spec-first/**`, `.cursor/mcp.json`, `.kiro/skills/**`, `.kiro/agents/**`, `.kiro/spec-first/**`, `.kiro/settings/**`, `.qoder/commands/spec-*.md`, `.qoder/commands/spec/**`, `.qoder/skills/**`, `.qoder/agents/**`, `.qoder/spec-first/**`, `.qoder/hooks/session-start`, `.qoder/hooks/prd-prewrite-guard`, `.qoder/hooks/prd-readiness-guard`, `.qoder/settings.local.json`, `.opencode/commands/spec-*.md`, `.opencode/commands/spec/**`, `.opencode/skills/**`, `.opencode/spec-first/**`, and managed entries in `opencode.json` / `opencode.jsonc`. Do not blanket-exclude host-native or user-owned paths.
 - In the source repository, consult `docs/contracts/context-governance.md` when the task concerns setup, audit/governance health, runtime drift, or another explicit exception.
 - Advisory facts cannot support “complete” or “passed” claims; confirmed source, diff, tests, logs, or owner evidence must carry completion.
