@@ -29,8 +29,8 @@
       "id": "codegraph",
       "ecosystem": "npm",
       "package": "@colbymchenry/codegraph",
-      "version": "1.6.4",
-      "integrity": "sha512-Vn4rKe3wTDi8jV3Ni3nUtCX17X3y+hv5rBGkOrO1dtE9ICj3eByVbHM/A9CmR68Cjl8QiGRoOhn7phnS1hyjZg==",
+      "version": "1.6.7",
+      "integrity": "sha512-A3k8VPDF8T5bpVHuLVzpWvBgl3Hh4avvWlFYo6jY7CAEZ7Qcx1fFVvN/aFkPAEIRpFlkr7fs0v3R6yHRx0bNgw==",
       "source": "npmjs",
       "command": "codegraph"
     },
@@ -38,7 +38,7 @@
       "id": "graphify",
       "ecosystem": "pypi",
       "package": "graphifyy",
-      "version": "0.9.118",
+      "version": "0.9.130",
       "command": "graphify",
       "python": {
         "requires": ">=3.11.5,<3.15",
@@ -52,8 +52,8 @@
         "plain_pip_allowed": false
       },
       "distribution": {
-        "wheel_url": "https://files.pythonhosted.org/packages/1b/06/b3946a2f190bd175ca87afff1e6f26698814dc83ea92459b863f676aef99/graphifyy-0.9.118-py3-none-any.whl",
-        "sha256": "f572453c275e82dcc052f6cf7fa79c0a5a14eaefab08ac9112e31edf7b9d75aa",
+        "wheel_url": "https://files.pythonhosted.org/packages/d7/56/2979769b605ad1d066f8495e496cb645573b8e1c414add2446766f63e2f3/graphifyy-0.9.130-py3-none-any.whl",
+        "sha256": "2c591e202f0b90f5f48cd29243ecbd064673795af09d38e911c3747d38b24846",
         "index_url": "https://pypi.org/simple"
       },
       "hook_normalization_contract": "graphify-python-hook-normalization.v1"
@@ -687,7 +687,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+              "@modelcontextprotocol/server-sequential-thinking@2.2.1"
             ]
           }
         },
@@ -696,7 +696,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+              "@modelcontextprotocol/server-sequential-thinking@2.2.1"
             ]
           }
         },
@@ -705,7 +705,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+              "@modelcontextprotocol/server-sequential-thinking@2.2.1"
             ]
           }
         },
@@ -714,7 +714,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+              "@modelcontextprotocol/server-sequential-thinking@2.2.1"
             ]
           }
         },
@@ -723,7 +723,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+              "@modelcontextprotocol/server-sequential-thinking@2.2.1"
             ]
           }
         },
@@ -733,7 +733,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+              "@modelcontextprotocol/server-sequential-thinking@2.2.1"
             ]
           }
         },
@@ -742,7 +742,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+              "@modelcontextprotocol/server-sequential-thinking@2.2.1"
             ]
           }
         },
@@ -751,7 +751,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+              "@modelcontextprotocol/server-sequential-thinking@2.2.1"
             ]
           }
         },
@@ -760,7 +760,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+              "@modelcontextprotocol/server-sequential-thinking@2.2.1"
             ]
           }
         }
@@ -771,7 +771,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@modelcontextprotocol/server-sequential-thinking@2.2.0",
+              "@modelcontextprotocol/server-sequential-thinking@2.2.1",
               "--help"
             ]
           }
@@ -781,7 +781,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@modelcontextprotocol/server-sequential-thinking@2.2.0",
+              "@modelcontextprotocol/server-sequential-thinking@2.2.1",
               "--help"
             ]
           }
@@ -791,7 +791,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@modelcontextprotocol/server-sequential-thinking@2.2.0",
+              "@modelcontextprotocol/server-sequential-thinking@2.2.1",
               "--help"
             ]
           }
@@ -801,7 +801,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@modelcontextprotocol/server-sequential-thinking@2.2.0",
+              "@modelcontextprotocol/server-sequential-thinking@2.2.1",
               "--help"
             ]
           }
@@ -810,8 +810,8 @@
       "readiness_policy": "always-required",
       "resolved_dependency": {
         "package": "@modelcontextprotocol/server-sequential-thinking",
-        "version": "2.2.0",
-        "integrity": "sha512-Tv3AniI/gc+X2J4YjJmZ0BCP/82clUTvOt7Z9z8PWHEdE4/123iHUyJJk0dRMCE/mlskmOuBAgHv+pDq6KvBDA==",
+        "version": "2.2.1",
+        "integrity": "sha512-dO/PIoTN3gVmxEerEJ8MVoOhwkFNirzu0OUSdnL2ICBDyysyt83y/3RyRBYpIXpKsAO2dZ0k59UQ5ujYMqV7DQ==",
         "source": "npmjs"
       }
     },
@@ -844,7 +844,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@upstash/context7-mcp@4.7.3"
+              "@upstash/context7-mcp@4.9.13"
             ]
           }
         },
@@ -853,7 +853,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@upstash/context7-mcp@4.7.3"
+              "@upstash/context7-mcp@4.9.13"
             ]
           }
         },
@@ -862,7 +862,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@upstash/context7-mcp@4.7.3"
+              "@upstash/context7-mcp@4.9.13"
             ]
           }
         },
@@ -871,7 +871,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@upstash/context7-mcp@4.7.3"
+              "@upstash/context7-mcp@4.9.13"
             ]
           }
         },
@@ -880,7 +880,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@upstash/context7-mcp@4.7.3"
+              "@upstash/context7-mcp@4.9.13"
             ]
           }
         },
@@ -890,7 +890,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@upstash/context7-mcp@4.7.3"
+              "@upstash/context7-mcp@4.9.13"
             ]
           }
         },
@@ -899,7 +899,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@upstash/context7-mcp@4.7.3"
+              "@upstash/context7-mcp@4.9.13"
             ]
           }
         },
@@ -908,7 +908,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@upstash/context7-mcp@4.7.3"
+              "@upstash/context7-mcp@4.9.13"
             ]
           }
         },
@@ -917,7 +917,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@upstash/context7-mcp@4.7.3"
+              "@upstash/context7-mcp@4.9.13"
             ]
           }
         }
@@ -928,7 +928,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@upstash/context7-mcp@4.7.3",
+              "@upstash/context7-mcp@4.9.13",
               "--help"
             ]
           }
@@ -938,7 +938,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@upstash/context7-mcp@4.7.3",
+              "@upstash/context7-mcp@4.9.13",
               "--help"
             ]
           }
@@ -948,7 +948,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@upstash/context7-mcp@4.7.3",
+              "@upstash/context7-mcp@4.9.13",
               "--help"
             ]
           }
@@ -958,7 +958,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@upstash/context7-mcp@4.7.3",
+              "@upstash/context7-mcp@4.9.13",
               "--help"
             ]
           }
@@ -967,8 +967,8 @@
       "readiness_policy": "always-required",
       "resolved_dependency": {
         "package": "@upstash/context7-mcp",
-        "version": "4.7.3",
-        "integrity": "sha512-pQqHHZPSx0vZOCluRkQuTHIiR7WnoMToyAUEG3xjvb/0VFMztUglJ6Xjfitw37ZoEEckpS48gv139C6dXik/1w==",
+        "version": "4.9.13",
+        "integrity": "sha512-6a7sBJMbTtTd90HJOfFnkALrOSciqINynts5ZMwkMpqPy04KZoXezc8/ZYyAKKrcDE9tS+bOmzugqgxNTRTBNA==",
         "source": "npmjs"
       }
     },
@@ -1283,7 +1283,7 @@
       "platform_overrides": {
         "macos": {
           "installation": {
-            "command": "CI=true npm install -g agent-browser@0.44.0 --no-audit --no-fund --loglevel=error && agent-browser install && npx -y skills@1.9.0 add https://github.com/vercel-labs/agent-browser/tree/v0.44.0 --skill agent-browser -g -y"
+            "command": "CI=true npm install -g agent-browser@0.45.1 --no-audit --no-fund --loglevel=error && agent-browser install && npx -y skills@1.11.0 add https://github.com/vercel-labs/agent-browser/tree/v0.45.1 --skill agent-browser -g -y"
           },
           "platform_required_tools": [
             "node",
@@ -1293,7 +1293,7 @@
         },
         "linux": {
           "installation": {
-            "command": "CI=true npm install -g agent-browser@0.44.0 --no-audit --no-fund --loglevel=error && agent-browser install --with-deps && npx -y skills@1.9.0 add https://github.com/vercel-labs/agent-browser/tree/v0.44.0 --skill agent-browser -g -y"
+            "command": "CI=true npm install -g agent-browser@0.45.1 --no-audit --no-fund --loglevel=error && agent-browser install --with-deps && npx -y skills@1.11.0 add https://github.com/vercel-labs/agent-browser/tree/v0.45.1 --skill agent-browser -g -y"
           },
           "platform_required_tools": [
             "node",
@@ -1303,7 +1303,7 @@
         },
         "wsl": {
           "installation": {
-            "command": "CI=true npm install -g agent-browser@0.44.0 --no-audit --no-fund --loglevel=error && agent-browser install --with-deps && npx -y skills@1.9.0 add https://github.com/vercel-labs/agent-browser/tree/v0.44.0 --skill agent-browser -g -y"
+            "command": "CI=true npm install -g agent-browser@0.45.1 --no-audit --no-fund --loglevel=error && agent-browser install --with-deps && npx -y skills@1.11.0 add https://github.com/vercel-labs/agent-browser/tree/v0.45.1 --skill agent-browser -g -y"
           },
           "platform_required_tools": [
             "node",
@@ -1313,7 +1313,7 @@
         },
         "windows": {
           "installation": {
-            "command": "$env:CI='true'; npm install -g agent-browser@0.44.0 --no-audit --no-fund --loglevel=error; if ($LASTEXITCODE -eq 0) { agent-browser install }; if ($LASTEXITCODE -eq 0) { npx -y skills@1.9.0 add https://github.com/vercel-labs/agent-browser/tree/v0.44.0 --skill agent-browser -g -y }"
+            "command": "$env:CI='true'; npm install -g agent-browser@0.45.1 --no-audit --no-fund --loglevel=error; if ($LASTEXITCODE -eq 0) { agent-browser install }; if ($LASTEXITCODE -eq 0) { npx -y skills@1.11.0 add https://github.com/vercel-labs/agent-browser/tree/v0.45.1 --skill agent-browser -g -y }"
           },
           "platform_required_tools": [
             "node",
@@ -1696,19 +1696,19 @@
         },
         "linux": {
           "installation": {
-            "command": "cargo install ast-grep --version 0.51.3 --locked --force"
+            "command": "cargo install ast-grep --version 0.51.4 --locked --force"
           },
           "platform_required_tools": []
         },
         "wsl": {
           "installation": {
-            "command": "cargo install ast-grep --version 0.51.3 --locked --force"
+            "command": "cargo install ast-grep --version 0.51.4 --locked --force"
           },
           "platform_required_tools": []
         },
         "windows": {
           "installation": {
-            "command": "npm install -g @ast-grep/cli@0.51.3"
+            "command": "npm install -g @ast-grep/cli@0.51.4"
           },
           "platform_required_tools": []
         }
@@ -1757,15 +1757,15 @@
       "platform_overrides": {
         "macos": {
           "installation": {
-            "command": "npx -y skills@1.9.0 add https://github.com/ast-grep/agent-skill/tree/0613dc7f82bbfb3b557380b54726b92f73358460 -g -y",
+            "command": "npx -y skills@1.11.0 add https://github.com/ast-grep/agent-skill/tree/eeaf83b410a230308f611dccdb8c701c1c667e20 -g -y",
             "operations": [
               {
                 "command": "npx",
                 "args": [
                   "-y",
-                  "skills@1.9.0",
+                  "skills@1.11.0",
                   "add",
-                  "https://github.com/ast-grep/agent-skill/tree/0613dc7f82bbfb3b557380b54726b92f73358460",
+                  "https://github.com/ast-grep/agent-skill/tree/eeaf83b410a230308f611dccdb8c701c1c667e20",
                   "-g",
                   "-y"
                 ]
@@ -1779,15 +1779,15 @@
         },
         "linux": {
           "installation": {
-            "command": "npx -y skills@1.9.0 add https://github.com/ast-grep/agent-skill/tree/0613dc7f82bbfb3b557380b54726b92f73358460 -g -y",
+            "command": "npx -y skills@1.11.0 add https://github.com/ast-grep/agent-skill/tree/eeaf83b410a230308f611dccdb8c701c1c667e20 -g -y",
             "operations": [
               {
                 "command": "npx",
                 "args": [
                   "-y",
-                  "skills@1.9.0",
+                  "skills@1.11.0",
                   "add",
-                  "https://github.com/ast-grep/agent-skill/tree/0613dc7f82bbfb3b557380b54726b92f73358460",
+                  "https://github.com/ast-grep/agent-skill/tree/eeaf83b410a230308f611dccdb8c701c1c667e20",
                   "-g",
                   "-y"
                 ]
@@ -1801,15 +1801,15 @@
         },
         "wsl": {
           "installation": {
-            "command": "npx -y skills@1.9.0 add https://github.com/ast-grep/agent-skill/tree/0613dc7f82bbfb3b557380b54726b92f73358460 -g -y",
+            "command": "npx -y skills@1.11.0 add https://github.com/ast-grep/agent-skill/tree/eeaf83b410a230308f611dccdb8c701c1c667e20 -g -y",
             "operations": [
               {
                 "command": "npx",
                 "args": [
                   "-y",
-                  "skills@1.9.0",
+                  "skills@1.11.0",
                   "add",
-                  "https://github.com/ast-grep/agent-skill/tree/0613dc7f82bbfb3b557380b54726b92f73358460",
+                  "https://github.com/ast-grep/agent-skill/tree/eeaf83b410a230308f611dccdb8c701c1c667e20",
                   "-g",
                   "-y"
                 ]
@@ -1823,15 +1823,15 @@
         },
         "windows": {
           "installation": {
-            "command": "npx -y skills@1.9.0 add https://github.com/ast-grep/agent-skill/tree/0613dc7f82bbfb3b557380b54726b92f73358460 -g -y",
+            "command": "npx -y skills@1.11.0 add https://github.com/ast-grep/agent-skill/tree/eeaf83b410a230308f611dccdb8c701c1c667e20 -g -y",
             "operations": [
               {
                 "command": "npx",
                 "args": [
                   "-y",
-                  "skills@1.9.0",
+                  "skills@1.11.0",
                   "add",
-                  "https://github.com/ast-grep/agent-skill/tree/0613dc7f82bbfb3b557380b54726b92f73358460",
+                  "https://github.com/ast-grep/agent-skill/tree/eeaf83b410a230308f611dccdb8c701c1c667e20",
                   "-g",
                   "-y"
                 ]
@@ -2119,7 +2119,7 @@
         "hook_default": true,
         "usage_owner": "downstream-skill"
       },
-      "usage_note": "标准 Runtime Setup（或高级子集 `spec-runtime-setup --only graphify`）优先使用已安装 uv、其次 pipx，将 pinned `graphifyy@0.9.118` direct wheel安装到隔离Python tool environment；缺少兼容Python或tool manager时返回action-required，不自动bootstrap、不使用plain pip。首次生成固定运行 Provider 原生 `graphify extract . --code-only`，唯一current artifact位于原生默认目录`graphify-out/`，不注入`GRAPHIFY_OUT`。仅有旧版spec-first适配目录`.graphify/`时，setup将其原子迁移到`graphify-out/`；两个目录同时存在则fail closed。已有`graphify-out/`时普通setup执行裸query；显式`--refresh`使用官方`graphify update <workspace>`原位更新代码索引，复用Provider lock、临时graph、shrink guard和未变节点保留能力，不创建spec-first顶层staging/backup。Claude/Codex/Cursor/Kiro/OpenCode使用Provider-native project integration（Zcode与Pi均映射 Graphify 原生`agents`平台写入共享`.agents/skills/`投影根——Graphify无zcode平台，其原生pi平台写`.pi/agent/skills/`且不在Pi项目级skills发现路径内），Qoder使用spec-first adapter；两个Git hook必须验证marker、interpreter和Provider原生默认输出，不依赖spec-first环境变量。Graphify mutation setup在Python package/artifact/query/host/hook全部verified后默认卸载已确认的全局npm incumbent，并只删除被证明归属该package的旧launcher symlink；诊断、plan、verify-only及未知PATH命令保持只读。Graphify MCP、watch与semantic extraction仍为opt-in。所有Graphify输出仅是provider_untrusted advisory candidate，结论必须回到source/test/log/contract或owner evidence。",
+      "usage_note": "标准 Runtime Setup（或高级子集 `spec-runtime-setup --only graphify`）优先使用已安装 uv、其次 pipx，将 pinned `graphifyy@0.9.130` direct wheel安装到隔离Python tool environment；缺少兼容Python或tool manager时返回action-required，不自动bootstrap、不使用plain pip。首次生成固定运行 Provider 原生 `graphify extract . --code-only`，唯一current artifact位于原生默认目录`graphify-out/`，不注入`GRAPHIFY_OUT`。仅有旧版spec-first适配目录`.graphify/`时，setup将其原子迁移到`graphify-out/`；两个目录同时存在则fail closed。已有`graphify-out/`时普通setup执行裸query；显式`--refresh`使用官方`graphify update <workspace>`原位更新代码索引，复用Provider lock、临时graph、shrink guard和未变节点保留能力，不创建spec-first顶层staging/backup。Claude/Codex/Cursor/Kiro/OpenCode使用Provider-native project integration（Zcode与Pi均映射 Graphify 原生`agents`平台写入共享`.agents/skills/`投影根——Graphify无zcode平台，其原生pi平台写`.pi/agent/skills/`且不在Pi项目级skills发现路径内），Qoder使用spec-first adapter；两个Git hook必须验证marker、interpreter和Provider原生默认输出，不依赖spec-first环境变量。Graphify mutation setup在Python package/artifact/query/host/hook全部verified后默认卸载已确认的全局npm incumbent，并只删除被证明归属该package的旧launcher symlink；诊断、plan、verify-only及未知PATH命令保持只读。Graphify MCP、watch与semantic extraction仍为opt-in。所有Graphify输出仅是provider_untrusted advisory candidate，结论必须回到source/test/log/contract或owner evidence。",
       "detection": {
         "kind": "command",
         "command": "graphify",
@@ -2145,12 +2145,12 @@
           "git-hook-write"
         ],
         "source": "pypi",
-        "source_repo": "https://pypi.org/project/graphifyy/0.9.118/",
+        "source_repo": "https://pypi.org/project/graphifyy/0.9.130/",
         "version_policy": {
           "pin_status": "pinned"
         },
         "review_required": true,
-        "install_effect": "Installs the release-reviewed `graphifyy@0.9.118` wheel with uv or pipx using compatible Python >=3.11.5,<3.15, no managed Python download, official PyPI index and verified direct SHA-256. Resolves an absolute launcher and confirms importlib distribution identity plus CLI version. Project setup normalizes only recognized Provider-owned instruction/skill/rule/steering/hook surfaces to the Provider-native `graphify-out/` root and the selected launcher. First generation is local AST `extract --code-only` with no `GRAPHIFY_OUT` override; a legacy `.graphify/` tree is atomically migrated when it is the sole artifact root, while dual roots fail closed. Explicit refresh uses provider-native `graphify update` against the existing graph and does not create spec-first top-level staging or backup directories. Git hook readiness requires both Provider marker blocks, verified interpreter and allowed rebuild command without a spec-first output override. After Python package/artifact/query/host/hook readiness is fully verified, mutation setup removes a confirmed global `@sentropic/graphify` incumbent and only stale launcher symlinks proven to resolve into that package. Setup never installs MCP extras, never bootstraps Python/tool managers, never edits shell profiles, and never promotes Graphify output beyond advisory evidence."
+        "install_effect": "Installs the release-reviewed `graphifyy@0.9.130` wheel with uv or pipx using compatible Python >=3.11.5,<3.15, no managed Python download, official PyPI index and verified direct SHA-256. Resolves an absolute launcher and confirms importlib distribution identity plus CLI version. Project setup normalizes only recognized Provider-owned instruction/skill/rule/steering/hook surfaces to the Provider-native `graphify-out/` root and the selected launcher. First generation is local AST `extract --code-only` with no `GRAPHIFY_OUT` override; a legacy `.graphify/` tree is atomically migrated when it is the sole artifact root, while dual roots fail closed. Explicit refresh uses provider-native `graphify update` against the existing graph and does not create spec-first top-level staging or backup directories. Git hook readiness requires both Provider marker blocks, verified interpreter and allowed rebuild command without a spec-first output override. After Python package/artifact/query/host/hook readiness is fully verified, mutation setup removes a confirmed global `@sentropic/graphify` incumbent and only stale launcher symlinks proven to resolve into that package. Setup never installs MCP extras, never bootstraps Python/tool managers, never edits shell profiles, and never promotes Graphify output beyond advisory evidence."
       },
       "readiness": {
         "producer": "spec-runtime-setup",

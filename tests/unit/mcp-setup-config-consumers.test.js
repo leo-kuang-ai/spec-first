@@ -216,10 +216,10 @@ describe('spec-runtime-setup active Node consumers', () => {
     const dependency = {
       ecosystem: 'pypi',
       package: 'graphifyy',
-      version: '0.9.118',
+      version: '0.9.130',
       distribution: {
-        wheel_url: 'https://files.pythonhosted.org/packages/1b/06/b3946a2f190bd175ca87afff1e6f26698814dc83ea92459b863f676aef99/graphifyy-0.9.118-py3-none-any.whl',
-        sha256: 'f572453c275e82dcc052f6cf7fa79c0a5a14eaefab08ac9112e31edf7b9d75aa',
+        wheel_url: 'https://files.pythonhosted.org/packages/d7/56/2979769b605ad1d066f8495e496cb645573b8e1c414add2446766f63e2f3/graphifyy-0.9.130-py3-none-any.whl',
+        sha256: '2c591e202f0b90f5f48cd29243ecbd064673795af09d38e911c3747d38b24846',
         index_url: 'https://pypi.org/simple',
       },
     };

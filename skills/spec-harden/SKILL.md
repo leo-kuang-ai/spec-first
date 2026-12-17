@@ -1,36 +1,56 @@
 ---
 name: spec-harden
-description: "Optimize an existing Skill or agent prompt against real tasks. Diagnose behavior, streamline context, or refactor with regression probes. Use for a read-only improvement plan or verified changes to existing source. Route new packages and bug fixes to their owners."
-argument-hint: "[mode:plan | mode:apply | audit-gen] [target:<pct>] [scope:<paths> | mistake:<class>]"
+description: "Audit, repair, or slim an existing Skill or agent prompt against real tasks using isolated probes, red-to-green defect checks, and deterministic sealing. Use for a read-only optimization plan, verified edits to existing prompt source, or model-upgrade rule ablation. Route new Skill authoring to spec-write-skill and product bug fixes to spec-debug."
+argument-hint: "[mode:plan | mode:apply | audit-gen] [goal:slimming|quality_repair|combined] [target:<pct>] [scope:<paths> | prompt:<file>]"
 ---
 
 <!-- Adapted from backnotprop/pstack@f9979ee under MIT License. See co-located THIRD_PARTY_NOTICES.md. -->
 
-# Optimize an existing Skill or agent prompt
+# Harden an Existing Skill or Agent Prompt
 
-Start with 1 real task, consumer and authorized source. Audits read [Diagnosis](references/quality-diagnosis.md); establish purpose, triggers, evidence. Compare what reached the consumer with what they needed. Protect routing, facts, authorization, evidence & handoff. Prefer correct completion, then fewer reads, retries and maintenance sites.
+Anchor every optimization to at least one real task, its downstream consumer, and authorized source files. Prioritize correct completion first, then lower discovery and runtime cost, fewer retries, and fewer maintenance sites. Never hand-edit generated host runtime mirrors (`.claude/`, `.codex/`, `.agents/skills/`, etc.).
 
-## Scope
+**Invocation syntax** (mirrored here for hosts that omit frontmatter hints):
+`[mode:plan | mode:apply | audit-gen] [goal:slimming|quality_repair|combined] [target:<pct>] [scope:<paths> | prompt:<file>]`
 
-- `mode:plan` (default) is read-only. In chat give evidence, a change or `no-change`, expected benefit, budget fit, a counterexample and next check. Respect supplied-material limits. Mark unknowns. Give commands on request.
-- `mode:apply` carries authorized local edits through verification and delivery. Use available equivalents. Pause only affected actions for missing critical inputs or authority, including dispatch, spend, external writes, commits, release or exceptions. Never edit generated mirrors.
-- `audit-gen` emits a file ledger and ranks anchored/large files by failure, impact and frequency. Review small decision files. Bare-model passes need retest.
+**Enforcement boundary (`loud convention`):** `skills/spec-harden/scripts/harden-ir.cjs` enforces deterministic local checks, three-way write safety, and internal receipt consistency, but it is not a host-level blocking hook and unsigned JSON receipts do not prove cryptographic provenance. External side effects, runtime projections, and cross-session authority remain human-reviewed conventions.
 
-Set `HARDEN_IR` to `<this-skill-dir>/scripts/harden-ir.cjs`. In `mode:plan`, omit `--json` (summary only): `node "$HARDEN_IR" scan --repo <dir> --scope <paths>` (comma-separated, add `--routes <contract.json>` when available). For one direct agent replace `--scope <paths>` and routes with `--prompt <repo-relative-file>`, and inspect its caller and return contract. Run `audit-gen` with package scope.
+## Modes and Entry Commands
 
-## Decide what to change
+Inline `skills/spec-harden/scripts/harden-ir.cjs` on every shell command rather than assuming shell variables survive across tool calls.
 
-Trace the decision from trigger to consumed artifact. Check current behavior and a nearby valid case. Keep historical failures as regressions. If already correct, seek a separate measured opportunity or retain it. For missing evidence propose the smallest discriminating probe.
+- **`mode:plan` (default, read-only):** Run `node skills/spec-harden/scripts/harden-ir.cjs scan --repo <dir> --scope <paths> --goal <goal>` (omit `--json`; add `--routes <contract.json>` when present; use `--prompt <file>` for one direct agent). Run `catalog-audit` for global routing/boilerplate checks or `mine-traces` to draft regression cases from git history and `docs/solutions/`. Read [Quality diagnosis](references/quality-diagnosis.md) for package audits. Deliver a Tiered Decision Packet without editing files.
+- **`mode:apply` (authorized local edits):** Read [Quality diagnosis](references/quality-diagnosis.md) and [Verification and sealing](references/verification-and-sealing.md) before running probes or modifying files; stay read-only if required references or authority are missing. Pause only affected actions for missing critical inputs, spend, subagent dispatch, external writes, commits, releases, or rule exceptions.
+  1. Save the full original `scan --json` baseline outside the repository tree.
+  2. Stage edits in an outside-repo copy, run `preflight --check-projections`, and build a deterministic patch with `stage-patch`.
+  3. Run `bench` with protection (`--cmd`) and red-to-green defect probes (`--defect-cmd`), plus optional `--aa-receipt` noise floor, `blind-eval` for anonymized cross-model A/B, or `evolve` for bounded Pareto selection across atomic candidates.
+  4. Rehearse sealing on the copy, apply with `apply --journal`, seal with `verify --tier 0` (`--ratchet` for `slimming`/`combined`, omitted for documented `quality_repair`), and run project tests. On failure, run `rollback --journal`.
+- **`audit-gen` (model-upgrade ablation queue):** Run `node skills/spec-harden/scripts/harden-ir.cjs audit-gen --repo <dir> --scope <paths> [--routes <contract.json>] [--target-model <model>]` to emit `coverage_ledger`, `activation_index`, cross-generation `ablation_candidates`, and `retest_queue`. Review small decision files too; bare-model passes still require positive and adversarial probes before deleting a rule.
 
-- Delete decision-neutral repetition. Merge rules at their owner. Replace prescribed steps with outcomes and real stop conditions. Move rare guidance behind a one-hop trigger and count extra retrieval.
-- Move recurring deterministic errors to schema or lint with red/green tests. Keep semantic judgment and first-pass facts. Rewrite before adding. Add only facts whose absence explains a reproduced failure.
-- `[CODE]` needs enforcing code and tests. `[EVAL]` needs an independent probe run rejecting a bad variant and accepting a close positive. Protect untested `[BLIND]` behavior from deletion.
+## Optimization Goals
 
-## Deliver
-Fix the goal and project budget before drafting. Compare hot bytes and estimated tokens including linked files. If either grows, rework or keep the original. Without tools flag uncertain fit. Report percentage gaps only for explicit targets. CLI default 70% is informational.
+Declare one `optimization_goal` at `scan` and carry it unchanged through `preflight`, `bench`/`bisect`, and `verify`:
 
-For execution, routes, commands or exceptions read [Verification and sealing](references/verification-and-sealing.md). Stay read-only if unavailable. Save the full original `scan --json` outside the tree. Stage there and run `preflight` before costly probes. Protect working behavior with `bench`. Test predeclared failures separately on both versions. Require all checks on the same candidate. Recheck after repair.
+- **`slimming`:** Preserve verified behavior while reducing hot context. Enforces the hot-context ratchet (`--ratchet`).
+- **`quality_repair`:** Fix a reproduced correctness, routing, authorization, evidence, or maintainability defect. Minimal documented growth is allowed; omit `--ratchet` when sealing and explain the growth.
+- **`combined`:** Fix a defect without bloating hot context. Enforces the hot-context ratchet and reports quality and cost separately — neither compensates for the other.
 
-Rehearse sealing in the copy. Check concurrent edits before applying. Run `verify --tier 0 --baseline ... --bench-receipt ... --ratchet --json` for slimming, omit `--ratchet` for a documented quality repair, and run project checks. On failure restore only this run's still-matching changes. Preserve conflicts and recovery evidence.
+Report percentage gaps only against an explicit user `target:<pct>`; the CLI default `70%` is informational.
 
-Report probe counts, quality, verdict, `tier_changes`, `degraded`, blind spots, measured `context_efficiency` and adoption separately. Missing cost blocks a required cost claim. A justified `no-change` completes an audit. Keep unmet goals open. Claim delivery only with matching evidence and successful sealing and checks.
+## Decision Rules
+
+- **Sink before rewriting (`L0`–`L4`):** Move recurring deterministic errors into schemas, linters, or scripts with red-to-green tests before adding prose. Keep semantic judgment and first-pass facts; delete decision-neutral repetition and merge rules at their single owner.
+- **Two-axis cost:** Inspect both the Discovery Layer (`activation_index`: `description` length/tokens, trigger clarity, sibling collisions) and the Body Layer (`hot_followed` vs `on_demand`, plus runtime tokens, turns, and cost). Move low-frequency material behind one-hop triggers and count extra retrieval cost.
+- **Evidence vs disposition:** Keep evidence classification (`[CODE]`, `[EVAL]`, `[BLIND]`) separate from file disposition (`retain`, `modify`, `merge`, `move_on_demand`, `delete_candidate`, `protect`, `evidence_missing`). Protect untested `[BLIND]` critical behavior from deletion until a discriminating probe exists.
+- **Bitter Lesson ablation:** Distinguish permanent `invariant` rules from `model_compensating` scaffolding. Retiring a protected anchor requires counterexample review, explicit authorization, and `--allow-anchor-retirement` (recorded in `degraded`).
+
+## Closeout (Tiered Decision Packet)
+
+Report four non-compensatory evidence layers separately, marking unrun layers `not_run` or `unmeasured`:
+
+1. **Structure:** `optimization_goal`, `activation_index` metrics and collision warnings, `hot_followed` deltas, `tier_changes`, and multi-host projection check status.
+2. **Behavior & Oracle:** Protection probe pass counts, `defect_fixes_verified` (red-to-green probes), `verdict`, and any modified rulers or retired anchors.
+3. **Cost & Reviewability:** Measured `context_efficiency` (input/output/reasoning tokens, turns, `cost_usd`, and `--aa-receipt` noise status when present) and human review diff footprint.
+4. **Field Outcome & Residuals:** Real-task or live-model evidence (if run), every `degraded` item, residual `[BLIND]` gaps, and an explicit adoption recommendation (`adopt`, `no-change`, or `keep_open`).
+
+A justified `no-change` completes an audit. Claim delivery only when candidate evidence, sealing, and project checks all match on the delivered tree.

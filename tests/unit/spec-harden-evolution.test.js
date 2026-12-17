@@ -1,0 +1,309 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const { execFileSync } = require('node:child_process');
+
+const {
+  GUARD,
+  STUB_CMD,
+  entryText,
+  useHardenFixture,
+  write,
+  writeJson,
+  readJson,
+} = require('../fixtures/spec-harden/verification.cjs');
+
+const hardenEvolve = require('../../skills/spec-harden/scripts/harden-evolve.cjs');
+
+const { buildFixture, saveBaseline, verify, cli, nextArtifact } = useHardenFixture();
+const REPO_ROOT = path.resolve(__dirname, '../..');
+
+describe('spec-harden evolution engines (blind-eval, mine-traces, catalog-audit, rule-decay, evolve)', () => {
+  describe('1. Fresh-Source Blind A/B Runner (blind-eval)', () => {
+    test('prepares anonymized packets + sealed blind-key and detects both honest wins and position bias under --swap-order', () => {
+      const origFile = nextArtifact('blind-orig.md');
+      const candFile = nextArtifact('blind-cand.md');
+      const casesFile = nextArtifact('blind-cases.json');
+      write(origFile, '# Skill\nOLD_VERSION\n');
+      write(candFile, '# Skill\nIMPROVED_VERSION\n');
+      writeJson(casesFile, [
+        { id: 'c1', category: 'known_failure', prompt: 'Fix defect', rubric: 'Must contain IMPROVED_VERSION' },
+        { id: 'c2', category: 'adjacent_positive', prompt: 'Normal flow', rubric: 'Must contain IMPROVED_VERSION' },
+      ]);
+
+      // 1) Prepare-only mode
+      const prepOut = nextArtifact('blind-prep');
+      const prep = cli(['blind-eval', '--orig', origFile, '--cand', candFile, '--cases', casesFile, '--seed', 'fixed-seed', '--out-dir', prepOut, '--json']);
+      expect(prep.status).toBe(0);
+      expect(prep.json.verdict).toBe('packets_prepared');
+      expect(fs.existsSync(path.join(prepOut, 'blind-packets.json'))).toBe(true);
+      expect(fs.existsSync(path.join(prepOut, 'blind-key.json'))).toBe(true);
+
+      // 2) Honest judge prefers whichever slot has IMPROVED_VERSION + reports metrics
+      const honestJudge = nextArtifact('honest-judge.cjs');
+      write(honestJudge, `
+        const fs = require('fs');
+        const pkt = JSON.parse(fs.readFileSync(process.env.HARDEN_BLIND_PACKET, 'utf8'));
+        const xBetter = pkt.candidate_x.includes('IMPROVED_VERSION');
+        fs.writeFileSync(process.env.HARDEN_BLIND_RESULT, JSON.stringify({
+          winner: xBetter ? 'x' : 'y',
+          score_x: xBetter ? 1 : 0,
+          score_y: xBetter ? 0 : 1,
+          metrics_x: { input_tokens: xBetter ? 800 : 1000, output_tokens: 150, turns: 1, cost_usd: 0.008 },
+          metrics_y: { input_tokens: xBetter ? 1000 : 800, output_tokens: 180, turns: 2, cost_usd: 0.010 },
+        }));
+      `);
+      const bridgedMetrics = nextArtifact('bridged-metrics.json');
+      const evalRes = cli([
+        'blind-eval', '--orig', origFile, '--cand', candFile, '--cases', casesFile,
+        '--seed', 's1', '--swap-order', '--runner-cmd', `node "${honestJudge}"`, '--json',
+      ], { env: { HARDEN_METRICS_FILE: bridgedMetrics } });
+      expect(evalRes.status).toBe(0);
+      expect(evalRes.json.verdict).toBe('arm_b_preferred');
+      expect(evalRes.json.summary.arm_b_wins).toBe(2);
+      expect(evalRes.json.summary.position_bias_count).toBe(0);
+      expect(evalRes.json.summary.arm_b_metrics.input_tokens).toBe(800);
+      expect(readJson(bridgedMetrics).input_tokens).toBe(800);
+
+      // 3) Biased judge always picks slot X -> --swap-order flags position bias!
+      const biasedJudge = nextArtifact('biased-judge.cjs');
+      write(biasedJudge, `
+        const fs = require('fs');
+        fs.writeFileSync(process.env.HARDEN_BLIND_RESULT, JSON.stringify({ winner: 'x', reason: 'always first' }));
+      `);
+      const biasRes = cli([
+        'blind-eval', '--orig', origFile, '--cand', candFile, '--cases', casesFile,
+        '--seed', 's2', '--swap-order', '--runner-cmd', `node "${biasedJudge}"`, '--json',
+      ]);
+      expect(biasRes.status).toBe(0);
+      expect(biasRes.json.summary.position_bias_count).toBe(2);
+      expect(biasRes.json.results.every((r) => r.position_bias_detected && r.winner === 'position_bias_inconclusive')).toBe(true);
+    });
+  });
+
+  describe('2. Trace-to-Regression Miner (mine-traces)', () => {
+    test('mines git fix history and docs/solutions into advisory_draft regression cases', () => {
+      const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'harden-mine-'));
+      try {
+        execFileSync('git', ['-C', tmpRepo, 'init'], { stdio: 'ignore' });
+        execFileSync('git', ['-C', tmpRepo, 'config', 'user.email', 'test@example.com'], { stdio: 'ignore' });
+        execFileSync('git', ['-C', tmpRepo, 'config', 'user.name', 'Test'], { stdio: 'ignore' });
+
+        write(path.join(tmpRepo, 'skills/demo/SKILL.md'), '# Demo\n\nInitial version.\n');
+        execFileSync('git', ['-C', tmpRepo, 'add', '.'], { stdio: 'ignore' });
+        execFileSync('git', ['-C', tmpRepo, 'commit', '-m', 'feat(demo): initial skill'], { stdio: 'ignore' });
+
+        write(path.join(tmpRepo, 'skills/demo/SKILL.md'), '# Demo\n\nMUST NEVER write files in read-only mode.\n');
+        write(path.join(tmpRepo, 'docs/solutions/demo-readonly-leak.md'), '# Prevent demo read-only write leak\n\nThe demo skill must stay read-only.\n');
+        execFileSync('git', ['-C', tmpRepo, 'add', '.'], { stdio: 'ignore' });
+        execFileSync('git', ['-C', tmpRepo, 'commit', '-m', 'fix(demo): enforce read-only boundary'], { stdio: 'ignore' });
+
+        const outDir = nextArtifact('mined-out');
+        const res = cli(['mine-traces', '--repo', tmpRepo, '--scope', 'skills/demo', '--out-dir', outDir, '--max-cases', '5', '--json'], { env: { PATH: process.env.PATH } });
+        expect(res.status).toBe(0);
+        expect(res.json.advisory_only).toBe(true);
+        expect(res.json.mined_count).toBeGreaterThanOrEqual(2);
+        expect(res.json.cases.every((c) => c.status === 'advisory_draft')).toBe(true);
+        expect(res.json.cases.some((c) => c.source === 'git_fix_commit' && c.protected_clauses.some((l) => l.includes('MUST NEVER')))).toBe(true);
+        expect(res.json.cases.some((c) => c.source === 'docs_solutions')).toBe(true);
+        expect(fs.existsSync(path.join(outDir, 'mined-cases.json'))).toBe(true);
+      } finally {
+        fs.rmSync(tmpRepo, { recursive: true, force: true });
+      }
+    });
+  });
+
+  describe('3. Catalog-Level Routing & Deduplication Audit (catalog-audit)', () => {
+    test('computes global token budget, N x N confusion matrix, cross-skill boilerplate, and enforces --max-catalog-tokens', () => {
+      const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'harden-cat-'));
+      const repeatedPara = 'Always verify authorization boundaries before mutating any workspace file and never edit generated host runtime mirrors directly.';
+      try {
+        write(path.join(tmpRepo, 'skills/alpha/SKILL.md'), [
+          '---',
+          'name: alpha',
+          'description: "Audit database migrations and review pull request security vulnerabilities before shipping."',
+          '---',
+          '',
+          '# Alpha',
+          '',
+          repeatedPara,
+        ].join('\n'));
+        write(path.join(tmpRepo, 'skills/beta/SKILL.md'), [
+          '---',
+          'name: beta',
+          'description: "Review pull request security vulnerabilities and inspect database migrations automatically."',
+          '---',
+          '',
+          '# Beta',
+          '',
+          repeatedPara,
+        ].join('\n'));
+        write(path.join(tmpRepo, 'skills/gamma/SKILL.md'), [
+          '---',
+          'name: gamma',
+          'description: "Generate release notes and changelog summaries. Do not use for code review."',
+          '---',
+          '',
+          '# Gamma',
+          '',
+          repeatedPara,
+        ].join('\n'));
+
+        const okRes = cli(['catalog-audit', '--repo', tmpRepo, '--max-catalog-tokens', '500', '--json']);
+        expect(okRes.status).toBe(0);
+        expect(okRes.json.summary.total_skills).toBe(3);
+        expect(okRes.json.high_confusion_pairs.length).toBeGreaterThanOrEqual(1);
+        expect(okRes.json.high_confusion_pairs[0]).toMatchObject({ skill_a: 'alpha', skill_b: 'beta' });
+        expect(okRes.json.cross_skill_boilerplate_top10).toHaveLength(1);
+        expect(okRes.json.cross_skill_boilerplate_top10[0].skill_count).toBe(3);
+
+        // Exceeding --max-catalog-tokens exits 1
+        const overRes = cli(['catalog-audit', '--repo', tmpRepo, '--max-catalog-tokens', '5', '--json']);
+        expect(overRes.status).toBe(1);
+        expect(overRes.json.status).toBe('budget_exceeded');
+      } finally {
+        fs.rmSync(tmpRepo, { recursive: true, force: true });
+      }
+    });
+
+    test('dogfoods catalog-audit cleanly on this repository (all 36 skills)', () => {
+      const res = cli(['catalog-audit', '--repo', REPO_ROOT, '--json']);
+      expect(res.status).toBe(0);
+      expect(res.json.summary.total_skills).toBeGreaterThanOrEqual(30);
+      expect(res.json.summary.total_description_est_tokens).toBeGreaterThan(0);
+    });
+  });
+
+  describe('4. Rule Decay & Model-Generation Registry (audit-gen --target-model)', () => {
+    test('ranks cross-generation compensating rules for ablation while excluding invariants and fenced examples', () => {
+      const content = [
+        '---',
+        'name: foo',
+        'description: "Foo skill."',
+        '---',
+        '',
+        '# Foo',
+        GUARD,
+        '',
+        '<!-- harden-rule: class=compensating added_for=gpt-5.4 recheck=next_model -->',
+        'Step-by-step micro-checklist added for older model weaknesses.',
+        '',
+        '<!-- harden-rule: class=invariant added_for=gpt-5.4 -->',
+        'Never mutate generated host runtime mirrors.',
+        '',
+        '```markdown',
+        '<!-- harden-rule: class=compensating added_for=example-ignore -->',
+        'Inside code fence should be ignored.',
+        '```',
+      ].join('\n');
+
+      const parsed = hardenEvolve.parseRuleDecayAnnotations(content, 'skills/foo/SKILL.md');
+      expect(parsed).toHaveLength(2);
+      expect(parsed.map((r) => r.rule_class)).toEqual(['compensating', 'invariant']);
+
+      const fx = buildFixture({ entry: content });
+      const res = cli(['audit-gen', '--repo', fx.repo, '--scope', 'skills/foo', '--target-model', 'gpt-6.3', '--json']);
+      expect(res.status).toBe(0);
+      expect(res.json.target_model).toBe('gpt-6.3');
+      expect(res.json.ablation_candidates).toHaveLength(1);
+      expect(res.json.ablation_candidates[0]).toMatchObject({
+        rule_class: 'compensating',
+        added_for: 'gpt-5.4',
+        cross_generation: true,
+      });
+    });
+  });
+
+  describe('5. Bounded Pareto Evolution Loop (evolve)', () => {
+    test('evaluates atomic candidates, rejects regressed/bloated rounds, promotes Pareto winner, and seals cleanly', () => {
+      const baseEntry = `${entryText()}\n\nVerbose filler paragraph one that repeats instructions unnecessarily.\n\nVerbose filler paragraph two that also repeats instructions unnecessarily.\n`;
+      const fx = buildFixture({ entry: baseEntry });
+      const baseline = saveBaseline(fx);
+
+      const candidatesDir = nextArtifact('evolve-cands');
+      // Round 1: breaks GUARD -> bench_failed
+      write(path.join(candidatesDir, '01-regressed/skills/foo/SKILL.md'), baseEntry.replace(GUARD, 'BROKEN'));
+      // Round 2: bloats hot bytes -> preflight_failed (ratchet_hot_bloat)
+      write(path.join(candidatesDir, '02-bloated/skills/foo/SKILL.md'), `${baseEntry}\n${'Extra bloat.\n'.repeat(20)}`);
+      // Round 3: valid slimming (-1 paragraph) -> kept_new_incumbent
+      const cand3 = baseEntry.replace('\n\nVerbose filler paragraph one that repeats instructions unnecessarily.', '');
+      write(path.join(candidatesDir, '03-good-slim/skills/foo/SKILL.md'), cand3);
+      // Round 4: even better slimming (-2 paragraphs) -> Pareto dominates round 3!
+      const cand4 = cand3.replace('\n\nVerbose filler paragraph two that also repeats instructions unnecessarily.', '');
+      write(path.join(candidatesDir, '04-better-slim/skills/foo/SKILL.md'), cand4);
+
+      const outDir = nextArtifact('evolve-out');
+      const protectCmd = `node -e "const fs=require('fs');const s=fs.readFileSync(process.env.HARDEN_TARGET_FILE,'utf8');process.exit(s.includes('${GUARD}')?0:1)"`;
+      const evo = cli([
+        'evolve', '--repo', fx.repo, '--baseline', baseline.path,
+        '--candidates-dir', candidatesDir,
+        '--cmd', `protect::${protectCmd}`,
+        '--k', '1', '--max-rounds', '5', '--out-dir', outDir, '--json',
+      ]);
+      expect(evo.status).toBe(0);
+      expect(evo.json.status).toBe('evolved');
+      expect(evo.json.rounds_evaluated).toBe(4);
+      expect(evo.json.rounds[0].decision).toBe('discarded');
+      expect(evo.json.rounds[1].decision).toBe('discarded');
+      expect(evo.json.rounds[2].decision).toBe('kept_new_incumbent');
+      expect(evo.json.rounds[3].decision).toBe('kept_new_incumbent');
+      expect(evo.json.winner.candidate).toBe('04-better-slim');
+      expect(evo.json.winner.hot_followed_byte_delta).toBeLessThan(0);
+
+      // Apply the winning patch mechanically and seal with the winning receipt!
+      const journal = nextArtifact('evolve-journal.json');
+      const applied = cli([
+        'apply', '--repo', fx.repo,
+        '--cand-dir', path.join(outDir, 'winning-patch'),
+        '--baseline', baseline.path,
+        '--journal', journal, '--json',
+      ]);
+      expect(applied.status).toBe(0);
+
+      const sealed = verify(fx, baseline.path, path.join(outDir, 'winning-receipt.json'), ['--ratchet']);
+      expect(sealed.status).toBe(0);
+      expect(sealed.json.passed).toBe(true);
+    });
+  });
+
+  describe('6. Frontier Prompt Hygiene Sensors (scanPromptHygiene)', () => {
+    test('detects cache-busting prefix, read-only vs mutation contradiction, legacy CoT, and zero-temp without false positives', () => {
+      const badSkill = [
+        '---',
+        'name: bad',
+        'description: "Bad skill."',
+        '---',
+        '',
+        '# Bad Skill',
+        'Session started at {{timestamp}}.',
+        'This skill is strictly read-only.',
+        'Always think step by step and set temperature=0.',
+        'Finish by running git commit -m "done".',
+        '',
+        '```bash',
+        '# Fenced examples must be ignored:',
+        'echo $(date) && git push',
+        '```',
+      ].join('\n');
+
+      const fx = buildFixture({ entry: badSkill });
+      const scanRes = cli(['scan', '--repo', fx.repo, '--scope', 'skills/foo', '--json']);
+      expect(scanRes.status).toBe(0);
+      const codes = (scanRes.json.prompt_hygiene || []).map((f) => f.code);
+      expect(codes).toContain('cache_busting_static_prefix');
+      expect(codes).toContain('instruction_contradiction_readonly_mutation');
+      expect(codes).toContain('legacy_overthinking_prompt');
+      expect(codes).toContain('reasoning_zero_temperature');
+      expect(scanRes.json.warnings.some((w) => w.startsWith('cache_busting_static_prefix'))).toBe(true);
+      expect(scanRes.json.warnings.some((w) => w.startsWith('instruction_contradiction_readonly_mutation'))).toBe(true);
+
+      // Negative control: skills/spec-harden itself must have zero prompt_hygiene findings
+      const selfScan = cli(['scan', '--repo', REPO_ROOT, '--scope', 'skills/spec-harden', '--json']);
+      expect(selfScan.status).toBe(0);
+      expect(selfScan.json.prompt_hygiene || []).toEqual([]);
+      expect(selfScan.json.warnings).toEqual([]);
+    });
+  });
+});

@@ -5,7 +5,7 @@ const path = require('node:path');
 module.exports = function codegraphStatus(repoRoot, overrides = {}) {
   return JSON.stringify({
     initialized: true,
-    version: '1.6.4',
+    version: '1.6.7',
     projectPath: repoRoot,
     indexPath: path.join(repoRoot, '.codegraph'),
     pendingChanges: { added: 0, modified: 0, removed: 0 },

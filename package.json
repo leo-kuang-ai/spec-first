@@ -35,7 +35,8 @@
     "test:release:governance": "node scripts/run-test-suite.cjs release-governance",
     "test:release:website": "node scripts/check-website-sync.cjs --required",
     "sync:shared-references": "node scripts/sync-shared-references.js",
-    "check:shared-references": "node scripts/sync-shared-references.js --check"
+    "check:shared-references": "node scripts/sync-shared-references.js --check",
+    "check:pin-drift": "node scripts/check-runtime-pin-drift.cjs"
   },
   "files": [
     "bin/",

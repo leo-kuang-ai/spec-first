@@ -23,16 +23,23 @@
  *   {"input_tokens": <n>, "turns": <n>}). Probe exit 0 means pass.
  *
  * Usage (each command lists only the options it reads; defaults in brackets):
- *   node "$SKILL_DIR/scripts/harden-ir.cjs" scan [--repo <dir>] [--scope <p1,p2> | --prompt <file>] [--preset spec-first|generic] [--routes <contract.json>] [--json]
+ *   node "$SKILL_DIR/scripts/harden-ir.cjs" scan [--repo <dir>] [--scope <p1,p2> | --prompt <file>] [--preset spec-first|generic] [--routes <contract.json>] [--goal slimming|quality_repair|combined] [--json]
  *     --prompt 指定本次直接加载的仓库相对路径（.md、.mdc、.txt），独立于整包路线，基线会记录该口径。
- *     Radar over the scope. --json keeps the full inventories (files, code_files, ruler_hashes).
+ *     Radar over the scope (including discovery-layer activation_index & route-collision checks).
+ *     --json keeps the full inventories (files, code_files, ruler_hashes).
  *     external_entry_refs, entry_non_file_links and unreadable_inputs are listed in full. Directory
  *     links are not expanded. Outside-repository references are path-only (outside_repo); they
  *     contribute no content, bytes or tokens to the inventory or the followed hot measure.
- *     --routes applies a routes contract (routes.<skill>.<route>: must_read / on_demand); scan only.
- *   node "$SKILL_DIR/scripts/harden-ir.cjs" preflight --repo <candidate-copy> --baseline <scan.json> [--target <pct>] [--enforce-target] [--json]
- *     Check the full staged tree with the hot ratchet before probes. static_ok covers structural checks only.
- *   node "$SKILL_DIR/scripts/harden-ir.cjs" verify --tier 0 [--repo <dir>] [--baseline <scan.json>] [--bench-receipt <bench.json>] [--scope <p1,p2>] [--preset spec-first|generic] [--target <70>] [--enforce-target] [--ratchet] [--ratchet-on hot|total|both] [--allow-modified-ruler] [--allow-baseline-ruler-failure] [--allow-pass-regression]
+ *     --routes applies a routes contract (routes.<skill>.<route>: must_read / on_demand); scan & audit-gen.
+ *   node "$SKILL_DIR/scripts/harden-ir.cjs" preflight --repo <candidate-copy> --baseline <scan.json> [--goal slimming|quality_repair|combined] [--target <pct>] [--enforce-target] [--allow-anchor-retirement] [--check-projections] [--json]
+ *     Check the full staged tree with the hot ratchet (and optional multi-host projection check) before probes. static_ok covers structural checks only.
+ *   node "$SKILL_DIR/scripts/harden-ir.cjs" stage-patch --repo <dir> --staged <candidate-copy> --baseline <scan.json> --out-dir <patch-dir> [--json]
+ *     Deterministically extract a diff-only --cand-dir patch (+ .harden-deleted.json) from a staged full copy.
+ *   node "$SKILL_DIR/scripts/harden-ir.cjs" apply --repo <dir> --baseline <scan.json> --cand-dir <patch-dir> --journal <file> [--allow-eval-edits] [--ruler-paths <p1,p2>] [--json]
+ *     Three-way SHA-256 concurrency check + atomic write with a recovery journal; aborts cleanly on conflicts.
+ *   node "$SKILL_DIR/scripts/harden-ir.cjs" rollback --repo <dir> --journal <file> [--json]
+ *     Restore only files still matching their applied candidate hashes; preserve concurrent edits loudly.
+ *   node "$SKILL_DIR/scripts/harden-ir.cjs" verify --tier 0 [--repo <dir>] [--baseline <scan.json>] [--bench-receipt <bench.json>] [--scope <p1,p2>] [--preset spec-first|generic] [--goal slimming|quality_repair|combined] [--target <70>] [--enforce-target] [--ratchet] [--ratchet-on hot|total|both] [--allow-modified-ruler] [--allow-baseline-ruler-failure] [--allow-pass-regression] [--allow-anchor-retirement] [--json]
  *     Without --baseline: static checks only. With it: the working tree is compared against the
  *     baseline, and every change must be covered by the bench or bisect receipt in --bench-receipt,
  *     entry-referenced files outside the scope included. Failures enumerating a ruler root recorded
@@ -40,23 +47,33 @@
  *     labels, verdicts and A/C pass counts must match the recomputed per-probe results
  *     (receipt_inconsistent). Sealing does not rerun probes.
  *     degraded lists accepted escape hatches and unbound inputs (receipt_baseline_unbound,
- *     external_ref_unbound, overlay_excluded). hot_followed_byte_delta / hot_followed_est_tokens_delta
+ *     external_ref_unbound, overlay_excluded, anchor_retirement_approved). hot_followed_byte_delta / hot_followed_est_tokens_delta
  *     carry the followed hot measure that --ratchet judges; hot_byte_delta counts the scanned scope only.
- *   node "$SKILL_DIR/scripts/harden-ir.cjs" bench (--orig <f> --cand <f> [--repo <dir> --target-rel <rel>] | --repo <dir> --cand-dir <dir>) --cmd "[label::]<cmd>" [--cmd ...] [--baseline <scan.json>] [--ruler-paths <p1,p2>] [--allow-eval-edits] [--allow-pass-regression] [--k <3>] [--pass-threshold <k>] [--strict-pareto] [--pareto-tolerance <5>] [--timeout-ms <1800000>] [--keep-outputs-dir <dir>] [--overlay-exclude <p1,p2>]
+ *   node "$SKILL_DIR/scripts/harden-ir.cjs" bench (--orig <f> --cand <f> [--repo <dir> --target-rel <rel>] | --repo <dir> --cand-dir <dir>) [--cmd "[label::]<cmd>"] [--defect-cmd "[label::]<cmd>"] [--baseline <scan.json>] [--aa-receipt <aa.json>] [--goal slimming|quality_repair|combined] [--ruler-paths <p1,p2>] [--allow-eval-edits] [--allow-pass-regression] [--k <3>] [--pass-threshold <k>] [--strict-pareto] [--pareto-tolerance <5>] [--timeout-ms <1800000>] [--keep-outputs-dir <dir>] [--overlay-exclude <p1,p2>] [--json]
  *     Arm A = the original, arm B = the candidate. --baseline binds arm A to the baseline version
  *     before any probe runs and rejects a working tree that differs from the scan. The receipt
  *     records the baseline manifest digest (arm_a.baseline_digest).
- *     --cmd may repeat; each runs k times per arm. --pass-threshold (default: --k) only decides
+ *     --cmd verifies preserved behavior (A pass -> B pass); --defect-cmd verifies Red-to-Green defect fixes (A fail -> B pass).
+ *     --aa-receipt feeds measured A/A noise floor into context_efficiency (within_noise when delta is inside noise).
+ *     --cmd / --defect-cmd may repeat; each runs k times per arm. --pass-threshold (default: --k) only decides
  *     whether a flaky baseline arm stays valid: a candidate passing fewer times than the baseline is
  *     regressed unless --allow-pass-regression is given. Explicit and default probe labels must be
  *     unique ignoring case (invalid_arguments); no probes run if they collide.
  *     --overlay-exclude treats dir/ as dir. An exclusion covering a ruler is rejected
  *     (overlay_exclude_hits_ruler); other exclusions are recorded in the receipt.
- *   node "$SKILL_DIR/scripts/harden-ir.cjs" bisect --orig <f> --cand <f> --cmd "[label::]<cmd>" [--cmd ...] [--out <f>] [--repo <dir> --target-rel <rel>] [--baseline <scan.json>] [--ruler-paths <p1,p2>] [--allow-eval-edits] [--k <3>] [--pass-threshold <k>] [--strict-pareto] [--pareto-tolerance <5>] [--timeout-ms <1800000>] [--overlay-exclude <p1,p2>] [--drill-threshold <1024>] [--max-drill-level <3>]
+ *   node "$SKILL_DIR/scripts/harden-ir.cjs" bisect --orig <f> --cand <f> --cmd "[label::]<cmd>" [--cmd ...] [--out <f>] [--repo <dir> --target-rel <rel>] [--baseline <scan.json>] [--goal slimming|quality_repair|combined] [--ruler-paths <p1,p2>] [--allow-eval-edits] [--k <3>] [--pass-threshold <k>] [--strict-pareto] [--pareto-tolerance <5>] [--timeout-ms <1800000>] [--overlay-exclude <p1,p2>] [--drill-threshold <1024>] [--max-drill-level <3>] [--json]
  *     Section filtering uses single runs; the first full-candidate check and the final check use --k.
  *     The same label, exclusion and unreadable-input checks as bench apply.
- *   node "$SKILL_DIR/scripts/harden-ir.cjs" audit-gen [--repo <dir>] [--scope <p1,p2>] [--preset spec-first|generic]
- *     Static retest queue for anchored or large files; no probes.
+ *   node "$SKILL_DIR/scripts/harden-ir.cjs" audit-gen [--repo <dir>] [--scope <p1,p2>] [--preset spec-first|generic] [--routes <contract.json>] [--goal slimming|quality_repair|combined] [--target-model <model>] [--json]
+ *     Static coverage ledger, rule-decay ablation queue (prioritizing cross-generation compensating rules for --target-model), and anchor/size retest queue; no probes.
+ *   node "$SKILL_DIR/scripts/harden-ir.cjs" blind-eval --orig <arm-a-file> --cand <arm-b-file> --cases <cases.json> [--runner-cmd <cmd>] [--out-dir <dir>] [--seed <str>] [--swap-order] [--json]
+ *     Fresh-source anonymized A/B evaluation with sealed blind key, optional position-swap bias detection, and automatic HARDEN_METRICS_FILE bridging.
+ *   node "$SKILL_DIR/scripts/harden-ir.cjs" mine-traces [--repo <dir>] [--scope <p1,p2>] [--out-dir <dir>] [--max-cases <10>] [--json]
+ *     Extract advisory_draft minimal regression cases from git fix history and docs/solutions/.
+ *   node "$SKILL_DIR/scripts/harden-ir.cjs" catalog-audit [--repo <dir>] [--scope <p1,p2>] [--max-catalog-tokens <n>] [--json]
+ *     Global Discovery Layer token budget, N x N routing confusion matrix, and cross-skill boilerplate deduplication audit.
+ *   node "$SKILL_DIR/scripts/harden-ir.cjs" evolve --repo <dir> --baseline <scan.json> --candidates-dir <dir> --cmd "[label::]<cmd>" [--defect-cmd "[label::]<cmd>"] [--aa-receipt <aa.json>] [--goal slimming|quality_repair|combined] [--max-rounds <5>] [--strict-pareto] [--out-dir <dir>] [--json]
+ *     Bounded Pareto evolution loop: evaluates atomic candidate patches via preflight + bench and keeps only Pareto-dominating incumbents.
  */
 
 'use strict';
@@ -71,15 +88,34 @@ const {
   benchTopVerdict,
   benchVerdictFromReceipt,
   evaluateProbePair,
+  extractNoiseFloor,
   parseLabeledCmd,
   probeRunShape,
   recountArm,
   rowLabelProblem,
+  sanitizeMetrics,
   summarizeProbe,
   thirdArmResult,
 } = require('./probe-results.cjs');
+const {
+  scanActivationIndex,
+  checkMultiHostProjections,
+  runStagePatch,
+  runApply,
+  runRollback,
+} = require('./harden-ops.cjs');
+const {
+  parseRuleDecayAnnotations,
+  runBlindEval,
+  runMineTraces,
+  runCatalogAudit,
+  runEvolve,
+  scanPromptHygiene,
+} = require('./harden-evolve.cjs');
 
 const SCHEMA_VERSION = 'harden-ir.v6.7';
+const OPTIMIZATION_GOALS = new Set(['slimming', 'quality_repair', 'combined']);
+const DEFAULT_OPTIMIZATION_GOAL = 'slimming';
 const DEFAULT_DRILL_THRESHOLD = 1024;
 const DEFAULT_TIMEOUT_MS = 1800000;
 const SPAWN_MAX_BUFFER = 20 * 1024 * 1024;
@@ -207,7 +243,7 @@ function estimateTokens(str) {
 function symlinkEscapeProblem(rootDir, rel) {
   const absRoot = fs.realpathSync(path.resolve(rootDir));
   let cur = path.resolve(rootDir);
-  for (const part of rel.split(path.sep)) {
+  for (const part of String(rel || '').split(/[\\/]+/).filter(Boolean)) {
     cur = path.join(cur, part);
     if (!fs.existsSync(cur)) {
       try {
@@ -238,7 +274,7 @@ function resolvesOutsideRepo(repoRoot, targetPath) {
 
 function assertNoSymlinkEscape(rootDir, targetPath) {
   const rel = path.relative(path.resolve(rootDir), path.resolve(targetPath));
-  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
+  if (!rel || rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) {
     throw new Error(`symlink_escape_blocked: "${targetPath}" outside workspace`);
   }
   const problem = symlinkEscapeProblem(rootDir, rel);
@@ -247,7 +283,7 @@ function assertNoSymlinkEscape(rootDir, targetPath) {
 
 function findSymlinkInPath(rootDir, rel) {
   let cur = path.resolve(rootDir);
-  for (const part of rel.split(path.sep)) {
+  for (const part of String(rel || '').split(/[\\/]+/).filter(Boolean)) {
     cur = path.join(cur, part);
     let lst;
     try { lst = fs.lstatSync(cur); }
@@ -469,7 +505,7 @@ function splitByHeadingLevel(content, level = 2) {
 
 // 入口要求读取的三种形式里，后两种没有链接语法：反引号内以这些目录开头的路径，以及纯文本里带目录段的 .md/.mdc/.txt 路径
 const BACKTICK_DIRECTIVE_RE = /`((?:references|assets|docs|evals|scripts)\/[A-Za-z0-9._/-]+\.[A-Za-z0-9]+)`/g;
-const PLAIN_PATH_RE = /(?<![A-Za-z0-9._/-])((?:[A-Za-z0-9._-]+\/)+[A-Za-z0-9._-]+\.(?:md|mdc|txt))(?![A-Za-z0-9_-])/g;
+const PLAIN_PATH_RE = /(?<![A-Za-z0-9._/:-])((?:[A-Za-z0-9._-]+\/)+[A-Za-z0-9._-]+\.(?:md|mdc|txt|text|json|ya?ml|sh|js|cjs|mjs|py))(?![A-Za-z0-9_-])/g;
 
 function extractMarkdownRefs(content, filePath, repoRoot) {
   const hotLinks = new Set();
@@ -490,7 +526,7 @@ function extractMarkdownRefs(content, filePath, repoRoot) {
   // Strip fences, inline backticks, AND HTML comments before checking markdown [text](target) links
   const cleanForLinks = stripFencesAndInlineCode(content, { keepInline: false, stripHtmlComments: true });
   const linkTargets = new Set();
-  for (const m of cleanForLinks.matchAll(/\[[^\]]*\]\(([^)#\s]+)(?:#[^)\s]*)?\)/g)) {
+  for (const m of cleanForLinks.matchAll(/\[[^\]]*\]\(([^)#?\s]+)(?:\?[^)#\s]*)?(?:#[^)\s]*)?(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\)/g)) {
     const raw = m[1];
     if (/^(https?:|mailto:|data:|#)/i.test(raw)) continue;
     linkTargets.add(raw);
@@ -500,8 +536,26 @@ function extractMarkdownRefs(content, filePath, repoRoot) {
     refs.add(rel);
     if (!fs.existsSync(resolved)) broken.push({ from: relSelf, target: raw, resolved: rel });
   }
+  // Reference-style Markdown links are real input edges too. Definitions are
+  // local to this document, so resolution stays bounded and deterministic.
+  const definitions = new Map();
+  for (const m of cleanForLinks.matchAll(/^\s{0,3}\[([^\]]+)\]:\s*(\S+)(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*$/gm)) {
+    definitions.set(m[1].trim().toLowerCase().replace(/\s+/g, ' '), m[2]);
+  }
+  for (const m of cleanForLinks.matchAll(/\[([^\]]+)\]\[([^\]]*)\]/g)) {
+    const key = (m[2] || m[1]).trim().toLowerCase().replace(/\s+/g, ' ');
+    const raw = definitions.get(key);
+    if (!raw || /^(https?:|mailto:|data:|#)/i.test(raw)) continue;
+    linkTargets.add(raw);
+    const resolved = path.resolve(dir, raw);
+    const rel = toPosix(path.relative(repoRoot, resolved));
+    hotLinks.add(rel);
+    refs.add(rel);
+    if (!fs.existsSync(resolved)) broken.push({ from: relSelf, target: raw, resolved: rel });
+  }
   // 代码围栏与 HTML 注释里的路径只是示例，不是指令
   const prose = stripFencesAndInlineCode(content, { keepInline: true, stripHtmlComments: true });
+  const plainText = prose;
   // 同一路径常以反引号与纯文本两种形式各出现一次（反引号里的也会被纯文本规则命中），只登记第一次
   const seenDirectives = new Set();
   const registerDirective = (raw, form) => {
@@ -515,8 +569,17 @@ function extractMarkdownRefs(content, filePath, repoRoot) {
     directives.push({ raw, form, resolved, tried });
     if (resolved) { hotLinks.add(resolved); refs.add(resolved); }
   };
-  for (const m of prose.matchAll(BACKTICK_DIRECTIVE_RE)) registerDirective(m[1], 'backtick');
-  for (const m of prose.matchAll(PLAIN_PATH_RE)) registerDirective(m[1], 'plain');
+  const isLegalNotice = /^(?:THIRD_PARTY_NOTICES|LICENSE)(?:\.[A-Za-z0-9]+)?$/i.test(path.basename(filePath));
+  if (!isLegalNotice) {
+    for (const m of prose.matchAll(BACKTICK_DIRECTIVE_RE)) registerDirective(m[1], 'backtick');
+  for (const m of plainText.matchAll(PLAIN_PATH_RE)) {
+    const raw = m[1];
+    // A prose mention of generated/runtime output is documentation noise.
+    // Explicit backtick directives still use the stricter directive parser.
+    if (normalizeRelPath(raw).split('/').some((part) => ALWAYS_EXCLUDE_DIRS.has(part))) continue;
+    registerDirective(raw, 'plain');
+  }
+  }
   // Passive mentions (including inline backticks & HTML comments) protect against false orphans without inflating tier2_hot_ref
   const nonFenceAll = stripFencesAndInlineCode(content, { keepInline: true, stripHtmlComments: false });
   for (const m of nonFenceAll.matchAll(/([A-Za-z0-9._/-]+\.md)\b/g)) {
@@ -553,16 +616,25 @@ function extractScriptSymbols(txt) {
   return syms;
 }
 
+function pathInside(rootDir, candidate) {
+  const rel = path.relative(path.resolve(rootDir), path.resolve(candidate));
+  return rel === '' || (rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel));
+}
+
 /**
  * Queries rule-maturity via official CLI contract (`spec-first internal rule-maturity list --json`)
  * instead of reading private storage files or assuming `shadow_hits` semantics.
  */
 function loadRuleMaturity(repoRoot) {
+  // Scanning a target repository must not execute code shipped by that repository.
+  // The local bin/spec-first.js is source input, not a trusted helper. Callers that
+  // have a separately installed CLI can opt in with an absolute path outside repoRoot.
+  const configured = process.env.SPEC_FIRST_RULE_MATURITY_BIN;
+  const trustedBin = configured && path.isAbsolute(configured)
+    && !pathInside(repoRoot, configured) ? configured : '';
   try {
-    const localBin = path.join(repoRoot, 'bin', 'spec-first.js');
-    const proc = fs.existsSync(localBin)
-      ? spawnSync(process.execPath, [localBin, 'internal', 'rule-maturity', 'list', '--repo', repoRoot, '--json'], { encoding: 'utf8', timeout: 5000 })
-      : spawnSync('spec-first', ['internal', 'rule-maturity', 'list', '--repo', repoRoot, '--json'], { encoding: 'utf8', timeout: 5000 });
+    if (!trustedBin) return { status: 'unavailable', reason: 'target_repository_cli_not_executed' };
+    const proc = spawnSync(process.execPath, [trustedBin, 'internal', 'rule-maturity', 'list', '--repo', repoRoot, '--json'], { encoding: 'utf8', timeout: 5000 });
     if (proc.status === 0 && proc.stdout) {
       const parsed = JSON.parse(proc.stdout);
       const rules = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.rules) ? parsed.rules : (Array.isArray(parsed.records) ? parsed.records : []));
@@ -620,7 +692,7 @@ function inspectEvalSuites(repoRoot, skills, perSkill) {
       return cr.ok && cr.content.trim().length >= 30;
     });
     const rawCaseCount = Math.max(validYamlCases.length, nonEmptyCaseFiles.length);
-    const executableCaseCount = (hasEvalYaml || checkScriptCount > 0) ? rawCaseCount : 0;
+    const executableCaseCount = hasEvalYaml ? rawCaseCount : (checkScriptCount > 0 ? Math.max(rawCaseCount, checkScriptCount) : 0);
     const ratio = Number((executableCaseCount / Math.max(1, mdCount)).toFixed(3));
     return {
       skill,
@@ -647,8 +719,8 @@ function classifyRuntimeTier(rel, hotLinkedFromEntry, declared) {
   if (isEntryDoc(rel)) return 'tier1_entry';
   if (declared === 'must_read') return 'tier2_hot_ref';
   if (declared === 'on_demand') return 'tier4_cold_or_template';
-  if (/\/(personas|agents|overlays)\//.test(rel)) return 'tier3_conditional_branch';
   if (hotLinkedFromEntry) return 'tier2_hot_ref';
+  if (/\/(personas|agents|overlays)\//i.test(rel)) return 'tier3_conditional_branch';
   return 'tier4_cold_or_template';
 }
 
@@ -769,7 +841,9 @@ function loadRoutesContract(contractPath, repoRoot) {
 }
 
 // routesContract 是 loadRoutesContract 的成功结果（归一后的声明，加上来源路径与哈希），没给合同时为 null
-function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract = null, contentOverrides = null, promptEntry = '', inventoryOnly = false }) {
+function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract = null, contentOverrides = null, promptEntry = '', inventoryOnly = false, optimizationGoal = DEFAULT_OPTIMIZATION_GOAL }) {
+  const effectiveGoal = optimizationGoal || DEFAULT_OPTIMIZATION_GOAL;
+  if (!OPTIMIZATION_GOALS.has(effectiveGoal)) throw new RejectedError(`invalid_optimization_goal: expected slimming|quality_repair|combined, got "${optimizationGoal}"`);
   const t0 = Date.now();
   const normalizedScope = normalizeScopePaths(repoRoot, promptEntry ? [promptEntry] : scopePaths);
   // 读不了的目录与文件：不静默跳过，列出来让封存拒绝
@@ -803,6 +877,8 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
   const incomingRefs = new Map();
   const entryLinkedSet = new Set();
   const inScopeEntryHot = new Set();
+  const linkGraph = new Map();
+  const entryRoots = new Set();
   const entryNonFileLinks = [];
   const allBrokenLinks = [];
   const paraMap = new Map();
@@ -850,6 +926,7 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
 
     const isEntry = rel === promptEntry || path.basename(rel) === 'SKILL.md' || group === '<root>';
     const { refs, hotLinks, broken, directives } = extractMarkdownRefs(content, full, repoRoot);
+    linkGraph.set(rel, hotLinks.filter((target) => mdContents.has(target) || mdFiles.some((f) => toPosix(path.relative(repoRoot, f)) === target)));
     for (const r of refs) {
       if (!incomingRefs.has(r)) incomingRefs.set(r, []);
       incomingRefs.get(r).push(rel);
@@ -862,6 +939,7 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
       const linkAbs = path.resolve(repoRoot, hl);
       if (fs.existsSync(linkAbs) && !isRegularFile(linkAbs)) entryNonFileLinks.push({ from: rel, path: hl });
     }
+    if (isEntry) entryRoots.add(rel);
     allBrokenLinks.push(...broken);
     // 要求读取却解析不了的路径，连同试过的候选一起记下
     danglingDirectives.push(...directives.filter((d) => d.resolved === null).map((d) => ({ from: rel, target: d.raw, form: d.form, tried: d.tried })));
@@ -903,6 +981,24 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
       anchored_headings: anchoredHeadings,
     });
   }
+  // 入口引用的索引页常再链接到真正的按需正文。有限三跳传播这些已解析的仓内链接，
+  // 让热上下文计量覆盖真实的短链路，同时避免无界递归或把普通文本提及当成执行边。
+  const queue = [...entryRoots].map((path) => ({ path, depth: 0 }));
+  const visited = new Set(queue.map((item) => item.path));
+  while (queue.length > 0) {
+    const current = queue.shift();
+    if (current.depth >= 3) continue;
+    for (const target of linkGraph.get(current.path) || []) {
+      if (!mdContents.has(target)) continue;
+      entryLinkedSet.add(target);
+      if (!visited.has(target)) {
+        visited.add(target);
+        queue.push({ path: target, depth: current.depth + 1 });
+      }
+    }
+  }
+  inScopeEntryHot.clear();
+  for (const rel of entryLinkedSet) if (mdContents.has(rel)) inScopeEntryHot.add(rel);
 
   const repoIncomingRefs = new Map(incomingRefs);
   const repoEntryLinked = new Set(entryLinkedSet);
@@ -946,6 +1042,7 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
         return path.resolve(repoRoot, sm ? sm[1] : s);
       }))];
   const codeFileEntries = [];
+  const seenCodeFiles = new Set();
   for (const root of inScopeCodeDirs) {
     // 范围条目可以是单个文件（如 AGENTS.md）：直接登记，不当目录去读
     if (isGeneratedInput(repoRoot, root)) continue;
@@ -955,6 +1052,8 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
     const rootFiles = st && st.isFile() ? [root] : (st && st.isDirectory() ? walkFiles(root, { generatedRoot: repoRoot, onError: noteUnreadable }) : []);
     for (const cf of rootFiles) {
       const relCf = toPosix(path.relative(repoRoot, cf));
+      if (seenCodeFiles.has(relCf)) continue;
+      seenCodeFiles.add(relCf);
       let buf = inputBuffers.get(relCf);
       if (!buf) {
         const rf = readInput(cf);
@@ -1072,6 +1171,14 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
       continue;
     }
     assertNotGeneratedInput(absRoot, abs, 'an entry reference');
+    const overrideText = contentOverrides && contentOverrides.has(rel) ? contentOverrides.get(rel) : null;
+    if (overrideText !== null) {
+      const buf = Buffer.isBuffer(overrideText) ? overrideText : Buffer.from(String(overrideText), 'utf8');
+      const isText = !buf.includes(0);
+      const text = isText ? buf.toString('utf8') : '';
+      externalEntryRefs.push({ path: rel, bytes: buf.length, est_tokens: isText ? estimateTokens(text) : 0, sha256: sha256(buf), norm_sha256: isText ? normContentHash(text) : null });
+      continue;
+    }
     const rf = readBufferSafe(abs);
     // 读不了的引用不静默跳过：读不到不等于没有这个引用，登记下来让封存拒绝
     if (!rf.ok) {
@@ -1105,9 +1212,19 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
     }
   }
 
+  const activationIndex = inventoryOnly ? undefined : scanActivationIndex(repoRoot, fileEntries, estimateTokens);
+  if (activationIndex && activationIndex.collision_warnings.length > 0) {
+    scanWarnings.push(...activationIndex.collision_warnings);
+  }
+  const promptHygiene = inventoryOnly ? [] : scanPromptHygiene(mdContents);
+  for (const hf of promptHygiene) {
+    if (hf.severity === 'warn') scanWarnings.push(`${hf.code}: ${hf.path}:${hf.line} — ${hf.detail}`);
+  }
+
   return {
     schema_version: SCHEMA_VERSION,
     mode: 'scan',
+    optimization_goal: effectiveGoal,
     scope: { normalized_paths: normalizedScope, is_default: normalizedScope.length === 0, preset, ...(promptEntry && { prompt_entry: promptEntry }) },
     // 冷热口径：没给路线合同时是链接图；给了则逐个 Skill 记录该 Skill 是否按声明分级
     tier_basis: routesContract
@@ -1138,6 +1255,9 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
       malformed_exceptions: codeMalformed.length + mdMalformed.length,
     },
     runtime_topology: runtimeTopology,
+    ...(activationIndex ? { activation_index: activationIndex.entries } : {}),
+    ...(promptHygiene.length > 0 ? { prompt_hygiene: promptHygiene } : {}),
+    rule_decay_inventory: inventoryOnly ? undefined : [...mdContents.entries()].flatMap(([rel, content]) => parseRuleDecayAnnotations(content, rel)),
     per_skill_top10: Object.entries(perSkill).map(([skill, s]) => ({ skill, ...s })).sort((a, b) => b.bytes - a.bytes).slice(0, 10),
     code_shadow_candidates_top10: codeShadow.sort((a, b) => b.bytes - a.bytes).slice(0, 10),
     sibling_clusters_top10: siblingBoilerplate.slice(0, 10),
@@ -1167,10 +1287,13 @@ function runVerifyTier0(options) {
 function checkTree({
   repoRoot,
   baselinePath,
+  optimizationGoal = '',
   benchReceiptPath = '',
   allowModifiedRuler = false,
   allowBaselineRulerFailure = false,
   allowPassRegression = false,
+  allowAnchorRetirement = false,
+  checkProjections = false,
   scopePaths,
   targetRatio,
   ratchet,
@@ -1195,8 +1318,11 @@ function checkTree({
     return reject(2, [`repo_not_found: ${repoRoot}`]);
   }
   if (ratchet && !baselinePath) warnings.push('ratchet_without_baseline: --ratchet has no effect without --baseline');
+  if (optimizationGoal && !OPTIMIZATION_GOALS.has(optimizationGoal)) return reject(2, ['invalid_optimization_goal: expected slimming|quality_repair|combined, got ' + optimizationGoal]);
   let effectiveScope = normalizeScopePaths(repoRoot, scopePaths);
   let effectivePreset = preset;
+  let effectiveGoal = optimizationGoal || DEFAULT_OPTIMIZATION_GOAL;
+  const enforceRatchet = () => ratchet && effectiveGoal !== 'quality_repair';
   let base = null;
 
   if (baselinePath) {
@@ -1204,6 +1330,10 @@ function checkTree({
     const bl = readBaselineDoc(baselinePath);
     if (!bl.ok) return reject(2, [bl.error]);
     base = bl.base;
+    const recordedGoal = base.optimization_goal || DEFAULT_OPTIMIZATION_GOAL;
+    if (!OPTIMIZATION_GOALS.has(recordedGoal)) return reject(2, ['baseline_optimization_goal_invalid: ' + recordedGoal]);
+    if (optimizationGoal && optimizationGoal !== recordedGoal) return reject(2, ['optimization_goal_mismatch: baseline is ' + recordedGoal + ' but command requested ' + optimizationGoal]);
+    effectiveGoal = recordedGoal;
     const baseScope = (base.scope && Array.isArray(base.scope.normalized_paths)) ? base.scope.normalized_paths : null;
     if (baseScope !== null) {
       if (effectiveScope.length === 0) {
@@ -1249,11 +1379,21 @@ function checkTree({
   if (recDoc && recDoc.schema_version !== SCHEMA_VERSION) {
     return reject(2, [`receipt_schema_unsupported: receipt "${benchReceiptPath}" is ${recDoc.schema_version || '<unversioned>'}, expected ${SCHEMA_VERSION}; rerun bench/bisect against a rescanned baseline`]);
   }
+  if (recDoc) {
+    const receiptGoal = recDoc.optimization_goal || DEFAULT_OPTIMIZATION_GOAL;
+    if (!OPTIMIZATION_GOALS.has(receiptGoal)) return reject(2, ['receipt_optimization_goal_invalid: ' + receiptGoal]);
+    if (receiptGoal !== effectiveGoal) return reject(2, ['receipt_optimization_goal_mismatch: receipt is ' + receiptGoal + ' but baseline/command is ' + effectiveGoal]);
+    const verifiedReceiptGoal = recDoc.verified_receipt && recDoc.verified_receipt.optimization_goal;
+    if (verifiedReceiptGoal !== undefined) {
+      if (!OPTIMIZATION_GOALS.has(verifiedReceiptGoal)) return reject(2, ['receipt_verified_optimization_goal_invalid: ' + verifiedReceiptGoal]);
+      if (verifiedReceiptGoal !== receiptGoal) return reject(2, ['receipt_verified_optimization_goal_mismatch: verified receipt is ' + verifiedReceiptGoal + ' but receipt is ' + receiptGoal]);
+    }
+  }
 
   let current;
   try {
     current = runScan({ repoRoot, scopePaths: effectiveScope, preset: effectivePreset, routesContract,
-      promptEntry: base?.scope?.prompt_entry, inventoryOnly: true });
+      promptEntry: base?.scope?.prompt_entry, optimizationGoal: effectiveGoal, inventoryOnly: true });
   }
   catch (err) {
     if (err instanceof RejectedError) return reject(2, [err.message]);
@@ -1286,8 +1426,10 @@ function checkTree({
   // Markdown 清单与输入清单都遍历一遍，同一路径只记一次
   let disappearedFiles = [];
   let changedOrAddedFiles = [];
-  // 基线与收据自己写在扫描范围内时，不算输入的改动
+  const retiredAnchors = [];
+  // 基线与收据是验证控制文件，不属于候选交付内容。它们位于扫描范围内时始终豁免。
   const selfRels = new Set(pathsInsideRepo(repoRoot, [baselinePath, benchReceiptPath]));
+  const isExemptSelf = (rel) => selfRels.has(rel);
 
   if (base) {
     const baseBytes = (base.summary && base.summary.total_bytes) || 0;
@@ -1317,11 +1459,24 @@ function checkTree({
     const onDemandPaths = new Set(routeDecls.flatMap((d) => [...d.on_demand]));
     const newlyLinkedOnDemand = (current.files || []).filter((f) => f.entry_linked && !mustReadPaths.has(f.path)
       && onDemandPaths.has(f.path) && !(baseFilesByPath.get(f.path) || {}).entry_linked);
+    // 基线就已被入口链接的 on_demand 文件，其正增长同样计入跟随热口径，防止把正文搬进已有按需文件绕过棘轮
+    const preLinkedOnDemandGrowth = (current.files || []).map((f) => {
+      const bf = baseFilesByPath.get(f.path);
+      if (!f.entry_linked || mustReadPaths.has(f.path) || !onDemandPaths.has(f.path) || !bf || !bf.entry_linked) return null;
+      const bytesDelta = Math.max(0, (f.bytes || 0) - (bf.bytes || 0));
+      const tokensDelta = Math.max(0, (f.est_tokens || 0) - (bf.est_tokens || 0));
+      return bytesDelta > 0 || tokensDelta > 0 ? { path: f.path, bytes_delta: bytesDelta, est_tokens_delta: tokensDelta } : null;
+    }).filter(Boolean);
     if (newlyLinkedOnDemand.length > 0) {
       warnings.push(`declared_on_demand_newly_entry_linked: ${newlyLinkedOnDemand.length} file(s) declared on-demand are newly linked from an entry and counted as hot: [${newlyLinkedOnDemand.map((f) => f.path).join(', ')}]`);
     }
-    const onDemandBytes = newlyLinkedOnDemand.reduce((a, f) => a + (f.bytes || 0), 0);
-    const onDemandTokens = newlyLinkedOnDemand.reduce((a, f) => a + (f.est_tokens || 0), 0);
+    if (preLinkedOnDemandGrowth.length > 0) {
+      warnings.push(`declared_on_demand_grown: ${preLinkedOnDemandGrowth.length} entry-linked on-demand file(s) grew and their growth is counted as hot: [${preLinkedOnDemandGrowth.map((d) => `${d.path} (+${d.bytes_delta} B)`).join(', ')}]`);
+    }
+    const onDemandBytes = newlyLinkedOnDemand.reduce((a, f) => a + (f.bytes || 0), 0)
+      + preLinkedOnDemandGrowth.reduce((a, d) => a + d.bytes_delta, 0);
+    const onDemandTokens = newlyLinkedOnDemand.reduce((a, f) => a + (f.est_tokens || 0), 0)
+      + preLinkedOnDemandGrowth.reduce((a, d) => a + d.est_tokens_delta, 0);
     const inScopeHotBytes = current.summary.active_hot_bytes + onDemandBytes;
     const inScopeHotTokens = current.summary.active_hot_est_tokens + onDemandTokens;
     const extBytes = (refs) => refs.reduce((a, r) => a + (r.bytes || 0), 0);
@@ -1343,7 +1498,7 @@ function checkTree({
     const primaryRatio = ratchetOn === 'total' ? compressionRatioPct : (hotCompressionRatioPct !== null ? hotCompressionRatioPct : compressionRatioPct);
     meetsTarget = primaryRatio !== null ? primaryRatio >= targetRatio : null;
 
-    if (ratchet) {
+    if (enforceRatchet()) {
       // 热棘轮与热压缩率、达标判定同一个口径：入口跟随的范围外文件——新增的与基线就已引用的——都算热上下文。
       // 只看范围内的话，正文挪到范围外再链回的净增长会被放行
       // est_tokens 只量文本：二进制引用的膨胀在 token 上看不见，字节增长同样拦下
@@ -1362,50 +1517,66 @@ function checkTree({
     const changedOrAddedSet = new Set();
     const curByPath = new Map((current.files || []).map((f) => [f.path, f]));
     for (const bf of base.files || []) {
-      if (selfRels.has(bf.path)) continue;
+      if (isExemptSelf(bf.path)) continue;
       const cf = curByPath.get(bf.path);
       if (!cf) {
         disappearedSet.add(bf.path);
-        if ((bf.anchored_headings || []).length > 0) errors.push(`anchor_deleted: ${bf.path}`);
-        if (bf.has_frontmatter_desc && path.basename(bf.path) === 'SKILL.md') errors.push(`skill_entry_deleted: ${bf.path}`);
+        if ((bf.anchored_headings || []).length > 0) {
+          if (allowAnchorRetirement) {
+            retiredAnchors.push({ path: bf.path, kind: 'file_deleted', headings: bf.anchored_headings });
+          } else {
+            errors.push(`anchor_deleted: ${bf.path}`);
+          }
+        }
+        if (bf.has_frontmatter_desc && path.basename(bf.path).toLowerCase() === 'skill.md') errors.push(`skill_entry_deleted: ${bf.path}`);
         continue;
       }
       if (bf.sha256 && cf.sha256 && bf.sha256 !== cf.sha256) changedOrAddedSet.add(cf.path);
       if (bf.has_frontmatter_desc && !cf.has_frontmatter_desc) errors.push(`frontmatter_description_lost: ${bf.path}`);
       const lost = (bf.anchored_headings || []).filter((h) => !(cf.anchored_headings || []).includes(h));
-      if (lost.length > 0) errors.push(`anchor_lost: ${bf.path} lost [${lost.join(', ')}]`);
+      if (lost.length > 0) {
+        if (allowAnchorRetirement) {
+          retiredAnchors.push({ path: bf.path, kind: 'headings_retired', headings: lost });
+        } else {
+          errors.push(`anchor_lost: ${bf.path} lost [${lost.join(', ')}]`);
+        }
+      }
+    }
+    if (retiredAnchors.length > 0) {
+      if (!degraded.includes('anchor_retirement_approved')) degraded.push('anchor_retirement_approved');
+      warnings.push(`anchor_retirement_approved: retired legacy anchor(s) in [${retiredAnchors.map((a) => a.path).join(', ')}]; confirm passing new-model probes cover these clauses`);
     }
     for (const cf of current.files || []) {
-      if (!baseFilesByPath.has(cf.path) && !selfRels.has(cf.path)) changedOrAddedSet.add(cf.path);
+      if (!baseFilesByPath.has(cf.path) && !isExemptSelf(cf.path)) changedOrAddedSet.add(cf.path);
     }
     const baseCodeByPath = new Map((base.code_files || []).map((f) => [f.path, f]));
     const curCodeByPath = new Map((current.code_files || []).map((f) => [f.path, f]));
     for (const bc of base.code_files || []) {
-      if (selfRels.has(bc.path)) continue;
+      if (isExemptSelf(bc.path)) continue;
       const cc = curCodeByPath.get(bc.path);
       if (!cc) disappearedSet.add(bc.path);
       else if (bc.sha256 !== cc.sha256) changedOrAddedSet.add(cc.path);
     }
     for (const cc of current.code_files || []) {
-      if (!baseCodeByPath.has(cc.path) && !selfRels.has(cc.path)) changedOrAddedSet.add(cc.path);
+      if (!baseCodeByPath.has(cc.path) && !isExemptSelf(cc.path)) changedOrAddedSet.add(cc.path);
     }
     // 标尺也是输入：基线记了哈希的标尺被改、被删，或冒出基线没有的标尺，同样是相对基线的变更。
     // evals/ 下的用例不在输入清单里，不并进来它们就到不了下面的收据覆盖核对
     const baseRulerHashes = base.ruler_hashes || {};
     const curRulerHashes = current.ruler_hashes || {};
     for (const [rp, h] of Object.entries(baseRulerHashes)) {
-      if (selfRels.has(rp)) continue;
+      if (isExemptSelf(rp)) continue;
       if (!(rp in curRulerHashes)) disappearedSet.add(rp);
       else if (curRulerHashes[rp] !== h) changedOrAddedSet.add(rp);
     }
     for (const rp of Object.keys(curRulerHashes)) {
-      if (!(rp in baseRulerHashes) && !selfRels.has(rp)) changedOrAddedSet.add(rp);
+      if (!(rp in baseRulerHashes) && !isExemptSelf(rp)) changedOrAddedSet.add(rp);
     }
     // 入口仍引用的基线范围外文件与范围内文件同等对待：内容变了就必须由收据覆盖。
     // 不再被引用的不核对，它已退出热口径；仍在引用却读不到的，由下面的必读引用与读不了输入两条处理
     const curExternalByPath = new Map((current.external_entry_refs || []).map((r) => [r.path, r]));
     for (const ref of base.external_entry_refs || []) {
-      if (!ref || typeof ref.path !== 'string' || selfRels.has(ref.path)) continue;
+      if (!ref || typeof ref.path !== 'string' || isExemptSelf(ref.path)) continue;
       const cur = curExternalByPath.get(ref.path);
       if (cur && externalRefChanged(ref, cur)) changedOrAddedSet.add(ref.path);
     }
@@ -1454,15 +1625,25 @@ function checkTree({
 
   // 预检与封存共用同一口径。预检没有收据，也不能产生封存通过信号。
   if (preflight) {
+    let projectionCheck = undefined;
+    if (checkProjections) {
+      projectionCheck = checkMultiHostProjections(repoRoot, current.files);
+      for (const issue of projectionCheck.issues || []) {
+        errors.push(`${issue.code}: ${issue.path} (${issue.platform}) ${issue.detail}`);
+      }
+    }
     return {
       exitCode: errors.length ? 1 : 0,
       output: {
-        schema_version: SCHEMA_VERSION, mode: 'preflight', static_ok: errors.length === 0,
+        schema_version: SCHEMA_VERSION, mode: 'preflight', optimization_goal: effectiveGoal, static_ok: errors.length === 0,
+        ratchet_enforced: enforceRatchet(),
         changed_files: changedOrAddedFiles, disappeared_files: disappearedFiles,
         hot_followed_byte_delta: hotFollowedByteDelta,
         hot_followed_est_tokens_delta: hotFollowedTokenDelta,
         hot_compression_ratio_pct: hotCompressionRatioPct,
         target_ratio_pct: targetRatio, meets_target: meetsTarget,
+        ...(retiredAnchors.length > 0 ? { retired_anchors: retiredAnchors } : {}),
+        ...(projectionCheck ? { projection_check: projectionCheck } : {}),
         tier_changes: tierChanges, degraded, errors, warnings,
       },
     };
@@ -1473,6 +1654,7 @@ function checkTree({
   const receiptDelSet = new Set();
   const receiptRulerKeys = new Set();
   let receiptVerified = null;
+  let defectFixesVerified = 0;
   if (receiptReadError) {
     errors.push(receiptReadError);
     receiptVerified = false;
@@ -1483,9 +1665,13 @@ function checkTree({
     if (hasReceipt && (!receipt.arm_a || typeof receipt.arm_a !== 'object' || !receipt.arm_a.files || typeof receipt.arm_a.files !== 'object')) {
       return reject(1, ['arm_a_identity_missing: the receipt does not record which arm A content was measured; rerun bench/bisect with the current script']);
     }
-    // V4：独立复核 A 臂身份，不依赖 bench 当时做过预检
+    // V4：独立复核 A 臂身份，不依赖 bench 当时做过预检（含入口引用的范围外文件）
     if (hasReceipt && receipt.arm_a && base) {
-      const baseByPath = new Map([...(base.files || []), ...(base.code_files || [])].map((f) => [f.path, f.sha256]));
+      const baseByPath = new Map([
+        ...(base.files || []),
+        ...(base.code_files || []),
+        ...((base.external_entry_refs || []).filter((r) => r && !r.outside_repo && r.sha256)),
+      ].map((f) => [f.path, f.sha256]));
       const drifted = [];
       for (const [rel, h] of Object.entries(receipt.arm_a.files)) {
         const baseHash = baseByPath.get(rel);
@@ -1527,7 +1713,8 @@ function checkTree({
     const rulerHashesOf = (owner) => (owner && owner.ruler_hashes && typeof owner.ruler_hashes === 'object' ? owner.ruler_hashes : {});
     const armARulers = hasReceipt ? rulerHashesOf(receipt.arm_a) : {};
     const armBRulers = rulerHashesOf(receipt);
-    const rewritten = Object.keys(armARulers).filter((rel) => armBRulers[rel] !== armARulers[rel]).sort();
+    const rewritten = [...new Set([...Object.keys(armARulers), ...Object.keys(armBRulers)])]
+      .filter((rel) => armBRulers[rel] !== armARulers[rel]).sort();
     // 交付文件逐个等于 A 臂：这是同版对照，证明的是噪声而不是等价。
     // 与 bench 判两臂相同的条件一致：没有删除才算；入口原样、另有删除是真实的 A/B。
     // deleted 字段缺失也按没有删除处理：否则把真对照收据的这个字段删掉，就能冒充成等价证明
@@ -1564,6 +1751,7 @@ function checkTree({
       // 第三臂的汇总（results）只进摘要，逐次记录才参与复算：两边必须一致。
       // 手改或旧工具链可能只改了一边，矛盾本身说明收据不可信
       if (!recount.problem) {
+        defectFixesVerified = recount.defectFixesVerified || 0;
         // A modified ruler can mask the lower pass count in the single top-level verdict.
         passRegression = !isControlReceipt && recount.passRegression === true;
         if (passRegression && !allowPassRegression && okVerdict) {
@@ -1773,6 +1961,19 @@ function checkTree({
         degraded.push('overlay_excluded');
         warnings.push(`overlay_excluded: ${excluded.length} path(s) were kept out of the probe workspace and are not covered by this receipt: [${excluded.join(', ')}]`);
       }
+      const receiptHasCostMetrics = hasReceipt && Array.isArray(recDoc.matrix)
+        && recDoc.matrix.some((row) => [row && row.arm_a_baseline, row && row.arm_b_candidate]
+          .some((arm) => Array.isArray(arm && arm.runs) && arm.runs.some((run) => run && run.metrics
+            && (Number.isFinite(run.metrics.input_tokens) || Number.isFinite(run.metrics.turns)))));
+      if (hasReceipt && receipt.k === 1 && receiptHasCostMetrics && recDoc.context_efficiency === 'regressed') {
+        warnings.push('single_run_k1: receipt was measured with k=1; adequate for deterministic checks, insufficient statistical power for stochastic LLM evals');
+      }
+      if (recDoc.mode === 'bench' && recDoc.context_efficiency === 'regressed' && !recDoc.strict_pareto) {
+        warnings.push('efficiency_regressed_unblocked: candidate regressed runtime cost metrics, but bench ran without --strict-pareto');
+      }
+      if ((effectiveGoal === 'quality_repair' || effectiveGoal === 'combined') && defectFixesVerified === 0) {
+        warnings.push(`no_machine_defect_probe: optimization_goal="${effectiveGoal}" sealed without a Red-to-Green --defect-cmd probe; verify defect fix evidence separately`);
+      }
     }
   }
 
@@ -1780,7 +1981,9 @@ function checkTree({
   // 封存看得见差异但证明不了等价，同样拒绝
   if (!base && recDoc) warnings.push('bench_receipt_without_baseline: verified listed hashes only; pass --baseline to verify no uncovered changes');
   if (base) {
-    const covered = new Set([...receiptFileSet, ...receiptRulerKeys]);
+    // Ruler keys are an integrity inventory, not proof that the changed path
+    // was delivered and exercised by this receipt.
+    const covered = new Set(receiptFileSet);
     const uncoveredChanged = changedOrAddedFiles.filter((p) => !covered.has(p));
     const uncoveredDeleted = disappearedFiles.filter((p) => !receiptDelSet.has(p));
     if (benchReceiptPath) {
@@ -1799,8 +2002,10 @@ function checkTree({
     output: {
       schema_version: SCHEMA_VERSION,
       mode: 'verify-tier0',
+      optimization_goal: effectiveGoal,
       passed,
       ratchet,
+      ratchet_enforced: enforceRatchet(),
       ratchet_on: ratchetOn,
       scope: current.scope,
       elapsed_ms: current.elapsed_ms,
@@ -1824,8 +2029,10 @@ function checkTree({
       target_ratio_pct: targetRatio,
       meets_target: meetsTarget,
       disappeared_files: disappearedFiles,
+      ...(retiredAnchors.length > 0 ? { retired_anchors: retiredAnchors } : {}),
+      defect_fixes_verified: defectFixesVerified,
       receipt_verified: receiptVerified,
-      broken_links_count: current.broken_links.length,
+      broken_links_count: current.summary.broken_links,
       errors,
       warnings,
     },
@@ -1930,12 +2137,12 @@ function prepareSanitizedWorkspace({ content = null, overlayRepo = '', targetRel
     }
     // 这一臂的工作区里实际存在的目标文件，探针据此逐个核对：单文件模式就是目标本身；
     // 补丁模式是触达文件里此刻还在的，加上目标文件本身，所以候选新增的只在候选臂、候选删除的只在基线臂
-    const targetPaths = content !== null ? [targetPath] : [];
+    const targetPathSet = new Set(content !== null ? [targetPath] : []);
     for (const rel of [...new Set([...touchedRels, targetRel].filter(Boolean))].sort()) {
       const abs = safeResolveInside(tmpDir, rel);
-      if (fs.existsSync(abs)) targetPaths.push(abs);
+      if (fs.existsSync(abs)) targetPathSet.add(abs);
     }
-    return { tmpDir, targetPath, targetPaths };
+    return { tmpDir, targetPath, targetPaths: [...targetPathSet] };
   } catch (err) {
     fs.rmSync(tmpDir, { recursive: true, force: true });
     throw err;
@@ -1961,23 +2168,38 @@ function extractMetricsFromSkillUpOutDir(outDir) {
     if (!parsed.ok || !Array.isArray(parsed.data?.case_results) || parsed.data.case_results.length === 0) continue;
     const totalCases = parsed.data.case_results.length;
     let tokSum = 0; let tokCnt = 0; let turnSum = 0; let turnCnt = 0;
+    let outSum = 0; let outCnt = 0; let reasSum = 0; let reasCnt = 0;
+    let cacheSum = 0; let cacheCnt = 0; let costSum = 0; let costCnt = 0;
     for (const c of parsed.data.case_results) {
       if (!c || typeof c !== 'object') continue;
       const rawTok = typeof c.input_tokens === 'number' ? c.input_tokens : (typeof c.tokens === 'number' ? c.tokens : (c.usage && typeof c.usage.input_tokens === 'number' ? c.usage.input_tokens : null));
       const rawTrn = c.grading && typeof c.grading.turns_executed === 'number' ? c.grading.turns_executed : (typeof c.turns_executed === 'number' ? c.turns_executed : (typeof c.turns === 'number' ? c.turns : null));
+      const rawOut = typeof c.output_tokens === 'number' ? c.output_tokens : (c.usage && typeof c.usage.output_tokens === 'number' ? c.usage.output_tokens : null);
+      const rawReas = typeof c.reasoning_tokens === 'number' ? c.reasoning_tokens : (c.usage && typeof c.usage.reasoning_tokens === 'number' ? c.usage.reasoning_tokens : null);
+      const rawCache = typeof c.cached_input_tokens === 'number' ? c.cached_input_tokens : (c.usage && typeof c.usage.cached_input_tokens === 'number' ? c.usage.cached_input_tokens : null);
+      const rawCost = typeof c.cost_usd === 'number' ? c.cost_usd : (c.usage && typeof c.usage.cost_usd === 'number' ? c.usage.cost_usd : null);
       if (rawTok !== null && Number.isFinite(rawTok) && rawTok >= 0) { tokSum += rawTok; tokCnt += 1; }
       if (rawTrn !== null && Number.isFinite(rawTrn) && rawTrn >= 0) { turnSum += rawTrn; turnCnt += 1; }
+      if (rawOut !== null && Number.isFinite(rawOut) && rawOut >= 0) { outSum += rawOut; outCnt += 1; }
+      if (rawReas !== null && Number.isFinite(rawReas) && rawReas >= 0) { reasSum += rawReas; reasCnt += 1; }
+      if (rawCache !== null && Number.isFinite(rawCache) && rawCache >= 0) { cacheSum += rawCache; cacheCnt += 1; }
+      if (rawCost !== null && Number.isFinite(rawCost) && rawCost >= 0) { costSum += rawCost; costCnt += 1; }
     }
     const completeTok = tokCnt === totalCases;
     const completeTurn = turnCnt === totalCases;
     if (completeTok || completeTurn) {
       // 排序消除返回顺序差异，保留重复次数。旧输出缺 ID 时空位只证明行数。
       const caseIds = parsed.data.case_results.map(row => typeof row.case_id === 'string' ? row.case_id : '');
-      return {
+      const metricsObj = {
         skill_up_case_ids_sha256: sha256(JSON.stringify(caseIds.sort())),
         input_tokens: completeTok ? tokSum / totalCases : null,
         turns: completeTurn ? turnSum / totalCases : null,
       };
+      if (outCnt === totalCases) metricsObj.output_tokens = outSum / totalCases;
+      if (reasCnt === totalCases) metricsObj.reasoning_tokens = reasSum / totalCases;
+      if (cacheCnt === totalCases) metricsObj.cached_input_tokens = cacheSum / totalCases;
+      if (costCnt === totalCases) metricsObj.cost_usd = costSum / totalCases;
+      return metricsObj;
     }
   }
   return null;
@@ -2023,16 +2245,17 @@ function runProbeGroup(arms, cmd, k, { passThreshold = k, timeoutMs = DEFAULT_TI
   for (let i = 0; i < k; i += 1) {
     for (const arm of arms) {
       const { tmpDir, targetPath, targetPaths } = prepareSanitizedWorkspace(arm.spec);
-      // 只有同一臂跑多次时摘要才有可比对象；k=1 时不算，省下整仓哈希的时间
-      const inputs = k > 1 ? workspaceInputDigest(tmpDir) : null;
       probeSeq += 1;
       const metricsFile = path.join(os.tmpdir(), `harden-metrics-${process.pid}-${Date.now()}-${probeSeq}.json`);
-      // 运行目录名固定为 <探针>-<臂>-run<n>；不保留输出时放在一次性目录里，日志里仍能按臂核对
-      const scratch = keepOutputsDir ? '' : fs.mkdtempSync(path.join(os.tmpdir(), 'harden-out-'));
-      const outputDir = path.join(keepOutputsDir ? path.resolve(keepOutputsDir) : scratch, `${probeLabel}-${arm.armLabel}-run${i + 1}`);
-      fs.rmSync(outputDir, { recursive: true, force: true });
-      fs.mkdirSync(outputDir, { recursive: true });
+      let scratch = '';
       try {
+        // 只有同一臂跑多次时摘要才有可比对象；k=1 时不算，省下整仓哈希的时间
+        const inputs = k > 1 ? workspaceInputDigest(tmpDir) : null;
+        // 运行目录名固定为 <探针>-<臂>-run<n>；不保留输出时放在一次性目录里，日志里仍能按臂核对
+        scratch = keepOutputsDir ? '' : fs.mkdtempSync(path.join(os.tmpdir(), 'harden-out-'));
+        const outputDir = path.join(keepOutputsDir ? path.resolve(keepOutputsDir) : scratch, `${probeLabel}-${arm.armLabel}-run${i + 1}`);
+        fs.rmSync(outputDir, { recursive: true, force: true });
+        fs.mkdirSync(outputDir, { recursive: true });
         const t0 = Date.now();
         const proc = spawnSync(cmd, {
           shell: true,
@@ -2057,13 +2280,13 @@ function runProbeGroup(arms, cmd, k, { passThreshold = k, timeoutMs = DEFAULT_TI
         let metrics = null;
         if (fs.existsSync(metricsFile)) {
           const pm = readJsonSafe(metricsFile, 'metrics');
-          if (pm.ok) metrics = pm.data;
+          if (pm.ok) metrics = sanitizeMetrics(pm.data);
           fs.rmSync(metricsFile, { force: true });
         }
         if (!metrics) metrics = extractMetricsFromSkillUpOutDir(outputDir);
         if (!metrics) {
           const matches = [...(proc.stdout || '').matchAll(METRICS_RE_G)];
-          if (matches.length > 0) { try { metrics = JSON.parse(matches[matches.length - 1][1]); } catch { /* ignore */ } }
+          if (matches.length > 0) { try { metrics = sanitizeMetrics(JSON.parse(matches[matches.length - 1][1])); } catch { /* ignore */ } }
         }
         runsByArm.get(arm.armLabel).push({
           run: i + 1,
@@ -2117,18 +2340,21 @@ function runProbeSuite(spec, parsedCmds, k, opts = {}) {
   return { all_passed: allPassed, details };
 }
 
-function isRulerPath(rel) { return RULER_PATH_RE.test(toPosix(rel)); }
+function isRulerPath(rel) { return RULER_PATH_RE.test(toPosix(rel).toLowerCase()); }
 
 function matchesExplicitRuler(rel, rulerPaths) {
-  const p = toPosix(rel);
+  const p = toPosix(rel).toLowerCase();
   return rulerPaths.some((rp) => {
-    const nrp = toPosix(rp).replace(/\/+$/, '');
+    const nrp = toPosix(rp).replace(/\/+$/, '').toLowerCase();
     return p === nrp || p.startsWith(`${nrp}/`);
   });
 }
 
 // Skill 根下 assets/ 里的 JSON 随 Skill 一起分发，规则与评分标准常放在这里
-const isSkillAssetJson = (rel, skillRoots) => rel.endsWith('.json') && skillRoots.some((root) => rel.startsWith(`${root}/assets/`));
+const isSkillAssetJson = (rel, skillRoots) => {
+  const p = toPosix(rel).toLowerCase();
+  return p.endsWith('.json') && skillRoots.some((root) => p.startsWith(`${toPosix(root).toLowerCase()}/assets/`));
+};
 
 // 门禁、哈希与第三臂共用的标尺判定：命中标尺规则、显式登记，或属于被触达 Skill 的 assets/ JSON。
 // 三处必须用同一个集合，否则候选改了门禁不管的规则文件，第三臂也不会复测
@@ -2211,6 +2437,10 @@ function loadCandDir(repoRoot, candDir, { allowEvalEdits = false, rulerPaths = [
     const rf = readBufferSafe(path.join(absCand, rel));
     if (!rf.ok) throw new RejectedError(rf.error);
     fileOverrides.set(rel, rf.buffer);
+  }
+  const overlapDeleted = [...fileOverrides.keys()].filter((rel) => deletedRels.has(rel)).sort();
+  if (overlapDeleted.length > 0) {
+    throw new RejectedError(`conflicting_candidate_patch: paths appear in both candidate files and .harden-deleted.json [${overlapDeleted.join(', ')}]`);
   }
   const touched = [...new Set([...fileOverrides.keys(), ...deletedRels])].sort();
   if (touched.length === 0) throw new RejectedError(`empty_candidate_patch: "${candDir}" contains 0 modified or deleted candidate files`);
@@ -2426,6 +2656,7 @@ function baselineManifestDigest(base) {
   const rulers = Object.entries(base.ruler_hashes && typeof base.ruler_hashes === 'object' ? base.ruler_hashes : {})
     .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
   return sha256(JSON.stringify({
+    optimization_goal: base.optimization_goal || DEFAULT_OPTIMIZATION_GOAL,
     files: byPath(base.files, 'sha256'),
     code_files: byPath(base.code_files, 'sha256'),
     ruler_hashes: rulers,
@@ -2472,6 +2703,12 @@ function checkArmAIdentity({ base, repoRoot, targetRel = '', origContent = null,
   for (const [rp, h] of Object.entries(base.ruler_hashes || {})) {
     if (armARulers[rp] !== h) drifted.push(`${rp} (ruler)`);
   }
+  // 只对自动发现范围内的标尺根拦截扫描后新注入的标尺（如工作树偷塞 tests/conftest.cjs）；
+  // 范围外显式 --ruler-paths 或触达的非自动发现标尺仍保留 unproven_rulers 语义（不误杀 S10/S12）。
+  const currentAutoRulers = current.ruler_hashes || {};
+  for (const rp of Object.keys(currentAutoRulers)) {
+    if (!Object.prototype.hasOwnProperty.call(base.ruler_hashes || {}, rp)) drifted.push(`${rp} (new ruler)`);
+  }
   // 入口引用到的范围外文件也是 A 臂读到的输入，与范围内文件同等对待，只比基线记录过的路径。
   // A 臂的入口就是基线那一版，基线记录的引用它都还在读：当前清单里找不到，就是解析不了了（被删、换成了目录）。
   // 不去看断链与解析不了的指令清单：断链清单最多列 20 条，被挤满时分不清是哪一条
@@ -2502,10 +2739,13 @@ const identityMismatch = (drifted, { bareWithRulers = false } = {}) => (bareWith
 const pathsInsideRepo = (repoRoot, paths) => paths.filter(Boolean).map((p) => toPosix(path.relative(path.resolve(repoRoot), path.resolve(p)))).filter((rel) => rel && !rel.startsWith('../'));
 
 function runBench({
+  optimizationGoal = '',
   origPath,
   candPath,
   candDir,
-  cmds,
+  cmds = [],
+  defectCmds = [],
+  aaReceiptPath = '',
   k,
   passThreshold = k,
   paretoTolerancePct = DEFAULT_PARETO_TOLERANCE_PCT,
@@ -2521,8 +2761,14 @@ function runBench({
   baselinePath = '',
 }) {
   const reject = (error) => ({ exitCode: 2, output: { schema_version: SCHEMA_VERSION, mode: 'bench', status: 'rejected', error } });
-  if (!cmds || cmds.length === 0) return reject('invalid_arguments: at least one --cmd is required');
-  const parsedCmds = cmds.map((raw, idx) => parseLabeledCmd(raw, idx));
+  if (optimizationGoal && !OPTIMIZATION_GOALS.has(optimizationGoal)) return reject('invalid_optimization_goal: expected slimming|quality_repair|combined, got ' + optimizationGoal);
+  const preserveRaw = Array.isArray(cmds) ? cmds : [];
+  const defectRaw = Array.isArray(defectCmds) ? defectCmds : [];
+  if (preserveRaw.length === 0 && defectRaw.length === 0) return reject('invalid_arguments: at least one --cmd or --defect-cmd is required');
+  const parsedCmds = [
+    ...preserveRaw.map((raw, idx) => ({ ...parseLabeledCmd(raw, idx), expect: 'preserve' })),
+    ...defectRaw.map((raw, idx) => ({ ...parseLabeledCmd(raw, preserveRaw.length + idx), expect: 'fix' })),
+  ];
   if (parsedCmds.some((c) => !c.cmd || !c.cmd.trim())) return reject('invalid_arguments: empty --cmd is not allowed');
   // 排在任何基线读取与探针之前：重复的标签会让两条探针共用输出目录
   const repeatedLabel = duplicateProbeLabel(parsedCmds);
@@ -2531,12 +2777,27 @@ function runBench({
   if (isPatchSet && !overlayRepo) return reject('invalid_arguments: --cand-dir requires --repo <dir>');
   if (!isPatchSet && (!origPath || !candPath)) return reject('invalid_arguments: provide (--orig & --cand) or (--repo & --cand-dir)');
   if (!isPatchSet && overlayRepo && !targetRel) return reject('invalid_arguments: --repo with --orig/--cand requires --target-rel <rel>');
+  if (!isPatchSet && !overlayRepo && targetRel) return reject('invalid_arguments: --target-rel requires --repo <dir>');
+
+  let noiseFloor = null;
+  if (aaReceiptPath) {
+    const aaParsed = readJsonSafe(aaReceiptPath, 'aa_receipt');
+    if (!aaParsed.ok) return reject(`invalid_aa_receipt: ${aaParsed.error}`);
+    if (aaParsed.data?.verdict !== 'aa_control' && aaParsed.data?.verified_receipt?.aa_control !== true) {
+      return reject('invalid_aa_receipt: --aa-receipt must point to an aa_control bench receipt');
+    }
+    noiseFloor = extractNoiseFloor(aaParsed.data);
+  }
 
   let base = null;
   if (baselinePath) {
     const bl = readBaselineDoc(baselinePath);
     if (!bl.ok) return reject(bl.error);
     base = bl.base;
+    const recordedGoal = base.optimization_goal || DEFAULT_OPTIMIZATION_GOAL;
+    if (!OPTIMIZATION_GOALS.has(recordedGoal)) return reject('baseline_optimization_goal_invalid: ' + recordedGoal);
+    if (optimizationGoal && optimizationGoal !== recordedGoal) return reject('optimization_goal_mismatch: baseline is ' + recordedGoal + ' but command requested ' + optimizationGoal);
+    optimizationGoal = recordedGoal;
     // 基线自带读不了的输入：清单残缺，开跑前就拒绝
     const unreadableBase = baselineUnreadableError(base, baselinePath);
     if (unreadableBase) return reject(unreadableBase);
@@ -2610,7 +2871,9 @@ function runBench({
         timestamp: new Date().toISOString(),
         k,
         pass_threshold: passThreshold,
-        cmds,
+        cmds: preserveRaw,
+        ...(defectRaw.length > 0 ? { defect_cmds: defectRaw } : {}),
+        ...(noiseFloor ? { aa_noise_floor: noiseFloor } : {}),
         ruler_hashes: hashRulerPaths(overlayRepo, rulerPaths, {
           fileOverrides: allowEvalEdits ? ps.fileOverrides : null,
           deletedRels: allowEvalEdits ? ps.deletedRels : null,
@@ -2624,7 +2887,10 @@ function runBench({
       };
       assertRulersReadable();
       // 改写以 A、B 两臂的标尺哈希不同为准，删除也算；候选里原样带上的标尺不算改写
-      rewrittenRulers = Object.keys(armA.ruler_hashes).filter((rel) => verifiedReceipt.ruler_hashes[rel] !== armA.ruler_hashes[rel]).sort();
+      rewrittenRulers = [...new Set([
+        ...Object.keys(armA.ruler_hashes),
+        ...Object.keys(verifiedReceipt.ruler_hashes),
+      ])].filter((rel) => armA.ruler_hashes[rel] !== verifiedReceipt.ruler_hashes[rel]).sort();
       nonRulerTouched = ps.touched.filter((rel) => !ps.rulerTouched.includes(rel));
       // 候选既改写了既有标尺、又有非标尺改动时，两臂对比只证明「候选在自己的标尺下通过」。
       // 第三臂把非标尺改动单独放回基线标尺下复测；只改标尺时它等于 A 臂，没改标尺时等于 B 臂，都不必跑
@@ -2678,7 +2944,9 @@ function runBench({
         timestamp: new Date().toISOString(),
         k,
         pass_threshold: passThreshold,
-        cmds,
+        cmds: preserveRaw,
+        ...(defectRaw.length > 0 ? { defect_cmds: defectRaw } : {}),
+        ...(noiseFloor ? { aa_noise_floor: noiseFloor } : {}),
         ruler_hashes: overlayRepo ? hashRulerPaths(overlayRepo, rulerPaths, {
           fileOverrides: allowEvalEdits && targetRel ? new Map([[targetRel, candC]]) : null,
           skillRoots,
@@ -2717,19 +2985,20 @@ function runBench({
   const armList = [{ armLabel: 'armA', spec: withKeptOutputs(specA) }, { armLabel: 'armB', spec: withKeptOutputs(specB) }];
   // 第三臂与 A、B 同组交替运行：时间相关的波动在三臂之间均摊，与 A 臂的比较才公平
   if (specC) armList.push({ armLabel: 'armC', spec: withKeptOutputs(specC) });
-  for (const { label, cmd } of parsedCmds) {
+  for (const { label, cmd, expect } of parsedCmds) {
     const arms = runProbeGroup(armList, cmd, k, { passThreshold, timeoutMs, keepOutputsDir: effectiveKeepOutputsDir, probeLabel: label, startupCheck: true });
     // 同一臂各次运行读到的工作区不一致：这次对照没有量到同一批输入，不出具结论
     const changedArm = Object.entries(arms).find(([, res]) => res.inputs_changed);
     if (changedArm) return reject(inputsChangedMessage(`${label} ${changedArm[0]}`, changedArm[1], k));
-    const ev = evaluateProbePair(arms.armA, arms.armB, { strictPareto, rulerIntegrity, paretoTolerancePct, allowPassRegression });
+    const ev = evaluateProbePair(arms.armA, arms.armB, { strictPareto, rulerIntegrity, paretoTolerancePct, allowPassRegression, expect, noiseFloor });
     // 第三臂只问行为在基线标尺下是否保留：不比较效率，也不接受通过次数回退
-    const againstBaselineRulers = arms.armC ? evaluateProbePair(arms.armA, arms.armC) : null;
+    const againstBaselineRulers = arms.armC ? evaluateProbePair(arms.armA, arms.armC, { expect }) : null;
     matrix.push({ label, ...ev, arm_a_baseline: arms.armA, arm_b_candidate: arms.armB, ...(againstBaselineRulers ? { arm_c_baseline_rulers: arms.armC, against_baseline_rulers: againstBaselineRulers } : {}) });
   }
 
   const hasInvalid = matrix.some((m) => m.verdict === 'baseline_invalid');
-  const hasPassReg = allowPassRegression && !aaControl && matrix.some((m) => m.arm_b_candidate.pass_count < m.arm_a_baseline.pass_count);
+  const defectFixesVerified = matrix.filter((m) => m.expect === 'fix' && m.verdict === 'defect_fixed').length;
+  const hasPassReg = allowPassRegression && !aaControl && matrix.some((m) => m.expect !== 'fix' && m.arm_b_candidate.pass_count < m.arm_a_baseline.pass_count);
   verifiedReceipt.arm_a = armA;
   // 带基线时把基线清单的摘要写进收据：封存据此认出这份收据是不是在眼前这份基线上量的
   if (base) armA.baseline_digest = baselineManifestDigest(base);
@@ -2738,8 +3007,8 @@ function runBench({
   verifiedReceipt.unproven_rulers = unprovenRulers;
   const thirdResults = matrix.filter((m) => m.against_baseline_rulers)
     .map((m) => thirdArmResult(m.label, m.against_baseline_rulers.verdict, m.arm_a_baseline, m.arm_c_baseline_rulers));
-  // 第三臂结论：任一探针在基线标尺下不等价，就确认候选没有保留行为
-  const rulerCheckConfirmed = thirdResults.some((r) => r.verdict !== 'verified_equivalent');
+  // 第三臂结论：任一探针在基线标尺下不等价/未修复，就确认候选没有保留/达成行为
+  const rulerCheckConfirmed = thirdResults.some((r) => !['verified_equivalent', 'defect_fixed'].includes(r.verdict));
   if (thirdResults.length > 0) {
     verifiedReceipt.baseline_ruler_check = {
       checked: true,
@@ -2751,14 +3020,17 @@ function runBench({
   }
 
   const topVerdict = benchTopVerdict(matrix, { aaControl, rulerCheckConfirmed });
+  verifiedReceipt.optimization_goal = optimizationGoal || DEFAULT_OPTIMIZATION_GOAL;
 
   const effStates = matrix.map((m) => m.context_efficiency);
   const measuredProbes = effStates.filter((s) => s !== 'unmeasured').length;
   const totalProbes = matrix.length;
   let topEff = 'unmeasured';
   if (effStates.includes('regressed')) topEff = 'regressed';
+  else if (effStates.includes('mixed')) topEff = 'mixed';
   else if (measuredProbes === 0) topEff = 'unmeasured';
   else if (measuredProbes < totalProbes) topEff = effStates.includes('improved') ? 'partially_improved' : 'partially_measured';
+  else if (effStates.every((s) => s === 'within_noise')) topEff = 'within_noise';
   else topEff = effStates.includes('improved') ? 'improved' : 'unchanged';
 
   // 同版对照只要 A 臂自己通过即可：它量的是噪声，不要求两臂等价
@@ -2771,8 +3043,10 @@ function runBench({
     output: {
       schema_version: SCHEMA_VERSION,
       mode: 'bench',
+      optimization_goal: optimizationGoal || DEFAULT_OPTIMIZATION_GOAL,
       verdict: topVerdict,
       aa_control: aaControl,
+      defect_fixes_verified: defectFixesVerified,
       functional_passed: matrix.every((m) => m.functional_passed),
       context_efficiency: topEff,
       efficiency_coverage: { measured_probes: measuredProbes, total_probes: totalProbes },
@@ -2806,7 +3080,13 @@ function assembleSections(origSecs, candByUid, extras, kept, overrides, anchors)
     else parts.push(anchors.has(s.uid) ? stampAnchor(s.body) : s.body);
   }
   for (const ex of extras) if (kept.has(`+NEW:${ex.uid}`)) parts.push(ex.body);
-  return parts.join('');
+  let out = '';
+  for (const part of parts) {
+    if (!part) continue;
+    if (out && !out.endsWith('\n') && !part.startsWith('\n')) out += '\n';
+    out += part;
+  }
+  return out;
 }
 
 function binaryResolve(units, testFn) {
@@ -2824,8 +3104,15 @@ function binaryResolve(units, testFn) {
 }
 
 function splitParagraphBlocks(content) {
-  const lines = content.split(/(?<=\n)/);
   const blocks = [];
+  let rest = content;
+  // 保持 YAML Frontmatter 为不可切分的首块，避免 L3 下钻向 YAML 内部注入 HTML 注释锚点破坏语法
+  const fmMatch = rest.match(FRONTMATTER_RE);
+  if (fmMatch) {
+    blocks.push(fmMatch[1]);
+    rest = rest.slice(fmMatch[1].length);
+  }
+  const lines = rest.split(/(?<=\n)/);
   let cur = '';
   let fence = null;
   for (let i = 0; i < lines.length; i += 1) {
@@ -3016,7 +3303,10 @@ function bisectParagraphLevel(origBlock, candBlock, testWithBlock) {
     return testWithBlock(assembleAlignedParagraphs(slots, tryKept, false));
   });
 
-  if (reverted.size === 0 || reverted.size === mutableIds.length) {
+  if (reverted.size === 0) {
+    return { text: assembleAlignedParagraphs(slots, kept, false), reverted: [] };
+  }
+  if (reverted.size === mutableIds.length) {
     return { text: stampAnchor(origBlock), reverted: [{ preview: origBlock.trim().slice(0, 64), bytes: byteLen(origBlock) }] };
   }
   const merged = assembleAlignedParagraphs(slots, kept, true);
@@ -3051,6 +3341,7 @@ function mapSectionsByOccurrence(origSecs, candSecs) {
 }
 
 function runBisect({
+  optimizationGoal = '',
   origPath,
   candPath,
   cmds,
@@ -3071,10 +3362,12 @@ function runBisect({
   baselinePath = '',
 }) {
   const rejectBisect = (error) => ({ exitCode: 2, output: { schema_version: SCHEMA_VERSION, mode: 'bisect', status: 'rejected', error } });
+  if (optimizationGoal && !OPTIMIZATION_GOALS.has(optimizationGoal)) return rejectBisect('invalid_optimization_goal: expected slimming|quality_repair|combined, got ' + optimizationGoal);
   if (allowPassRegression) return rejectBisect('invalid_arguments: --allow-pass-regression requires bench, not bisect');
   if (targetRel) targetRel = normalizeRelPath(targetRel);
   if (!origPath || !candPath || !cmds || cmds.length === 0) return rejectBisect('invalid_arguments: --orig, --cand, and at least one --cmd are required');
   if (overlayRepo && !targetRel) return rejectBisect('invalid_arguments: --repo with --orig/--cand requires --target-rel <rel>');
+  if (!overlayRepo && targetRel) return rejectBisect('invalid_arguments: --target-rel requires --repo <dir>');
   // 与 bench 同一标尺集合：命中规则、显式登记，或属于被触达 Skill 的 assets/ JSON
   const bisectRulerSet = { rulerPaths: overlayRepo ? normalizeScopePaths(overlayRepo, rulerPaths) : [], skillRoots: skillRootsOfPaths([targetRel]) };
   try {
@@ -3111,6 +3404,10 @@ function runBisect({
     const bl = readBaselineDoc(baselinePath);
     if (!bl.ok) return rejectBisect(bl.error);
     base = bl.base;
+    const recordedGoal = base.optimization_goal || DEFAULT_OPTIMIZATION_GOAL;
+    if (!OPTIMIZATION_GOALS.has(recordedGoal)) return rejectBisect('baseline_optimization_goal_invalid: ' + recordedGoal);
+    if (optimizationGoal && optimizationGoal !== recordedGoal) return rejectBisect('optimization_goal_mismatch: baseline is ' + recordedGoal + ' but command requested ' + optimizationGoal);
+    optimizationGoal = recordedGoal;
     // 基线自带读不了的输入：清单残缺，开跑前就拒绝
     const unreadableBase = baselineUnreadableError(base, baselinePath);
     if (unreadableBase) return rejectBisect(unreadableBase);
@@ -3146,6 +3443,7 @@ function runBisect({
     if (hit) throw new RejectedError(hit);
     return {
       timestamp: new Date().toISOString(),
+      optimization_goal: optimizationGoal || DEFAULT_OPTIMIZATION_GOAL,
       k,
       pass_threshold: passThreshold,
       cmds,
@@ -3169,7 +3467,7 @@ function runBisect({
   const baseSuite = runProbeSuite({ content: origContent, overlayRepo, targetRel, overlayExclude }, parsedCmds, k, { passThreshold, timeoutMs, armLabel: 'orig', startupCheck: true });
   rejectChangedInputs(baseSuite);
   if (!baseSuite.all_passed) {
-    return { exitCode: 2, output: { schema_version: SCHEMA_VERSION, mode: 'bisect', status: 'baseline_invalid', written: false, k, baseline_suite: baseSuite.details } };
+    return { exitCode: 2, output: { schema_version: SCHEMA_VERSION, mode: 'bisect', optimization_goal: optimizationGoal || DEFAULT_OPTIMIZATION_GOAL, status: 'baseline_invalid', written: false, out_path: null, k, baseline_suite: baseSuite.details } };
   }
   const suiteAccepted = (suiteDetails) => suiteDetails.every((candDet, i) => {
     const ev = evaluateProbePair(baseSuite.details[i], candDet, { strictPareto, paretoTolerancePct, rulerIntegrity: bisectRulerIntegrity });
@@ -3186,6 +3484,7 @@ function runBisect({
       output: {
         schema_version: SCHEMA_VERSION,
         mode: 'bisect',
+        optimization_goal: optimizationGoal || DEFAULT_OPTIMIZATION_GOAL,
         status: bisectRulerModified ? 'passed_with_modified_ruler' : 'all_cuts_passed',
         strict_pareto: strictPareto,
         pareto_tolerance_pct: paretoTolerancePct,
@@ -3193,6 +3492,7 @@ function runBisect({
         applied_target_paths: [appliedRel],
         verified_receipt: receiptFor(candContent),
         written: Boolean(outPath),
+        out_path: outPath || null,
         k,
         orig_bytes: origBytes,
         final_bytes: cb,
@@ -3203,8 +3503,16 @@ function runBisect({
     };
   }
 
-  // 筛选只问这一次运行通不通过：拿 k=1 的单次结果去比全 k 的均值，基线一抖动就会整份退回。
-  const fastTest = (text) => runProbeSuite({ content: text, overlayRepo, targetRel, overlayExclude }, parsedCmds, 1, { passThreshold: 1, shortCircuit: true, timeoutMs }).all_passed;
+  // 筛选用 k=1：strictPareto 模式下同样评估成本回归，避免 over_pruned 候选二分空转。
+  const fastTest = (text) => {
+    const res = runProbeSuite({ content: text, overlayRepo, targetRel, overlayExclude }, parsedCmds, 1, { passThreshold: 1, shortCircuit: true, timeoutMs });
+    if (!res.all_passed) return false;
+    if (!strictPareto) return true;
+    return res.details.every((det, i) => {
+      const ev = evaluateProbePair(baseSuite.details[i], det, { strictPareto: true, paretoTolerancePct, rulerIntegrity: bisectRulerIntegrity });
+      return ev.equivalent || (allowEvalEdits && ev.verdict === 'passed_with_modified_ruler');
+    });
+  };
   const origSecs = splitByHeadingLevel(origContent, 2);
   const candSecs = splitByHeadingLevel(candContent, 2);
   const { candByUid, extras } = mapSectionsByOccurrence(origSecs, candSecs);
@@ -3238,6 +3546,8 @@ function runBisect({
         const subRes = binaryResolve(subChanged, (sub, cur) => testSec(assembleSections(origSubs, subCandByUid, subExtras, new Set([...cur, ...sub]), null, new Set())));
         const subOverrides = new Map();
         const subAnchors = new Set();
+        const localTrace = [];
+        const localLabels = [];
         for (const su of subRes.reverted) {
           if (su.startsWith('+NEW:')) continue;
           const origSub = origSubs.find((s) => s.uid === su);
@@ -3246,20 +3556,27 @@ function runBisect({
             const testSub = (b) => { const sov = new Map(subOverrides); sov.set(su, b); return testSec(assembleSections(origSubs, subCandByUid, subExtras, subRes.kept, sov, subAnchors)); };
             const pRes = bisectParagraphLevel(origSub.body, candSub ? candSub.body : '', testSub);
             subOverrides.set(su, pRes.text);
-            drillTrace.push({ level: 'L1->L2->L3', section: origSec.heading, subsection: origSub.heading, orig_bytes: origSub.bytes, repaired_bytes: byteLen(pRes.text), reverted_blocks: pRes.reverted });
-            pRes.reverted.forEach((rb) => revertedLabels.push(`${origSec.heading} > ${origSub.heading} > "${rb.preview}"`));
+            localTrace.push({ level: 'L1->L2->L3', section: origSec.heading, subsection: origSub.heading, orig_bytes: origSub.bytes, repaired_bytes: byteLen(pRes.text), reverted_blocks: pRes.reverted });
+            pRes.reverted.forEach((rb) => localLabels.push(`${origSec.heading} > ${origSub.heading} > "${rb.preview}"`));
           } else {
             subAnchors.add(su);
-            drillTrace.push({ level: 'L1->L2', section: origSec.heading, subsection: origSub.heading, orig_bytes: origSub.bytes, repaired_bytes: origSub.bytes });
-            revertedLabels.push(`${origSec.heading} > ${origSub.heading}`);
+            localTrace.push({ level: 'L1->L2', section: origSec.heading, subsection: origSub.heading, orig_bytes: origSub.bytes, repaired_bytes: byteLen(stampAnchor(origSub.body)) });
+            localLabels.push(`${origSec.heading} > ${origSub.heading}`);
           }
         }
         const drilled = assembleSections(origSubs, subCandByUid, subExtras, subRes.kept, subOverrides, subAnchors);
-        if (byteLen(drilled) < origSec.bytes && testSec(drilled)) { overrides.set(u, drilled); continue; }
+        const allowDrilledSize = (optimizationGoal === 'quality_repair') || byteLen(drilled) < origSec.bytes;
+        if (allowDrilledSize && testSec(drilled)) {
+          overrides.set(u, drilled);
+          drillTrace.push(...localTrace);
+          revertedLabels.push(...localLabels);
+          continue;
+        }
       }
       if (maxDrillLevel >= 3) {
         const pRes = bisectParagraphLevel(origSec.body, candSecBody, testSec);
-        if (byteLen(pRes.text) < origSec.bytes && testSec(pRes.text)) {
+        const allowParaSize = (optimizationGoal === 'quality_repair') || byteLen(pRes.text) < origSec.bytes;
+        if (allowParaSize && testSec(pRes.text)) {
           overrides.set(u, pRes.text);
           drillTrace.push({ level: 'L1->L3', section: origSec.heading, orig_bytes: origSec.bytes, repaired_bytes: byteLen(pRes.text), reverted_blocks: pRes.reverted });
           pRes.reverted.forEach((rb) => revertedLabels.push(`${origSec.heading} > "${rb.preview}"`));
@@ -3288,6 +3605,7 @@ function runBisect({
     output: {
       schema_version: SCHEMA_VERSION,
       mode: 'bisect',
+      optimization_goal: optimizationGoal || DEFAULT_OPTIMIZATION_GOAL,
       status,
       strict_pareto: strictPareto,
       pareto_tolerance_pct: paretoTolerancePct,
@@ -3312,7 +3630,15 @@ function runBisect({
 }
 
 function runAuditGen(opts) {
-  const scan = runScan(opts);
+  let routesContract = opts.routesContract || null;
+  if (!routesContract && opts.routesPath) {
+    const lc = loadRoutesContract(opts.routesPath, opts.repoRoot);
+    if (!lc.ok) {
+      return { exitCode: 2, output: { schema_version: SCHEMA_VERSION, mode: 'audit-gen', status: 'rejected', error: `invalid_routes_contract: ${lc.detail}` } };
+    }
+    routesContract = lc;
+  }
+  const scan = runScan({ ...opts, routesContract, optimizationGoal: opts.optimizationGoal || DEFAULT_OPTIMIZATION_GOAL });
   const candidates = scan.files
     .filter((f) => f.anchored_headings.length > 0 || f.bytes >= 8192)
     .sort((a, b) => Number(b.anchored_headings.length > 0) - Number(a.anchored_headings.length > 0)
@@ -3320,23 +3646,53 @@ function runAuditGen(opts) {
   const retestQueue = candidates.slice(0, 25)
     .map((f) => ({ path: f.path, bytes: f.bytes, runtime_tier: f.runtime_tier, anchored_headings: f.anchored_headings, reason: f.anchored_headings.length ? 'retest_legacy_anchors_on_new_model' : 'bloated_skill_reablation' }));
   const markdown = new Map(scan.files.map((f) => [f.path, f]));
-  const coverage_ledger = (scan.code_files || []).map((f) => {
-    const md = markdown.get(f.path);
-    const rel = f.path.replace(/\\/g, '/');
-    const surface = rel.endsWith('/SKILL.md') || rel === 'SKILL.md' ? 'entry'
+  const ledgerMap = new Map();
+  const classifySurface = (p) => {
+    const rel = p.replace(/\\/g, '/');
+    return rel.endsWith('/SKILL.md') || rel === 'SKILL.md' ? 'entry'
       : rel.includes('/references/') ? 'reference'
       : rel.includes('/scripts/') ? 'script'
       : rel.includes('/assets/') ? 'asset'
       : /(?:^|\/)(?:test|tests|evals)(?:\/|$)/.test(rel) ? 'test_or_eval'
       : /(?:NOTICE|LICENSE|README)/i.test(rel) ? 'notice_or_docs' : 'other';
-    return { path: f.path, bytes: f.bytes, surface, runtime_tier: md?.runtime_tier || null, disposition: 'evidence_missing' };
-  });
+  };
+  for (const f of scan.code_files || []) {
+    const md = markdown.get(f.path);
+    ledgerMap.set(f.path, { path: f.path, bytes: f.bytes, surface: classifySurface(f.path), runtime_tier: md?.runtime_tier || null, disposition: 'evidence_missing' });
+  }
+  // 把范围内 Skill 的 evals/ 文件一并纳入台账，避免 test_or_eval 漏计
+  for (const rp of Object.keys(scan.ruler_hashes || {})) {
+    if (ledgerMap.has(rp)) continue;
+    const inScopeEval = scan.scope.normalized_paths.length === 0
+      || scan.scope.normalized_paths.some((sp) => rp === sp || rp.startsWith(`${sp}/`));
+    if (!inScopeEval) continue;
+    let sz = 0;
+    try { sz = fs.statSync(path.join(opts.repoRoot, rp)).size; } catch {}
+    ledgerMap.set(rp, { path: rp, bytes: sz, surface: classifySurface(rp), runtime_tier: null, disposition: 'evidence_missing' });
+  }
+  const coverage_ledger = [...ledgerMap.values()].sort((a, b) => a.path.localeCompare(b.path));
+  const ruleDecay = Array.isArray(scan.rule_decay_inventory) ? scan.rule_decay_inventory : [];
+  const targetModel = opts.targetModel || '';
+  const ablationCandidates = ruleDecay
+    .filter((r) => r.rule_class === 'compensating')
+    .map((r) => ({
+      ...r,
+      cross_generation: Boolean(targetModel && r.added_for !== 'unspecified' && r.added_for.toLowerCase() !== targetModel.toLowerCase()),
+      est_tokens: estimateTokens(r.preview),
+    }))
+    .sort((a, b) => Number(b.cross_generation) - Number(a.cross_generation) || b.block_bytes - a.block_bytes);
   return {
     exitCode: 0,
     output: {
       schema_version: SCHEMA_VERSION,
       mode: 'audit-gen',
-      note: 'Static coverage ledger and retest queue only; assign dispositions from source evidence, then run bench/evals before retiring any clause.',
+      optimization_goal: scan.optimization_goal,
+      target_model: targetModel || null,
+      note: 'Static coverage ledger and anchor/size retest queue only; rerank by failure, impact and frequency from real evidence, assign dispositions, then run bench/evals before retiring any clause.',
+      tier_basis: scan.tier_basis,
+      activation_index: scan.activation_index || [],
+      rule_decay_inventory: ruleDecay,
+      ablation_candidates: ablationCandidates,
       total_files: coverage_ledger.length,
       coverage_ledger,
       total_candidates: candidates.length,
@@ -3351,6 +3707,8 @@ function parseArgs(argv) {
   const args = argv.slice(2);
   const opts = {
     cmd: args[0] || '--help',
+    optimizationGoal: '',
+    goalSeen: false,
     repoRoot: process.cwd(),
     overlayRepo: '',
     targetRel: '',
@@ -3370,12 +3728,28 @@ function parseArgs(argv) {
     paretoTolerancePct: DEFAULT_PARETO_TOLERANCE_PCT,
     allowEvalEdits: false,
     allowPassRegression: false,
+    allowAnchorRetirement: false,
+    checkProjections: false,
     overlayExclude: [],
     routesPath: '',
     origPath: '',
     candPath: '',
     candDir: '',
+    stagedRoot: '',
+    outDir: '',
+    journalPath: '',
+    aaReceiptPath: '',
+    casesPath: '',
+    runnerCmd: '',
+    seed: '',
+    swapOrder: false,
+    maxCases: 10,
+    maxCatalogTokens: null,
+    targetModel: '',
+    candidatesDir: '',
+    maxRounds: 5,
     cmds: [],
+    defectCmds: [],
     outPath: '',
     keepOutputsDir: '',
     timeoutMs: DEFAULT_TIMEOUT_MS,
@@ -3386,7 +3760,7 @@ function parseArgs(argv) {
     json: false,
     errors: [],
   };
-  const preflightFlags = new Set(['--repo', '--baseline', '--target', '--enforce-target', '--json']);
+  const preflightFlags = new Set(['--repo', '--baseline', '--target', '--enforce-target', '--goal', '--allow-anchor-retirement', '--check-projections', '--json']);
   for (let i = 1; i < args.length; i += 1) {
     const a = args[i];
     if (opts.cmd === 'preflight' && !preflightFlags.has(a)) {
@@ -3402,6 +3776,13 @@ function parseArgs(argv) {
       return args[i];
     };
     if (a === '--json') opts.json = true;
+    else if (a === '--goal') {
+      const v = needVal(a); if (v === null) continue;
+      if (opts.goalSeen) opts.errors.push('duplicate --goal is not allowed');
+      opts.goalSeen = true;
+      if (!OPTIMIZATION_GOALS.has(v)) opts.errors.push('invalid --goal: expected slimming|quality_repair|combined');
+      else opts.optimizationGoal = v;
+    }
     else if (a === '--ratchet') opts.ratchet = true;
     else if (a === '--ratchet-on') {
       const v = needVal(a); if (v === null) continue;
@@ -3419,6 +3800,38 @@ function parseArgs(argv) {
     else if (a === '--allow-modified-ruler') opts.allowModifiedRuler = true;
     else if (a === '--allow-baseline-ruler-failure') opts.allowBaselineRulerFailure = true;
     else if (a === '--allow-pass-regression') opts.allowPassRegression = true;
+    else if (a === '--allow-anchor-retirement') opts.allowAnchorRetirement = true;
+    else if (a === '--check-projections') opts.checkProjections = true;
+    else if (a === '--staged') { const raw = needVal(a); if (raw !== null) opts.stagedRoot = path.resolve(raw); }
+    else if (a === '--out-dir') { const raw = needVal(a); if (raw !== null) opts.outDir = path.resolve(raw); }
+    else if (a === '--journal') { const raw = needVal(a); if (raw !== null) opts.journalPath = path.resolve(raw); }
+    else if (a === '--aa-receipt') { const raw = needVal(a); if (raw !== null) opts.aaReceiptPath = raw; }
+    else if (a === '--cases') { const raw = needVal(a); if (raw !== null) opts.casesPath = path.resolve(raw); }
+    else if (a === '--runner-cmd') { const raw = needVal(a); if (raw !== null) opts.runnerCmd = raw; }
+    else if (a === '--seed') { const raw = needVal(a); if (raw !== null) opts.seed = raw; }
+    else if (a === '--swap-order') opts.swapOrder = true;
+    else if (a === '--max-cases') {
+      const raw = needVal(a); if (raw === null) continue; const n = Number(raw);
+      if (!Number.isInteger(n) || n < 1) opts.errors.push('invalid --max-cases: expected integer >= 1');
+      else opts.maxCases = n;
+    }
+    else if (a === '--max-catalog-tokens') {
+      const raw = needVal(a); if (raw === null) continue; const n = Number(raw);
+      if (!Number.isFinite(n) || n < 1) opts.errors.push('invalid --max-catalog-tokens: expected number >= 1');
+      else opts.maxCatalogTokens = n;
+    }
+    else if (a === '--target-model') { const raw = needVal(a); if (raw !== null) opts.targetModel = raw.trim(); }
+    else if (a === '--candidates-dir') { const raw = needVal(a); if (raw !== null) opts.candidatesDir = path.resolve(raw); }
+    else if (a === '--max-rounds') {
+      const raw = needVal(a); if (raw === null) continue; const n = Number(raw);
+      if (!Number.isInteger(n) || n < 1) opts.errors.push('invalid --max-rounds: expected integer >= 1');
+      else opts.maxRounds = n;
+    }
+    else if (a === '--defect-cmd') {
+      const v = needVal(a); if (v === null) continue;
+      if (!v || !v.trim()) opts.errors.push('empty --defect-cmd is not allowed');
+      else opts.defectCmds.push(v);
+    }
     else if (a === '--overlay-exclude') { const raw = needVal(a); if (raw !== null) opts.overlayExclude = raw.split(',').map((s) => normalizeRelPath(s).replace(/\/+$/, '')).filter(Boolean); }
     else if (a === '--routes') { const raw = needVal(a); if (raw !== null) opts.routesPath = raw; }
     else if (a === '--prompt') {
@@ -3490,10 +3903,13 @@ function parseArgs(argv) {
   if (opts.cmd === 'preflight') {
     if (!opts.overlayRepo || !opts.baselinePath) opts.errors.push('preflight requires --repo <candidate-copy> and --baseline <scan.json>');
     if (opts.enforceTarget && !args.includes('--target')) opts.errors.push('preflight --enforce-target requires an explicit --target');
-    opts.ratchet = true;
+    opts.ratchet = opts.optimizationGoal !== 'quality_repair';
   }
-  // 冷热口径必须前后一致：合同由基线记录，封存从基线重读，其余命令不另取合同
-  if (opts.routesPath && opts.cmd !== 'scan') opts.errors.push('--routes is a scan option: the baseline records the routes contract and verify re-reads it from there');
+  if (opts.cmd === 'verify' && opts.enforceTarget && !args.includes('--target')) {
+    opts.errors.push('verify --enforce-target requires an explicit --target');
+  }
+  // 冷热口径必须前后一致：合同由基线记录，封存从基线重读，scan 与 audit-gen 可读入合同
+  if (opts.routesPath && opts.cmd !== 'scan' && opts.cmd !== 'audit-gen') opts.errors.push('--routes is a scan/audit-gen option: the baseline records the routes contract and verify re-reads it from there');
   if (opts.passThreshold === null || opts.passThreshold > opts.k) opts.passThreshold = opts.k;
   // 参数错误统一带原因码：与各命令的拒绝同一形态，消费者按前缀归因
   opts.errors = opts.errors.map((message) => `invalid_arguments: ${message}`);
@@ -3503,7 +3919,7 @@ function parseArgs(argv) {
 function main() {
   const opts = parseArgs(process.argv);
   if (['--help', '-h'].includes(opts.cmd)) {
-    console.log(JSON.stringify({ schema_version: SCHEMA_VERSION, commands: ['scan', 'preflight', 'verify --tier 0', 'bench', 'bisect', 'audit-gen'] }, null, 2));
+    console.log(JSON.stringify({ schema_version: SCHEMA_VERSION, commands: ['scan', 'preflight', 'stage-patch', 'apply', 'rollback', 'verify --tier 0', 'bench', 'bisect', 'audit-gen', 'blind-eval', 'mine-traces', 'catalog-audit', 'evolve'] }, null, 2));
     process.exitCode = 0; return;
   }
   if (opts.errors.length > 0) {
@@ -3534,7 +3950,7 @@ function main() {
       routesContract = lc;
     }
     return emitGuarded('scan', () => {
-      const r = runScan({ repoRoot: opts.repoRoot, scopePaths: opts.scopePaths, preset: opts.preset, routesContract, promptEntry: opts.promptEntry });
+      const r = runScan({ repoRoot: opts.repoRoot, scopePaths: opts.scopePaths, preset: opts.preset, routesContract, promptEntry: opts.promptEntry, optimizationGoal: opts.optimizationGoal || DEFAULT_OPTIMIZATION_GOAL });
       // 非 --json 输出是给人看的摘要：清单与标尺哈希只报数量，全文用 --json 取
       const brief = {
         ...r,
@@ -3548,10 +3964,102 @@ function main() {
     });
   }
   if (opts.cmd === 'preflight') return emitGuarded('preflight', () => checkTree(opts, true));
+  if (opts.cmd === 'stage-patch') {
+    return emitGuarded('stage-patch', () => runStagePatch({
+      repoRoot: opts.repoRoot,
+      stagedRoot: opts.stagedRoot,
+      baselinePath: opts.baselinePath,
+      outDir: opts.outDir,
+      schemaVersion: SCHEMA_VERSION,
+      readBaselineDoc,
+      loadRoutesContract,
+      runScan,
+      sha256,
+      safeResolveInside,
+      isGeneratedInput,
+      writeFileAtomic,
+    }));
+  }
+  if (opts.cmd === 'apply') {
+    return emitGuarded('apply', () => runApply({
+      repoRoot: opts.repoRoot,
+      baselinePath: opts.baselinePath,
+      candDir: opts.candDir,
+      journalPath: opts.journalPath,
+      allowEvalEdits: opts.allowEvalEdits,
+      rulerPaths: opts.rulerPaths,
+      schemaVersion: SCHEMA_VERSION,
+      readBaselineDoc,
+      loadCandDir,
+      sha256,
+      safeResolveInside,
+      writeFileAtomic,
+      assertNoSymlinkInWritePath,
+    }));
+  }
+  if (opts.cmd === 'rollback') {
+    return emitGuarded('rollback', () => runRollback({
+      repoRoot: opts.repoRoot,
+      journalPath: opts.journalPath,
+      schemaVersion: SCHEMA_VERSION,
+      sha256,
+      safeResolveInside,
+      writeFileAtomic,
+      assertNoSymlinkInWritePath,
+    }));
+  }
   if (opts.cmd === 'verify' && opts.tier === 0) return emitGuarded('verify-tier0', () => runVerifyTier0(opts));
   if (opts.cmd === 'bench') return emitGuarded('bench', () => runBench(opts));
   if (opts.cmd === 'bisect') return emitGuarded('bisect', () => runBisect(opts));
   if (opts.cmd === 'audit-gen') return emitGuarded('audit-gen', () => runAuditGen(opts));
+  if (opts.cmd === 'blind-eval') {
+    return emitGuarded('blind-eval', () => runBlindEval({
+      armAPath: opts.origPath,
+      armBPath: opts.candPath,
+      casesPath: opts.casesPath,
+      runnerCmd: opts.runnerCmd,
+      outDir: opts.outDir,
+      seed: opts.seed,
+      swapOrder: opts.swapOrder,
+      schemaVersion: SCHEMA_VERSION,
+      sha256,
+      writeFileAtomic,
+    }));
+  }
+  if (opts.cmd === 'mine-traces') {
+    return emitGuarded('mine-traces', () => runMineTraces({
+      repoRoot: opts.repoRoot,
+      scopePaths: opts.scopePaths,
+      outDir: opts.outDir,
+      maxCases: opts.maxCases,
+      schemaVersion: SCHEMA_VERSION,
+      writeFileAtomic,
+    }));
+  }
+  if (opts.cmd === 'catalog-audit') {
+    return emitGuarded('catalog-audit', () => runCatalogAudit({
+      repoRoot: opts.repoRoot,
+      scopePaths: opts.scopePaths,
+      maxCatalogTokens: opts.maxCatalogTokens,
+      schemaVersion: SCHEMA_VERSION,
+      estimateTokens,
+    }));
+  }
+  if (opts.cmd === 'evolve') {
+    return emitGuarded('evolve', () => runEvolve({
+      repoRoot: opts.repoRoot,
+      baselinePath: opts.baselinePath,
+      candidatesDir: opts.candidatesDir,
+      outDir: opts.outDir,
+      maxRounds: opts.maxRounds,
+      benchOpts: opts,
+      schemaVersion: SCHEMA_VERSION,
+      runBench,
+      checkTree,
+      readBaselineDoc,
+      writeFileAtomic,
+    }));
+  }
   const unsupported = `invalid_arguments: unsupported command: ${opts.cmd}`;
   console.error(JSON.stringify({ schema_version: SCHEMA_VERSION, status: 'rejected', error: unsupported, errors: [unsupported] }, null, 2));
   process.exitCode = 2;

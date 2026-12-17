@@ -19,7 +19,7 @@ When first connecting to Requirement Workspace, run `spec-first init --all-repos
 
 ## Managed Child Hooks And Concurrency Locks
 
-The MCP watcher in CodeGraph 1.6.4 is only bound to the default project of the server; sub-repos opened via `projectPath` will not individually launch their own watchers. Graphify 0.9.x native child hook only rebuilds the child's default output and cannot update the out-of-tree subgraphs or re-converge the merged graph. Thus, the workspace mode employs a spec-first approach with its own managed `post-commit` / `post-checkout` hooks:
+The MCP watcher in CodeGraph 1.6.7 is only bound to the default project of the server; sub-repos opened via `projectPath` will not individually launch their own watchers. Graphify 0.9.x native child hook only rebuilds the child's default output and cannot update the out-of-tree subgraphs or re-converge the merged graph. Thus, the workspace mode employs a spec-first approach with its own managed `post-commit` / `post-checkout` hooks:
 
 - An explicit build first verifies the absolute CodeGraph and Graphify launcher via the existing Provider resolver; only when both launchers, the current host, and the bundled version are fully intact are they committed to the hook.
 - The managed block is placed after the shell shebang and before the user's main content, avoiding issues where existing `exit` / `exec` / `set -e` directives make refreshes unreachable; malformed blocks fail closed during both install and clean operations. Do not install PATH-dependent hook when context is incomplete and downgrade to explicit.

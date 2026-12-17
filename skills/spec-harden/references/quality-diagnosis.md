@@ -1,48 +1,89 @@
 # Quality Diagnosis
 
-Read this reference for a package audit or any change involving cross-file behavior, routing, authorization, contracts, scripts, or evaluation. It is a diagnosis guide, not a mandatory workflow state machine.
+Read this reference for a package audit or any change affecting cross-file behavior, routing, authorization, contracts, scripts, projections, or evaluation. It is a diagnosis guide, not a rigid state machine.
 
-## Establish the contract
+## 1. Establish the Contract and Freeze Cases
 
-Record the real task, intended user, trigger and exclusions, required inputs, output artifact, authority boundary, consumers, completion evidence, and fallback when a tool or input is unavailable. Use current source, tests, contracts, logs, and owner evidence. Treat historical reports, provider output, and model claims as advisory until confirmed.
+Record the real task, intended user, trigger and exclusions, required inputs, output artifact, authority boundary, downstream consumers, completion evidence, and fallback when a tool or input is unavailable. Ground every fact in current source, tests, contracts, logs, or owner evidence. Treat historical reports, provider output, and unverified model claims as `advisory` until confirmed.
 
-## Cover the package
+Before drafting any candidate edit, freeze four distinct cases:
+1. **Known failure (red-to-green target):** reproduces the real defect on Arm A and passes on Arm B.
+2. **Adjacent valid case:** close positive control proving the fix does not over-trigger or break nearby tasks.
+3. **Protected invariant:** high-value existing rule (authorization, read-only boundary, evidence honesty, schema contract).
+4. **Adversarial negative:** malformed input, untrusted data-plane instruction, or boundary violation that must be rejected.
 
-Build a disposition ledger for every file in the authorized scope. Use one of `retain`, `modify`, `merge`, `move_on_demand`, `delete_candidate`, `protect`, or `evidence_missing`.
+For each case, record its input, expected route or artifact, forbidden side effects, source references, and independent judge. If no defect or measurable cost opportunity can be reproduced, classify the audit as `no-change` or `evidence_missing` instead of fabricating improvements.
 
-Review each applicable surface:
+## 2. Inspect Both Cost Axes
 
-- `SKILL.md` for purpose, trigger precision, route, authority, outputs, and completion conditions.
-- `references/`, personas, and agents for consumer, loading condition, overlap, contradictions, and stale commands.
-- `scripts/` for deterministic ownership, schema and exit behavior, boundary cases, and whether prose promises more than the code proves.
-- `assets/`, JSON, YAML, templates, and contracts for fields, versions, consumers, compatibility, and source/runtime ownership.
-- tests and evaluations for positive controls, negative cases, independent judging, ruler integrity, and blind spots.
-- notices and documentation for provenance, links, and protected obligations.
+Evaluate cost across two independent axes before proposing edits:
 
-Small files are not exempt. A short route, contract, authorization, or test file may carry more decision weight than a large reference.
+- **Discovery Layer (`activation_index`):** Frontmatter `name` and `description` are loaded on every turn for skill routing. Check `description_est_tokens`, `description_chars`, explicit trigger conditions, explicit exclusions (routing boundaries to sibling skills), and sibling token collisions reported by `scan` / `audit-gen`. A bloated or ambiguous `description` degrades routing across the entire skill catalog.
+- **Body & Runtime Layer:** Measure `hot_followed` bytes/estimated tokens (entry + `must_read` + direct links) versus `on_demand` references, and compare against measured runtime cost (`input_tokens`, `output_tokens`, `reasoning_tokens`, `cached_input_tokens`, `tool_calls`, `turns`, `cost_usd`). Static byte reduction does not guarantee lower runtime cost if moving prose triggers extra reads or reasoning loops.
 
-## Diagnose quality
+## 3. Cover the Full Package (Orthogonal Ledger)
 
-Check only dimensions relevant to the Skill, and cite the evidence for each finding:
+Build a per-file ledger covering every file in the authorized scope. Assign two orthogonal attributes to each file or rule:
 
-1. behavior completes the real task and a nearby valid case;
-2. triggers do not misroute or omit supported cases;
-3. required business, failure, and boundary cases are represented;
-4. entry, references, scripts, contracts, tests, and runtime projections agree;
-5. strong-model guidance preserves independent judgment and removes generic repetition;
-6. context is loaded at the narrowest useful point;
-7. authorization, privacy, evidence, mutation, and handoff claims stay within their proof;
-8. deterministic facts belong to scripts, schemas, or tests; semantic adequacy stays with the model or owner;
-9. a positive and an adversarial negative case can distinguish the proposed behavior.
+- **Evidence Tier:**
+  - `[CODE]`: enforced by deterministic scripts, schemas, or passing unit/contract tests.
+  - `[EVAL]`: verified by an independent probe that rejects a known bad variant and accepts a close positive.
+  - `[BLIND]`: untested or relying only on prose/self-review. Never delete critical `[BLIND]` behavior without first building a discriminating probe.
+- **Disposition:** `retain`, `modify`, `merge`, `move_on_demand`, `delete_candidate`, `protect`, or `evidence_missing`.
 
-Do not turn these dimensions into a score that can hide a critical authorization or correctness defect.
+Review every applicable surface (small files are never exempt — a 15-line route or contract file often carries more decision weight than a 400-line reference):
 
-## Classify the change
+- `SKILL.md`: purpose, trigger precision, exclusions, argument mirroring (for hosts stripping `argument-hint`), authority boundary, host-projectable script paths, and completion contract.
+- `references/`, personas, and agents: consumer, loading trigger, overlap, contradictions, and stale commands.
+- `scripts/`: deterministic ownership, schema and exit codes, symlink/path/injection boundaries, and whether prose promises stronger guarantees than code enforces (`hard gate` vs `loud convention`).
+- `assets/`, JSON, YAML, templates, and contracts: schema versions, fields, downstream consumers, compatibility, and source-vs-runtime boundaries.
+- `evals/` and tests: positive controls, negative/adversarial cases, independent judging, ruler integrity, and blind spots.
+- Notices and docs: license attributions (`THIRD_PARTY_NOTICES.md`, `LICENSE`), active links, and user guides.
 
-Declare one primary goal before applying a budget gate:
+## 4. Sinking Priority, Degrees of Freedom, and Frontier Model Hygiene
 
-- **Slimming** preserves the observed behavior and reduces the declared hot or total context measure.
-- **Quality repair** fixes a reproduced correctness, routing, authorization, evidence, or maintainability defect. The smallest necessary growth is allowed when its reason, affected consumers, and verification are recorded. Seal without the slimming ratchet and report the growth.
-- **Combined** must report both the quality result and the cost result separately.
+Apply these constitutional and frontier-model filters before drafting prose edits:
 
-If evidence is insufficient, keep the file or finding as `evidence_missing` and design the smallest discriminating probe. A static scan, self-review, or passing structure test does not prove semantic adequacy or field outcome.
+1. **Sink before rewriting (`L0` > `L1` > `L2` > `L3` > `L4`):** If the failure is a recurring deterministic mistake (invalid JSON, missing field, wrong path, unescaped symlink, forgotten link), fix it at the lowest durable layer — `L0` schema/type, `L1` fast static linter, `L2` executable script/oracle, or `L3` exit gate — with a red-to-green test, rather than adding `L4` prompt prose. Keep `L4` prose focused on intent, semantic judgment, and first-pass routing facts.
+2. **Match Degrees of Freedom to task fragility:**
+   - **High fragility (Low freedom):** destructive writes, releases, migrations, sealing, or strict schemas — enforce deterministic scripts, fixed steps, and hard stop gates.
+   - **Medium fragility (Medium freedom):** structured reports, PR reviews, multi-file plans — provide parameterized templates, required fields, and clear decision rubrics.
+   - **Low fragility (High freedom):** exploration, architecture trade-offs, open diagnosis — provide goals, principles, and explicit stop conditions rather than rigid micro-steps.
+3. **Frontier reasoning-model hygiene (`prompt_hygiene` sensors in `scan`):**
+   - **Zero contradictions:** Literal-execution models (Claude 4.x, GPT-5/Codex, Gemini 3.x) stall or inflate `reasoning_tokens` when instructions conflict (e.g., strict read-only claims paired with unguarded mutation commands, or entry vs reference drift).
+   - **Cache-friendly prefix & Context-First ordering:** Keep static entry/system prefixes free of dynamic timestamps, random IDs, or session variables so Prompt/Implicit Caching stays intact; place large data payloads before the task instruction and acceptance criteria.
+   - **Calibrate eagerness, verbosity, and over-thinking:** Explicitly bound exploration depth (prevent unbounded tool loops) and proceed-vs-pause authority (prevent premature hand-back); state desired output verbosity and explicit permission to report missing evidence instead of speculating; strip legacy CoT/double-check boilerplate and hard-coded `temperature=0` on reasoning models; watch `reasoning_tokens` spikes in `bench`.
+   - **External state over chat compaction (long-running skills):** Multi-turn workflows should checkpoint progress into structured files or explicit checklists rather than relying on lossy conversation history.
+4. **Invariant vs `model_compensating`:** Tag high-cost or high-risk rules with optional inline decay metadata (`<!-- harden-rule: class=compensating|invariant added_for=<model> [recheck=<trigger>] -->`). On model upgrades, `audit-gen --target-model <model>` automatically ranks cross-generation `compensating` rules in `ablation_candidates` while protecting `invariant` clauses. Always run positive and adversarial probes before deletion; retiring a protected anchor requires counterexample review, explicit authorization, and `--allow-anchor-retirement`.
+5. **Trace-driven regression mining (`mine-traces`) & global catalog audit (`catalog-audit`):** Before calling a Skill `[BLIND]`, run `mine-traces` to extract `advisory_draft` regressions from git `fix` commits and `docs/solutions/`. For multi-skill repos, run `catalog-audit` to measure total Discovery Layer token budget, inspect the `N x N` routing confusion matrix, and consolidate cross-skill boilerplate.
+
+## 5. Quality Dimensions (Non-Compensatory)
+
+Check only dimensions relevant to the target Skill and cite concrete evidence for each finding. Never collapse these into a composite score that hides a critical authorization, security, or correctness defect:
+
+1. Behavior completes the real task and an adjacent valid case.
+2. Discovery triggers neither misroute nor omit supported cases (no unguarded sibling collisions).
+3. Required business, failure, and boundary cases are represented.
+4. Entry, references, scripts, contracts, tests, and multi-host runtime projections agree.
+5. Guidance preserves strong-model judgment and removes generic repetition.
+6. Context loads at the narrowest useful point without inducing extra retry loops.
+7. Authorization, privacy, evidence, mutation, and handoff claims stay strictly within their proof (`hard gate` vs `loud convention`).
+8. Deterministic facts belong to scripts/schemas/tests; semantic adequacy stays with the model or owner.
+9. Both a close positive and an adversarial negative case distinguish the proposed behavior.
+
+## 6. Goal Selection and `no-change` Closeout
+
+- **`slimming`:** Preserves verified behavior and lowers declared hot/runtime context; enforces the hot ratchet.
+- **`quality_repair`:** Fixes a reproduced defect; allows minimal documented growth without the hot ratchet.
+- **`combined`:** Enforces the hot ratchet and reports quality and cost independently.
+
+Close a `no-change` audit only when the real task, consumer, authorized scope, full file disposition ledger, at least one positive and one negative case, and residual `[BLIND]` gaps are explicitly recorded.
+
+## 7. Tiered Decision Packet Template
+
+Present every `mode:plan` and `mode:apply` closeout using four separate evidence layers (mark unrun layers `not_run` or `unmeasured`):
+
+- **Structure (`Structure`):** `optimization_goal`, `activation_index` (tokens, trigger clarity, collisions), `hot_followed` / `total` deltas, `tier_changes`, and multi-host projection check result.
+- **Behavior & Oracle (`Behavior & Oracle`):** Protection probes (`--cmd`), red-to-green defect probes (`--defect-cmd` -> `defect_fixes_verified`), `verdict`, and any ruler or anchor exceptions.
+- **Cost & Reviewability (`Cost & Reviewability`):** Runtime `context_efficiency` (`input_tokens`, `output_tokens`, `reasoning_tokens`, `cached_input_tokens`, `turns`, `cost_usd`, `--aa-receipt` noise status) and review diff footprint.
+- **Field Outcome & Decision (`Field Outcome`):** Live-model/real-task evidence (if run), every `degraded` code, residual `[BLIND]` risks, and explicit recommendation (`adopt` | `no-change` | `keep_open`).

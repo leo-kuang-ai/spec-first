@@ -156,8 +156,8 @@ describe('spec-runtime-setup registry v11', () => {
         id: 'codegraph',
         ecosystem: 'npm',
         package: '@colbymchenry/codegraph',
-        version: '1.6.4',
-        integrity: 'sha512-Vn4rKe3wTDi8jV3Ni3nUtCX17X3y+hv5rBGkOrO1dtE9ICj3eByVbHM/A9CmR68Cjl8QiGRoOhn7phnS1hyjZg==',
+        version: '1.6.7',
+        integrity: 'sha512-A3k8VPDF8T5bpVHuLVzpWvBgl3Hh4avvWlFYo6jY7CAEZ7Qcx1fFVvN/aFkPAEIRpFlkr7fs0v3R6yHRx0bNgw==',
         source: 'npmjs',
         command: 'codegraph',
       },
@@ -165,7 +165,7 @@ describe('spec-runtime-setup registry v11', () => {
         id: 'graphify',
         ecosystem: 'pypi',
         package: 'graphifyy',
-        version: '0.9.118',
+        version: '0.9.130',
         command: 'graphify',
         python: {
           requires: '>=3.11.5,<3.15',
@@ -176,8 +176,8 @@ describe('spec-runtime-setup registry v11', () => {
           plain_pip_allowed: false,
         },
         distribution: {
-          wheel_url: 'https://files.pythonhosted.org/packages/1b/06/b3946a2f190bd175ca87afff1e6f26698814dc83ea92459b863f676aef99/graphifyy-0.9.118-py3-none-any.whl',
-          sha256: 'f572453c275e82dcc052f6cf7fa79c0a5a14eaefab08ac9112e31edf7b9d75aa',
+          wheel_url: 'https://files.pythonhosted.org/packages/d7/56/2979769b605ad1d066f8495e496cb645573b8e1c414add2446766f63e2f3/graphifyy-0.9.130-py3-none-any.whl',
+          sha256: '2c591e202f0b90f5f48cd29243ecbd064673795af09d38e911c3747d38b24846',
           index_url: 'https://pypi.org/simple',
         },
         hook_normalization_contract: 'graphify-python-hook-normalization.v1',
@@ -259,12 +259,12 @@ describe('spec-runtime-setup registry v11', () => {
     });
     expect(byId(zcode.tools)['sequential-thinking'].host_config).toMatchObject({
       command: 'npx',
-      args: ['-y', '@modelcontextprotocol/server-sequential-thinking@2.2.0'],
+      args: ['-y', '@modelcontextprotocol/server-sequential-thinking@2.2.1'],
       json_container_path: ['mcp', 'servers'],
     });
     expect(byId(zcode.tools).context7.host_config).toMatchObject({
       command: 'npx',
-      args: ['-y', '@upstash/context7-mcp@4.7.3'],
+      args: ['-y', '@upstash/context7-mcp@4.9.13'],
     });
     expect(byId(zcode.tools).codegraph.host_config).toMatchObject({
       command: 'codegraph',
@@ -367,7 +367,7 @@ describe('spec-runtime-setup registry v11', () => {
     });
     expect(context7.host_config).toMatchObject({
       command: 'npx',
-      args: ['-y', '@upstash/context7-mcp@4.7.3'],
+      args: ['-y', '@upstash/context7-mcp@4.9.13'],
       json_container_path: ['mcp'],
       server_representation: 'opencode-local',
       permission_policy: { kind: 'opencode-governed-assets-v1' },

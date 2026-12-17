@@ -2,15 +2,67 @@
 
 const DEFAULT_PARETO_TOLERANCE_PCT = 5;
 const OVER_PRUNE_TURNS_PCT = 20;
+const NUMERIC_METRIC_KEYS = [
+  'input_tokens',
+  'turns',
+  'output_tokens',
+  'reasoning_tokens',
+  'cached_input_tokens',
+  'cost_usd',
+  'tool_calls',
+  'uplift_score',
+];
 
+const finiteNonNeg = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 const meanOf = (arr) => { const n = arr.filter((v) => typeof v === 'number' && Number.isFinite(v)); return n.length ? n.reduce((a, b) => a + b, 0) / n.length : null; };
 const avgOf = (arr) => { const mean = meanOf(arr); return mean === null ? null : Number(mean.toFixed(2)); };
 const rawDeltaPct = (a, b) => (a === null || b === null || a === 0 ? null : ((b - a) * 100) / a);
 const roundPct = (value) => (value === null ? null : Number(value.toFixed(2)));
 const deltaPct = (a, b) => roundPct(rawDeltaPct(a, b));
 
+function sanitizeMetrics(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const out = {};
+  let hasAny = false;
+  for (const key of NUMERIC_METRIC_KEYS) {
+    if (raw[key] === undefined || raw[key] === null) continue;
+    if (key === 'uplift_score') {
+      if (typeof raw[key] !== 'number' || !Number.isFinite(raw[key])) return null;
+      out[key] = raw[key];
+      hasAny = true;
+    } else {
+      if (!finiteNonNeg(raw[key])) return null;
+      out[key] = raw[key];
+      hasAny = true;
+    }
+  }
+  if (typeof raw.skill_up_case_ids_sha256 === 'string' && raw.skill_up_case_ids_sha256) {
+    out.skill_up_case_ids_sha256 = raw.skill_up_case_ids_sha256;
+  }
+  if (typeof raw.skill_up_case_count === 'number' && Number.isInteger(raw.skill_up_case_count) && raw.skill_up_case_count >= 0) {
+    out.skill_up_case_count = raw.skill_up_case_count;
+  }
+  return hasAny ? out : null;
+}
+
+function statsOf(values) {
+  const nums = values.filter((v) => typeof v === 'number' && Number.isFinite(v)).sort((a, b) => a - b);
+  if (nums.length === 0) return null;
+  const mean = nums.reduce((a, b) => a + b, 0) / nums.length;
+  const mid = Math.floor(nums.length / 2);
+  const median = nums.length % 2 === 1 ? nums[mid] : (nums[mid - 1] + nums[mid]) / 2;
+  const variance = nums.reduce((acc, v) => acc + ((v - mean) ** 2), 0) / nums.length;
+  return {
+    n: nums.length,
+    min: Number(nums[0].toFixed(4)),
+    median: Number(median.toFixed(4)),
+    max: Number(nums[nums.length - 1].toFixed(4)),
+    std: Number(Math.sqrt(variance).toFixed(4)),
+  };
+}
+
 function metricMean(arm, name) {
-  if (!Array.isArray(arm.runs)) return arm[`avg_${name}`];
+  if (!Array.isArray(arm.runs)) return arm[`avg_${name}`] ?? null;
   return meanOf(arm.runs.map((run) => run && run.metrics && run.metrics[name]));
 }
 
@@ -27,12 +79,24 @@ function metricCoverageMismatch(baseline, candidate, name) {
   if (metricSampleCount(candidate, name) < count) return true;
   if (!Array.isArray(baseline.runs) || !Array.isArray(candidate.runs)) return false;
 
-  // 只比较实际参与该均值的用例。自定义探针与旧收据没有逐题摘要，沿用原有样本数检查。
-  function caseDigest(run) {
-    const metrics = run?.metrics;
-    return Number.isFinite(metrics?.[name]) ? metrics.skill_up_case_ids_sha256 : undefined;
+  // 只比较实际参与该均值的有效样本用例集，不因候选覆盖率高于基线（不同下标有值）而误杀。
+  const baseDigests = new Set(
+    baseline.runs
+      .filter((run) => Number.isFinite(run?.metrics?.[name]))
+      .map((run) => run?.metrics?.skill_up_case_ids_sha256),
+  );
+  const candDigests = new Set(
+    candidate.runs
+      .filter((run) => Number.isFinite(run?.metrics?.[name]))
+      .map((run) => run?.metrics?.skill_up_case_ids_sha256),
+  );
+  for (const d of candDigests) {
+    if (!baseDigests.has(d)) return true;
   }
-  return baseline.runs.some((run, i) => caseDigest(run) !== caseDigest(candidate.runs[i]));
+  for (const d of baseDigests) {
+    if (!candDigests.has(d)) return true;
+  }
+  return false;
 }
 
 function parseLabeledCmd(raw, idx) {
@@ -57,7 +121,34 @@ function summarizeProbe(runs, k, passThreshold) {
   };
 }
 
-function evaluateProbePair(armA, armB, { strictPareto = false, rulerIntegrity = 'heuristic_no_registered_edits', paretoTolerancePct = DEFAULT_PARETO_TOLERANCE_PCT, allowPassRegression = false } = {}) {
+function extractNoiseFloor(aaReceipt) {
+  if (!aaReceipt || !Array.isArray(aaReceipt.matrix)) return null;
+  let maxTokens = 0;
+  let maxTurns = 0;
+  let found = false;
+  for (const row of aaReceipt.matrix) {
+    const p = row && row.pareto;
+    if (!p) continue;
+    if (typeof p.input_tokens_delta_pct === 'number' && Number.isFinite(p.input_tokens_delta_pct)) {
+      maxTokens = Math.max(maxTokens, Math.abs(p.input_tokens_delta_pct));
+      found = true;
+    }
+    if (typeof p.turns_delta_pct === 'number' && Number.isFinite(p.turns_delta_pct)) {
+      maxTurns = Math.max(maxTurns, Math.abs(p.turns_delta_pct));
+      found = true;
+    }
+  }
+  return found ? { input_tokens_pct: Number(maxTokens.toFixed(2)), turns_pct: Number(maxTurns.toFixed(2)) } : null;
+}
+
+function evaluateProbePair(armA, armB, {
+  strictPareto = false,
+  rulerIntegrity = 'heuristic_no_registered_edits',
+  paretoTolerancePct = DEFAULT_PARETO_TOLERANCE_PCT,
+  allowPassRegression = false,
+  expect = 'preserve',
+  noiseFloor = null,
+} = {}) {
   const inputTokensMissingOnCand = metricCoverageMismatch(armA, armB, 'input_tokens');
   const turnsMissingOnCand = metricCoverageMismatch(armA, armB, 'turns');
   const metricsDroppedOnCand = inputTokensMissingOnCand || turnsMissingOnCand;
@@ -66,8 +157,21 @@ function evaluateProbePair(armA, armB, { strictPareto = false, rulerIntegrity = 
   const candidateTurns = metricMean(armB, 'turns');
   const baselineTokens = metricMean(armA, 'input_tokens');
   const candidateTokens = metricMean(armB, 'input_tokens');
+  const baselineOutput = metricMean(armA, 'output_tokens');
+  const candidateOutput = metricMean(armB, 'output_tokens');
+  const baselineReasoning = metricMean(armA, 'reasoning_tokens');
+  const candidateReasoning = metricMean(armB, 'reasoning_tokens');
+  const baselineCached = metricMean(armA, 'cached_input_tokens');
+  const candidateCached = metricMean(armB, 'cached_input_tokens');
+  const baselineCost = metricMean(armA, 'cost_usd');
+  const candidateCost = metricMean(armB, 'cost_usd');
+
   const rawTurnsDelta = turnsMissingOnCand ? null : rawDeltaPct(baselineTurns, candidateTurns);
   const rawTokensDelta = inputTokensMissingOnCand ? null : rawDeltaPct(baselineTokens, candidateTokens);
+  const rawOutputDelta = rawDeltaPct(baselineOutput, candidateOutput);
+  const rawReasoningDelta = rawDeltaPct(baselineReasoning, candidateReasoning);
+  const rawCostDelta = rawDeltaPct(baselineCost, candidateCost);
+
   const turnsDelta = roundPct(rawTurnsDelta);
   const tokensDelta = roundPct(rawTokensDelta);
   const turnsZeroRegressed = !turnsMissingOnCand && baselineTurns === 0 && candidateTurns !== null && candidateTurns > 0;
@@ -77,39 +181,79 @@ function evaluateProbePair(armA, armB, { strictPareto = false, rulerIntegrity = 
   const turnsOverPruned = (rawTurnsDelta !== null && rawTurnsDelta > OVER_PRUNE_TURNS_PCT) || turnsZeroRegressed;
   const tokensRegressed = (rawTokensDelta !== null && rawTokensDelta > paretoTolerancePct) || tokensZeroRegressed;
   const tokensImproved = rawTokensDelta !== null && rawTokensDelta < -paretoTolerancePct;
+  const costRegressed = (rawCostDelta !== null && rawCostDelta > paretoTolerancePct)
+    || (baselineCost === 0 && candidateCost !== null && candidateCost > 0);
+  const outputRegressed = rawOutputDelta !== null && rawOutputDelta > paretoTolerancePct * 2;
+  const reasoningRegressed = rawReasoningDelta !== null && rawReasoningDelta > paretoTolerancePct * 2;
+
+  const insideNoiseBand = Boolean(
+    noiseFloor
+    && (rawTokensDelta === null || Math.abs(rawTokensDelta) <= noiseFloor.input_tokens_pct)
+    && (rawTurnsDelta === null || Math.abs(rawTurnsDelta) <= noiseFloor.turns_pct),
+  );
 
   let contextEfficiency = 'unmeasured';
-  const hasMeasuredMetric = rawTokensDelta !== null || rawTurnsDelta !== null
+  const hasMeasuredMetric = rawTokensDelta !== null || rawTurnsDelta !== null || rawCostDelta !== null
     || tokensZeroRegressed || turnsZeroRegressed
     || tokensZeroUnchanged || turnsZeroUnchanged;
   if (!metricsDroppedOnCand && hasMeasuredMetric) {
-    if (turnsOverPruned || tokensRegressed) contextEfficiency = 'regressed';
-    else if (tokensImproved || (rawTurnsDelta !== null && rawTurnsDelta < -paretoTolerancePct)) contextEfficiency = 'improved';
+    if (turnsOverPruned || tokensRegressed || costRegressed) contextEfficiency = 'regressed';
+    else if (noiseFloor && insideNoiseBand && (tokensImproved || (rawTurnsDelta !== null && rawTurnsDelta < -paretoTolerancePct))) contextEfficiency = 'within_noise';
+    else if ((tokensImproved || (rawTurnsDelta !== null && rawTurnsDelta < -paretoTolerancePct)) && (outputRegressed || reasoningRegressed)) contextEfficiency = 'mixed';
+    else if (tokensImproved || (rawTurnsDelta !== null && rawTurnsDelta < -paretoTolerancePct) || (rawCostDelta !== null && rawCostDelta < -paretoTolerancePct)) contextEfficiency = 'improved';
     else contextEfficiency = 'unchanged';
   }
 
   let verdict = 'verified_equivalent';
-  if (!armA.pass_k) verdict = 'baseline_invalid';
-  else if (!armB.pass_k || (!allowPassRegression && armB.pass_count < armA.pass_count)) verdict = 'regressed';
-  else if (strictPareto && metricsDroppedOnCand) verdict = 'metrics_missing_on_candidate';
-  else if (strictPareto && turnsOverPruned) verdict = 'over_pruned';
-  else if (strictPareto && tokensRegressed) verdict = 'efficiency_regressed';
-  else if (rulerIntegrity === 'modified_by_candidate') verdict = 'passed_with_modified_ruler';
-  else if (allowPassRegression && armB.pass_count < armA.pass_count) verdict = 'passed_with_pass_regression';
+  let functionalPassed = Boolean(armA.pass_k && armB.pass_k);
+  if (expect === 'fix') {
+    functionalPassed = Boolean(!armA.pass_k && armB.pass_k);
+    if (armA.pass_k) verdict = 'defect_not_reproduced';
+    else if (!armB.pass_k) verdict = 'defect_unfixed';
+    else if (strictPareto && metricsDroppedOnCand) verdict = 'metrics_missing_on_candidate';
+    else if (strictPareto && turnsOverPruned) verdict = 'over_pruned';
+    else if (strictPareto && (tokensRegressed || costRegressed)) verdict = 'efficiency_regressed';
+    else if (rulerIntegrity === 'modified_by_candidate') verdict = 'passed_with_modified_ruler';
+    else verdict = 'defect_fixed';
+  } else {
+    if (!armA.pass_k) verdict = 'baseline_invalid';
+    else if (!armB.pass_k || (!allowPassRegression && armB.pass_count < armA.pass_count)) verdict = 'regressed';
+    else if (strictPareto && metricsDroppedOnCand) verdict = 'metrics_missing_on_candidate';
+    else if (strictPareto && turnsOverPruned) verdict = 'over_pruned';
+    else if (strictPareto && (tokensRegressed || costRegressed)) verdict = 'efficiency_regressed';
+    else if (rulerIntegrity === 'modified_by_candidate') verdict = 'passed_with_modified_ruler';
+    else if (allowPassRegression && armB.pass_count < armA.pass_count) verdict = 'passed_with_pass_regression';
+  }
+
+  const pareto = {
+    input_tokens_delta_pct: tokensDelta,
+    turns_delta_pct: turnsDelta,
+    elapsed_ms_delta_pct: deltaPct(armA.avg_elapsed_ms, armB.avg_elapsed_ms),
+    uplift_delta: armA.avg_uplift_score !== null && armB.avg_uplift_score !== null ? Number((armB.avg_uplift_score - armA.avg_uplift_score).toFixed(2)) : null,
+    over_pruned_warning: turnsOverPruned,
+    tokens_regressed_warning: tokensRegressed,
+  };
+  if (rawOutputDelta !== null) pareto.output_tokens_delta_pct = roundPct(rawOutputDelta);
+  if (rawReasoningDelta !== null) pareto.reasoning_tokens_delta_pct = roundPct(rawReasoningDelta);
+  if (baselineCached !== null || candidateCached !== null) pareto.cached_input_tokens_delta_pct = deltaPct(baselineCached, candidateCached);
+  if (rawCostDelta !== null || costRegressed) {
+    pareto.cost_usd_delta_pct = roundPct(rawCostDelta);
+    pareto.cost_regressed_warning = costRegressed;
+  }
+  if (noiseFloor) pareto.aa_noise_floor = noiseFloor;
+  if (Array.isArray(armA.runs) && Array.isArray(armB.runs)) {
+    const aTokStats = statsOf(armA.runs.map((r) => r?.metrics?.input_tokens));
+    const bTokStats = statsOf(armB.runs.map((r) => r?.metrics?.input_tokens));
+    if (aTokStats || bTokStats) pareto.input_tokens_stats = { arm_a: aTokStats, arm_b: bTokStats };
+  }
 
   return {
     verdict,
-    functional_passed: Boolean(armA.pass_k && armB.pass_k),
-    equivalent: verdict === 'verified_equivalent',
+    expect,
+    functional_passed: functionalPassed,
+    equivalent: verdict === 'verified_equivalent' || verdict === 'defect_fixed',
     context_efficiency: contextEfficiency,
-    pareto: {
-      input_tokens_delta_pct: tokensDelta,
-      turns_delta_pct: turnsDelta,
-      elapsed_ms_delta_pct: deltaPct(armA.avg_elapsed_ms, armB.avg_elapsed_ms),
-      uplift_delta: armA.avg_uplift_score !== null && armB.avg_uplift_score !== null ? Number((armB.avg_uplift_score - armA.avg_uplift_score).toFixed(2)) : null,
-      over_pruned_warning: turnsOverPruned,
-      tokens_regressed_warning: tokensRegressed,
-    },
+    pareto,
   };
 }
 
@@ -118,6 +262,8 @@ function benchTopVerdict(matrix, { aaControl = false, rulerCheckConfirmed = fals
   const has = (verdict) => matrix.some((m) => m.verdict === verdict);
   if (has('baseline_invalid')) return 'baseline_invalid';
   if (aaControl) return 'aa_control';
+  if (has('defect_not_reproduced')) return 'defect_not_reproduced';
+  if (has('defect_unfixed')) return 'defect_unfixed';
   if (has('regressed')) return 'regressed';
   if (has('metrics_missing_on_candidate')) return 'metrics_missing_on_candidate';
   if (has('over_pruned')) return 'over_pruned';
@@ -147,6 +293,11 @@ function recountArm(raw, { k, passThreshold }) {
     if (!run || typeof run !== 'object' || typeof run.passed !== 'boolean') return true;
     if (run.exit_code !== null && !Number.isInteger(run.exit_code)) return true;
     if (run.spawn_error !== null && typeof run.spawn_error !== 'string') return true;
+    if (run.metrics && typeof run.metrics === 'object') {
+      for (const mk of ['input_tokens', 'turns', 'output_tokens', 'reasoning_tokens', 'cached_input_tokens', 'cost_usd', 'tool_calls']) {
+        if (run.metrics[mk] !== undefined && run.metrics[mk] !== null && !finiteNonNeg(run.metrics[mk])) return true;
+      }
+    }
     return run.passed !== (run.exit_code === 0 && run.spawn_error === null);
   })) return null;
   const fresh = summarizeProbe(raw.runs, k, passThreshold);
@@ -171,43 +322,50 @@ function rowLabelProblem(rows, cmds, at) {
 function benchVerdictFromReceipt(recDoc, { rulerRewritten = false } = {}) {
   const receipt = recDoc.verified_receipt;
   const matrix = Array.isArray(recDoc.matrix) ? recDoc.matrix : null;
-  const none = (problem) => ({ problem, verdict: null, third: [] });
+  const none = (problem) => ({ problem, verdict: null, third: [], defectFixesVerified: 0 });
   if (!receipt || typeof receipt !== 'object' || !matrix || matrix.length === 0) return none('the bench receipt has no per-arm results to recompute the verdict from');
   const shape = probeRunShape(receipt);
   if (!shape) return none('the bench receipt does not record its k or pass_threshold');
-  const labelProblem = rowLabelProblem(matrix, receipt.cmds, 'result');
+  const allCmds = [...(Array.isArray(receipt.cmds) ? receipt.cmds : []), ...(Array.isArray(receipt.defect_cmds) ? receipt.defect_cmds : [])];
+  const labelProblem = rowLabelProblem(matrix, allCmds, 'result');
   if (labelProblem) return none(labelProblem);
   if (typeof recDoc.strict_pareto !== 'boolean'
     || !Number.isFinite(recDoc.pareto_tolerance_pct)
     || recDoc.pareto_tolerance_pct < 0) {
     return none('the bench receipt does not record a valid strict Pareto setting and non-negative tolerance');
   }
-  // 改写标尺以封存自己比出的两臂哈希为准；补丁原样带上的标尺让 bench 记下了 modified_by_candidate，也照它算
-  const options = {
+  const baseOptions = {
     strictPareto: recDoc.strict_pareto,
     rulerIntegrity: rulerRewritten || recDoc.ruler_integrity === 'modified_by_candidate' ? 'modified_by_candidate' : 'heuristic_no_registered_edits',
     paretoTolerancePct: recDoc.pareto_tolerance_pct,
     allowPassRegression: receipt.allow_pass_regression === true,
+    noiseFloor: receipt.aa_noise_floor || null,
   };
+  const preserveCount = Array.isArray(receipt.cmds) ? receipt.cmds.length : 0;
   const rows = [];
   const third = [];
   let passRegression = false;
-  for (const m of matrix) {
+  let defectFixesVerified = 0;
+  for (const [idx, m] of matrix.entries()) {
     const a = recountArm(m.arm_a_baseline, shape);
     const b = recountArm(m.arm_b_candidate, shape);
     const c = m.arm_c_baseline_rulers ? recountArm(m.arm_c_baseline_rulers, shape) : null;
     if (!a || !b || (m.arm_c_baseline_rulers && !c)) return none(`the per-run records of probe "${m.label}" do not add up to its recorded summary, k or pass_threshold`);
-    // 同一臂各次运行读到不同输入的记录，bench 当时不会出收据
-    if (a.inputs_changed || b.inputs_changed || (c && c.inputs_changed)) return { problem: '', verdict: 'inputs_changed_during_run', third: [] };
-    rows.push(evaluateProbePair(a, b, options));
-    if (b.pass_count < a.pass_count) passRegression = true;
-    third.push(c ? thirdArmResult(m.label, evaluateProbePair(a, c).verdict, a, c) : null);
+    if (a.inputs_changed || b.inputs_changed || (c && c.inputs_changed)) return { problem: '', verdict: 'inputs_changed_during_run', third: [], defectFixesVerified: 0 };
+    const expect = idx >= preserveCount ? 'fix' : 'preserve';
+    if (m.expect && m.expect !== expect) return none(`probe "${m.label}" records expect="${m.expect}" but command slot expects "${expect}"`);
+    const ev = evaluateProbePair(a, b, { ...baseOptions, expect });
+    rows.push(ev);
+    if (expect === 'fix' && ev.verdict === 'defect_fixed') defectFixesVerified += 1;
+    if (expect === 'preserve' && b.pass_count < a.pass_count) passRegression = true;
+    third.push(c ? thirdArmResult(m.label, evaluateProbePair(a, c, { expect }).verdict, a, c) : null);
   }
   return {
     problem: '',
-    verdict: benchTopVerdict(rows, { aaControl: receipt.aa_control === true, rulerCheckConfirmed: third.some((r) => r && r.verdict !== 'verified_equivalent') }),
+    verdict: benchTopVerdict(rows, { aaControl: receipt.aa_control === true, rulerCheckConfirmed: third.some((r) => r && !['verified_equivalent', 'defect_fixed'].includes(r.verdict)) }),
     passRegression,
     third,
+    defectFixesVerified,
   };
 }
 
@@ -216,10 +374,13 @@ module.exports = {
   benchTopVerdict,
   benchVerdictFromReceipt,
   evaluateProbePair,
+  extractNoiseFloor,
   parseLabeledCmd,
   probeRunShape,
   recountArm,
   rowLabelProblem,
+  sanitizeMetrics,
+  statsOf,
   summarizeProbe,
   thirdArmResult,
 };
