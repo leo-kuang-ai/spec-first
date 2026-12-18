@@ -401,6 +401,159 @@ function checkGit() {
   };
 }
 
+// 技能自带脚本依赖的可选运行时。spec-code-review、spec-compound、spec-compound-refresh、spec-sweep、
+// spec-riffrec-feedback-analysis 的 Python 脚本统一经 skills/<name>/scripts/run-python.sh 启动，
+// 所以同时需要 bash 和 Python >= 3.10。缺失时这些 skill 走各自的降级路径，因此只报 WARNING。
+// 候选顺序与最低版本必须和 run-python.sh 是同一份规则，由 doctor-skill-script-runtime 测试对账。
+const SKILL_SCRIPT_PYTHON_CANDIDATES = [['python3'], ['python'], ['py', '-3']];
+const SKILL_SCRIPT_PYTHON_MIN_VERSION = [3, 10];
+
+// doctor 的命令行探测统一从这里发出。Windows 上 Node >= 20.12 拒绝以 shell:false 直接 spawn .cmd shim，
+// 所以经 cmd.exe 执行，命令行由空格拼接而成：args 只能是固定的字面量，不接收外部输入。
+// 只有这些探测命令走 cmd.exe，不为它们放宽通用进程 runner。
+function doctorProbeIsWindows(options = {}) {
+  return options.platform === 'win32'
+    || (options.platform === undefined && process.platform === 'win32');
+}
+
+function runDoctorProbe(args, options = {}) {
+  const runner = options.runner || spawnSyncWithTimeout;
+  if (!doctorProbeIsWindows(options)) {
+    return runner(args[0], args.slice(1), { encoding: 'utf8' });
+  }
+  return runner(
+    options.comSpec || process.env.ComSpec || 'cmd.exe',
+    ['/d', '/s', '/c', args.join(' ')],
+    { encoding: 'utf8' },
+  );
+}
+
+// 探测结局：ok | timeout | not_found | failed。cmd.exe 找不到命令时退出码是 9009，
+// 进程本身存在，所以不能只看 ENOENT。
+function classifySkillScriptProbe(result) {
+  if (isCommandTimeout(result)) return 'timeout';
+  if (result.status === 0 && !result.error && !result.signal) return 'ok';
+  if (result.status === 9009 || (result.error && result.error.code === 'ENOENT')) return 'not_found';
+  return 'failed';
+}
+
+function parsePythonVersion(output) {
+  const match = String(output || '').match(/^Python (\d+)\.(\d+)(?:\.(\d+))?/m);
+  return match ? [Number(match[1]), Number(match[2]), Number(match[3] || 0)] : null;
+}
+
+function compareVersionParts(left, right) {
+  const length = Math.max(left.length, right.length);
+  for (let index = 0; index < length; index += 1) {
+    const difference = (left[index] || 0) - (right[index] || 0);
+    if (difference !== 0) return difference;
+  }
+  return 0;
+}
+
+function checkSkillScriptBash(options = {}) {
+  const result = runDoctorProbe(['bash', '--version'], options);
+  const state = classifySkillScriptProbe(result);
+  const banner = String(result.stdout || '')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find(Boolean);
+  const isBashBanner = state === 'ok' && banner && /bash, version \d+\.\d+/.test(banner);
+  // 只认 bash 自己的版本横幅，并且 Windows 上横幅的目标三元组不能是 Linux：那是 WSL 启动器
+  // 转发出来的发行版 bash，技能脚本传给它的是 Windows 路径，它打不开。Git Bash 的三元组是 msys。
+  const isWslLauncher = Boolean(isBashBanner) && doctorProbeIsWindows(options) && /-linux-(?:gnu|musl)\b/.test(banner);
+  if (isBashBanner && !isWslLauncher) {
+    return {
+      level: 'PASS',
+      name: 'Skill script bash',
+      message: banner,
+      detectedVersion: extractDetectedVersion(banner),
+      skill_script_runtime_layer: true,
+    };
+  }
+  if (isWslLauncher) {
+    return {
+      level: 'WARNING',
+      name: 'Skill script bash',
+      message: `WSL launcher, not a bash for Windows paths: ${banner}`,
+      reasonCode: 'skill_script_bash_wsl_launcher',
+      disposition: 'optional',
+      fixSafety: 'safe',
+      fix: 'Put Git Bash (from Git for Windows) ahead of the WSL launcher on PATH, or accept the degraded path of skills that bundle bash scripts.',
+      skill_script_runtime_layer: true,
+    };
+  }
+  const [message, reasonCode] = state === 'timeout'
+    ? ['version check timed out', 'skill_script_bash_version_check_timeout']
+    : state === 'not_found'
+      ? ['not found on PATH', 'skill_script_bash_not_found']
+      : ['could not verify version', 'skill_script_bash_version_check_failed'];
+  return {
+    level: 'WARNING',
+    name: 'Skill script bash',
+    message,
+    reasonCode,
+    disposition: 'optional',
+    fixSafety: 'safe',
+    fix: 'Install bash on PATH (Git for Windows ships Git Bash), or accept the degraded path of skills that bundle bash scripts.',
+    skill_script_runtime_layer: true,
+  };
+}
+
+function checkSkillScriptPython(options = {}) {
+  const minimum = SKILL_SCRIPT_PYTHON_MIN_VERSION;
+  let newestBelowMinimum = null;
+  let timedOut = false;
+  let unverified = false;
+
+  for (const candidate of SKILL_SCRIPT_PYTHON_CANDIDATES) {
+    const result = runDoctorProbe([...candidate, '--version'], options);
+    const state = classifySkillScriptProbe(result);
+    if (state === 'timeout') {
+      timedOut = true;
+      continue;
+    }
+    if (state !== 'ok') continue;
+    const version = parsePythonVersion(result.stdout) || parsePythonVersion(result.stderr);
+    if (!version) {
+      unverified = true;
+      continue;
+    }
+    if (compareVersionParts(version, minimum) >= 0) {
+      const detectedVersion = version.join('.');
+      return {
+        level: 'PASS',
+        name: 'Skill script Python',
+        message: `${candidate.join(' ')} (${detectedVersion})`,
+        detectedVersion,
+        skill_script_runtime_layer: true,
+      };
+    }
+    if (!newestBelowMinimum || compareVersionParts(version, newestBelowMinimum) > 0) {
+      newestBelowMinimum = version;
+    }
+  }
+
+  const tried = SKILL_SCRIPT_PYTHON_CANDIDATES.map((candidate) => candidate.join(' ')).join(', ');
+  const [message, reasonCode] = newestBelowMinimum
+    ? [`found ${newestBelowMinimum.join('.')}, needs >= ${minimum.join('.')}`, 'skill_script_python_unavailable']
+    : timedOut
+      ? ['version check timed out', 'skill_script_python_version_check_timeout']
+      : unverified
+        ? ['could not verify version', 'skill_script_python_version_check_failed']
+        : [`not found on PATH (tried ${tried})`, 'skill_script_python_unavailable'];
+  return {
+    level: 'WARNING',
+    name: 'Skill script Python',
+    message,
+    reasonCode,
+    disposition: 'optional',
+    fixSafety: 'safe',
+    fix: `Install Python ${minimum.join('.')} or newer on PATH (python3, python, or py -3), or accept the degraded path of skills that bundle Python scripts.`,
+    skill_script_runtime_layer: true,
+  };
+}
+
 // doctor 探测的宿主 CLI 命令名（探测命令与宿主 id 不同名时才登记）；
 // 显示名一律从 registry 派生，避免第二份硬编码名单漂移。
 const PLATFORM_CLI_PROBE_COMMANDS = {
@@ -416,14 +569,7 @@ function checkPlatformCli(platform, options = {}) {
   const displayName = PLATFORM_CLI_DISPLAY_NAME_OVERRIDES[platform]
     || getPlatformDisplayName(platform);
   // Note: Codex CLI may not be available yet - this is expected during MVP phase
-  const runner = options.runner || spawnSyncWithTimeout;
-  const isWindows = options.platform === 'win32' || (options.platform === undefined && process.platform === 'win32');
-  // Node >=20.12 rejects direct `.cmd` spawning with shell:false. Host CLIs are
-  // fixed bare commands here, so use the Windows command interpreter only for
-  // this version probe rather than weakening the generic process runner.
-  const result = isWindows
-    ? runner(options.comSpec || process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `${command} --version`], { encoding: 'utf8' })
-    : runner(command, ['--version'], { encoding: 'utf8' });
+  const result = runDoctorProbe([command, '--version'], options);
   if (result.status === 0 && !result.error && !result.signal) {
     const output = String(result.stdout || '').trim() || String(result.stderr || '').trim();
     return {
@@ -741,6 +887,8 @@ function buildDoctorCommonChecks(projectRoot, options = {}) {
     checkGit(),
     checkPluginManifest(),
     checkGlobalDeveloper(projectRoot),
+    checkSkillScriptBash(),
+    checkSkillScriptPython(),
   ];
   const workspaceReadiness = options.workspaceReadiness || buildWorkspaceReadinessView({
     projectRoot,
@@ -1115,9 +1263,11 @@ function buildDoctorReport({ projectRoot, platforms, selectionMode = 'auto' }) {
     ];
   }
 
-  // Workspace readiness 是独立 advisory view。缺失 child projection 不能改写
-  // package/Node/Git installation health aggregate。
-  const installHealth = summarizeChecks(commonChecks.filter((check) => !check.workspace_readiness_layer));
+  // Workspace readiness 与技能脚本运行时是独立的 advisory view。缺失 child projection 或可选运行时
+  // 不能改写 package/Node/Git installation health aggregate。
+  const installHealth = summarizeChecks(commonChecks.filter((check) => (
+    !check.workspace_readiness_layer && !check.skill_script_runtime_layer
+  )));
   const runtimeAssetHealth = platforms.length === 0
     ? 'not_applicable'
     : summarizeChecks(Object.values(runtimeChecksByPlatform).flat());
@@ -1792,6 +1942,10 @@ module.exports = {
   checkPlatformCli,
   checkNodeVersion,
   checkGit,
+  SKILL_SCRIPT_PYTHON_CANDIDATES,
+  SKILL_SCRIPT_PYTHON_MIN_VERSION,
+  checkSkillScriptBash,
+  checkSkillScriptPython,
   parseDoctorArgs,
   readWorkflowVerificationEvidence,
 };
