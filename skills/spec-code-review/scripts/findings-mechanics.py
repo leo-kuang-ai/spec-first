@@ -540,6 +540,11 @@ def finalize(payload: dict) -> dict:
 
 def main() -> int:
     try:
+        # stdin 是 shell 管道递进来的 UTF-8 JSON。不固定编码时，Windows 原生 PowerShell 下 Python 会按系统
+        # 代码页解码：含中文的主张要么解码失败，要么 claim 哈希悄悄变化。坏字节直接失败，不做替换。
+        # utf-8-sig 只比 utf-8 多忽略流开头的一个 BOM：PowerShell 的 $OutputEncoding = [System.Text.Encoding]::UTF8
+        # 会在管道开头带上它，而它不是数据。
+        sys.stdin.reconfigure(encoding="utf-8-sig", errors="strict")
         payload = json.load(sys.stdin)
         if sys.argv[1:]:
             if not isinstance(payload, dict):

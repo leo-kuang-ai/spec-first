@@ -6,16 +6,32 @@ const { spawnSync } = require('node:child_process');
 const repoRoot = path.resolve(__dirname, '..', '..');
 const scriptsRoot = path.join(repoRoot, 'skills/spec-compound/scripts/session-history');
 
-function runScript(name, input) {
+function runScript(name, input, env = process.env) {
   const result = spawnSync('python3', [path.join(scriptsRoot, name)], {
     cwd: repoRoot,
     input,
     encoding: 'utf8',
+    env,
   });
   if (result.error) throw result.error;
   expect(result.status).toBe(0);
   return String(result.stdout || '');
 }
+
+// 指定 locale 与管道编码的 Python 环境，不继承宿主预设的编码变量，结果不随运行环境变化。
+function pythonEnv({ locale, encoding }) {
+  const env = { ...process.env, LC_ALL: locale };
+  delete env.PYTHONUTF8;
+  delete env.PYTHONIOENCODING;
+  return encoding ? { ...env, PYTHONIOENCODING: encoding } : env;
+}
+
+// 让 Python 严格解码管道：UTF-8 locale 且不开 UTF-8 模式。C / C.UTF-8 locale 与 UTF-8 模式下，Python 对管道里的
+// 坏字节采用 surrogateescape，按 locale 解码的旧脚本在那些环境里本来就不崩，测试看不出改动前后的差别。
+const strictStdinEnv = () => pythonEnv({ locale: 'en_US.UTF-8' });
+
+// 让 Python 倾向单字节编码：ISO-8859-1 locale，管道按 cp1252。非 ASCII 内容能否原样进出，在这个环境里一眼可辨。
+const singleByteEnv = () => pythonEnv({ locale: 'en_US.ISO8859-1', encoding: 'cp1252' });
 
 function metadata(output) {
   return JSON.parse(output.trim().split('\n').at(-1));
@@ -89,6 +105,71 @@ describe('session-history JSONL scripts', () => {
     ]);
     const output = runScript(script, input);
     expect(metadata(output)).toMatchObject({ lines: 2, parse_errors: 1 });
+  });
+
+  test.each(['cp1252', 'latin-1'])('extract-metadata.py reads piped session lines as UTF-8 even when Python prefers %s', (codec) => {
+    const cwd = '/tmp/项目-草稿';
+    const result = spawnSync('python3', [path.join(scriptsRoot, 'extract-metadata.py')], {
+      cwd: repoRoot,
+      input: `${JSON.stringify({ type: 'user', gitBranch: 'feature', sessionId: 'fixture', cwd })}\n`,
+      encoding: 'utf8',
+      env: { ...process.env, PYTHONIOENCODING: codec },
+    });
+    expect(result.status).toBe(0);
+    expect(JSON.parse(result.stdout.trim().split('\n')[0])).toMatchObject({ platform: 'claude', cwd });
+  });
+
+  test('extract-metadata.py ignores a BOM at the start of piped session lines', () => {
+    // PowerShell 的 UTF-8 管道可能在开头带 BOM；它不属于第一行的内容，不能让第一行解析失败。
+    const cwd = '/tmp/项目-草稿';
+    const line = Buffer.from(`${JSON.stringify({ type: 'user', gitBranch: 'feature', sessionId: 'fixture', cwd })}\n`, 'utf8');
+    const result = spawnSync('python3', [path.join(scriptsRoot, 'extract-metadata.py')], {
+      cwd: repoRoot,
+      input: Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), line]),
+      encoding: 'utf8',
+    });
+    expect(result.status).toBe(0);
+    expect(JSON.parse(result.stdout.trim().split('\n')[0])).toMatchObject({ platform: 'claude', cwd });
+  });
+
+  test('extract-metadata.py keeps extracting when one piped line has invalid UTF-8', () => {
+    // 一行坏字节只弄坏那一行，不能让整份会话的元数据提取崩掉。
+    const cwd = '/tmp/项目-草稿';
+    const result = spawnSync('python3', [path.join(scriptsRoot, 'extract-metadata.py')], {
+      cwd: repoRoot,
+      input: Buffer.concat([
+        Buffer.from(`${JSON.stringify({ type: 'user', gitBranch: 'feature', sessionId: 'fixture', cwd })}\n`, 'utf8'),
+        Buffer.from('{"type":"assistant","message":"bad byte ', 'utf8'),
+        Buffer.from([0xff]),
+        Buffer.from(' here"}\n', 'utf8'),
+      ]),
+      encoding: 'utf8',
+      env: strictStdinEnv(),
+    });
+    expect(result.status).toBe(0);
+    expect(JSON.parse(result.stdout.trim().split('\n')[0])).toMatchObject({ platform: 'claude', cwd });
+  });
+
+  // 另外两个脚本没有固定语句：它们逐行读字节流再显式按 UTF-8 解码，输出也显式固定为 UTF-8。改写成跟着 locale 走时，这条用例变红。
+  test.each([
+    [
+      'extract-errors.py',
+      JSON.stringify({
+        type: 'event_msg',
+        payload: { type: 'exec_command_end', command: ['cat', '说明.md'], stderr: '错误：找不到 /tmp/项目-草稿/说明.md\n', aggregated_output: 'Process exited with code 23\n' },
+      }),
+      '[error] exit=23 cmd=说明.md: 错误：找不到 /tmp/项目-草稿/说明.md',
+    ],
+    [
+      'extract-skeleton.py',
+      [
+        { type: 'assistant', message: { content: [{ type: 'tool_use', id: 'a', name: 'Read', input: { file_path: '/tmp/项目-草稿/说明.md' } }] } },
+        { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'a', content: 'ok' }] } },
+      ].map(JSON.stringify).join('\n'),
+      '[tool] Read /tmp/项目-草稿/说明.md -> ok',
+    ],
+  ])('%s keeps a non-ASCII path intact when Python prefers a single-byte codec', (script, input, expected) => {
+    expect(runScript(script, input, singleByteEnv())).toContain(expected);
   });
 });
 

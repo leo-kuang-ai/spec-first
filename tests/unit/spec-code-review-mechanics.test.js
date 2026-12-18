@@ -390,7 +390,67 @@ describe('spec-code-review mechanical floor', () => {
     expect(result.status).toBe(0);
     expect(JSON.parse(result.stdout).findings).toEqual([]);
   });
+
+  test('stdin 固定按 UTF-8 解码：系统代码页与管道开头的 BOM 都不改变结果，坏字节直接失败', () => {
+    const input = Buffer.from(JSON.stringify(claimableReport()), 'utf8');
+    const run = (args, bytes, codec) => runPython(findingsMechanics, args, {
+      input: bytes, env: codec ? { ...process.env, PYTHONIOENCODING: codec } : process.env,
+    });
+    const expected = JSON.parse(run(['--claims'], input).stdout);
+    // claim 哈希必须覆盖非 ASCII 字段：管道把中文换成 ? 之后哈希不变的话，原生 shell 探针拿这个哈希做基准就看不出丢数据。
+    const mangled = Buffer.from(input.toString('utf8').replace('金额错误', '??'), 'utf8');
+    expect(JSON.parse(run(['--claims'], mangled).stdout)[0].claim_sha256).not.toBe(expected[0].claim_sha256);
+
+    // Windows 原生 PowerShell 下 Python 默认按系统代码页解码管道输入。
+    for (const codec of ['cp1252', 'latin-1']) {
+      const result = run(['--claims'], input, codec);
+      expect(result.status).toBe(0);
+      expect(JSON.parse(result.stdout)).toEqual(expected);
+    }
+    // 三种模式都经同一次 json.load 读 stdin。PowerShell 里常见的 $OutputEncoding = [System.Text.Encoding]::UTF8
+    // 会在管道开头带上 BOM：它不是数据，任何一种模式都不能因此失败或改变输出。
+    const withBom = (bytes) => Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), bytes]);
+    for (const [args, bytes] of [
+      [[], Buffer.from(JSON.stringify([finding()]), 'utf8')],
+      [['--claims'], input],
+      [['--finalize'], Buffer.from(JSON.stringify({ report: claimableReport(), dispatches: [], validations: [], grouping: 'auto' }), 'utf8')],
+    ]) {
+      const plain = run(args, bytes);
+      const bom = run(args, withBom(bytes));
+      expect(plain.status).toBe(0);
+      expect(bom.status).toBe(0);
+      expect(bom.stdout).toBe(plain.stdout);
+    }
+    // 把标题里「金额」的第一个字节换成非法 UTF-8：替换式解码或单字节码页会悄悄给出另一个哈希，标尺脚本必须拒绝。
+    const corrupted = Buffer.from(input);
+    corrupted[corrupted.indexOf(Buffer.from('金额', 'utf8'))] = 0xff;
+    for (const codec of ['utf-8:replace', 'latin-1']) {
+      const result = run(['--claims'], corrupted, codec);
+      expect(result.status).toBe(2);
+      expect(JSON.parse(result.stdout).status).toBe('failed');
+    }
+  });
 });
+
+// 与 tests/unit/spec-code-review-prevention.test.js 的草稿同形：标题与影响说明带中文。
+function claimableReport() {
+  return {
+    mode: 'agent', status: 'complete', run_id: 'review-stdin', verdict: 'Ready to merge',
+    reviewers: ['correctness'], mutation_policy: 'report-only',
+    findings: [{
+      '#': 1, file: 'price.js', line: 1, title: '金额错误', severity: 'P2',
+      confidence: 100, owner: 'downstream-resolver', autofix_class: 'manual',
+      pre_existing: false, requires_verification: true, reviewers: ['correctness'],
+      why_it_matters: '零金额显示为小计', protected_subject: 'public-contract',
+      evidence: ['price.js:1 return amount || subtotal'], first_evidence: 'price.js:1 return amount || subtotal',
+    }],
+    scope: { target: 'worktree', base: 'a', head_sha: 'b', diff_sha256: `sha256:${'a'.repeat(64)}`, files_changed: 1, changed_files: ['price.js'] },
+    coverage: {
+      validation: { dispatched: 1 }, scenario_capability: 'full', reviewed_files: ['price.js'], required_gaps: [],
+      high_risk: false, behavior_checks: [], verification_evidence: { status: 'not-produced', closeout_verdict: 'not-run', checks: [] },
+    },
+  };
+}
 
 function finding(overrides = {}) {
   const reviewer = overrides.reviewer || 'correctness';
@@ -421,6 +481,7 @@ function runPython(script, args, options = {}) {
   return spawnSync('bash', [pythonWrapper, script, ...args], {
     cwd: options.cwd || repoRoot,
     input: options.input,
+    env: options.env,
     encoding: 'utf8',
   });
 }
