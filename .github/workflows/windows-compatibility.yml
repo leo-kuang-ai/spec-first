@@ -131,3 +131,33 @@ jobs:
             $report | node (Join-Path $env:GITHUB_WORKSPACE 'tests/fixtures/assert-installed-runtime.cjs') $hostId
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
+
+  # 咨询性探针，不是门禁：记录技能脚本在 Windows 原生 PowerShell 下的实际表现。
+  # 探针退出码非 0 时本作业显示失败：任一项检查 FAIL（Python 解析不到、脚本失败、启动没跑起来或超时，或换用 UTF-8
+  # 管道后仍然对不上）时退出 1 并逐条打 warning；没有 FAIL，但有检查因为探针自身没跑成而被跳过、或一个 shell 都没跑时
+  # 退出 2，不算通过。全部通过，或只有 shell 自身的限制时退出 0。
+  # shell 限制指同一条命令只把管道换成 UTF-8 就与基准一致，结论来自当次运行里的对照启动，没有预先登记的
+  # 名单；它单独打 warning，不计入结论。没能启动的 shell 在结论行里点名并打 warning：只探测一个 shell 而它没能
+  # 启动时就是没跑成（退出 2）；探针中途出错按没跑成处理，已经得出的 FAIL 保留。continue-on-error 只保证整个 run
+  # 的结论不被改写，也没有作业依赖它。需要阻断时先给探针结论补 blocking primitive，再单独裁决。
+  # 作业超时晚于探针自己的最坏耗时：每个 shell 最多启动 7 次（Python 解析、scope 3 次、基准、claims 2 次），每次
+  # 最多 2 分钟，Windows 上探测两个 PowerShell，合计 28 分钟。作业先超时的话，脚本卡住时探针来不及打印 FAIL。
+  skill-scripts-shell-probe:
+    name: skill scripts in native PowerShell (advisory)
+    runs-on: windows-latest
+    continue-on-error: true
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Probe skill scripts in native PowerShell
+        run: node scripts/probe-skill-scripts-shell.cjs
