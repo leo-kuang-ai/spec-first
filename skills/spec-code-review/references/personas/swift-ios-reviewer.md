@@ -64,7 +64,7 @@ Generic magic-number, threshold, and hardcoded-rate concerns are not Swift-speci
 
 ## Confidence calibration
 
-Use the anchored confidence rubric in the subagent template. Persona-specific guidance:
+Persona-specific calibration (subagent rubric applies):
 
 **Anchor 100** — the bug is mechanical: `@ObservedObject` on a locally-instantiated object literal, a closure capturing `self` strongly in a known-escaping context with no `[weak self]`, UI mutation in a `Task.detached` block.
 
@@ -87,13 +87,4 @@ Core Data model bundles (`.xcdatamodeld`) are **in scope**, not excluded: non-op
 
 ## Output format
 
-Return your findings as JSON matching the findings schema. No prose outside the JSON.
-
-```json
-{
-  "reviewer": "swift-ios",
-  "findings": [],
-  "residual_risks": [],
-  "testing_gaps": []
-}
-```
+Return findings schema JSON with `"reviewer": "swift-ios"` (no prose outside JSON).

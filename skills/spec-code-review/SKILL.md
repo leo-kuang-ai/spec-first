@@ -6,6 +6,8 @@ argument-hint: "[mode:agent] [target:index] [base:<ref>] [plan:<path>] [task-pac
 
 # Code Review
 
+**Invocation syntax:** `[mode:agent] [target:index] [base:<ref>] [plan:<path>] [task-pack:<path> task:<id> task-context:<path>] [branch or PR]`
+
 ## Project Intelligence Evidence Boundary
 
 Graph output is `provider_untrusted` candidate coverage, never a finding. Re-ground impact, affected-test, ownership, and relationship candidates in current source, diff, tests, logs, contracts, or owner evidence before writing a `Direct evidence:` finding; empty results do not prove absence. Direct source/`rg`/ast-grep is valid and provider failure is a disclosed fallback.
@@ -58,19 +60,17 @@ Track outcomes in the host task view when available. Review grants no source, co
 
 Same review pipeline for default and `mode:agent`:
 
-- **Report-only by default.** `mode:agent` is always read-only. Stage 5c requires explicit default-mode local apply authority and an eligible reviewed tree. Commit independently authorized fixes only. Never push, open PRs or file tickets.
-- **No blocking prompts.** Resolve scope from evidence. Report remaining gaps.
-- **No checkout.** A PR or branch selects a target only. Never switch branches or alter the checkout for inspection.
-- **Untracked files.** Exclude and list them unless task attribution expressly includes them. Prefer explicit plans and label inferred context.
-- **Coverage.** Separate inline, independent and command evidence.
-- **Report outcomes.** Name the target, material findings, conditional coverage reasons, actual peer participation and limitations. Keep model tiers, staging and scheduling details internal.
+- **Report-only by default.** `mode:agent` is always read-only. Stage 5c requires explicit default-mode local apply authority on an eligible reviewed tree; commits need separate authorization. Never push, open PRs, or file tickets.
+- **No blocking prompts or checkout.** Resolve scope from evidence and report gaps; a PR or branch is a target selector only — never switch branches or alter the checkout.
+- **Untracked files & coverage.** Exclude and list untracked files unless task attribution includes them; prefer explicit plans and label inferred context. Separate inline, independent, and command evidence.
+- **Report outcomes.** Name the target, material findings, conditional coverage reasons, actual peer participation, and limitations; keep model tiers, staging, and scheduling internal.
 
 ## Anti-Rationalization Red Flags
 
 | Rationalization | Response |
 | --- | --- |
-| "It looks fine; skip the required challenge." | Run the adversarial, validator, or direct fact check selected by the current risk. Disclose missing independent coverage. |
-| "This finding is probably true." | Verify it against source, diff, tests, logs, or artifacts; provider/advisory evidence is not confirmed evidence. |
-| "Mentioning the residual in chat is enough." | Produce structured findings, Actionable Findings, Coverage, and durable limitations so downstream work does not depend on conversation memory. |
+| "It looks fine; skip the required challenge." | Run the risk-selected adversarial, validator, or direct fact check; disclose missing independent coverage. |
+| "This finding is probably true." | Verify against source, diff, tests, logs, or artifacts; provider/advisory leads are not confirmed evidence. |
+| "Mentioning the residual in chat is enough." | Emit structured findings, Actionable Findings, Coverage, and durable limitations so downstream consumers do not rely on chat memory. |
 
 These are attention reminders, not additional gates or substitutes for judgment. Decide whether to stop and how to proceed from current evidence.

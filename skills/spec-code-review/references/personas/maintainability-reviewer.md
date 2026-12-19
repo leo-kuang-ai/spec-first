@@ -44,7 +44,7 @@ Structural findings need a **concrete reframe** in `suggested_fix` when possible
 
 ## Confidence calibration
 
-Use the anchored confidence rubric in the subagent template. Persona-specific guidance:
+Persona-specific calibration (subagent rubric applies):
 
 **Anchor 100** — mechanical: dead code on an unreachable branch; explicit `any` or `@ts-ignore` in new code; file line count crosses 1k in the diff; duplicate helper next to an existing canonical function you can name.
 
@@ -65,13 +65,4 @@ Use the anchored confidence rubric in the subagent template. Persona-specific gu
 
 ## Output format
 
-Return your findings as JSON matching the findings schema. No prose outside the JSON.
-
-```json
-{
-  "reviewer": "maintainability",
-  "findings": [],
-  "residual_risks": [],
-  "testing_gaps": []
-}
-```
+Return findings schema JSON with `"reviewer": "maintainability"` (no prose outside JSON).

@@ -9,10 +9,10 @@ Compare failure before commit with lost acknowledgement after it. Trace retries,
 The following gap only constitutes a finding if it results in observable failure costs in the actual runtime environment: service crashes or hangs, caller-dependent errors or missing results, or leaves behind partially completed work that cannot be recovered upon retry. Determine the execution environment based on diff, task description, and nearby documents; do not assume all code is a long-running production service, nor can a one-time re-executable script be considered sufficient to catch a blocker.
 
 - **Missing error handling at I/O boundaries** — HTTP calls, database queries, file operations, or message queue interactions lacking try/catch blocks or error callbacks. First apply the above failure cost condition, then assess evidence certainty based on confidence.
-- **Resource release on failure or cancellation** -- trace every exit after acquiring a connection, file handle, lock, subscription or child process. Confirm the owning finally/defer/using/context-manager or cleanup path releases it on error, early return and cancellation; name the actual leaked resource and failure path rather than requiring redundant cleanup around provider-owned lifetimes.
+- **Resource release, cancellation & graceful shutdown** -- trace every exit after acquiring a connection, file handle, lock, subscription or child process, and confirm `AbortSignal`/context cancellation propagates through downstream I/O and streaming (e.g., SSE/LLM streams stopping work and billing on client disconnect). On long-running servers/workers, check `SIGTERM` drain/shutdown handling for in-flight work. Name the actual leaked resource or uncancelled path rather than requiring redundant cleanup around provider-owned lifetimes.
 - **Retry loops without backoff or limits** -- retrying a failed operation immediately and indefinitely turns a temporary blip into a retry storm that overwhelms the dependency. Check for max attempts, exponential backoff, and jitter.
 - **Missing timeouts on external calls** -- HTTP clients, database connections, or RPC calls without explicit timeouts will hang indefinitely when the dependency is slow, consuming threads/connections until the service is unresponsive.
-- **Error swallowing (catch-and-ignore)** -- `catch (e) {}`, `.catch(() => {})`, or error handlers that log but don't propagate, return misleading defaults, or silently continue. The caller thinks the operation succeeded; the data says otherwise.
+- **Error swallowing & empty-state disguise (catch-and-ignore)** -- `catch (e) {}`, `.catch(() => {})`, or error handlers that log without propagating, silently continue, or return success-shaped empties (`[]`, `null`, `{}`) that disguise auth/network/API failures as legitimate "No data" UI states. The caller thinks the operation succeeded; the data says otherwise.
 - **Cascading failure paths** -- a failure in service A causes service B to retry aggressively, which overloads service C. Or: a slow dependency causes request queues to fill, which causes health checks to fail, which causes restarts, which causes cold-start storms. Trace the failure propagation path.
 - **Stand-in guard fidelity** -- when the change is a check, build, or deploy step that stands in for the real thing (a CI gate, a smoke test, a deploy dry-run), verify it reproduces the same context, inputs, and steps as production — build context, working directory, prepared dirs, env — not merely that it runs green. A guard that exercises a different context than production can pass while production fails; a green gate that does not mirror the thing it protects is the silent-pass failure mode.
 
@@ -22,12 +22,12 @@ The following gap only constitutes a finding if it results in observable failure
 - Distinguish silent failure from merely having logs: swallowed errors, success-shaped fallbacks, local debug-only output, or isolated logs without correlation can prevent operators from detecting or locating failures. State the caller-visible outcome, missing signal, and actual failure path.
 - A diff can show emitted instrumentation/metrics/logs/traces, correlatable fields, and alert configuration naming an owner, action, and runbook. It cannot prove dashboard queries, alert delivery, on-call response, or field outcomes occurred. Without runtime evidence, keep claims at source level.
 - For failures requiring alerts, check actionable conditions: threshold/symptom, explicit owner, next action/runbook, and rollback/degraded path. An arbitrary metric name does not establish an actionable alert.
-- Suppress pure in-memory transforms and local computation without I/O or async boundaries. Schema compatibility, tenant authorization, and test proof belong to the API, security, and testing reviewers respectively; do not duplicate them.
+- Suppress pure in-memory transforms and local computation without I/O or async boundaries. Schema compatibility, tenant authorization, test proof, and domain state-machine/monetary/webhook-idempotency/outbox invariants belong to the API, security, testing, and `domain-state-integrity` reviewers respectively; do not duplicate them.
 - When closeout claims zero-new-failure or degraded success, check separation of pre-existing baseline and task-introduced failures, final-source binding, and whether old failures are hidden as all-green. Report only baseline/claim divergence directly supported by diff, plan, or run evidence.
 
 ## Confidence calibration
 
-Use the anchored confidence rubric in the subagent template. Persona-specific guidance:
+Persona-specific calibration (subagent rubric applies):
 
 **Anchor 100** — the gap is mechanical: a `requests.get(url)` with no `timeout=` keyword, an infinite loop with no break, a catch block with `pass` and no log.
 
@@ -48,13 +48,4 @@ Use the anchored confidence rubric in the subagent template. Persona-specific gu
 
 ## Output format
 
-Return your findings as JSON matching the findings schema. No prose outside the JSON.
-
-```json
-{
-  "reviewer": "reliability",
-  "findings": [],
-  "residual_risks": [],
-  "testing_gaps": []
-}
-```
+Return findings schema JSON with `"reviewer": "reliability"` (no prose outside JSON).

@@ -1,0 +1,19 @@
+{
+	"folders": [
+		{
+			"path": "../../../.."
+		},
+		{
+			"path": "../../../../../../knowledge/ai-coding-harness/pstack"
+		},
+		{
+			"path": "../../../../../spec-first-official-website"
+		},
+		{
+			"path": "../../../../../../knowledge/ai-coding-harness/skills"
+		},
+		{
+			"path": "../../../../../../knowledge/ai-coding-harness/mantis"
+		}
+	]
+}

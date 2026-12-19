@@ -28,13 +28,4 @@ Activate only when the diff materially changes user-visible routes, forms, navig
 
 ## Output Format
 
-Return JSON conforming to the findings schema, with no prose outside it.
-
-```json
-{
-  "reviewer": "frontend-quality",
-  "findings": [],
-  "residual_risks": [],
-  "testing_gaps": []
-}
-```
+Return findings schema JSON with `"reviewer": "frontend-quality"` (no prose outside JSON).

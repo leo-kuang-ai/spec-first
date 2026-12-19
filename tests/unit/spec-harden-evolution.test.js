@@ -383,4 +383,274 @@ describe('spec-harden evolution engines (blind-eval, mine-traces, catalog-audit,
       expect(String(badScope.json && badScope.json.error)).toMatch(/invalid_arguments/);
     });
   });
+
+  describe('8. Worktree-First Workspace Lifecycle (workspace-init, workspace-clean)', () => {
+    test('creates isolated git worktree under .worktrees/, excludes .worktrees/.harden from scan, syncs dirty files, runs stage-patch into .harden/patch, and guards dirty clean', () => {
+      const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'harden-wt-'));
+      try {
+        execFileSync('git', ['-C', tmpRepo, 'init'], { stdio: 'ignore' });
+        execFileSync('git', ['-C', tmpRepo, 'config', 'user.email', 'test@example.com'], { stdio: 'ignore' });
+        execFileSync('git', ['-C', tmpRepo, 'config', 'user.name', 'Test'], { stdio: 'ignore' });
+        write(path.join(tmpRepo, 'skills/demo/SKILL.md'), `---\nname: demo\ndescription: "Demo skill."\n---\n\n# Demo\n${GUARD}\nFiller line.\n`);
+        execFileSync('git', ['-C', tmpRepo, 'add', '.'], { stdio: 'ignore' });
+        execFileSync('git', ['-C', tmpRepo, 'commit', '-m', 'init'], { stdio: 'ignore' });
+
+        // Create an uncommitted local edit in scope before workspace-init
+        const dirtyContent = `---\nname: demo\ndescription: "Demo skill."\n---\n\n# Demo\n${GUARD}\nDirty baseline line.\n`;
+        write(path.join(tmpRepo, 'skills/demo/SKILL.md'), dirtyContent);
+
+        const init = cli(['workspace-init', '--repo', tmpRepo, '--scope', 'skills/demo', '--slug', 'demo-opt', '--json'], { env: { PATH: process.env.PATH } });
+        expect(init.status).toBe(0);
+        expect(init.json.workspace_mode).toBe('git_worktree');
+        expect(init.json.branch).toBe('harden/demo-opt');
+        expect(init.json.synced_dirty_files).toContain('skills/demo/SKILL.md');
+        expect(fs.readFileSync(path.join(init.json.worktree_path, 'skills/demo/SKILL.md'), 'utf8')).toBe(dirtyContent);
+        expect(fs.existsSync(init.json.artifacts_dir)).toBe(true);
+
+        // Running scan on main repo must NOT include .worktrees/ or .harden/
+        const scanRes = cli(['scan', '--repo', tmpRepo, '--scope', 'skills/demo', '--json'], { env: { PATH: process.env.PATH } });
+        expect(scanRes.status).toBe(0);
+        expect(scanRes.json.files.some((f) => f.path.includes('.worktrees') || f.path.includes('.harden'))).toBe(false);
+        writeJson(init.json.baseline_path, scanRes.json);
+
+        // Edit inside worktree and run stage-patch directly into <worktree>/.harden/patch!
+        const slimContent = `---\nname: demo\ndescription: "Demo skill."\n---\n\n# Demo\n${GUARD}\n`;
+        write(path.join(init.json.worktree_path, 'skills/demo/SKILL.md'), slimContent);
+        const staged = cli([
+          'stage-patch', '--repo', tmpRepo, '--staged', init.json.worktree_path,
+          '--baseline', init.json.baseline_path, '--out-dir', init.json.patch_dir, '--json',
+        ], { env: { PATH: process.env.PATH } });
+        expect(staged.status).toBe(0);
+        expect(staged.json.changed_count).toBe(1);
+
+        // Calling workspace-init inside the linked worktree reuses it instead of nesting
+        const nested = cli(['workspace-init', '--repo', init.json.worktree_path, '--json'], { env: { PATH: process.env.PATH } });
+        expect(nested.status).toBe(0);
+        expect(nested.json.workspace_mode).toBe('existing_worktree');
+
+        // workspace-clean without --force refuses because worktree has uncommitted changes
+        const dirtyClean = cli(['workspace-clean', '--repo', tmpRepo, '--staged', init.json.worktree_path, '--json'], { env: { PATH: process.env.PATH } });
+        expect(dirtyClean.status).toBe(1);
+        expect(dirtyClean.json.status).toBe('worktree_dirty');
+
+        // workspace-clean with --force removes worktree and deletes harden/demo-opt branch
+        const forceClean = cli(['workspace-clean', '--repo', tmpRepo, '--staged', init.json.worktree_path, '--force', '--json'], { env: { PATH: process.env.PATH } });
+        expect(forceClean.status).toBe(0);
+        expect(forceClean.json.status).toBe('removed');
+        expect(forceClean.json.branch_deleted).toBe('harden/demo-opt');
+        expect(fs.existsSync(init.json.worktree_path)).toBe(false);
+      } finally {
+        fs.rmSync(tmpRepo, { recursive: true, force: true });
+      }
+    });
+
+    test('falls back honestly to tmp_fallback on non-git repos and cleans up safely', () => {
+      const nonGit = fs.mkdtempSync(path.join(os.tmpdir(), 'harden-nongit-'));
+      let fallbackWs = '';
+      try {
+        write(path.join(nonGit, 'skills/demo/SKILL.md'), '# Demo\n');
+        const init = cli(['workspace-init', '--repo', nonGit, '--scope', 'skills/demo', '--json'], { env: { PATH: process.env.PATH } });
+        expect(init.status).toBe(0);
+        expect(init.json.workspace_mode).toBe('tmp_fallback');
+        expect(init.json.degraded).toContain('worktree_unavailable_tmp_fallback');
+        fallbackWs = init.json.worktree_path;
+        expect(fs.existsSync(fallbackWs)).toBe(true);
+
+        const cleaned = cli(['workspace-clean', '--repo', nonGit, '--staged', fallbackWs, '--json'], { env: { PATH: process.env.PATH } });
+        expect(cleaned.status).toBe(0);
+        expect(fs.existsSync(fallbackWs)).toBe(false);
+      } finally {
+        if (fallbackWs) fs.rmSync(fallbackWs, { recursive: true, force: true });
+        fs.rmSync(nonGit, { recursive: true, force: true });
+      }
+    });
+  });
+
+  describe('9. Brittle Literal-Test Coupling Sensor (scanBrittleTestCoupling)', () => {
+    test('flags tests that literally grep target SKILL.md prose while ignoring pure structural tests', () => {
+      const fx = buildFixture({
+        extraFiles: {
+          'tests/unit/foo-prose.test.js': [
+            "const fs = require('fs');",
+            "const text = fs.readFileSync('skills/foo/SKILL.md', 'utf8');",
+            "expect(text).toContain('Exact old phrasing that breaks on slimming');",
+            "expect(text).toMatch(/legacy heading text here/);",
+          ].join('\n'),
+          'tests/unit/foo-contract.test.js': [
+            "const res = runCli();",
+            "expect(res.status).toBe(0);",
+            "expect(res.json.verdict).toBe('verified_equivalent');",
+          ].join('\n'),
+        },
+      });
+      const scanRes = cli(['scan', '--repo', fx.repo, '--scope', 'skills/foo', '--json']);
+      expect(scanRes.status).toBe(0);
+      expect(scanRes.json.brittle_test_coupling).toHaveLength(1);
+      expect(scanRes.json.brittle_test_coupling[0]).toMatchObject({
+        test_path: 'tests/unit/foo-prose.test.js',
+        referenced_skills: ['foo'],
+        literal_assertion_count: 2,
+        risk: 'brittle_literal_coupling',
+      });
+    });
+  });
+
+  describe('10. Code review hardening regressions', () => {
+    const { parseFrontmatterFields } = require('../../skills/spec-harden/scripts/harden-ops.cjs');
+    const { scanPromptHygiene } = require('../../skills/spec-harden/scripts/harden-evolve.cjs');
+    const { evaluateProbePair } = require('../../skills/spec-harden/scripts/probe-results.cjs');
+
+    test('stage-patch captures evals/ ruler modifications and deletions', () => {
+      const fx = buildFixture({
+        extraFiles: {
+          'skills/foo/evals/eval.yaml': 'name: foo-eval\ncases:\n  - evals/cases/c1.yaml\n',
+          'skills/foo/evals/cases/c1.yaml': 'id: c1\nprompt: verify original ruler behavior\n',
+          'skills/foo/evals/cases/c2.yaml': 'id: c2\nprompt: verify deleted ruler behavior\n',
+        },
+      });
+      const baseline = saveBaseline(fx);
+      const stagedCopy = fs.mkdtempSync(path.join(os.tmpdir(), 'harden-stage-eval-'));
+      const patchDir = fs.mkdtempSync(path.join(os.tmpdir(), 'harden-patch-eval-'));
+      try {
+        fs.cpSync(fx.repo, stagedCopy, { recursive: true });
+        write(path.join(stagedCopy, 'skills/foo/evals/cases/c1.yaml'), 'id: c1\nprompt: updated ruler behavior\n');
+        fs.rmSync(path.join(stagedCopy, 'skills/foo/evals/cases/c2.yaml'));
+
+        const staged = cli([
+          'stage-patch', '--repo', fx.repo, '--staged', stagedCopy,
+          '--baseline', baseline.path, '--out-dir', patchDir, '--json',
+        ]);
+        expect(staged.status).toBe(0);
+        expect(staged.json.files.map((f) => f.path)).toContain('skills/foo/evals/cases/c1.yaml');
+        expect(staged.json.deleted).toContain('skills/foo/evals/cases/c2.yaml');
+      } finally {
+        fs.rmSync(stagedCopy, { recursive: true, force: true });
+        fs.rmSync(patchDir, { recursive: true, force: true });
+      }
+    });
+
+    test('workspace-init syncs non-ASCII dirty files and git renames into the worktree', () => {
+      const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'harden-wt-unicode-'));
+      try {
+        write(path.join(tmpRepo, 'skills/demo/SKILL.md'), '---\nname: demo\ndescription: Demo skill.\n---\n# Demo\n');
+        write(path.join(tmpRepo, 'skills/demo/references/旧说明.md'), '# 旧说明\n原始内容\n');
+        write(path.join(tmpRepo, 'skills/demo/references/old-name.md'), '# Old\n');
+        execFileSync('git', ['-C', tmpRepo, 'init', '-b', 'main'], { stdio: 'ignore' });
+        execFileSync('git', ['-C', tmpRepo, 'config', 'user.email', 'test@example.com'], { stdio: 'ignore' });
+        execFileSync('git', ['-C', tmpRepo, 'config', 'user.name', 'Test'], { stdio: 'ignore' });
+        execFileSync('git', ['-C', tmpRepo, 'add', '.'], { stdio: 'ignore' });
+        execFileSync('git', ['-C', tmpRepo, 'commit', '-m', 'init'], { stdio: 'ignore' });
+
+        // Modify non-ASCII file and stage a git mv rename
+        write(path.join(tmpRepo, 'skills/demo/references/旧说明.md'), '# 旧说明\n本地未提交改动\n');
+        execFileSync('git', ['-C', tmpRepo, 'mv', 'skills/demo/references/old-name.md', 'skills/demo/references/new-name.md'], { stdio: 'ignore' });
+
+        const init = cli(['workspace-init', '--repo', tmpRepo, '--scope', 'skills/demo', '--slug', 'unicode-sync', '--json'], { env: { PATH: process.env.PATH } });
+        expect(init.status).toBe(0);
+        expect(init.json.degraded).toEqual([]);
+        expect(fs.readFileSync(path.join(init.json.worktree_path, 'skills/demo/references/旧说明.md'), 'utf8')).toContain('本地未提交改动');
+        expect(fs.existsSync(path.join(init.json.worktree_path, 'skills/demo/references/new-name.md'))).toBe(true);
+        expect(fs.existsSync(path.join(init.json.worktree_path, 'skills/demo/references/old-name.md'))).toBe(false);
+
+        const cleaned = cli(['workspace-clean', '--repo', tmpRepo, '--staged', init.json.worktree_path, '--force', '--json'], { env: { PATH: process.env.PATH } });
+        expect(cleaned.status).toBe(0);
+      } finally {
+        fs.rmSync(tmpRepo, { recursive: true, force: true });
+      }
+    });
+
+    test('parseFrontmatterFields parses multiline YAML folded/literal descriptions', () => {
+      const md = [
+        '---',
+        'name: multiline-skill',
+        'description: >',
+        '  Audit and repair existing skills',
+        '  against real tasks with isolated probes.',
+        'argument-hint: "[mode:plan]"',
+        '---',
+        '# Body',
+      ].join('\n');
+      const fm = parseFrontmatterFields(md);
+      expect(fm.name).toBe('multiline-skill');
+      expect(fm.description).toBe('Audit and repair existing skills against real tasks with isolated probes.');
+      expect(fm.argumentHint).toBe('[mode:plan]');
+    });
+
+    test('blind-eval rejects invalid winner values instead of silently treating them as tie', () => {
+      const fx = buildFixture();
+      const origFile = path.join(fx.repo, 'orig.md');
+      const candFile = path.join(fx.repo, 'cand.md');
+      const casesFile = path.join(fx.repo, 'cases.json');
+      write(origFile, '# Orig\n');
+      write(candFile, '# Cand\n');
+      write(casesFile, JSON.stringify([{ id: 'c1', prompt: 'test' }]));
+      const badRunner = `node -e "const fs=require('fs'); fs.writeFileSync(process.env.HARDEN_BLIND_RESULT, JSON.stringify({ winner: 'candidate_x' }));"`;
+
+      const res = cli([
+        'blind-eval', '--orig', origFile, '--cand', candFile, '--cases', casesFile,
+        '--runner-cmd', badRunner, '--json',
+      ]);
+      expect(res.status).toBe(2);
+      expect(res.json.error).toMatch(/^blind_runner_invalid_winner:/);
+    });
+
+    test('scanPromptHygiene detects readonly/mutation contradiction regardless of line order', () => {
+      const content = [
+        '# Reverse Order Skill',
+        'Run `git commit -m "auto"` after checking.',
+        'This skill is strictly read-only.',
+      ].join('\n');
+      const findings = scanPromptHygiene(new Map([['skills/rev/SKILL.md', content]]));
+      expect(findings.some((f) => f.code === 'instruction_contradiction_readonly_mutation')).toBe(true);
+    });
+
+    test('evaluateProbePair flags metrics_missing_on_candidate when candidate drops cost_usd under strictPareto', () => {
+      const armA = { pass_k: true, pass_count: 1, avg_elapsed_ms: 100, avg_uplift_score: null, runs: [{ metrics: { input_tokens: 1000, turns: 2, cost_usd: 0.02 } }] };
+      const armB = { pass_k: true, pass_count: 1, avg_elapsed_ms: 90, avg_uplift_score: null, runs: [{ metrics: { input_tokens: 900, turns: 2 } }] };
+      const ev = evaluateProbePair(armA, armB, { strictPareto: true });
+      expect(ev.verdict).toBe('metrics_missing_on_candidate');
+    });
+
+    test('workspace-init --routes syncs dirty routes contract and stage-patch excludes out-of-scope dirty tests/', () => {
+      const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'harden-wt-routes-'));
+      try {
+        write(path.join(tmpRepo, 'skills/demo/SKILL.md'), '---\nname: demo\ndescription: Demo skill.\n---\n# Demo\nOld prose.\n');
+        write(path.join(tmpRepo, 'routes.json'), JSON.stringify({ routes: { demo: { default: { must_read: [], on_demand: [] } } } }, null, 2));
+        write(path.join(tmpRepo, 'tests/unit/unrelated.test.js'), 'test("v1", () => {});\n');
+        execFileSync('git', ['-C', tmpRepo, 'init', '-b', 'main'], { stdio: 'ignore' });
+        execFileSync('git', ['-C', tmpRepo, 'config', 'user.email', 'test@example.com'], { stdio: 'ignore' });
+        execFileSync('git', ['-C', tmpRepo, 'config', 'user.name', 'Test'], { stdio: 'ignore' });
+        execFileSync('git', ['-C', tmpRepo, 'add', '.'], { stdio: 'ignore' });
+        execFileSync('git', ['-C', tmpRepo, 'commit', '-m', 'init'], { stdio: 'ignore' });
+
+        // Uncommitted edits outside scope: routes.json and unrelated test
+        write(path.join(tmpRepo, 'routes.json'), JSON.stringify({ routes: { demo: { default: { must_read: [], on_demand: [] } }, extra: {} } }, null, 2));
+        write(path.join(tmpRepo, 'tests/unit/unrelated.test.js'), 'test("v2-dirty", () => {});\n');
+
+        const init = cli(['workspace-init', '--repo', tmpRepo, '--scope', 'skills/demo', '--routes', 'routes.json', '--slug', 'routes-sync', '--json'], { env: { PATH: process.env.PATH } });
+        expect(init.status).toBe(0);
+        expect(init.json.synced_dirty_files).toContain('routes.json');
+
+        const scan = cli(['scan', '--repo', tmpRepo, '--scope', 'skills/demo', '--routes', path.join(tmpRepo, 'routes.json'), '--json'], { env: { PATH: process.env.PATH } });
+        expect(scan.status).toBe(0);
+        write(init.json.baseline_path, JSON.stringify(scan.json, null, 2));
+
+        // Edit in-scope file inside worktree
+        write(path.join(init.json.worktree_path, 'skills/demo/SKILL.md'), '---\nname: demo\ndescription: Demo skill.\n---\n# Demo\nTrimmed.\n');
+
+        const pre = cli(['preflight', '--repo', init.json.worktree_path, '--baseline', init.json.baseline_path, '--json'], { env: { PATH: process.env.PATH } });
+        expect(pre.status).toBe(0);
+        expect(pre.json.static_ok).toBe(true);
+
+        const staged = cli(['stage-patch', '--repo', tmpRepo, '--staged', init.json.worktree_path, '--baseline', init.json.baseline_path, '--out-dir', init.json.patch_dir, '--json'], { env: { PATH: process.env.PATH } });
+        expect(staged.status).toBe(0);
+        expect(staged.json.files.map((f) => f.path)).toEqual(['skills/demo/SKILL.md']);
+
+        const cleaned = cli(['workspace-clean', '--repo', tmpRepo, '--staged', init.json.worktree_path, '--force', '--json'], { env: { PATH: process.env.PATH } });
+        expect(cleaned.status).toBe(0);
+      } finally {
+        fs.rmSync(tmpRepo, { recursive: true, force: true });
+      }
+    });
+  });
 });

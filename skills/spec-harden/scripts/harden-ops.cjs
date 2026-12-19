@@ -1,14 +1,16 @@
 'use strict';
 
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 
 const INDEX_STOPWORDS = new Set([
   'the', 'and', 'for', 'with', 'from', 'that', 'this', 'when', 'into', 'your', 'only',
   'use', 'used', 'using', 'skill', 'skills', 'workflow', 'workflows', 'agent', 'agents',
   'task', 'tasks', 'file', 'files', 'code', 'project', 'repo', 'repository', 'source',
   'mode', 'plan', 'apply', 'run', 'check', 'checks', 'real', 'existing', 'new', 'not',
-  'for', 'against', 'about', 'after', 'before', 'without', 'through', 'route', 'routes',
+  'against', 'about', 'after', 'before', 'without', 'through', 'route', 'routes',
 ]);
 
 const toPosix = (p) => p.split(path.sep).join('/');
@@ -16,16 +18,33 @@ const toPosix = (p) => p.split(path.sep).join('/');
 function parseFrontmatterFields(content) {
   const m = String(content || '').match(/^---\r?\n([\s\S]*?\r?\n)---(?:\r?\n|$)/);
   if (!m) return { hasFrontmatter: false, name: '', description: '', argumentHint: '' };
-  const block = m[1];
+  const lines = m[1].split(/\r?\n/);
   const readField = (key) => {
-    const re = new RegExp(`^${key}:\\s*(.*)$`, 'm');
-    const hit = block.match(re);
-    if (!hit) return '';
-    let val = hit[1].trim();
-    if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
-      val = val.slice(1, -1);
+    const keyRe = new RegExp(`^${key}:\\s*(.*)$`);
+    for (let i = 0; i < lines.length; i += 1) {
+      const hit = lines[i].match(keyRe);
+      if (!hit) continue;
+      let val = hit[1].trim();
+      // 支持 YAML 块标量（>、|、>-、|- 等）或缩进续行
+      if (/^[>|][+-]?\d*$/.test(val) || val === '') {
+        const folded = val.startsWith('>');
+        const collected = [];
+        for (let j = i + 1; j < lines.length; j += 1) {
+          const next = lines[j];
+          if (next.trim() === '') {
+            collected.push('');
+            continue;
+          }
+          if (!/^[ \t]+/.test(next)) break;
+          collected.push(next.trim());
+        }
+        val = (folded ? collected.join(' ') : collected.join('\n')).replace(/\s+/g, ' ').trim();
+      } else if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+        val = val.slice(1, -1);
+      }
+      return val.trim();
     }
-    return val.trim();
+    return '';
   };
   return {
     hasFrontmatter: true,
@@ -142,8 +161,17 @@ function assertSafeOutDir(outDir, protectedRoots) {
   for (const root of protectedRoots) {
     if (!root) continue;
     const rootCanon = canonicalizePath(root);
-    if (isSameOrInside(outCanon, rootCanon) || isSameOrInside(rootCanon, outCanon)) {
-      return `unsafe_out_dir: --out-dir "${outDir}" overlaps protected directory "${root}"`;
+    // Never allow outDir to equal or contain a protected root
+    if (isSameOrInside(rootCanon, outCanon)) {
+      return `unsafe_out_dir: --out-dir must be outside protected directory "${root}" (got "${outDir}")`;
+    }
+    // Allow outDir inside a dedicated excluded .harden/ artifacts subdirectory, reject any other path inside root
+    if (isSameOrInside(outCanon, rootCanon)) {
+      const rel = toPosix(path.relative(rootCanon, outCanon));
+      const inHardenArtifacts = rel.startsWith('.harden/') || /^\.worktrees\/[^/]+\/\.harden\/.+/.test(rel);
+      if (!inHardenArtifacts) {
+        return `unsafe_out_dir: --out-dir must be outside protected directory "${root}" (got "${outDir}")`;
+      }
     }
   }
   return '';
@@ -241,19 +269,17 @@ function runStagePatch({
   if (path.resolve(repoRoot) === path.resolve(stagedRoot)) {
     return reject('invalid_arguments: --staged must be a separate copy outside --repo');
   }
-  const resolvedRepo = path.resolve(repoRoot);
-  const resolvedStaged = path.resolve(stagedRoot);
   const resolvedOut = path.resolve(outDir);
-  const isInside = (child, parent) => child === parent || child.startsWith(parent + path.sep);
-  if (isInside(resolvedOut, resolvedRepo) || isInside(resolvedOut, resolvedStaged)) {
-    return reject('invalid_arguments: --out-dir must be outside both --repo and --staged because stage-patch replaces its contents');
-  }
+  const unsafeMsg = assertSafeOutDir(resolvedOut, [repoRoot, stagedRoot]);
+  if (unsafeMsg) return reject(unsafeMsg);
   const bl = readBaselineDoc(baselinePath);
   if (!bl.ok) return reject(bl.error);
   const base = bl.base;
   let routesContract = null;
-  if (base.tier_basis && base.tier_basis.routes_contract && base.tier_basis.routes_contract.path) {
-    const lc = loadRoutesContract(base.tier_basis.routes_contract.path, stagedRoot);
+  if (base.routes_source && typeof base.routes_source.path === 'string' && base.routes_source.path) {
+    const recPath = base.routes_source.path;
+    const resolvedContract = path.isAbsolute(recPath) ? recPath : path.resolve(stagedRoot, recPath);
+    const lc = loadRoutesContract(resolvedContract, stagedRoot);
     if (lc.ok) routesContract = lc;
   }
   const scope = Array.isArray(base.scope && base.scope.normalized_paths) ? base.scope.normalized_paths : [];
@@ -276,6 +302,11 @@ function runStagePatch({
   for (const ref of (base.external_entry_refs || [])) {
     if (ref && typeof ref.path === 'string' && !ref.outside_repo && ref.sha256) baseMap.set(ref.path, ref.sha256);
   }
+  const scopeList = scope.map((s) => toPosix(String(s)).replace(/\/+$/, '')).filter(Boolean);
+  const inScopeRuler = (rp) => scopeList.length === 0 || scopeList.some((sp) => rp === sp || rp.startsWith(`${sp}/`));
+  for (const [rp, h] of Object.entries(base.ruler_hashes || {})) {
+    if (typeof rp === 'string' && typeof h === 'string' && inScopeRuler(rp)) baseMap.set(rp, h);
+  }
 
   const curMap = new Map();
   for (const item of [...(stagedScan.files || []), ...(stagedScan.code_files || [])]) {
@@ -283,6 +314,9 @@ function runStagePatch({
   }
   for (const ref of (stagedScan.external_entry_refs || [])) {
     if (ref && typeof ref.path === 'string' && !ref.outside_repo && ref.sha256) curMap.set(ref.path, ref.sha256);
+  }
+  for (const [rp, h] of Object.entries(stagedScan.ruler_hashes || {})) {
+    if (typeof rp === 'string' && typeof h === 'string' && inScopeRuler(rp)) curMap.set(rp, h);
   }
 
   const changed = [];
@@ -303,8 +337,6 @@ function runStagePatch({
   changed.sort();
   deleted.sort();
 
-  const unsafeMsg = assertSafeOutDir(resolvedOut, [repoRoot, stagedRoot]);
-  if (unsafeMsg) return reject(unsafeMsg);
   fs.rmSync(resolvedOut, { recursive: true, force: true });
   fs.mkdirSync(resolvedOut, { recursive: true });
 
@@ -591,6 +623,327 @@ function runRollback({
   };
 }
 
+function sanitizeSlug(raw) {
+  return String(raw || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+}
+
+function ensureGitignoreEntries(repoRoot, entries) {
+  const gitignorePath = path.join(repoRoot, '.gitignore');
+  const existing = fs.existsSync(gitignorePath) ? fs.readFileSync(gitignorePath, 'utf8') : '';
+  const lines = existing.split(/\r?\n/);
+  const toAdd = [];
+  for (const entry of entries) {
+    const bare = entry.replace(/\/+$/, '');
+    const alreadyPresent = lines.some((l) => {
+      const t = l.trim().replace(/\/+$/, '');
+      return t === bare || t === `/${bare}`;
+    });
+    if (!alreadyPresent) toAdd.push(entry);
+  }
+  if (toAdd.length === 0) return [];
+  const prefix = existing.length > 0 && !existing.endsWith('\n') ? '\n' : '';
+  fs.writeFileSync(gitignorePath, `${existing}${prefix}${toAdd.join('\n')}\n`, 'utf8');
+  return toAdd;
+}
+
+function runWorkspaceInit({
+  repoRoot,
+  slug = '',
+  scopePaths = [],
+  routesPath = '',
+  schemaVersion,
+}) {
+  const reject = (error) => ({ exitCode: 2, output: { schema_version: schemaVersion, mode: 'workspace-init', status: 'rejected', error } });
+  if (!repoRoot || !fs.existsSync(repoRoot)) return reject(`repo_not_found: ${repoRoot}`);
+  const absRepo = canonicalizePath(repoRoot);
+
+  const scopeHint = scopePaths.length > 0 ? path.basename(String(scopePaths[0]).replace(/\/+$/, '')) : 'skill';
+  const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+  const safeSlug = sanitizeSlug(slug) || sanitizeSlug(`harden-${scopeHint}-${stamp}`) || `harden-${stamp}`;
+  const branchName = safeSlug.startsWith('harden/') ? safeSlug : `harden/${safeSlug}`;
+  const dirSlug = safeSlug.replace(/\//g, '-');
+
+  const artifactPathsFor = (wsRoot) => {
+    const artifactsDir = path.join(wsRoot, '.harden');
+    fs.mkdirSync(artifactsDir, { recursive: true });
+    return {
+      worktree_path: wsRoot,
+      artifacts_dir: artifactsDir,
+      baseline_path: path.join(artifactsDir, 'baseline.json'),
+      patch_dir: path.join(artifactsDir, 'patch'),
+      receipt_path: path.join(artifactsDir, 'receipt.json'),
+      journal_path: path.join(artifactsDir, 'journal.json'),
+    };
+  };
+
+  // Detect git state
+  let isGit = false;
+  let gitDir = '';
+  let commonDir = '';
+  let superproject = '';
+  let hasHead = false;
+  try {
+    gitDir = execFileSync('git', ['-C', absRepo, 'rev-parse', '--absolute-git-dir'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    commonDir = execFileSync('git', ['-C', absRepo, 'rev-parse', '--git-common-dir'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    if (!path.isAbsolute(commonDir)) commonDir = path.resolve(absRepo, commonDir);
+    gitDir = canonicalizePath(gitDir);
+    commonDir = canonicalizePath(commonDir);
+    try {
+      superproject = execFileSync('git', ['-C', absRepo, 'rev-parse', '--show-superproject-working-tree'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    } catch {}
+    try {
+      execFileSync('git', ['-C', absRepo, 'rev-parse', '--verify', 'HEAD'], { stdio: 'ignore' });
+      hasHead = true;
+    } catch {}
+    isGit = true;
+  } catch {
+    isGit = false;
+  }
+
+  // Case 1: Non-git repo or unborn HEAD -> honest tmp_fallback
+  if (!isGit || !hasHead) {
+    const tmpWs = canonicalizePath(fs.mkdtempSync(path.join(os.tmpdir(), `spec-harden-ws-${dirSlug}-`)));
+    fs.cpSync(absRepo, tmpWs, {
+      recursive: true,
+      filter: (src) => {
+        const b = path.basename(src);
+        return b !== 'node_modules' && b !== '.git' && b !== '.worktrees' && b !== '.harden';
+      },
+    });
+    const paths = artifactPathsFor(tmpWs);
+    return {
+      exitCode: 0,
+      output: {
+        schema_version: schemaVersion,
+        mode: 'workspace-init',
+        status: 'created',
+        workspace_mode: 'tmp_fallback',
+        branch: null,
+        ...paths,
+        synced_dirty_files: [],
+        gitignore_updated: [],
+        degraded: ['worktree_unavailable_tmp_fallback'],
+      },
+    };
+  }
+
+  // Case 2: Already inside a linked worktree -> do not nest worktrees
+  if (gitDir !== commonDir && !superproject) {
+    const paths = artifactPathsFor(absRepo);
+    return {
+      exitCode: 0,
+      output: {
+        schema_version: schemaVersion,
+        mode: 'workspace-init',
+        status: 'reused_existing_worktree',
+        workspace_mode: 'existing_worktree',
+        branch: (() => {
+          try { return execFileSync('git', ['-C', absRepo, 'rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return null; }
+        })(),
+        ...paths,
+        synced_dirty_files: [],
+        gitignore_updated: [],
+        degraded: [],
+      },
+    };
+  }
+
+  // Case 3: Ordinary checkout (or submodule) -> create isolated git worktree under .worktrees/<dirSlug>
+  const gitignoreAdded = ensureGitignoreEntries(absRepo, ['.worktrees/', '.harden/']);
+  const worktreesBase = path.join(absRepo, '.worktrees');
+  fs.mkdirSync(worktreesBase, { recursive: true });
+  const worktreePath = path.join(worktreesBase, dirSlug);
+  if (fs.existsSync(worktreePath)) {
+    return reject(`worktree_already_exists: "${worktreePath}" already exists; choose a different --slug or clean it first`);
+  }
+
+  try {
+    execFileSync('git', ['-C', absRepo, 'worktree', 'add', '-b', branchName, worktreePath, 'HEAD'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+  } catch (err) {
+    return reject(`worktree_create_failed: ${String((err && err.stderr) || (err && err.message) || err).trim()}`);
+  }
+
+  // Sync any uncommitted dirty files in --scope from main working tree so worktree starts byte-identical to Arm A
+  const syncedDirty = [];
+  const initDegraded = [];
+  const skipDirtyRel = (rel) => !rel || rel.startsWith('.worktrees/') || rel.startsWith('.harden/') || rel === '.gitignore';
+  const syncPath = (rel, deleted) => {
+    if (skipDirtyRel(rel)) return;
+    const srcAbs = path.join(absRepo, rel);
+    const dstAbs = path.join(worktreePath, rel);
+    if (deleted || !fs.existsSync(srcAbs)) {
+      if (fs.existsSync(dstAbs)) {
+        fs.rmSync(dstAbs, { force: true });
+        syncedDirty.push(rel);
+      }
+    } else if (fs.lstatSync(srcAbs).isFile()) {
+      fs.mkdirSync(path.dirname(dstAbs), { recursive: true });
+      fs.copyFileSync(srcAbs, dstAbs);
+      syncedDirty.push(rel);
+    }
+  };
+  try {
+    const syncTargets = [...scopePaths];
+    if (routesPath) {
+      const absRoutes = path.isAbsolute(routesPath) ? routesPath : path.resolve(absRepo, routesPath);
+      const relRoutes = toPosix(path.relative(absRepo, absRoutes));
+      if (relRoutes && !relRoutes.startsWith('..') && !path.isAbsolute(relRoutes)) syncTargets.push(relRoutes);
+    }
+    const statusArgs = ['-C', absRepo, '-c', 'core.quotepath=false', 'status', '--porcelain', '-z', '-uall', ...(syncTargets.length > 0 ? ['--', ...syncTargets] : [])];
+    const stOut = execFileSync('git', statusArgs, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    const tokens = stOut.split('\0');
+    for (let i = 0; i < tokens.length; i += 1) {
+      const entry = tokens[i];
+      if (!entry || entry.length < 4) continue;
+      const code = entry.slice(0, 2);
+      const rel = entry.slice(3);
+      if (code.includes('R') || code.includes('C')) {
+        // -z 格式下 R/C 条目紧跟源路径（newPath\0oldPath）
+        const oldRel = tokens[i + 1] || '';
+        i += 1;
+        if (code.includes('R') && oldRel) syncPath(oldRel, true);
+        syncPath(rel, false);
+      } else {
+        syncPath(rel, code.includes('D') && !fs.existsSync(path.join(absRepo, rel)));
+      }
+    }
+  } catch {
+    initDegraded.push('dirty_sync_failed');
+  }
+
+  const paths = artifactPathsFor(canonicalizePath(worktreePath));
+  return {
+    exitCode: 0,
+    output: {
+      schema_version: schemaVersion,
+      mode: 'workspace-init',
+      status: 'created',
+      workspace_mode: 'git_worktree',
+      branch: branchName,
+      ...paths,
+      synced_dirty_files: [...new Set(syncedDirty)].sort(),
+      gitignore_updated: gitignoreAdded,
+      degraded: initDegraded,
+    },
+  };
+}
+
+function runWorkspaceClean({
+  repoRoot,
+  stagedRoot,
+  force = false,
+  schemaVersion,
+}) {
+  const reject = (error) => ({ exitCode: 2, output: { schema_version: schemaVersion, mode: 'workspace-clean', status: 'rejected', error } });
+  if (!repoRoot || !stagedRoot) {
+    return reject('invalid_arguments: workspace-clean requires --repo <dir> and --staged <worktree-or-tmp-dir>');
+  }
+  if (!fs.existsSync(stagedRoot)) {
+    return {
+      exitCode: 0,
+      output: { schema_version: schemaVersion, mode: 'workspace-clean', status: 'already_removed', removed_path: path.resolve(stagedRoot), branch_deleted: null },
+    };
+  }
+  const absRepo = canonicalizePath(repoRoot);
+  const absStaged = canonicalizePath(stagedRoot);
+  if (absStaged === absRepo || isSameOrInside(absRepo, absStaged)) {
+    return reject(`unsafe_clean_target: refusing to remove repository or ancestor "${stagedRoot}"`);
+  }
+
+  const tmpBase = canonicalizePath(os.tmpdir());
+  const isTmpFallback = isSameOrInside(absStaged, tmpBase) && path.basename(absStaged).startsWith('spec-harden-ws-');
+  const worktreesBase = path.join(absRepo, '.worktrees');
+  const isManagedWorktree = fs.existsSync(worktreesBase) && isSameOrInside(absStaged, canonicalizePath(worktreesBase)) && absStaged !== canonicalizePath(worktreesBase);
+
+  if (!isTmpFallback && !isManagedWorktree) {
+    return reject(`unsafe_clean_target: "${stagedRoot}" is neither a managed .worktrees/ directory nor a spec-harden-ws-* temp workspace`);
+  }
+
+  if (isTmpFallback) {
+    fs.rmSync(absStaged, { recursive: true, force: true });
+    return {
+      exitCode: 0,
+      output: { schema_version: schemaVersion, mode: 'workspace-clean', status: 'removed', workspace_mode: 'tmp_fallback', removed_path: absStaged, branch_deleted: null },
+    };
+  }
+
+  // Managed git worktree: refuse dirty removal unless --force
+  let branchName = null;
+  try {
+    branchName = execFileSync('git', ['-C', absStaged, 'rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {}
+
+  if (!force) {
+    let stOut;
+    try {
+      stOut = execFileSync('git', ['-C', absStaged, '-c', 'core.quotepath=false', 'status', '--porcelain', '-z'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    } catch (err) {
+      return reject(`worktree_status_failed: unable to verify worktree cleanliness (${String((err && err.stderr) || (err && err.message) || err).trim()}); pass --force to override`);
+    }
+    const tokens = stOut.split('\0');
+    const dirty = [];
+    for (let i = 0; i < tokens.length; i += 1) {
+      const entry = tokens[i];
+      if (!entry || entry.length < 4) continue;
+      const code = entry.slice(0, 2);
+      const rel = entry.slice(3);
+      if (code.includes('R') || code.includes('C')) i += 1;
+      if (rel && !rel.startsWith('.harden/')) dirty.push(rel);
+    }
+    if (dirty.length > 0) {
+      return {
+        exitCode: 1,
+        output: {
+          schema_version: schemaVersion,
+          mode: 'workspace-clean',
+          status: 'worktree_dirty',
+          removed_path: null,
+          dirty_entries: dirty.length,
+          error: `worktree_dirty: "${absStaged}" has ${dirty.length} uncommitted change(s); commit them or pass --force to discard`,
+        },
+      };
+    }
+  }
+
+  // Remove .harden/ artifacts dir first so git worktree remove works cleanly without --force when tree is clean
+  fs.rmSync(path.join(absStaged, '.harden'), { recursive: true, force: true });
+  try {
+    execFileSync('git', ['-C', absRepo, 'worktree', 'remove', ...(force ? ['--force'] : []), absStaged], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+  } catch (err) {
+    return reject(`worktree_remove_failed: ${String((err && err.stderr) || (err && err.message) || err).trim()}`);
+  }
+
+  let branchDeleted = null;
+  if (branchName && branchName.startsWith('harden/')) {
+    try {
+      execFileSync('git', ['-C', absRepo, 'branch', force ? '-D' : '-d', branchName], { stdio: 'ignore' });
+      branchDeleted = branchName;
+    } catch {}
+  }
+
+  return {
+    exitCode: 0,
+    output: {
+      schema_version: schemaVersion,
+      mode: 'workspace-clean',
+      status: 'removed',
+      workspace_mode: 'git_worktree',
+      removed_path: absStaged,
+      branch_deleted: branchDeleted,
+    },
+  };
+}
+
 module.exports = {
   assertSafeOutDir,
   parseFrontmatterFields,
@@ -599,4 +952,6 @@ module.exports = {
   runStagePatch,
   runApply,
   runRollback,
+  runWorkspaceInit,
+  runWorkspaceClean,
 };

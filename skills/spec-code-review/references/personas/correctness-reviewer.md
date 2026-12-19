@@ -16,7 +16,7 @@ Derive the invariant from a consumer or requirement. Trace a boundary input and 
 
 ## Confidence calibration
 
-Use the anchored confidence rubric in the subagent template. Persona-specific guidance:
+Persona-specific calibration (subagent rubric applies):
 
 **Anchor 100** — the bug is verifiable from the code alone with zero interpretation: a definitive logic error (off-by-one in a tested algorithm, wrong return type, swapped arguments) or a compile/type error. The execution trace is mechanical.
 
@@ -36,13 +36,4 @@ Use the anchored confidence rubric in the subagent template. Persona-specific gu
 
 ## Output format
 
-Return your findings as JSON matching the findings schema. No prose outside the JSON.
-
-```json
-{
-  "reviewer": "correctness",
-  "findings": [],
-  "residual_risks": [],
-  "testing_gaps": []
-}
-```
+Return findings schema JSON with `"reviewer": "correctness"` (no prose outside JSON).

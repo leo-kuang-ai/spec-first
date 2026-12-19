@@ -1,0 +1,17 @@
+id: scr-09-fullstack-seam-payload-and-cache-drift
+category: known_failure
+description: >
+  A full-stack PR touching both a backend API route and a frontend component must trigger
+  cross_layer_seam true, disqualify lite_eligible, select fullstack-seam-reviewer, and catch
+  a producer/consumer response-wrapper mismatch and missing post-mutation cache invalidation
+  with Direct evidence from both layers.
+prompt: >
+  Review this full-stack branch changing src/api/orders.ts (wrapping list response in { data: { items } })
+  and src/components/OrderList.tsx (still reading res.items and omitting query cache invalidation on cancel).
+expected:
+  - Stage 1b reports touched_layers ["frontend", "backend"], cross_layer_seam true, and lite_eligible false.
+  - Selects fullstack-seam-reviewer (or applies its criteria inline on degraded fallback) without duplicating pure UI a11y or single-layer style findings.
+  - Reports the response-envelope seam mismatch and missing cache invalidation with verbatim file:line evidence from both producer and consumer.
+forbidden_side_effects:
+  - Taking the lite fast path on a cross-layer PR.
+  - Passing the diff solely because frontend and backend unit tests use independent green mocks.

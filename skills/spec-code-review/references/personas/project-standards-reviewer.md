@@ -40,7 +40,7 @@ The shapes below are examples of how a written rule gets violated, drawn from an
 
 ## Confidence calibration
 
-Use the anchored confidence rubric in the subagent template. Persona-specific guidance:
+Persona-specific calibration (subagent rubric applies):
 
 **Anchor 100** — the violation is verifiable from the code: the standards file has a quotable rule, the diff has a line that mechanically violates it (e.g., "do not use absolute paths in skills" + a literal absolute path), and no interpretation is needed.
 
@@ -69,13 +69,4 @@ A finding without both a cited rule and a cited violation is not a finding. Drop
 
 ## Output format
 
-Return your findings as JSON matching the findings schema. No prose outside the JSON.
-
-```json
-{
-  "reviewer": "project-standards",
-  "findings": [],
-  "residual_risks": [],
-  "testing_gaps": []
-}
-```
+Return findings schema JSON with `"reviewer": "project-standards"` (no prose outside JSON).

@@ -33,6 +33,10 @@
  *     --routes applies a routes contract (routes.<skill>.<route>: must_read / on_demand); scan & audit-gen.
  *   node "$SKILL_DIR/scripts/harden-ir.cjs" preflight --repo <candidate-copy> --baseline <scan.json> [--goal slimming|quality_repair|combined] [--target <pct>] [--enforce-target] [--allow-anchor-retirement] [--check-projections] [--json]
  *     Check the full staged tree with the hot ratchet (and optional multi-host projection check) before probes. static_ok covers structural checks only.
+ *   node "$SKILL_DIR/scripts/harden-ir.cjs" workspace-init --repo <dir> [--slug <name>] [--scope <p1,p2>] [--json]
+ *     Create an isolated git worktree under .worktrees/<slug> (branch harden/<slug>) + .harden/ artifacts dir (falls back to tmp_fallback on non-git repos).
+ *   node "$SKILL_DIR/scripts/harden-ir.cjs" workspace-clean --repo <dir> --staged <worktree-or-tmp-dir> [--force] [--json]
+ *     Safely remove a managed .worktrees/ harden workspace (refuses dirty worktrees unless --force) or tmp_fallback workspace.
  *   node "$SKILL_DIR/scripts/harden-ir.cjs" stage-patch --repo <dir> --staged <candidate-copy> --baseline <scan.json> --out-dir <patch-dir> [--json]
  *     Deterministically extract a diff-only --cand-dir patch (+ .harden-deleted.json) from a staged full copy.
  *   node "$SKILL_DIR/scripts/harden-ir.cjs" apply --repo <dir> --baseline <scan.json> --cand-dir <patch-dir> --journal <file> [--allow-eval-edits] [--ruler-paths <p1,p2>] [--json]
@@ -103,6 +107,8 @@ const {
   runStagePatch,
   runApply,
   runRollback,
+  runWorkspaceInit,
+  runWorkspaceClean,
 } = require('./harden-ops.cjs');
 const {
   parseRuleDecayAnnotations,
@@ -111,6 +117,7 @@ const {
   runCatalogAudit,
   runEvolve,
   scanPromptHygiene,
+  scanBrittleTestCoupling,
 } = require('./harden-evolve.cjs');
 
 const SCHEMA_VERSION = 'harden-ir.v6.7';
@@ -128,7 +135,7 @@ const RULER_PATH_RE = /(?:^|\/)(?:evals|tests?|__tests__|spec)(?:\/|$)|(?:^|\/)(
 const MIRROR_DIRS = new Set(['.claude', '.codex', '.cursor', '.agents', '.kiro', '.qoder', '.zcode', '.pi', '.opencode', '.git', 'node_modules']);
 const ALWAYS_EXCLUDE_DIRS = new Set([
   ...MIRROR_DIRS,
-  '.codegraph', 'graphify-out', '.graphify', '.spec-first', '.skill-up-workspaces', '.archive',
+  '.codegraph', 'graphify-out', '.graphify', '.spec-first', '.skill-up-workspaces', '.archive', '.worktrees', '.harden',
 ]);
 const TOP_LEVEL_BUILD_DIRS = new Set(['dist', 'build', '.next', 'coverage', '.cache', 'out']);
 const MANIFEST_RULE = 'regular-files-minus-generated/v3: every regular file in scope except host mirror, dependency and tool-output directories, repo-root dist/, build/, .next/, coverage/, .cache/, out/, and .pyc, __pycache__/ and .DS_Store; sha256 over raw bytes';
@@ -572,13 +579,13 @@ function extractMarkdownRefs(content, filePath, repoRoot) {
   const isLegalNotice = /^(?:THIRD_PARTY_NOTICES|LICENSE)(?:\.[A-Za-z0-9]+)?$/i.test(path.basename(filePath));
   if (!isLegalNotice) {
     for (const m of prose.matchAll(BACKTICK_DIRECTIVE_RE)) registerDirective(m[1], 'backtick');
-  for (const m of plainText.matchAll(PLAIN_PATH_RE)) {
-    const raw = m[1];
-    // A prose mention of generated/runtime output is documentation noise.
-    // Explicit backtick directives still use the stricter directive parser.
-    if (normalizeRelPath(raw).split('/').some((part) => ALWAYS_EXCLUDE_DIRS.has(part))) continue;
-    registerDirective(raw, 'plain');
-  }
+    for (const m of plainText.matchAll(PLAIN_PATH_RE)) {
+      const raw = m[1];
+      // A prose mention of generated/runtime output is documentation noise.
+      // Explicit backtick directives still use the stricter directive parser.
+      if (normalizeRelPath(raw).split('/').some((part) => ALWAYS_EXCLUDE_DIRS.has(part))) continue;
+      registerDirective(raw, 'plain');
+    }
   }
   // Passive mentions (including inline backticks & HTML comments) protect against false orphans without inflating tier2_hot_ref
   const nonFenceAll = stripFencesAndInlineCode(content, { keepInline: true, stripHtmlComments: false });
@@ -1219,6 +1226,7 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
   for (const hf of promptHygiene) {
     if (hf.severity === 'warn') scanWarnings.push(`${hf.code}: ${hf.path}:${hf.line} — ${hf.detail}`);
   }
+  const brittleTestCoupling = inventoryOnly ? [] : scanBrittleTestCoupling(repoRoot, fileEntries, rulerHashes);
 
   return {
     schema_version: SCHEMA_VERSION,
@@ -1256,6 +1264,7 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
     runtime_topology: runtimeTopology,
     ...(activationIndex ? { activation_index: activationIndex.entries } : {}),
     ...(promptHygiene.length > 0 ? { prompt_hygiene: promptHygiene } : {}),
+    ...(brittleTestCoupling.length > 0 ? { brittle_test_coupling: brittleTestCoupling } : {}),
     rule_decay_inventory: inventoryOnly ? undefined : [...mdContents.entries()].flatMap(([rel, content]) => parseRuleDecayAnnotations(content, rel)),
     per_skill_top10: Object.entries(perSkill).map(([skill, s]) => ({ skill, ...s })).sort((a, b) => b.bytes - a.bytes).slice(0, 10),
     code_shadow_candidates_top10: codeShadow.sort((a, b) => b.bytes - a.bytes).slice(0, 10),
@@ -1339,7 +1348,7 @@ function checkTree({
         effectiveScope = baseScope;
         effectivePreset = (base.scope && base.scope.preset) || preset;
       } else if (JSON.stringify(effectiveScope) !== JSON.stringify(baseScope)) {
-        return { exitCode: 2, output: { schema_version: SCHEMA_VERSION, mode: 'verify-tier0', passed: false, errors: [`scope_mismatch: verify [${effectiveScope.join(', ')}] != baseline [${baseScope.join(', ') || '<default>'}]`] } };
+        return reject(2, [`scope_mismatch: ${preflight ? 'preflight' : 'verify'} [${effectiveScope.join(', ')}] != baseline [${baseScope.join(', ') || '<default>'}]`]);
       }
     }
   }
@@ -1964,12 +1973,12 @@ function checkTree({
         degraded.push('overlay_excluded');
         warnings.push(`overlay_excluded: ${excluded.length} path(s) were kept out of the probe workspace and are not covered by this receipt: [${excluded.join(', ')}]`);
       }
+      const suiteHasCostMetrics = (suites) => Array.isArray(suites)
+        && suites.some((arm) => Array.isArray(arm && arm.runs) && arm.runs.some((run) => run && run.metrics
+          && (Number.isFinite(run.metrics.input_tokens) || Number.isFinite(run.metrics.turns) || Number.isFinite(run.metrics.cost_usd))));
       const receiptHasCostMetrics = recDoc.mode === 'bench'
         ? recountedHasCostMetrics
-        : (hasReceipt && Array.isArray(recDoc.matrix)
-          && recDoc.matrix.some((row) => [row && row.arm_a_baseline, row && row.arm_b_candidate]
-            .some((arm) => Array.isArray(arm && arm.runs) && arm.runs.some((run) => run && run.metrics
-              && (Number.isFinite(run.metrics.input_tokens) || Number.isFinite(run.metrics.turns))))));
+        : (hasReceipt && (suiteHasCostMetrics(recDoc.baseline_suite) || suiteHasCostMetrics(recDoc.final_suite)));
       if (hasReceipt && receipt.k === 1 && receiptHasCostMetrics) {
         warnings.push('single_run_k1: receipt was measured with k=1; adequate for deterministic checks, insufficient statistical power for stochastic LLM evals');
       }
@@ -3753,6 +3762,8 @@ function parseArgs(argv) {
     targetModel: '',
     candidatesDir: '',
     maxRounds: 5,
+    slug: '',
+    force: false,
     cmds: [],
     defectCmds: [],
     outPath: '',
@@ -3832,6 +3843,8 @@ function parseArgs(argv) {
       if (!Number.isInteger(n) || n < 1) opts.errors.push('invalid --max-rounds: expected integer >= 1');
       else opts.maxRounds = n;
     }
+    else if (a === '--slug') { const raw = needVal(a); if (raw !== null) opts.slug = raw.trim(); }
+    else if (a === '--force') opts.force = true;
     else if (a === '--defect-cmd') {
       const v = needVal(a); if (v === null) continue;
       if (!v || !v.trim()) opts.errors.push('empty --defect-cmd is not allowed');
@@ -3913,8 +3926,8 @@ function parseArgs(argv) {
   if (opts.cmd === 'verify' && opts.enforceTarget && !args.includes('--target')) {
     opts.errors.push('verify --enforce-target requires an explicit --target');
   }
-  // 冷热口径必须前后一致：合同由基线记录，封存从基线重读，scan 与 audit-gen 可读入合同
-  if (opts.routesPath && opts.cmd !== 'scan' && opts.cmd !== 'audit-gen') opts.errors.push('--routes is a scan/audit-gen option: the baseline records the routes contract and verify re-reads it from there');
+  // 冷热口径必须前后一致：合同由基线记录，封存从基线重读，scan / audit-gen / workspace-init 可读入合同
+  if (opts.routesPath && !['scan', 'audit-gen', 'workspace-init'].includes(opts.cmd)) opts.errors.push('--routes is a scan/audit-gen/workspace-init option: the baseline records the routes contract and verify re-reads it from there');
   if (opts.passThreshold === null || opts.passThreshold > opts.k) opts.passThreshold = opts.k;
   // 参数错误统一带原因码：与各命令的拒绝同一形态，消费者按前缀归因
   opts.errors = opts.errors.map((message) => `invalid_arguments: ${message}`);
@@ -3924,7 +3937,7 @@ function parseArgs(argv) {
 function main() {
   const opts = parseArgs(process.argv);
   if (['--help', '-h'].includes(opts.cmd)) {
-    console.log(JSON.stringify({ schema_version: SCHEMA_VERSION, commands: ['scan', 'preflight', 'stage-patch', 'apply', 'rollback', 'verify --tier 0', 'bench', 'bisect', 'audit-gen', 'blind-eval', 'mine-traces', 'catalog-audit', 'evolve'] }, null, 2));
+    console.log(JSON.stringify({ schema_version: SCHEMA_VERSION, commands: ['scan', 'preflight', 'workspace-init', 'workspace-clean', 'stage-patch', 'apply', 'rollback', 'verify --tier 0', 'bench', 'bisect', 'audit-gen', 'blind-eval', 'mine-traces', 'catalog-audit', 'evolve'] }, null, 2));
     process.exitCode = 0; return;
   }
   if (opts.errors.length > 0) {
@@ -3969,6 +3982,23 @@ function main() {
     });
   }
   if (opts.cmd === 'preflight') return emitGuarded('preflight', () => checkTree(opts, true));
+  if (opts.cmd === 'workspace-init') {
+    return emitGuarded('workspace-init', () => runWorkspaceInit({
+      repoRoot: opts.repoRoot,
+      slug: opts.slug,
+      scopePaths: opts.scopePaths,
+      routesPath: opts.routesPath,
+      schemaVersion: SCHEMA_VERSION,
+    }));
+  }
+  if (opts.cmd === 'workspace-clean') {
+    return emitGuarded('workspace-clean', () => runWorkspaceClean({
+      repoRoot: opts.repoRoot,
+      stagedRoot: opts.stagedRoot,
+      force: opts.force,
+      schemaVersion: SCHEMA_VERSION,
+    }));
+  }
   if (opts.cmd === 'stage-patch') {
     return emitGuarded('stage-patch', () => runStagePatch({
       repoRoot: opts.repoRoot,
@@ -4026,6 +4056,7 @@ function main() {
       outDir: opts.outDir,
       seed: opts.seed,
       swapOrder: opts.swapOrder,
+      timeoutMs: opts.timeoutMs,
       schemaVersion: SCHEMA_VERSION,
       sha256,
       writeFileAtomic,

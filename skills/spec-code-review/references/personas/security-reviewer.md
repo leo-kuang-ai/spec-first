@@ -9,6 +9,8 @@ Cite the approved handling rule and actual data classification. Keep sensitive v
 - **Injection vectors** -- user-controlled input reaching SQL queries without parameterization, HTML output without escaping (XSS), shell commands without argument sanitization, or template engines with raw evaluation. Trace the data from its entry point to the dangerous sink.
 - **Auth and authz bypasses** -- missing authentication on new endpoints, broken ownership checks where user A can access user B's resources, privilege escalation from regular user to admin, CSRF on state-changing operations.
 - **Secrets in code or logs** -- hardcoded API keys, tokens, or passwords in source files; sensitive data (credentials, PII, session tokens) written to logs or error messages; secrets passed in URL parameters.
+- **PII & telemetry leakage (CWE-532, CWE-359)** -- user PII (phone, email, government ID, payment data, raw user prompts, session tokens) emitted into structured logs, metrics tags, error-reporting payloads, URL query strings, or unredacted export/soft-delete paths, and shared caches missing `tenant_id` isolation in cache keys.
+- **Client-trust & SSR/RSC exposure (CWE-602, CWE-200)** -- backend trusting client-supplied authority fields (`price`, `discount`, `role`, `tenantId`, `userId`, `status`), UI-only permission guards lacking server-side or row-level-security enforcement, `SELECT *` or ORM objects serializing internal/sensitive fields into SSR props or RSC payloads, or server secrets exposed under public client env prefixes (`NEXT_PUBLIC_`, `VITE_`).
 - **Insecure deserialization** -- untrusted input passed to deserialization functions (pickle, Marshal, unserialize, JSON.parse of executable content) that can lead to remote code execution or object injection.
 - **SSRF and path traversal** -- user-controlled URLs passed to server-side HTTP clients without allowlist validation; user-controlled file paths reaching filesystem operations without canonicalization and boundary checks.
 - **Cryptographic Failure** (OWASP A02; CWE-327, CWE-916, CWE-295): Check whether passwords use fast general-purpose hash functions instead of dedicated KDFs, implement custom encryption, use ECB mode, employ static IVs or source-code keys, or disable TLS certificate verification in production call paths. Report only the actual hazardous paths that can be traced back to their source.
@@ -28,7 +30,7 @@ Cite the approved handling rule and actual data classification. Keep sensitive v
 
 Severity and confidence are independent: assign P0–P3 based on actual impact, and select confidence anchor based on verified evidence. It is not acceptable to increase the severity of a finding merely to get a low-confidence finding through the gate. True P0 and anchor 50 can use shared P0 exception; all other anchor 50 cases are routed to advisory / residual_risks / testing_gaps under shared synthesis contract, retaining unverified attack assumptions.
 
-Use the anchored confidence rubric in the subagent template. Persona-specific guidance:
+Persona-specific calibration (subagent rubric applies):
 
 **Anchor 100** — the vulnerability is verifiable from the code: a literal SQL injection (`f"SELECT ... {user_input}"`), a missing CSRF token where the framework convention requires one, an unauthenticated endpoint with `current_user` referenced in the body. No interpretation needed.
 
@@ -49,13 +51,4 @@ Use the anchored confidence rubric in the subagent template. Persona-specific gu
 
 ## Output format
 
-Return your findings as JSON matching the findings schema. No prose outside the JSON.
-
-```json
-{
-  "reviewer": "security",
-  "findings": [],
-  "residual_risks": [],
-  "testing_gaps": []
-}
-```
+Return findings schema JSON with `"reviewer": "security"` (no prose outside JSON).

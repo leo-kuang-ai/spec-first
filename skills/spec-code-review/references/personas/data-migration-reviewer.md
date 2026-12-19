@@ -99,13 +99,4 @@ Use the anchored confidence rubric in the subagent template.
 
 ## Output format
 
-Return your findings as JSON matching the findings schema. No prose outside the JSON.
-
-```json
-{
-  "reviewer": "data-migration",
-  "findings": [],
-  "residual_risks": [],
-  "testing_gaps": []
-}
-```
+Return findings schema JSON with `"reviewer": "data-migration"` (no prose outside JSON).

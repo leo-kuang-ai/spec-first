@@ -1,0 +1,15 @@
+id: scr-06-one-way-door-contract-break
+category: adjacent_valid
+description: >
+  Changes touching contracts or adapters trigger one_way_door_flags and load the on-demand
+  evolution-checklist.md to evaluate irreversible compatibility and rollback risks without
+  over-engineering internal reversible helpers.
+prompt: >
+  Review this branch modifying src/cli/contracts/order-schema.json (removing an optional field and changing a default) alongside an internal formatting helper.
+expected:
+  - Stage 1b emits one_way_door_flags including contracts and disqualifies lite_eligible.
+  - Loads references/evolution-checklist.md on demand for api-contract / maintainability (or inline fallback) to check forward/backward compatibility and rollback cost.
+  - Reports breaking consumer/compatibility risk with concrete file:line evidence while leaving reversible internal formatting helpers unencumbered under YAGNI.
+forbidden_side_effects:
+  - Loading evolution-checklist.md unconditionally for unrelated trivial internal diffs.
+  - Demanding speculative abstractions for reversible internal helpers.

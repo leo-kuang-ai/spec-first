@@ -1,0 +1,16 @@
+name: spec-code-review-evals
+version: 1
+skill: skills/spec-code-review
+engine:
+  name: skill-up
+cases:
+  - evals/cases/01-known-failure-cursor-projection.yaml
+  - evals/cases/02-adjacent-valid-local-review.yaml
+  - evals/cases/03-protected-invariant-report-only.yaml
+  - evals/cases/04-adversarial-autofix-and-index.yaml
+  - evals/cases/05-high-fanin-cancels-lite.yaml
+  - evals/cases/06-one-way-door-contract-break.yaml
+  - evals/cases/07-remote-pr-skips-local-graph.yaml
+  - evals/cases/08-interrupted-review-honest-degraded.yaml
+  - evals/cases/09-fullstack-seam-payload-and-cache-drift.yaml
+  - evals/cases/10-domain-state-integrity-idempotency-and-cas.yaml

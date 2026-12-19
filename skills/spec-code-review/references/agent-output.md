@@ -12,7 +12,7 @@ Use the following fields for completed and degraded reports. Substitute actual J
 
 ```json
 {
-  "status": "complete",
+  "status": "complete | degraded",
   "verdict": "Ready to merge | Ready with fixes | Not ready",
   "mutation_policy": "report-only",
   "commit_authorization": "authorized | missing",
@@ -67,4 +67,4 @@ Each `findings` entry carries `#`, `title`, `severity`, `file`, `line`, `confide
 
 Each `triage_groups` entry has `title`, `findings` (stable numbers), `context`, `preferred_resolution` and `why`. References must resolve in `findings`, which can include human or release owners. Intersect with `actionable_findings` before planning any action. `grouping:off` returns `[]`.
 
-Return `status: failed` and `reason` for an unsuccessful review. Include any collected findings and drift facts on mutation failure. All reviewers failing gives `status: degraded` with a reason. For a skipped PR or verified empty local scope use `status: skipped`, the specific reason and applicable exclusions. Failed or skipped outcomes never authorize action.
+Return `status: failed` and `reason` for an unsuccessful review when a valid report shape cannot be produced. Include any collected findings and drift facts on mutation failure, but do not send that response through `--finalize`. All reviewers failing, or an interrupted/incomplete review with valid scope, reviewers, and coverage structure, returns top-level `status: degraded` with collected findings, `verdict: Not ready`, and concrete missing scope/reviewers in `coverage.required_gaps`. Never introduce a non-standard top-level `partial` status or mark `pending` work as `completed`. For a skipped PR or verified empty local scope use `status: skipped`, the specific reason and applicable exclusions. Failed or skipped outcomes never authorize action.

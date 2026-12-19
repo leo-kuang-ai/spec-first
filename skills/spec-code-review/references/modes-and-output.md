@@ -9,8 +9,8 @@ Parse the invocation arguments supplied by the current host for optional tokens.
 | Token | Example | Effect |
 |-------|---------|--------|
 | `mode:agent` | `mode:agent` | Return JSON. Caller owns any apply. Same scope, selection and merge rules. |
-| `mode:headless` | `mode:headless` | **Deprecated alias** for `mode:agent` |
-| `mode:report-only` | `mode:report-only` | **Deprecated — ignored.** Former no-artifacts mode; default behavior is review-only without checkout |
+| `mode:headless` | `mode:headless` | Deprecated alias for `mode:agent` (not a conflict when paired with `mode:agent`) |
+| `mode:report-only` / `mode:autofix` | `mode:report-only` | Deprecated — ignored before conflict checks; never grants mutation authority |
 | `target:index` | `target:index` | Local staged report against HEAD or `base:`. Reject remote or task selectors. Continue read-only even if asked to fix. |
 | `base:<sha-or-ref>` | `base:abc1234` or `base:origin/main` | Diff base on the **current checkout** (explicit; skips auto base detection) |
 | `plan:<path>` | `plan:docs/plans/2026-03-25-001-feat-foo-plan.md` | Plan file for requirements verification (explicit). Supports markdown and HTML unified plans. |
@@ -23,22 +23,12 @@ Parse the invocation arguments supplied by the current host for optional tokens.
 | `grouping:off` | `grouping:off` | Suppress triage groups: no Triage Groups section, empty `triage_groups` in JSON |
 | `grouping:always` | `grouping:always` | Always build triage groups, even for small reviews |
 
-Grouping affects presentation only.
+Grouping affects presentation only. Path-valued tokens split only at their first `:` and preserve host-quoted paths, Windows drive letters, and POSIX paths verbatim.
 
-**Mode alias:** `mode:headless` normalizes to `mode:agent`. `mode:agent` + `mode:headless` is not a conflict.
-
-Path-valued tokens split only at their first `:` and may be host-quoted so paths with spaces remain one argument. Preserve the decoded path exactly; do not split it again on whitespace. Windows drive letters inside the value and POSIX paths are data, not extra tokens.
-
-**Conflicting arguments:** Stop before dispatch for a conflicting index selector or when:
-- Multiple incompatible scope selectors appear together (e.g. `base:` **and** a PR number/branch target — `base:` means "review the current checkout against this base")
-- Multiple distinct `mode:` tokens other than the `mode:agent`/`mode:headless` alias pair
-- Conflicting `base:`, `plan:`, `depth:` or `grouping:` values, or an unsupported value for a recognized mode, depth or grouping
-- task-pack and task tokens must appear together, exactly once, with exactly one `task-context:` token
-- any task token appears without `mode:agent` or without `base:`, or task context is combined with a PR number/URL/branch target
-
-Ignore retired `mode:autofix` and `mode:report-only` before comparing modes. Neither grants mutation authority.
-
-Emit a one-line failure reason. In `mode:agent`, return JSON: `{"status":"failed","reason":"..."}`.
+**Conflicting arguments:** Stop before dispatch with a one-line failure reason (in `mode:agent`, `{"status":"failed","reason":"..."}`) when:
+- Incompatible scope selectors combine (e.g. `base:` with a PR/branch, or `target:index` with remote/task selectors)
+- Distinct `mode:` tokens conflict (excluding `mode:agent`/`mode:headless`), a `mode:` value is unsupported, or `base:`/`plan:`/`depth:`/`grouping:` values conflict or are unsupported
+- `task-pack:`, `task:`, and `task-context:` do not appear together exactly once, or appear without `mode:agent` + `base:`, or combine with remote selectors
 
 ### Phase 0a: Freeze effective mode before any tool call
 
@@ -89,8 +79,4 @@ If review repo scope is ambiguous in a parent multi-repo workspace, stop before 
 
 ## Quick review
 
-Offer a built-in quick path only for an explicit quick/light request in default report-only mode. Resolve conflicts first. Verify the host can preserve the exact target, base, plan, permissions, required checks and output. Forward those values using supported host parameters. An accepted launch needs a terminal result. Disclose actual coverage and retain the local scope guard. Never claim independent or merge-ready coverage from an unverified shortcut.
-
-If the host cannot provide equivalent coverage, or a task, full-depth, agent, or repair request needs the normal workflow, continue through scope and dispatch admission. Quick wording and `mode:agent` grant no dispatch authority. Announce the actual path only in default mode.
-
-**Deprecated:** `mode:autofix` is no longer supported. If passed, ignore the token; it does not create apply authorization. The run stays report-only unless the current user/upstream independently and explicitly requested review-and-fix, and `mode:agent` remains report-only regardless.
+Offer a built-in quick path only for an explicit quick/light request in default report-only mode after resolving conflicts. Forward exact target, base, plan, permissions, required checks, and output via supported host parameters, keep the local scope guard, require a terminal result, and disclose actual coverage (never claim independent or merge-ready coverage from an unverified shortcut). Fall back to the full workflow if the host cannot preserve equivalence or for task, full-depth, agent, or repair requests; quick wording and `mode:agent` grant no dispatch authority. Announce the actual path only in default mode.

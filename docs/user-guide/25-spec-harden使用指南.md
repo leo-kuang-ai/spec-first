@@ -98,42 +98,50 @@ node skills/spec-harden/scripts/harden-ir.cjs scan --repo . --prompt skills/spec
 
 `target:30%` 表示显式要求减少 30% 的活跃上下文（可选）。未指定显式目标时，不以 CLI 报告字段中的默认 70% 倒逼继续删减；`--enforce-target` 必须搭配显式 `--target` 使用。
 
-标准 `mode:apply` 机械闭环（在工作树外的完整副本中编辑）：
+标准 `mode:apply` 机械闭环（自动在 `.worktrees/<slug>` 创建隔离 Git Worktree 并用 `<worktree>/.harden/` 保存全套证据；非 Git 仓库自动降级为 `tmp_fallback`）：
 
 ```bash
-# 1. 候选预检（含多宿主投射保真度检查，如未改写路径或 Cursor 剥离 argument-hint）
+# 0. 创建隔离工作树（分支 harden/<slug>，自动更新 .gitignore 并同步范围内未提交改动）
+node skills/spec-harden/scripts/harden-ir.cjs workspace-init \
+  --repo . --scope skills/spec-code-review --json
+
+# 1. 保存基线到 <worktree>/.harden/baseline.json，并在 <worktree> 内编辑候选后跑预检
 node skills/spec-harden/scripts/harden-ir.cjs preflight \
-  --repo /tmp/candidate-copy --baseline /tmp/spec-harden-baseline.json \
+  --repo <worktree> --baseline <worktree>/.harden/baseline.json \
   --check-projections --json
 
 # 2. 自动生成确定性补丁目录（变更文件 + .harden-deleted.json）
 node skills/spec-harden/scripts/harden-ir.cjs stage-patch \
-  --repo . --staged /tmp/candidate-copy \
-  --baseline /tmp/spec-harden-baseline.json \
-  --out-dir /tmp/spec-harden-patch --json
+  --repo . --staged <worktree> \
+  --baseline <worktree>/.harden/baseline.json \
+  --out-dir <worktree>/.harden/patch --json
 
 # 3. 原版在位跑隔离 A/B 对照（可选 --aa-receipt 接入 A/A 噪声下限；记录输出/推理 Token 与 cost_usd）
 node skills/spec-harden/scripts/harden-ir.cjs bench \
-  --repo . --cand-dir /tmp/spec-harden-patch \
-  --baseline /tmp/spec-harden-baseline.json \
+  --repo . --cand-dir <worktree>/.harden/patch \
+  --baseline <worktree>/.harden/baseline.json \
   --cmd 'protect::npm run test:unit' \
-  --json > /tmp/spec-harden-receipt.json
+  --json > <worktree>/.harden/receipt.json
 
-# 4. 三方哈希冲突检查后原子落盘并记录恢复日志
+# 4. 可直接保留在 worktree 分支审查/开 PR，或三方哈希冲突检查后原子落回主工作树
 node skills/spec-harden/scripts/harden-ir.cjs apply \
-  --repo . --cand-dir /tmp/spec-harden-patch \
-  --baseline /tmp/spec-harden-baseline.json \
-  --journal /tmp/spec-harden-journal.json --json
+  --repo . --cand-dir <worktree>/.harden/patch \
+  --baseline <worktree>/.harden/baseline.json \
+  --journal <worktree>/.harden/journal.json --json
 
 # 5. 封存核验（slimming/combined 加 --ratchet；quality_repair 省略）并运行项目测试
 node skills/spec-harden/scripts/harden-ir.cjs verify --tier 0 \
-  --repo . --baseline /tmp/spec-harden-baseline.json \
-  --bench-receipt /tmp/spec-harden-receipt.json \
+  --repo . --baseline <worktree>/.harden/baseline.json \
+  --bench-receipt <worktree>/.harden/receipt.json \
   --ratchet --json
 
 # 若封存或项目测试失败，按恢复日志精准回滚（自动保留外部并发改动）
 node skills/spec-harden/scripts/harden-ir.cjs rollback \
-  --repo . --journal /tmp/spec-harden-journal.json --json
+  --repo . --journal <worktree>/.harden/journal.json --json
+
+# 完成后安全清理工作树（有未提交改动时默认拒绝，需显式 --force）
+node skills/spec-harden/scripts/harden-ir.cjs workspace-clean \
+  --repo . --staged <worktree> --json
 ```
 
 拿到结果后，先核对四件事：

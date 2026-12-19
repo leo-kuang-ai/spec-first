@@ -151,7 +151,10 @@ function evaluateProbePair(armA, armB, {
 } = {}) {
   const inputTokensMissingOnCand = metricCoverageMismatch(armA, armB, 'input_tokens');
   const turnsMissingOnCand = metricCoverageMismatch(armA, armB, 'turns');
-  const metricsDroppedOnCand = inputTokensMissingOnCand || turnsMissingOnCand;
+  const costMissingOnCand = metricCoverageMismatch(armA, armB, 'cost_usd');
+  const outputMissingOnCand = metricCoverageMismatch(armA, armB, 'output_tokens');
+  const reasoningMissingOnCand = metricCoverageMismatch(armA, armB, 'reasoning_tokens');
+  const metricsDroppedOnCand = inputTokensMissingOnCand || turnsMissingOnCand || costMissingOnCand || outputMissingOnCand || reasoningMissingOnCand;
   // 判定沿逐次原始指标求均值，避免两位小数汇总抹掉严格零容差下的小幅增长。
   const baselineTurns = metricMean(armA, 'turns');
   const candidateTurns = metricMean(armB, 'turns');
@@ -168,9 +171,9 @@ function evaluateProbePair(armA, armB, {
 
   const rawTurnsDelta = turnsMissingOnCand ? null : rawDeltaPct(baselineTurns, candidateTurns);
   const rawTokensDelta = inputTokensMissingOnCand ? null : rawDeltaPct(baselineTokens, candidateTokens);
-  const rawOutputDelta = rawDeltaPct(baselineOutput, candidateOutput);
-  const rawReasoningDelta = rawDeltaPct(baselineReasoning, candidateReasoning);
-  const rawCostDelta = rawDeltaPct(baselineCost, candidateCost);
+  const rawOutputDelta = outputMissingOnCand ? null : rawDeltaPct(baselineOutput, candidateOutput);
+  const rawReasoningDelta = reasoningMissingOnCand ? null : rawDeltaPct(baselineReasoning, candidateReasoning);
+  const rawCostDelta = costMissingOnCand ? null : rawDeltaPct(baselineCost, candidateCost);
 
   const turnsDelta = roundPct(rawTurnsDelta);
   const tokensDelta = roundPct(rawTokensDelta);

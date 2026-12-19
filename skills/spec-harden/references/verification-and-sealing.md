@@ -2,14 +2,21 @@
 
 Use `skills/spec-harden/SKILL.md` for authority boundaries and the usage header in `skills/spec-harden/scripts/harden-ir.cjs` for the exact flag catalog and reason codes. Inline the script path (`skills/spec-harden/scripts/harden-ir.cjs`) on each command rather than relying on shell variables persisting across tool calls.
 
-## 1. Baseline (`scan`)
+## 1. Workspace Isolation & Baseline (`workspace-init`, `scan`)
 
-Declare `--goal slimming|quality_repair|combined` when scanning. Baseline, bench/bisect receipt, and verify result must carry the same `optimization_goal`.
+Create an isolated git worktree under `.worktrees/<slug>` (branch `harden/<slug>`) with a co-located `.harden/` artifacts directory before editing (non-git repos automatically fall back to `tmp_fallback` and record `worktree_unavailable_tmp_fallback` in `degraded`; existing linked worktrees are reused without nesting). Both `.worktrees/` and `.harden/` are excluded from scans and probe overlays:
+
+```bash
+node skills/spec-harden/scripts/harden-ir.cjs workspace-init \
+  --repo <dir> --scope <paths> --json
+```
+
+Declare `--goal slimming|quality_repair|combined` when scanning and save the baseline to `<worktree>/.harden/baseline.json`. Baseline, bench/bisect receipt, and verify result must carry the same `optimization_goal`.
 
 ```bash
 node skills/spec-harden/scripts/harden-ir.cjs scan \
   --repo <dir> --scope <paths> \
-  --routes <contract.json> --goal <goal> --json > /tmp/spec-harden-baseline.json
+  --routes <contract.json> --goal <goal> --json > <worktree>/.harden/baseline.json
 ```
 
 - Pass `--routes <contract.json>` only to `scan --json`; `preflight` and `verify` reuse and hash-check the recorded route contract. `must_read` files are hot; `on_demand` files are cold unless newly linked from an entry or grown positively under `--routes`.
@@ -19,11 +26,11 @@ node skills/spec-harden/scripts/harden-ir.cjs scan \
 
 ## 2. Preflight and Patch Staging (`preflight`, `stage-patch`)
 
-Edit inside a complete copy outside the repository tree, keeping routes, baseline, and targets fixed.
+Edit inside the created worktree (`.worktrees/<slug>`), keeping routes, baseline, and targets fixed.
 
 ```bash
 node skills/spec-harden/scripts/harden-ir.cjs preflight \
-  --repo <candidate-copy> --baseline /tmp/spec-harden-baseline.json \
+  --repo <worktree> --baseline <worktree>/.harden/baseline.json \
   --check-projections --json
 ```
 
@@ -37,20 +44,20 @@ Materialize a deterministic patch directory (changed files plus `.harden-deleted
 
 ```bash
 node skills/spec-harden/scripts/harden-ir.cjs stage-patch \
-  --repo <dir> --staged <candidate-copy> \
-  --baseline /tmp/spec-harden-baseline.json \
-  --out-dir /tmp/spec-harden-patch --json
+  --repo <dir> --staged <worktree> \
+  --baseline <worktree>/.harden/baseline.json \
+  --out-dir <worktree>/.harden/patch --json
 ```
 
 ## 3. Isolated A/B Comparison (`bench`)
 
 ```bash
 node skills/spec-harden/scripts/harden-ir.cjs bench \
-  --repo <dir> --cand-dir /tmp/spec-harden-patch \
-  --baseline /tmp/spec-harden-baseline.json \
+  --repo <dir> --cand-dir <worktree>/.harden/patch \
+  --baseline <worktree>/.harden/baseline.json \
   --cmd 'protect::<protection-command>' \
   --defect-cmd 'fix::<red-to-green-defect-command>' \
-  --json > /tmp/spec-harden-receipt.json
+  --json > <worktree>/.harden/receipt.json
 ```
 
 - **Protection vs Defect Probes:**
@@ -62,8 +69,8 @@ node skills/spec-harden/scripts/harden-ir.cjs bench \
   - Exit `0` passes; Arm A exit `126` or `127` reports `probe_not_runnable`. For single-file comparison without `--cand-dir`, pass `--repo <dir> --target-rel <rel> --orig <orig> --cand <cand>` (passing `--target-rel` without `--repo` is rejected).
 - **Cost Ledger & Noise Floor:**
   - `HARDEN_METRICS_FILE` (or `skill-up` `result.json` via `--output-dir "$HARDEN_OUTPUT_DIR"`) supports finite non-negative `input_tokens`, `turns`, `output_tokens`, `reasoning_tokens`, `cached_input_tokens`, `cost_usd`, and `tool_calls`. Negative, `NaN`, or mismatched case-ID metrics are rejected (`metrics_missing_on_candidate` / `receipt_inconsistent`).
-  - Each arm defaults to `--k 3` and emits `metrics_stats` (`min`, `median`, `max`, `std`). Using `--k 1` records a `single_run_k1` warning.
-  - When comparing stochastic model runs, run an `--aa-control` baseline first and pass `--aa-receipt <aa.json>` to `bench`: deltas within the measured A/A noise band are labeled `within_noise` instead of false wins or regressions.
+  - Each arm defaults to `--k 3` and emits `pareto.input_tokens_stats` (`min`, `median`, `max`, `std`). Using `--k 1` records a `single_run_k1` warning when cost metrics are present.
+  - When comparing stochastic model runs, run a byte-identical A/A `bench` with `--baseline` first (producing `verdict: "aa_control"`) and pass `--aa-receipt <aa.json>` to `bench`: deltas within the measured A/A noise band are labeled `within_noise` instead of false wins or regressions.
   - When `--strict-pareto` is omitted and runtime cost regresses, `verify` emits an explicit `efficiency_regressed_unblocked` warning.
 
 ## 4. Repair (`bisect`) and Authorized Exceptions
@@ -79,7 +86,8 @@ node skills/spec-harden/scripts/harden-ir.cjs bisect \
 
 - Paragraph slicing preserves YAML frontmatter intact and guards heading boundaries. Use `--out` as the candidate and pass `--bench-receipt /tmp/bisect-receipt.json` to `verify`. Report `candidate_passed_on_retry` as fluctuation.
 - Exceptions require counterexample review and explicit authorization:
-  - Editing or deleting evals, tests, judge scripts, or touched Skill `assets/*.json` requires `--allow-eval-edits` at `bench`/`bisect` (capped at `passed_with_modified_ruler`, running non-ruler changes against original rulers as Arm C) and `--allow-modified-ruler` (plus `--allow-baseline-ruler-failure` when applicable) at `verify`.
+  - **Two-stage refactoring for brittle tests:** Check `brittle_test_coupling` in `scan` first. For small slimming passes, leave tests untouched (zero exceptions). For structural refactors where many tests literally assert old phrasing, prefer upgrading those brittle assertions into contract/behavior tests in a dedicated first pass, then running `spec-harden` cleanly without mixing test edits and prompt edits.
+  - When a single pass must edit or delete evals, tests, judge scripts, or touched Skill `assets/*.json`, require `--allow-eval-edits` at `bench`/`bisect` (capped at `passed_with_modified_ruler`, running non-ruler changes against original rulers as Arm C) and `--allow-modified-ruler` (plus `--allow-baseline-ruler-failure` when applicable) at `verify`. Never silently modify a failing test without reporting its `file:line` and triage (`true_regression` vs `brittle_assertion`).
   - Pass-count regression requires `--allow-pass-regression` at both `bench` and `verify` (forbidden in `bisect`).
   - Anchor retirement requires `--allow-anchor-retirement` at `preflight` and `verify`.
   - Exceptions never bypass `--strict-pareto`.
@@ -90,9 +98,9 @@ Rehearse sealing in the candidate copy first, then apply mechanically with three
 
 ```bash
 node skills/spec-harden/scripts/harden-ir.cjs apply \
-  --repo <dir> --cand-dir /tmp/spec-harden-patch \
-  --baseline /tmp/spec-harden-baseline.json \
-  --journal /tmp/spec-harden-journal.json --json
+  --repo <dir> --cand-dir <worktree>/.harden/patch \
+  --baseline <worktree>/.harden/baseline.json \
+  --journal <worktree>/.harden/journal.json --json
 ```
 
 - `apply` compares baseline, current working tree, and staged hashes (including absent paths). Already-applied identical changes are skipped; any concurrent external edit stops writes before mutation and reports conflicting paths.
@@ -100,8 +108,8 @@ node skills/spec-harden/scripts/harden-ir.cjs apply \
 
 ```bash
 node skills/spec-harden/scripts/harden-ir.cjs verify --tier 0 \
-  --repo <dir> --baseline /tmp/spec-harden-baseline.json \
-  --bench-receipt /tmp/spec-harden-receipt.json \
+  --repo <dir> --baseline <worktree>/.harden/baseline.json \
+  --bench-receipt <worktree>/.harden/receipt.json \
   --goal <goal> --ratchet --json
 ```
 
@@ -109,13 +117,20 @@ node skills/spec-harden/scripts/harden-ir.cjs verify --tier 0 \
 
 ```bash
 node skills/spec-harden/scripts/harden-ir.cjs rollback \
-  --repo <dir> --journal /tmp/spec-harden-journal.json --json
+  --repo <dir> --journal <worktree>/.harden/journal.json --json
+```
+
+- When finished (after merging/applying or discarding), remove the managed worktree safely (`workspace-clean` refuses dirty worktrees unless `--force` is passed):
+
+```bash
+node skills/spec-harden/scripts/harden-ir.cjs workspace-clean \
+  --repo <dir> --staged <worktree> [--force] --json
 ```
 
 ## 6. Sealing Integrity and `loud convention` Boundaries
 
 - `verify` recomputes verdicts from raw recorded runs across all changed/deleted files, rulers (symmetric union of Arm A and Arm B keys), and in-repo `external_entry_refs`. On `receipt_inconsistent`, preserve raw logs and rerun `bench`/`bisect` with original settings.
-- Report every `degraded` entry (`receipt_baseline_unbound`, `overlay_excluded`, `external_ref_unbound`, `anchor_retirement_approved`) and every warning (`single_run_k1`, `efficiency_regressed_unblocked`, `no_machine_defect_probe`, `activation_collision`). Unbound external content never counts as savings.
+- Report every `degraded` entry (`receipt_baseline_unbound`, `overlay_excluded`, `external_ref_unbound`, `anchor_retirement_approved`) and every warning (`single_run_k1`, `efficiency_regressed_unblocked`, `no_machine_defect_probe`, and `activation_index_overlap` from `scan`). Unbound external content never counts as savings.
 - Remember the `loud convention` boundary: unsigned JSON receipts verify internal consistency against the working tree, not cryptographic provenance or host-level execution hooks.
 
 ## 7. Evolution, Blind Judging, Trace Mining, and Catalog Audit

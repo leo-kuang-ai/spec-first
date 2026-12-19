@@ -108,6 +108,7 @@ function runBlindEval({
   outDir = '',
   seed = '',
   swapOrder = false,
+  timeoutMs = 120000,
   schemaVersion,
   sha256,
   writeFileAtomic,
@@ -206,7 +207,7 @@ function runBlindEval({
               HARDEN_BLIND_RESULT: resFile,
               HARDEN_CASE_ID: caseId,
             },
-            timeout: 120000,
+            timeout: Number.isFinite(timeoutMs) && timeoutMs >= 1000 ? timeoutMs : 120000,
           });
           if (fs.existsSync(resFile)) {
             try { parsed = JSON.parse(fs.readFileSync(resFile, 'utf8')); } catch {}
@@ -215,9 +216,13 @@ function runBlindEval({
           if (isTempWork) fs.rmSync(workDir, { recursive: true, force: true });
         }
         if (r.status !== 0 || !parsed || typeof parsed !== 'object') {
-          return reject(`blind_runner_failed: runner exited ${r.status} on ${passId}`);
+          const errDetail = r.error ? String(r.error.message || r.error) : String(r.stderr || '').trim().slice(-240);
+          return reject(`blind_runner_failed: runner exited ${r.status} on ${passId}${errDetail ? ` (${errDetail})` : ''}`);
         }
-        const rawWinner = String(parsed.winner || 'tie').toLowerCase();
+        const rawWinner = parsed.winner === undefined || parsed.winner === null ? 'tie' : String(parsed.winner).trim().toLowerCase();
+        if (!['x', 'y', 'tie'].includes(rawWinner)) {
+          return reject(`blind_runner_invalid_winner: expected "x", "y", or "tie" on ${passId}, got ${JSON.stringify(parsed.winner)}`);
+        }
         const unblindedWinner = rawWinner === 'x' ? slotX.arm : rawWinner === 'y' ? slotY.arm : 'tie';
         const mx = sanitizeMetrics(parsed.metrics_x);
         const my = sanitizeMetrics(parsed.metrics_y);
@@ -733,12 +738,27 @@ function runEvolve({
     });
     const tmpCopy = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'harden-evolve-'));
     let preRes = null;
+    const absSrcRepo = path.resolve(repoRoot);
+    const realSrcRepo = fs.realpathSync(absSrcRepo);
     try {
-      fs.cpSync(repoRoot, tmpCopy, {
+      fs.cpSync(absSrcRepo, tmpCopy, {
         recursive: true,
+        verbatimSymlinks: true,
         filter: (src) => {
-          const b = path.basename(src);
-          return b !== 'node_modules' && b !== '.git';
+          const abs = path.resolve(src);
+          if (abs === absSrcRepo) return true;
+          const b = path.basename(abs);
+          if (b === 'node_modules' || b === '.git' || b === '.worktrees' || b === '.harden') return false;
+          try {
+            const st = fs.lstatSync(abs);
+            if (st.isSymbolicLink()) {
+              const targetReal = fs.realpathSync(abs);
+              return targetReal === realSrcRepo || targetReal.startsWith(`${realSrcRepo}${path.sep}`);
+            }
+            return st.isDirectory() || st.isFile();
+          } catch {
+            return false;
+          }
         },
       });
       for (const [rel, candBuf] of ps.fileOverrides.entries()) {
@@ -871,8 +891,29 @@ function scanPromptHygiene(mdContents) {
     let fenceChar = '';
     let fenceLen = 0;
     let nonFenceLinesSeen = 0;
-    let hasStrictReadonly = false;
     const hasModeSplit = MODE_SPLIT_RE.test(body);
+    // 先扫描无代码围栏正文判断只读声明，避免声明在命令之后时顺序漏检
+    let hasStrictReadonly = false;
+    {
+      let fIn = false;
+      let fCh = '';
+      let fLen = 0;
+      for (const rawLine of lines) {
+        const fm0 = rawLine.match(/^\s*(`{3,}|~{3,})/);
+        if (fm0) {
+          const ch = fm0[1][0];
+          const len = fm0[1].length;
+          if (!fIn) { fIn = true; fCh = ch; fLen = len; }
+          else if (ch === fCh && len >= fLen) { fIn = false; }
+          continue;
+        }
+        if (fIn) continue;
+        if (STRICT_READONLY_RE.test(rawLine.replace(/`[^`\n]+`/g, ''))) {
+          hasStrictReadonly = true;
+          break;
+        }
+      }
+    }
 
     for (let i = 0; i < lines.length; i += 1) {
       const line = lines[i];
@@ -923,8 +964,6 @@ function scanPromptHygiene(mdContents) {
         });
       }
 
-      if (STRICT_READONLY_RE.test(proseLine)) hasStrictReadonly = true;
-
       // 4. Read-only vs unguarded mutation contradiction (OpenAI GPT-5 / Claude 4.x literal execution)
       if (hasStrictReadonly && !hasModeSplit && UNGUARDED_MUTATION_RE.test(line) && !NEGATION_CONTEXT_RE.test(proseLine)) {
         findings.push({
@@ -940,6 +979,83 @@ function scanPromptHygiene(mdContents) {
   return findings;
 }
 
+// ============================================================================
+// 7. Brittle Literal-Test Coupling Sensor (scanBrittleTestCoupling)
+//    Flags unit tests in tests/ that literally grep/match prose inside target
+//    Skill markdown files so authors can distinguish brittle assertions from
+//    true behavioral regressions before editing.
+// ============================================================================
+
+const LITERAL_ASSERT_RE = /\b(?:toContain|toMatch|includes|assert\.match)\s*\(\s*(?:['"`][^'"`\n]{12,}['"`]|\/[^/\n]{12,}\/[gimsuy]*)/;
+const STRUCTURAL_ASSERT_EXEMPT_RE = /\b(?:schema_version|status|exitCode|verdict|passed|degraded|error|json\.|hasCode|reasonOf|invalid_arguments|ratchet_|baseline_)\b/;
+
+function scanBrittleTestCoupling(repoRoot, fileEntries, rulerHashes) {
+  const targetSkills = new Set();
+  const targetPaths = new Set();
+  for (const f of fileEntries || []) {
+    if (!f || typeof f.path !== 'string') continue;
+    targetPaths.add(f.path);
+    const m = f.path.match(/^skills\/([^/]+)\//);
+    if (m) targetSkills.add(m[1]);
+  }
+  if (targetSkills.size === 0 && targetPaths.size === 0) return [];
+
+  const findings = [];
+  const testPaths = Object.keys(rulerHashes || {})
+    .filter((p) => /^tests\/.+\.(?:js|cjs|mjs|ts)$/i.test(p))
+    .sort();
+
+  for (const relTest of testPaths) {
+    const abs = path.join(repoRoot, relTest);
+    let content = '';
+    try {
+      const st = fs.statSync(abs);
+      if (!st.isFile() || st.size > 512 * 1024) continue;
+      content = fs.readFileSync(abs, 'utf8');
+    } catch {
+      continue;
+    }
+
+    // Must read/reference a target skill markdown file (not just mention the skill name in passing)
+    const readsMarkdown = /SKILL\.md|references\/|\.md['"`]/.test(content);
+    if (!readsMarkdown) continue;
+
+    const matchedSkills = [];
+    for (const sk of targetSkills) {
+      if (content.includes(`skills/${sk}/`) || (content.includes(`'${sk}'`) && content.includes('SKILL.md')) || (content.includes(`"${sk}"`) && content.includes('SKILL.md'))) {
+        matchedSkills.push(sk);
+      }
+    }
+    for (const tp of targetPaths) {
+      if (content.includes(tp)) {
+        const m = tp.match(/^skills\/([^/]+)\//);
+        if (m && !matchedSkills.includes(m[1])) matchedSkills.push(m[1]);
+      }
+    }
+    if (matchedSkills.length === 0) continue;
+
+    const sampleLines = [];
+    const lines = content.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i += 1) {
+      const line = lines[i];
+      if (!LITERAL_ASSERT_RE.test(line)) continue;
+      if (STRUCTURAL_ASSERT_EXEMPT_RE.test(line)) continue;
+      sampleLines.push({ line: i + 1, text: line.trim().slice(0, 120) });
+    }
+    if (sampleLines.length > 0) {
+      findings.push({
+        test_path: relTest,
+        referenced_skills: matchedSkills.sort(),
+        literal_assertion_count: sampleLines.length,
+        sample_lines: sampleLines.slice(0, 5),
+        risk: 'brittle_literal_coupling',
+      });
+    }
+  }
+  findings.sort((a, b) => b.literal_assertion_count - a.literal_assertion_count || a.test_path.localeCompare(b.test_path));
+  return findings.slice(0, 15);
+}
+
 module.exports = {
   parseRuleDecayAnnotations,
   runBlindEval,
@@ -947,4 +1063,5 @@ module.exports = {
   runCatalogAudit,
   runEvolve,
   scanPromptHygiene,
+  scanBrittleTestCoupling,
 };

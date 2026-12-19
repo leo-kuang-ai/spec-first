@@ -237,10 +237,12 @@ node skills/spec-harden/scripts/harden-ir.cjs audit-gen \
 
 ---
 
-## 5. 13 条 CLI 子命令与退出码速查
+## 5. 15 条 CLI 子命令与退出码速查
 
 | 子命令 | 职责 | 退出 `0` | 退出 `1` | 退出 `2` |
 | --- | --- | --- | --- | --- |
+| `workspace-init` | 自动创建 `.worktrees/<slug>` 隔离工作树（分支 `harden/<slug>`）与 `.harden/` 证据目录；非 Git 仓降级 `tmp_fallback` | `created` / `reused_existing_worktree` | — | 参数/路径错误或工作树已存在 |
+| `workspace-clean` | 安全销毁托管的 `.worktrees/` 或 `tmp_fallback` 工作区，默认拒绝删除含未提交改动的工作树 | `removed` / `already_removed` | `worktree_dirty`（未传 `--force`） | 非托管路径或参数错误 |
 | `scan` | 扫描范围、生成基线、`activation_index`、规则衰减台账与路线分层 | 成功 | — | 参数/路径/合同/生成目录拒绝 |
 | `preflight` | 候选副本静态预算、锚点与多宿主投射预检 | `static_ok: true` | 棘轮/目标/锚点等门禁失败 | 输入或基线非法 |
 | `stage-patch` | 从候选副本自动生成确定性补丁目录与删除清单 | `staged` / `no_changes` | — | 参数/生成路径/读取错误 |

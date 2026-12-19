@@ -11,7 +11,8 @@ import re
 import stat
 import subprocess
 import tempfile
-from pathlib import Path
+import time
+from pathlib import Path, PurePosixPath
 
 
 CODE_EXTENSIONS = {
@@ -45,6 +46,91 @@ AGENT_SURFACE_PATTERN = re.compile(
     r"(^|/)(AGENTS|CLAUDE|GEMINI)\.md$|\.cursor/|\.codex-plugin/|\.claude-plugin/",
     re.I,
 )
+
+ONE_WAY_DOOR_PATTERNS = {
+    "contracts": re.compile(
+        r"(^|/)(contracts?|proto|graphql)(/|$)|(^|/)(openapi|swagger)\b|\.proto$",
+        re.I,
+    ),
+    "schemas": re.compile(
+        r"schema\.(json|ya?ml|rb|sql|prisma|graphql)$|(^|/)schemas?/",
+        re.I,
+    ),
+    "migrations": re.compile(
+        r"db/migrate/|(^|/)migrations?/|alembic|flyway|liquibase",
+        re.I,
+    ),
+    "public_api": re.compile(
+        r"(^|/)(routes?|controllers?|api|serializers?)(/|$)",
+        re.I,
+    ),
+    "adapters": re.compile(r"(^|/)adapters?(/|$)", re.I),
+    "cli_entrypoints": re.compile(r"(^|/)bin/|(^|/)cli(/|$)", re.I),
+}
+
+FRONTEND_ROOT_PATTERN = re.compile(
+    r"(^|/)(frontend|client|ui|web|components?|pages?|views?|screens?)/",
+    re.I,
+)
+FRONTEND_EXT_PATTERN = re.compile(
+    r"\.(tsx|jsx|vue|svelte|css|scss|less|html|erb|haml)$",
+    re.I,
+)
+FRONTEND_HOOKS_PATTERN = re.compile(r"(^|/)hooks?/", re.I)
+BACKEND_LAYER_PATTERN = re.compile(
+    r"(^|/)(api|routes?|controllers?|services?|handlers?|resolvers?|"
+    r"middleware|server|backend|workers?|jobs?|cli|commands?)/|"
+    r"(^|/)route\.(ts|tsx|js|jsx|mjs|cjs)$|"
+    r"\.server\.(ts|tsx|js|jsx|mjs|cjs)$|"
+    r"(^|/)(actions?|server-actions?)\.(ts|tsx|js|jsx|mjs|cjs)$",
+    re.I,
+)
+DATA_LAYER_PATTERN = re.compile(
+    r"db/migrate/|(^|/)migrations?/|(^|/)(alembic|flyway|liquibase)(/|$)|"
+    r"schema\.(rb|sql|prisma|graphql)$|"
+    r"(^|/)(models?|repositories?|dao|prisma|drizzle|db|database|queries)/|"
+    r"\.(sql|prisma)$",
+    re.I,
+)
+HIDDEN_ROOT_PATTERN = re.compile(r"^\.[^/]+/")
+CI_WORKFLOW_PATTERN = re.compile(
+    r"(^|/)\.github/workflows/[^/]+\.ya?ml$|(^|/)\.gitlab-ci\.yml$",
+    re.I,
+)
+TEST_FIXTURE_DIR_PATTERN = re.compile(r"(^|/)(tests?|spec|__tests__|fixtures?)/", re.I)
+SUPPLY_CHAIN_OR_RELEASE_PATTERN = re.compile(
+    r"(^|/)(package\.json|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|"
+    r"Cargo\.(toml|lock)|go\.(mod|sum)|pyproject\.toml|poetry\.lock|uv\.lock|"
+    r"requirements[^/]*\.txt|Gemfile(\.lock)?|pom\.xml|build\.gradle(\.kts)?)$|"
+    r"(^|/)requirements/[^/]+\.txt$|"
+    r"(^|/)(Dockerfile(\.[^/]+)?|[^/]+\.Dockerfile|docker-compose[^/]*\.ya?ml|compose[^/]*\.ya?ml)$|"
+    r"(^|/)\.github/workflows/[^/]+\.ya?ml$|(^|/)\.gitlab-ci\.yml$|"
+    r"(^|/)(helm|k8s|kubernetes|terraform|infra|deploy)/|"
+    r"(^|/)\.env(\.[^/]+)?$|feature[-_]?flags?\.(json|ya?ml|ts|js|mjs|cjs|py)$",
+    re.I,
+)
+REVIEWABILITY_EXTENSIONS = CODE_EXTENSIONS | {".vue", ".svelte", ".cjs", ".mjs", ".sql", ".prisma"}
+REVIEWABILITY_OVERSIZED_LINES = 400
+REVIEWABILITY_MIXED_RENAMES = 5
+REVIEWABILITY_MIXED_LINES = 150
+
+FANIN_EXTENSIONS = CODE_EXTENSIONS | {
+    ".cjs", ".mjs", ".json", ".yaml", ".yml", ".proto", ".sql", ".graphql",
+}
+FANIN_REF_EXTENSIONS = FANIN_EXTENSIONS | {
+    ".sh", ".bash", ".zsh", ".toml", ".ini", ".cfg", ".xml", ".html", ".css", ".scss", ".vue", ".svelte",
+}
+GENERIC_FANIN_STEMS = {
+    "index", "main", "init", "__init__", "mod", "lib", "app",
+    "utils", "util", "helpers", "helper", "types", "constants",
+    "config", "common", "shared", "base", "readme", "package", "setup",
+}
+GENERIC_FANIN_PARENTS = {"", ".", "src", "lib", "app", "pkg", "cmd", "internal"}
+FANIN_IGNORED_REF_PREFIXES = ("docs/plans/", "docs/solutions/")
+FANIN_IGNORED_REF_NAMES = {"changelog.md", "readme.md", "readme.en.md", "readme.zh-cn.md"}
+FANIN_DIR_THRESHOLD = 3
+FANIN_MAX_FILES = 25
+FANIN_BUDGET_SECONDS = 3.0
 
 
 def git(*args: str) -> subprocess.CompletedProcess[str]:
@@ -101,11 +187,138 @@ def fail_closed(reason: str, learnings_corpus: bool = False) -> dict[str, object
         "changed_files": [],
         "deleted_files": [],
         "signals": [],
+        "one_way_door_flags": [],
+        "high_fanin_files": [],
+        "fanin_probe_degraded": False,
+        "touched_layers": [],
+        "cross_layer_seam": False,
+        "supply_chain_or_release": False,
+        "reviewability_warning": None,
         "test_files_changed": False,
         "agent_surface": False,
         "has_learnings_corpus": learnings_corpus,
         "lite_eligible": False,
     }
+
+
+def classify_primary_layer(raw_path: str) -> str | None:
+    """Assign each non-test file to at most one primary stack layer so a single file never trips cross_layer_seam."""
+    posix_path = raw_path.replace("\\", "/")
+    if TEST_PATTERN.search(posix_path) or HIDDEN_ROOT_PATTERN.search(posix_path):
+        return None
+    if BACKEND_LAYER_PATTERN.search(posix_path):
+        if DATA_LAYER_PATTERN.search(posix_path):
+            return "data"
+        return "backend"
+    if FRONTEND_ROOT_PATTERN.search(posix_path) or FRONTEND_EXT_PATTERN.search(posix_path):
+        return "frontend"
+    if DATA_LAYER_PATTERN.search(posix_path):
+        return "data"
+    if FRONTEND_HOOKS_PATTERN.search(posix_path):
+        return "frontend"
+    return None
+
+
+def is_supply_chain_or_release_path(raw_path: str) -> bool:
+    posix_path = raw_path.replace("\\", "/")
+    if CI_WORKFLOW_PATTERN.search(posix_path):
+        return True
+    if TEST_FIXTURE_DIR_PATTERN.search(posix_path):
+        return False
+    return bool(SUPPLY_CHAIN_OR_RELEASE_PATTERN.search(posix_path))
+
+
+def fanin_needle_for_path(posix_path: str) -> str | None:
+    path_obj = PurePosixPath(posix_path)
+    suffix = path_obj.suffix.lower()
+    if suffix not in FANIN_EXTENSIONS or TEST_PATTERN.search(posix_path):
+        return None
+    if posix_path.startswith(FANIN_IGNORED_REF_PREFIXES):
+        return None
+    stem = path_obj.stem
+    use_full_name = suffix in {".json", ".yaml", ".yml", ".proto", ".sql", ".graphql"}
+    leaf = path_obj.name if use_full_name else stem
+    if stem.lower() in GENERIC_FANIN_STEMS or len(stem) < 4:
+        parent_name = path_obj.parent.name
+        if parent_name.lower() in GENERIC_FANIN_PARENTS:
+            return None
+        return f"{parent_name}/{leaf}"
+    return leaf
+
+
+def compute_high_fanin_files(
+    files: list[str],
+    head: str | None,
+    cached: bool,
+) -> tuple[list[dict[str, object]], bool]:
+    """Count cross-directory references to changed code/contract files without mutating or crossing scope."""
+    hits: list[dict[str, object]] = []
+    degraded = False
+    deadline = time.monotonic() + FANIN_BUDGET_SECONDS
+    checked = 0
+    prefix = f"{head}:" if head is not None else ""
+
+    for raw_file in files:
+        posix_file = raw_file.replace("\\", "/")
+        needle = fanin_needle_for_path(posix_file)
+        if needle is None:
+            continue
+        if checked >= FANIN_MAX_FILES:
+            degraded = True
+            break
+        remaining = deadline - time.monotonic()
+        if remaining <= 0.05:
+            degraded = True
+            break
+        checked += 1
+        cmd = ["git", "grep", "--full-name", "-I", "-w", "-l", "-F", "-z"]
+        if head is None and cached:
+            cmd.append("--cached")
+        cmd.extend(["-e", needle])
+        if head is not None:
+            cmd.append(head)
+        cmd.extend(["--", ":/"])
+        try:
+            proc = subprocess.run(
+                cmd, capture_output=True, text=False, check=False, timeout=remaining
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            degraded = True
+            break
+        if proc.returncode not in (0, 1):
+            degraded = True
+            break
+        if proc.returncode == 1 or not proc.stdout:
+            continue
+
+        own_dir = PurePosixPath(posix_file).parent.as_posix()
+        ref_dirs: set[str] = set()
+        for raw_entry in proc.stdout.split(b"\x00"):
+            if not raw_entry:
+                continue
+            try:
+                entry = raw_entry.decode("utf-8")
+            except UnicodeDecodeError:
+                continue
+            if prefix and entry.startswith(prefix):
+                entry = entry[len(prefix):]
+            entry_posix = entry.replace("\\", "/")
+            if entry_posix == posix_file:
+                continue
+            if entry_posix.startswith(FANIN_IGNORED_REF_PREFIXES):
+                continue
+            entry_path = PurePosixPath(entry_posix)
+            if entry_path.name.lower() in FANIN_IGNORED_REF_NAMES:
+                continue
+            if entry_path.suffix.lower() not in FANIN_REF_EXTENSIONS:
+                continue
+            entry_dir = entry_path.parent.as_posix()
+            if entry_dir != own_dir:
+                ref_dirs.add(entry_dir)
+        if len(ref_dirs) >= FANIN_DIR_THRESHOLD:
+            hits.append({"path": posix_file, "ref_dir_count": len(ref_dirs)})
+
+    return hits, degraded
 
 
 def resolve_diff_args(base: str, head: str | None) -> tuple[list[str] | None, str | None]:
@@ -474,10 +687,14 @@ def main() -> int:
     files = scope["changed_files"]
     counts = scope["numstat"]
     executable_lines = 0
+    reviewable_lines = 0
     uncounted = 0
     for file in files:
         added, deleted = counts.get(file, ("-", "-"))
-        if (Path(file).suffix.lower() not in CODE_EXTENSIONS
+        suffix = Path(file).suffix.lower()
+        if added.isdecimal() and deleted.isdecimal() and suffix in REVIEWABILITY_EXTENSIONS:
+            reviewable_lines += int(added) + int(deleted)
+        if (suffix not in CODE_EXTENSIONS
                 or file in scope["included_untracked"]
                 or not added.isdecimal() or not deleted.isdecimal()):
             uncounted += 1
@@ -488,7 +705,43 @@ def main() -> int:
         for name, pattern in SIGNAL_PATTERNS.items()
         if any(pattern.search(file) for file in files)
     ]
-    lite = 1 <= executable_lines <= 39 and uncounted == 0 and not signals and not scope["renamed_files"]
+    all_scope_paths = list(files) + [pair["from"] for pair in scope["renamed_files"]]
+    one_way_door_flags = [
+        name
+        for name, pattern in ONE_WAY_DOOR_PATTERNS.items()
+        if any(not TEST_PATTERN.search(file) and pattern.search(file) for file in all_scope_paths)
+    ]
+    layer_set = {
+        layer
+        for file in all_scope_paths
+        for layer in (classify_primary_layer(file),)
+        if layer is not None
+    }
+    touched_layers = [layer for layer in ("frontend", "backend", "data") if layer in layer_set]
+    cross_layer_seam = len(touched_layers) >= 2
+    supply_chain_or_release = any(is_supply_chain_or_release_path(file) for file in all_scope_paths)
+    reviewability_warning: str | None = None
+    if reviewable_lines > REVIEWABILITY_OVERSIZED_LINES:
+        reviewability_warning = "oversized_diff_consider_split"
+    elif len(scope["renamed_files"]) >= REVIEWABILITY_MIXED_RENAMES and reviewable_lines >= REVIEWABILITY_MIXED_LINES:
+        reviewability_warning = "mixed_rename_and_behavior_consider_split"
+
+    high_fanin_files, fanin_probe_degraded = compute_high_fanin_files(
+        files,
+        scope["head"] if args.head is not None else None,
+        args.cached,
+    )
+    lite = (
+        1 <= executable_lines <= 39
+        and uncounted == 0
+        and not signals
+        and not one_way_door_flags
+        and not cross_layer_seam
+        and not supply_chain_or_release
+        and not high_fanin_files
+        and not fanin_probe_degraded
+        and not scope["renamed_files"]
+    )
 
     result = {
         "status": "complete",
@@ -506,6 +759,13 @@ def main() -> int:
         "files_changed": scope["files_changed"],
         "diff_sha256": scope["diff_sha256"],
         "signals": signals,
+        "one_way_door_flags": one_way_door_flags,
+        "high_fanin_files": high_fanin_files,
+        "fanin_probe_degraded": fanin_probe_degraded,
+        "touched_layers": touched_layers,
+        "cross_layer_seam": cross_layer_seam,
+        "supply_chain_or_release": supply_chain_or_release,
+        "reviewability_warning": reviewability_warning,
         "test_files_changed": any(TEST_PATTERN.search(file) for file in files),
         "agent_surface": any(AGENT_SURFACE_PATTERN.search(file) for file in files),
         "has_learnings_corpus": learnings_corpus,
