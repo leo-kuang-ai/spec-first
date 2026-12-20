@@ -1,5 +1,8 @@
 # Changelog
 
+- v1.16.3 2026-12-21 codex: refactor(spec-plan): 压缩入口提示词正文，将重复的入口契约、输出层级、只读边界与完成出口合并为单一 owner。SKILL.md 从 18,399 B / 125 行降至 14,542 B / 108 行，默认规划热区从 156,869 B / 1,518 行降至 152,983 B / 1,501 行。补充路线预算与压缩回归，真实厂商模型行为和成本仍未测量。详见 docs/validation/2026-12-20-spec-plan-harden.md。 (user-visible)
+
+- v1.16.3 2026-12-20 codex: refactor(spec-plan): 修复初始计划写入前预加载 `plan-handoff.md` 的路线合同冲突，将退出流程移至 on-demand，并同步阶段指令与输入提示，减少默认规划热区 22,462 B。通过路线回归、九宿主投影预检、workflow-entry-budget 和 tier-0 ratchet 封存。真实模型行为与成本尚未测量。详见 docs/validation/2026-12-20-spec-plan-harden.md。 (user-visible)
 - v1.16.3 2026-12-20 codex: fix(spec-code-review): 使用 spec-harden 的隔离基线与红绿对照修复任务范围校验，拒绝缺失旧端点的重命名、非重命名伪带旧端点及非字符串路径，阻止错误归属获得合并就绪或可执行发现队列；明确任务重命名双端点合同。精简入口重复规则、保留显式本地应用触发并按派发能力选择读取路径，完成指导改为传入实际派发和验证记录。静态热区净降 941 B，通过 205 项测试、九宿主投影预检与 ratchet 封存。详见 docs/validation/2026-12-20-spec-code-review-harden.md。 (user-visible)
 - v1.16.3 2026-12-20 17:17:35 codex: fix(spec-harden): 候选进化按当前最佳版本比较逐探针运行成本、指标样本与用例覆盖，并沿用 Pareto 容差和 A/A 噪声口径；封存重算规范化模型配置摘要并交叉核对顶层、内部收据与基线；A/A 校准绑定模型、目标、基线、命令和 A 臂文件及标尺；task-eval 拒绝显式非法指标并兼容省略 metrics。补充回归，对齐三跳热引用及单次采样告警的既有测试预期，同步使用指南。 (user-visible)
 - v1.16.3 2026-12-20 12:50:05 codex: fix(spec-harden): 增加独立 task-eval 任务执行收据，记录 development/holdout、版本与用例摘要、runner 结果及成本；明确 fresh-session 与独立验收归属 runner。文本盲评标为 prompt_preference，模型名称变化仅触发待消融复查。evolve 改为静态检查先行并拒绝 holdout 搜索，按缺陷修复与热区字节的非退步维度选候选。补充聚焦回归与使用指南。真实厂商模型收益尚未测量。 (user-visible)
