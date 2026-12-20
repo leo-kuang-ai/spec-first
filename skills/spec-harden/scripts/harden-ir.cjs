@@ -23,7 +23,7 @@
  *   {"input_tokens": <n>, "turns": <n>}). Probe exit 0 means pass.
  *
  * Usage (each command lists only the options it reads; defaults in brackets):
- *   node "$SKILL_DIR/scripts/harden-ir.cjs" scan [--repo <dir>] [--scope <p1,p2> | --prompt <file>] [--preset spec-first|generic] [--routes <contract.json>] [--goal slimming|quality_repair|combined] [--json]
+ *   node "$SKILL_DIR/scripts/harden-ir.cjs" scan [--repo <dir>] [--scope <p1,p2> | --prompt <file>] [--preset spec-first|generic] [--routes <contract.json>] [--goal slimming|quality_repair|combined] [--profile <model-profile.json>] [--json]
  *     --prompt 指定本次直接加载的仓库相对路径（.md、.mdc、.txt），独立于整包路线，基线会记录该口径。
  *     Radar over the scope (including discovery-layer activation_index & route-collision checks).
  *     --json keeps the full inventories (files, code_files, ruler_hashes).
@@ -31,7 +31,7 @@
  *     links are not expanded. Outside-repository references are path-only (outside_repo); they
  *     contribute no content, bytes or tokens to the inventory or the followed hot measure.
  *     --routes applies a routes contract (routes.<skill>.<route>: must_read / on_demand); scan & audit-gen.
- *   node "$SKILL_DIR/scripts/harden-ir.cjs" preflight --repo <candidate-copy> --baseline <scan.json> [--goal slimming|quality_repair|combined] [--target <pct>] [--enforce-target] [--allow-anchor-retirement] [--check-projections] [--json]
+ *   node "$SKILL_DIR/scripts/harden-ir.cjs" preflight --repo <candidate-copy> --baseline <scan.json> [--goal slimming|quality_repair|combined] [--profile <model-profile.json>] [--target <pct>] [--enforce-target] [--allow-anchor-retirement] [--check-projections] [--json]
  *     Check the full staged tree with the hot ratchet (and optional multi-host projection check) before probes. static_ok covers structural checks only.
  *   node "$SKILL_DIR/scripts/harden-ir.cjs" workspace-init --repo <dir> [--slug <name>] [--scope <p1,p2>] [--json]
  *     Create an isolated git worktree under .worktrees/<slug> (branch harden/<slug>) + .harden/ artifacts dir (falls back to tmp_fallback on non-git repos).
@@ -53,7 +53,7 @@
  *     degraded lists accepted escape hatches and unbound inputs (receipt_baseline_unbound,
  *     external_ref_unbound, overlay_excluded, anchor_retirement_approved). hot_followed_byte_delta / hot_followed_est_tokens_delta
  *     carry the followed hot measure that --ratchet judges; hot_byte_delta counts the scanned scope only.
- *   node "$SKILL_DIR/scripts/harden-ir.cjs" bench (--orig <f> --cand <f> [--repo <dir> --target-rel <rel>] | --repo <dir> --cand-dir <dir>) [--cmd "[label::]<cmd>"] [--defect-cmd "[label::]<cmd>"] [--baseline <scan.json>] [--aa-receipt <aa.json>] [--goal slimming|quality_repair|combined] [--ruler-paths <p1,p2>] [--allow-eval-edits] [--allow-pass-regression] [--k <3>] [--pass-threshold <k>] [--strict-pareto] [--pareto-tolerance <5>] [--timeout-ms <1800000>] [--keep-outputs-dir <dir>] [--overlay-exclude <p1,p2>] [--json]
+ *   node "$SKILL_DIR/scripts/harden-ir.cjs" bench (--orig <f> --cand <f> [--repo <dir> --target-rel <rel>] | --repo <dir> --cand-dir <dir>) [--cmd "[label::]<cmd>"] [--defect-cmd "[label::]<cmd>"] [--baseline <scan.json>] [--aa-receipt <aa.json>] [--goal slimming|quality_repair|combined] [--profile <model-profile.json>] [--ruler-paths <p1,p2>] [--allow-eval-edits] [--allow-pass-regression] [--k <3>] [--pass-threshold <k>] [--strict-pareto] [--pareto-tolerance <5>] [--timeout-ms <1800000>] [--keep-outputs-dir <dir>] [--overlay-exclude <p1,p2>] [--json]
  *     Arm A = the original, arm B = the candidate. --baseline binds arm A to the baseline version
  *     before any probe runs and rejects a working tree that differs from the scan. The receipt
  *     records the baseline manifest digest (arm_a.baseline_digest).
@@ -70,13 +70,13 @@
  *     The same label, exclusion and unreadable-input checks as bench apply.
  *   node "$SKILL_DIR/scripts/harden-ir.cjs" audit-gen [--repo <dir>] [--scope <p1,p2>] [--preset spec-first|generic] [--routes <contract.json>] [--goal slimming|quality_repair|combined] [--target-model <model>] [--json]
  *     Static coverage ledger, rule-decay ablation queue (prioritizing cross-generation compensating rules for --target-model), and anchor/size retest queue; no probes.
- *   node "$SKILL_DIR/scripts/harden-ir.cjs" blind-eval --orig <arm-a-file> --cand <arm-b-file> --cases <cases.json> [--runner-cmd <cmd>] [--out-dir <dir>] [--seed <str>] [--swap-order] [--json]
+ *   node "$SKILL_DIR/scripts/harden-ir.cjs" blind-eval --orig <arm-a-file> --cand <arm-b-file> --cases <cases.json> [--profile <model-profile.json>] [--runner-cmd <cmd>] [--out-dir <dir>] [--seed <str>] [--swap-order] [--json]
  *     Fresh-source anonymized A/B evaluation with sealed blind key, optional position-swap bias detection, and automatic HARDEN_METRICS_FILE bridging.
  *   node "$SKILL_DIR/scripts/harden-ir.cjs" mine-traces [--repo <dir>] [--scope <p1,p2>] [--out-dir <dir>] [--max-cases <10>] [--json]
  *     Extract advisory_draft minimal regression cases from git fix history and docs/solutions/.
  *   node "$SKILL_DIR/scripts/harden-ir.cjs" catalog-audit [--repo <dir>] [--scope <p1,p2>] [--max-catalog-tokens <n>] [--json]
  *     Global Discovery Layer token budget, N x N routing confusion matrix, and cross-skill boilerplate deduplication audit.
- *   node "$SKILL_DIR/scripts/harden-ir.cjs" evolve --repo <dir> --baseline <scan.json> --candidates-dir <dir> --cmd "[label::]<cmd>" [--defect-cmd "[label::]<cmd>"] [--aa-receipt <aa.json>] [--goal slimming|quality_repair|combined] [--max-rounds <5>] [--strict-pareto] [--out-dir <dir>] [--json]
+ *   node "$SKILL_DIR/scripts/harden-ir.cjs" evolve --repo <dir> --baseline <scan.json> --candidates-dir <dir> --cmd "[label::]<cmd>" [--defect-cmd "[label::]<cmd>"] [--aa-receipt <aa.json>] [--goal slimming|quality_repair|combined] [--max-rounds <5>] [--evaluation-split development|holdout] [--strict-pareto] [--out-dir <dir>] [--json]
  *     Bounded Pareto evolution loop: evaluates atomic candidate patches via preflight + bench and keeps only Pareto-dominating incumbents.
  */
 
@@ -126,6 +126,16 @@ const DEFAULT_OPTIMIZATION_GOAL = 'slimming';
 const DEFAULT_DRILL_THRESHOLD = 1024;
 const DEFAULT_TIMEOUT_MS = 1800000;
 const SPAWN_MAX_BUFFER = 20 * 1024 * 1024;
+const MODEL_PROFILE_KEYS = [
+  'provider',
+  'model',
+  'model_snapshot',
+  'reasoning_effort',
+  'host_runtime',
+  'tool_manifest_sha256',
+  'context_policy',
+  'prompt_revision',
+];
 const ANCHOR_MARKER = '<!-- HIGH_LEVERAGE_ANCHOR -->';
 const ANCHOR_LINE_RE = /^\s*<!--\s*HIGH_LEVERAGE_ANCHOR\s*-->\s*$/;
 const FRONTMATTER_RE = /^(---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$))/;
@@ -178,6 +188,87 @@ const CODE_STOPWORDS = new Set([
 ]);
 
 const sha256 = (s) => Buffer.isBuffer(s) ? crypto.createHash('sha256').update(s).digest('hex') : crypto.createHash('sha256').update(String(s || ''), 'utf8').digest('hex');
+
+// Model behavior is only comparable when the provider, model, host, and
+// reasoning configuration are explicit. Keep this profile small and stable so
+// it can be hashed into the baseline and receipt without storing a transcript.
+function normalizeModelProfile(raw, source = '--profile') {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new RejectedError('invalid_model_profile: ' + source + ' must contain a JSON object');
+  }
+  const unknown = Object.keys(raw).filter((key) => !MODEL_PROFILE_KEYS.includes(key));
+  if (unknown.length > 0) {
+    throw new RejectedError('invalid_model_profile: ' + source + ' contains unsupported field(s) [' + unknown.join(', ') + ']');
+  }
+  const out = {};
+  for (const key of MODEL_PROFILE_KEYS) {
+    if (raw[key] === undefined || raw[key] === null || raw[key] === '') continue;
+    if (typeof raw[key] !== 'string' || raw[key].trim() === '') {
+      throw new RejectedError('invalid_model_profile: ' + source + '.' + key + ' must be a non-empty string');
+    }
+    out[key] = raw[key].trim();
+  }
+  for (const required of ['provider', 'model']) {
+    if (!out[required]) throw new RejectedError('invalid_model_profile: ' + source + '.' + required + ' is required');
+  }
+  return out;
+}
+
+function modelProfileDigest(profile) {
+  if (profile === undefined || profile === null) return null;
+  return sha256(JSON.stringify(normalizeModelProfile(profile)));
+}
+
+function modelProfileRecordError(record, source) {
+  const profile = record.model_profile;
+  const digest = record.model_profile_sha256;
+  if (profile === undefined || profile === null) {
+    return digest === undefined || digest === null ? '' : source + '_model_profile_invalid: digest requires profile content';
+  }
+  let computed;
+  try { computed = modelProfileDigest(profile); }
+  catch (err) { return source + '_model_profile_invalid: ' + err.message; }
+  if (digest !== undefined && digest !== null && digest !== computed) {
+    return source + '_model_profile_inconsistent: profile content does not match its recorded digest';
+  }
+  return '';
+}
+
+function receiptModelProfileError(receipt, source = 'receipt') {
+  const topError = modelProfileRecordError(receipt, source);
+  if (topError) return topError;
+  const nested = receipt.verified_receipt;
+  if (!nested) return '';
+  const nestedError = modelProfileRecordError(nested, source + '_verified');
+  if (nestedError) return nestedError;
+  if (modelProfileDigest(receipt.model_profile) !== modelProfileDigest(nested.model_profile)) {
+    return source + '_model_profile_mismatch: top-level and verified receipt profiles differ';
+  }
+  return '';
+}
+
+function modelProfileCompleteness(profile) {
+  if (!profile) return 'unmeasured';
+  const missing = ['model_snapshot', 'reasoning_effort', 'host_runtime'].filter((key) => !profile[key]);
+  return missing.length === 0 ? 'complete' : 'partial';
+}
+
+function loadModelProfile(profilePath, repoRoot) {
+  if (!profilePath) return { ok: true, profile: null, source: null };
+  const abs = path.isAbsolute(profilePath) ? profilePath : path.resolve(profilePath);
+  const parsed = readJsonSafe(abs, 'model_profile');
+  if (!parsed.ok) return { ok: false, error: parsed.error };
+  try {
+    const profile = normalizeModelProfile(parsed.data, profilePath);
+    return {
+      ok: true,
+      profile,
+      source: toPosix(path.relative(path.resolve(repoRoot), abs)) || abs,
+    };
+  } catch (err) {
+    return { ok: false, error: err.message || String(err) };
+  }
+}
 const toPosix = (p) => p.split(path.sep).join('/');
 const normalizeRelPath = (p) => toPosix(path.posix.normalize(toPosix(String(p || '').trim()))).replace(/^\.\//, '');
 const byteLen = (s) => Buffer.byteLength(s || '', 'utf8');
@@ -848,7 +939,7 @@ function loadRoutesContract(contractPath, repoRoot) {
 }
 
 // routesContract 是 loadRoutesContract 的成功结果（归一后的声明，加上来源路径与哈希），没给合同时为 null
-function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract = null, contentOverrides = null, promptEntry = '', inventoryOnly = false, optimizationGoal = DEFAULT_OPTIMIZATION_GOAL }) {
+function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract = null, contentOverrides = null, promptEntry = '', inventoryOnly = false, optimizationGoal = DEFAULT_OPTIMIZATION_GOAL, modelProfile = null, modelProfileSource = null }) {
   const effectiveGoal = optimizationGoal || DEFAULT_OPTIMIZATION_GOAL;
   if (!OPTIMIZATION_GOALS.has(effectiveGoal)) throw new RejectedError(`invalid_optimization_goal: expected slimming|quality_repair|combined, got "${optimizationGoal}"`);
   const t0 = Date.now();
@@ -901,6 +992,9 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
   let totalEstTokens = 0;
 
   const scanWarnings = [];
+  if (modelProfile && modelProfileCompleteness(modelProfile) === 'partial') {
+    scanWarnings.push('model_profile_incomplete: add model_snapshot, reasoning_effort, and host_runtime before treating cross-run results as comparable');
+  }
   for (const full of mdFiles) {
     const rel = toPosix(path.relative(repoRoot, full));
     // 给了替代内容的文件不读磁盘：A 臂身份复核时，目标文件读的是 --orig，工作树里那一份可能已经是候选
@@ -1232,6 +1326,12 @@ function runScan({ repoRoot, scopePaths, preset = 'spec-first', routesContract =
     schema_version: SCHEMA_VERSION,
     mode: 'scan',
     optimization_goal: effectiveGoal,
+    ...(modelProfile ? {
+      model_profile: modelProfile,
+      model_profile_sha256: modelProfileDigest(modelProfile),
+      model_profile_completeness: modelProfileCompleteness(modelProfile),
+      ...(modelProfileSource ? { model_profile_source: modelProfileSource } : {}),
+    } : {}),
     scope: { normalized_paths: normalizedScope, is_default: normalizedScope.length === 0, preset, ...(promptEntry && { prompt_entry: promptEntry }) },
     // 冷热口径：没给路线合同时是链接图；给了则逐个 Skill 记录该 Skill 是否按声明分级
     tier_basis: routesContract
@@ -1296,6 +1396,8 @@ function checkTree({
   repoRoot,
   baselinePath,
   optimizationGoal = '',
+  modelProfile = null,
+  modelProfileSource = null,
   benchReceiptPath = '',
   allowModifiedRuler = false,
   allowBaselineRulerFailure = false,
@@ -1330,6 +1432,8 @@ function checkTree({
   let effectiveScope = normalizeScopePaths(repoRoot, scopePaths);
   let effectivePreset = preset;
   let effectiveGoal = optimizationGoal || DEFAULT_OPTIMIZATION_GOAL;
+  let effectiveModelProfile = modelProfile;
+  let effectiveModelProfileSource = modelProfileSource;
   const enforceRatchet = () => ratchet && effectiveGoal !== 'quality_repair';
   let base = null;
 
@@ -1350,6 +1454,16 @@ function checkTree({
       } else if (JSON.stringify(effectiveScope) !== JSON.stringify(baseScope)) {
         return reject(2, [`scope_mismatch: ${preflight ? 'preflight' : 'verify'} [${effectiveScope.join(', ')}] != baseline [${baseScope.join(', ') || '<default>'}]`]);
       }
+    }
+    if (base.model_profile) {
+      const baseDigest = modelProfileDigest(base.model_profile);
+      if (modelProfile && modelProfileDigest(modelProfile) !== baseDigest) {
+        return reject(2, ['model_profile_mismatch: command profile differs from the profile recorded by the baseline; rescan or rerun with the same model profile']);
+      }
+      effectiveModelProfile = base.model_profile;
+      effectiveModelProfileSource = base.model_profile_source || null;
+    } else if (modelProfile) {
+      return reject(2, ['baseline_model_profile_missing: the baseline was not bound to a model profile; rescan with --profile before comparing model behavior']);
     }
   }
 
@@ -1388,6 +1502,8 @@ function checkTree({
     return reject(2, [`receipt_schema_unsupported: receipt "${benchReceiptPath}" is ${recDoc.schema_version || '<unversioned>'}, expected ${SCHEMA_VERSION}; rerun bench/bisect against a rescanned baseline`]);
   }
   if (recDoc) {
+    const profileError = receiptModelProfileError(recDoc);
+    if (profileError) return reject(2, [profileError]);
     const receiptGoal = recDoc.optimization_goal || DEFAULT_OPTIMIZATION_GOAL;
     if (!OPTIMIZATION_GOALS.has(receiptGoal)) return reject(2, ['receipt_optimization_goal_invalid: ' + receiptGoal]);
     if (receiptGoal !== effectiveGoal) return reject(2, ['receipt_optimization_goal_mismatch: receipt is ' + receiptGoal + ' but baseline/command is ' + effectiveGoal]);
@@ -1396,12 +1512,18 @@ function checkTree({
       if (!OPTIMIZATION_GOALS.has(verifiedReceiptGoal)) return reject(2, ['receipt_verified_optimization_goal_invalid: ' + verifiedReceiptGoal]);
       if (verifiedReceiptGoal !== receiptGoal) return reject(2, ['receipt_verified_optimization_goal_mismatch: verified receipt is ' + verifiedReceiptGoal + ' but receipt is ' + receiptGoal]);
     }
+    const baseProfileDigest = modelProfileDigest(base?.model_profile);
+    const receiptProfileDigest = modelProfileDigest(recDoc.model_profile);
+    if (baseProfileDigest !== receiptProfileDigest) {
+      return reject(2, ['receipt_model_profile_mismatch: receipt and baseline were produced with different model profiles']);
+    }
   }
 
   let current;
   try {
     current = runScan({ repoRoot, scopePaths: effectiveScope, preset: effectivePreset, routesContract,
-      promptEntry: base?.scope?.prompt_entry, optimizationGoal: effectiveGoal, inventoryOnly: true });
+      promptEntry: base?.scope?.prompt_entry, optimizationGoal: effectiveGoal, inventoryOnly: true,
+      modelProfile: effectiveModelProfile, modelProfileSource: effectiveModelProfileSource });
   }
   catch (err) {
     if (err instanceof RejectedError) return reject(2, [err.message]);
@@ -2011,12 +2133,19 @@ function checkTree({
   }
 
   const passed = errors.length === 0;
+  if (effectiveModelProfile && modelProfileCompleteness(effectiveModelProfile) === 'partial') {
+    warnings.push('model_profile_incomplete: cross-model or cross-host generalization is unmeasured until model_snapshot, reasoning_effort, and host_runtime are recorded');
+  }
   return {
     exitCode: passed ? 0 : 1,
     output: {
       schema_version: SCHEMA_VERSION,
       mode: 'verify-tier0',
       optimization_goal: effectiveGoal,
+      ...(effectiveModelProfile ? {
+        model_profile_sha256: modelProfileDigest(effectiveModelProfile),
+        model_profile_completeness: modelProfileCompleteness(effectiveModelProfile),
+      } : {}),
       passed,
       ratchet,
       ratchet_enforced: enforceRatchet(),
@@ -2599,6 +2728,9 @@ function readBaselineDoc(baselinePath) {
   if (version !== SCHEMA_VERSION) {
     return { ok: false, error: `baseline_schema_unsupported: baseline "${baselinePath}" is ${version || '<unversioned>'}, expected ${SCHEMA_VERSION}; rescan with the current script first` };
   }
+  const profileError = modelProfileRecordError(base, 'baseline');
+  if (profileError) return { ok: false, error: profileError };
+  if (base.model_profile) base.model_profile = normalizeModelProfile(base.model_profile);
   // 清单是 A 臂身份预查与封存比对的依据：不带 --json 的 scan 输出只有计数，当基线用时预查无事可查
   for (const key of ['files', 'code_files']) {
     if (!Array.isArray(base[key])) return { ok: false, error: `baseline_invalid: "${key}" in baseline "${baselinePath}" must be an array; save the --json output of scan as the baseline` };
@@ -2754,6 +2886,8 @@ const pathsInsideRepo = (repoRoot, paths) => paths.filter(Boolean).map((p) => to
 
 function runBench({
   optimizationGoal = '',
+  modelProfile = null,
+  modelProfileSource = null,
   origPath,
   candPath,
   candDir,
@@ -2794,13 +2928,18 @@ function runBench({
   if (!isPatchSet && !overlayRepo && targetRel) return reject('invalid_arguments: --target-rel requires --repo <dir>');
 
   let noiseFloor = null;
+  let aaReceipt = null;
   if (aaReceiptPath) {
     const aaParsed = readJsonSafe(aaReceiptPath, 'aa_receipt');
     if (!aaParsed.ok) return reject(`invalid_aa_receipt: ${aaParsed.error}`);
-    if (aaParsed.data?.verdict !== 'aa_control' && aaParsed.data?.verified_receipt?.aa_control !== true) {
+    if (aaParsed.data?.schema_version !== SCHEMA_VERSION || aaParsed.data?.verdict !== 'aa_control'
+      || aaParsed.data?.verified_receipt?.aa_control !== true) {
       return reject('invalid_aa_receipt: --aa-receipt must point to an aa_control bench receipt');
     }
-    noiseFloor = extractNoiseFloor(aaParsed.data);
+    aaReceipt = aaParsed.data;
+    const profileError = receiptModelProfileError(aaReceipt, 'aa_receipt');
+    if (profileError) return reject(profileError);
+    noiseFloor = extractNoiseFloor(aaReceipt);
   }
 
   let base = null;
@@ -2812,9 +2951,32 @@ function runBench({
     if (!OPTIMIZATION_GOALS.has(recordedGoal)) return reject('baseline_optimization_goal_invalid: ' + recordedGoal);
     if (optimizationGoal && optimizationGoal !== recordedGoal) return reject('optimization_goal_mismatch: baseline is ' + recordedGoal + ' but command requested ' + optimizationGoal);
     optimizationGoal = recordedGoal;
+    if (base.model_profile) {
+      const baseProfileDigest = modelProfileDigest(base.model_profile);
+      if (modelProfile && modelProfileDigest(modelProfile) !== baseProfileDigest) {
+        return reject('model_profile_mismatch: command profile differs from the profile recorded by the baseline; rescan or rerun with the same model profile');
+      }
+      modelProfile = base.model_profile;
+      modelProfileSource = base.model_profile_source || null;
+    } else if (modelProfile) {
+      return reject('baseline_model_profile_missing: the baseline was not bound to a model profile; rescan with --profile before comparing model behavior');
+    }
     // 基线自带读不了的输入：清单残缺，开跑前就拒绝
     const unreadableBase = baselineUnreadableError(base, baselinePath);
     if (unreadableBase) return reject(unreadableBase);
+  }
+  if (aaReceipt) {
+    if (modelProfileDigest(aaReceipt.model_profile) !== modelProfileDigest(modelProfile)) {
+      return reject('aa_receipt_model_profile_mismatch: calibration and current bench use different model profiles');
+    }
+    if ((aaReceipt.optimization_goal || DEFAULT_OPTIMIZATION_GOAL) !== (optimizationGoal || DEFAULT_OPTIMIZATION_GOAL)) {
+      return reject('aa_receipt_goal_mismatch: calibration and current bench use different goals');
+    }
+    const calibration = aaReceipt.verified_receipt;
+    const commands = [...(calibration.cmds || []), ...(calibration.defect_cmds || [])];
+    if (JSON.stringify(commands) !== JSON.stringify([...preserveRaw, ...defectRaw])) {
+      return reject('aa_receipt_probe_mismatch: calibration must use the same probe command list');
+    }
   }
   const baseRulers = base ? Object.keys(base.ruler_hashes || {}) : [];
   if (isPatchSet && base?.scope?.prompt_entry) {
@@ -2976,12 +3138,32 @@ function runBench({
   } catch (err) {
     return reject(err instanceof RejectedError ? err.message : unexpectedMessage('bench', err));
   }
+  if (aaReceipt) {
+    const calibratedArm = aaReceipt.verified_receipt.arm_a;
+    if (!base || !calibratedArm?.baseline_digest) {
+      return reject('aa_receipt_unbound: calibration and bench require the same bound baseline');
+    }
+    if (calibratedArm.baseline_digest !== baselineManifestDigest(base)) {
+      return reject('aa_receipt_baseline_mismatch: calibration belongs to another baseline');
+    }
+    const sortedHashes = (hashes) => Object.entries(hashes || {}).sort((a, b) => a[0].localeCompare(b[0]));
+    if (JSON.stringify(sortedHashes(calibratedArm.files)) !== JSON.stringify(sortedHashes(armA.files))
+      || JSON.stringify(sortedHashes(calibratedArm.ruler_hashes)) !== JSON.stringify(sortedHashes(armA.ruler_hashes))) {
+      return reject('aa_receipt_input_mismatch: calibration and bench require the same arm A files and rulers');
+    }
+  }
   // 检查集合是这次运行两次标尺哈希的键：A 臂的（含候选触达的标尺）与候选臂的（写进收据）
   const excludedRulers = overlayExcludeHitsRuler(overlayExclude, armA.ruler_hashes, verifiedReceipt.ruler_hashes);
   if (excludedRulers.length > 0) return reject(overlayExcludeHitsMessage(overlayExclude, excludedRulers));
   // 收据记下操作者给的排除清单，封存据此披露「有输入没进探针的工作区」。
   // --keep-outputs-dir 落在仓库内时的内部排除只加在各臂的 spec 上，不进收据；没有仓库可拷贝时排除不起作用，也不记
   verifiedReceipt.overlay_exclude = overlayRepo ? [...overlayExclude] : [];
+  if (modelProfile) {
+    verifiedReceipt.model_profile = modelProfile;
+    verifiedReceipt.model_profile_sha256 = modelProfileDigest(modelProfile);
+    verifiedReceipt.model_profile_completeness = modelProfileCompleteness(modelProfile);
+    if (modelProfileSource) verifiedReceipt.model_profile_source = modelProfileSource;
+  }
   // 两臂相同：带基线时 A 臂已证明等于基线，这是合法的同版对照（量噪声），放行并标注；否则没有可比较的改动。
   if (armsIdentical && !base) {
     return reject('identical_arms: the candidate is byte-identical to the original on every touched path, so there is nothing to compare; pass --baseline to run it as a same-version noise control');
@@ -3058,6 +3240,11 @@ function runBench({
       schema_version: SCHEMA_VERSION,
       mode: 'bench',
       optimization_goal: optimizationGoal || DEFAULT_OPTIMIZATION_GOAL,
+      ...(modelProfile ? {
+        model_profile: modelProfile,
+        model_profile_sha256: modelProfileDigest(modelProfile),
+        model_profile_completeness: modelProfileCompleteness(modelProfile),
+      } : {}),
       verdict: topVerdict,
       aa_control: aaControl,
       defect_fixes_verified: defectFixesVerified,
@@ -3356,6 +3543,8 @@ function mapSectionsByOccurrence(origSecs, candSecs) {
 
 function runBisect({
   optimizationGoal = '',
+  modelProfile = null,
+  modelProfileSource = null,
   origPath,
   candPath,
   cmds,
@@ -3422,6 +3611,16 @@ function runBisect({
     if (!OPTIMIZATION_GOALS.has(recordedGoal)) return rejectBisect('baseline_optimization_goal_invalid: ' + recordedGoal);
     if (optimizationGoal && optimizationGoal !== recordedGoal) return rejectBisect('optimization_goal_mismatch: baseline is ' + recordedGoal + ' but command requested ' + optimizationGoal);
     optimizationGoal = recordedGoal;
+    if (base.model_profile) {
+      const baseProfileDigest = modelProfileDigest(base.model_profile);
+      if (modelProfile && modelProfileDigest(modelProfile) !== baseProfileDigest) {
+        return rejectBisect('model_profile_mismatch: command profile differs from the profile recorded by the baseline; rescan or rerun with the same model profile');
+      }
+      modelProfile = base.model_profile;
+      modelProfileSource = base.model_profile_source || null;
+    } else if (modelProfile) {
+      return rejectBisect('baseline_model_profile_missing: the baseline was not bound to a model profile; rescan with --profile before comparing model behavior');
+    }
     // 基线自带读不了的输入：清单残缺，开跑前就拒绝
     const unreadableBase = baselineUnreadableError(base, baselinePath);
     if (unreadableBase) return rejectBisect(unreadableBase);
@@ -3458,6 +3657,12 @@ function runBisect({
     return {
       timestamp: new Date().toISOString(),
       optimization_goal: optimizationGoal || DEFAULT_OPTIMIZATION_GOAL,
+      ...(modelProfile ? {
+        model_profile: modelProfile,
+        model_profile_sha256: modelProfileDigest(modelProfile),
+        model_profile_completeness: modelProfileCompleteness(modelProfile),
+        ...(modelProfileSource ? { model_profile_source: modelProfileSource } : {}),
+      } : {}),
       k,
       pass_threshold: passThreshold,
       cmds,
@@ -3499,6 +3704,7 @@ function runBisect({
         schema_version: SCHEMA_VERSION,
         mode: 'bisect',
         optimization_goal: optimizationGoal || DEFAULT_OPTIMIZATION_GOAL,
+        ...(modelProfile ? { model_profile_sha256: modelProfileDigest(modelProfile), model_profile_completeness: modelProfileCompleteness(modelProfile) } : {}),
         status: bisectRulerModified ? 'passed_with_modified_ruler' : 'all_cuts_passed',
         strict_pareto: strictPareto,
         pareto_tolerance_pct: paretoTolerancePct,
@@ -3620,6 +3826,7 @@ function runBisect({
       schema_version: SCHEMA_VERSION,
       mode: 'bisect',
       optimization_goal: optimizationGoal || DEFAULT_OPTIMIZATION_GOAL,
+      ...(modelProfile ? { model_profile_sha256: modelProfileDigest(modelProfile), model_profile_completeness: modelProfileCompleteness(modelProfile) } : {}),
       status,
       strict_pareto: strictPareto,
       pareto_tolerance_pct: paretoTolerancePct,
@@ -3691,10 +3898,12 @@ function runAuditGen(opts) {
     .filter((r) => r.rule_class === 'compensating')
     .map((r) => ({
       ...r,
-      cross_generation: Boolean(targetModel && r.added_for !== 'unspecified' && r.added_for.toLowerCase() !== targetModel.toLowerCase()),
+      cross_generation: null,
+      model_changed: Boolean(targetModel && r.added_for !== 'unspecified' && r.added_for.toLowerCase() !== targetModel.toLowerCase()),
+      evidence_status: 'ablation_not_run',
       est_tokens: estimateTokens(r.preview),
     }))
-    .sort((a, b) => Number(b.cross_generation) - Number(a.cross_generation) || b.block_bytes - a.block_bytes);
+    .sort((a, b) => Number(b.model_changed) - Number(a.model_changed) || b.block_bytes - a.block_bytes);
   return {
     exitCode: 0,
     output: {
@@ -3702,7 +3911,7 @@ function runAuditGen(opts) {
       mode: 'audit-gen',
       optimization_goal: scan.optimization_goal,
       target_model: targetModel || null,
-      note: 'Static coverage ledger and anchor/size retest queue only; rerank by failure, impact and frequency from real evidence, assign dispositions, then run bench/evals before retiring any clause.',
+      note: 'Model-name differences are review triggers, with generation and capability unverified. Static coverage ledger and anchor/size retest queue only; rerank by failure, impact and frequency from real evidence, assign dispositions, then run bench/evals before retiring any clause.',
       tier_basis: scan.tier_basis,
       activation_index: scan.activation_index || [],
       rule_decay_inventory: ruleDecay,
@@ -3746,6 +3955,9 @@ function parseArgs(argv) {
     checkProjections: false,
     overlayExclude: [],
     routesPath: '',
+    modelProfilePath: '',
+    modelProfile: null,
+    modelProfileSource: null,
     origPath: '',
     candPath: '',
     candDir: '',
@@ -3762,6 +3974,7 @@ function parseArgs(argv) {
     targetModel: '',
     candidatesDir: '',
     maxRounds: 5,
+    evaluationSplit: 'development',
     slug: '',
     force: false,
     cmds: [],
@@ -3776,7 +3989,7 @@ function parseArgs(argv) {
     json: false,
     errors: [],
   };
-  const preflightFlags = new Set(['--repo', '--baseline', '--target', '--enforce-target', '--goal', '--allow-anchor-retirement', '--check-projections', '--json']);
+  const preflightFlags = new Set(['--repo', '--baseline', '--target', '--enforce-target', '--goal', '--profile', '--allow-anchor-retirement', '--check-projections', '--json']);
   for (let i = 1; i < args.length; i += 1) {
     const a = args[i];
     if (opts.cmd === 'preflight' && !preflightFlags.has(a)) {
@@ -3838,6 +4051,11 @@ function parseArgs(argv) {
     }
     else if (a === '--target-model') { const raw = needVal(a); if (raw !== null) opts.targetModel = raw.trim(); }
     else if (a === '--candidates-dir') { const raw = needVal(a); if (raw !== null) opts.candidatesDir = path.resolve(raw); }
+    else if (a === '--evaluation-split') {
+      const raw = needVal(a);
+      if (raw !== null && !['development', 'holdout'].includes(raw)) opts.errors.push('invalid --evaluation-split: expected development or holdout');
+      else if (raw !== null) opts.evaluationSplit = raw;
+    }
     else if (a === '--max-rounds') {
       const raw = needVal(a); if (raw === null) continue; const n = Number(raw);
       if (!Number.isInteger(n) || n < 1) opts.errors.push('invalid --max-rounds: expected integer >= 1');
@@ -3852,6 +4070,7 @@ function parseArgs(argv) {
     }
     else if (a === '--overlay-exclude') { const raw = needVal(a); if (raw !== null) opts.overlayExclude = raw.split(',').map((s) => normalizeRelPath(s).replace(/\/+$/, '')).filter(Boolean); }
     else if (a === '--routes') { const raw = needVal(a); if (raw !== null) opts.routesPath = raw; }
+    else if (a === '--profile') { const raw = needVal(a); if (raw !== null) opts.modelProfilePath = raw; }
     else if (a === '--prompt') {
       const raw = needVal(a);
       if (opts.cmd !== 'scan' || opts.promptEntry || !raw?.trim()) opts.errors.push('scan requires one nonempty --prompt path');
@@ -3944,6 +4163,15 @@ function main() {
     console.error(JSON.stringify({ schema_version: SCHEMA_VERSION, status: 'rejected', error: opts.errors[0], errors: opts.errors }, null, 2));
     process.exitCode = 2; return;
   }
+  if (opts.modelProfilePath) {
+    const loaded = loadModelProfile(opts.modelProfilePath, opts.repoRoot);
+    if (!loaded.ok) {
+      console.log(JSON.stringify({ schema_version: SCHEMA_VERSION, status: 'rejected', error: loaded.error }, null, 2));
+      process.exitCode = 2; return;
+    }
+    opts.modelProfile = loaded.profile;
+    opts.modelProfileSource = loaded.source;
+  }
   // 各命令里意外抛出的异常收束成带原因码的拒绝：退出 2、JSON 输出，不出裸堆栈。带原因码的拒绝原样透出
   const emitGuarded = (mode, run) => {
     try {
@@ -3968,7 +4196,7 @@ function main() {
       routesContract = lc;
     }
     return emitGuarded('scan', () => {
-      const r = runScan({ repoRoot: opts.repoRoot, scopePaths: opts.scopePaths, preset: opts.preset, routesContract, promptEntry: opts.promptEntry, optimizationGoal: opts.optimizationGoal || DEFAULT_OPTIMIZATION_GOAL });
+      const r = runScan({ repoRoot: opts.repoRoot, scopePaths: opts.scopePaths, preset: opts.preset, routesContract, promptEntry: opts.promptEntry, optimizationGoal: opts.optimizationGoal || DEFAULT_OPTIMIZATION_GOAL, modelProfile: opts.modelProfile, modelProfileSource: opts.modelProfileSource });
       // 非 --json 输出是给人看的摘要：清单与标尺哈希只报数量，全文用 --json 取
       const brief = {
         ...r,
@@ -4052,6 +4280,8 @@ function main() {
       armAPath: opts.origPath,
       armBPath: opts.candPath,
       casesPath: opts.casesPath,
+      modelProfile: opts.modelProfile,
+      modelProfileSource: opts.modelProfileSource,
       runnerCmd: opts.runnerCmd,
       outDir: opts.outDir,
       seed: opts.seed,
@@ -4106,6 +4336,7 @@ function main() {
 
 if (require.main === module) main();
 module.exports = {
+  normalizeModelProfile,
   runScan,
   runVerifyTier0,
   runBench,

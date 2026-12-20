@@ -27,6 +27,20 @@ function tokenProbeCmd(requiredToken) {
 }
 
 describe('spec-harden world-class capabilities and hardening', () => {
+  test('records runtime context metrics and exposes their Arm A/B deltas', () => {
+    const fx = buildFixture();
+    const candidate = `${fx.entry}\nRUNTIME_CAND: use required context only\n`;
+    const metricsProbe = `node -e "const fs=require('fs');const cand=fs.readFileSync(process.env.HARDEN_TARGET_FILE,'utf8').includes('RUNTIME_CAND');fs.writeFileSync(process.env.HARDEN_METRICS_FILE,JSON.stringify({input_tokens:cand?90:100,turns:1,retrieval_reads:cand?2:4,retrieval_required_hits:2,retrieval_wasted_reads:cand?0:2,tool_result_tokens:cand?20:40,compaction_count:0,compaction_preserved_items:1,progress_checkpoint_writes:1,progress_checkpoint_recalls:1,recovery_attempts:0,recovery_successes:0}));"`;
+    const bench = benchPatch(fx, { 'skills/foo/SKILL.md': candidate }, { cmds: ['--cmd', 'runtime-context::' + metricsProbe] });
+    expect(bench.status).toBe(0);
+    const runtimeContext = bench.json.matrix[0].pareto.runtime_context;
+    expect(runtimeContext).toMatchObject({
+      retrieval_reads: { arm_a: 4, arm_b: 2, delta_pct: -50 },
+      retrieval_wasted_reads: { arm_a: 2, arm_b: 0, delta_pct: -100 },
+      tool_result_tokens: { arm_a: 40, arm_b: 20, delta_pct: -50 },
+    });
+  });
+
   describe('Red-to-Green defect probes (--defect-cmd)', () => {
     test('proves Arm A fails and Arm B fixes the defect, and seals defect_fixes_verified', () => {
       const fx = buildFixture();

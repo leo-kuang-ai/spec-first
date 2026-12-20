@@ -11,6 +11,31 @@ const NUMERIC_METRIC_KEYS = [
   'cost_usd',
   'tool_calls',
   'uplift_score',
+  // Optional runtime-context metrics emitted by real Skill/agent runners.
+  // They make retrieval, compaction, checkpointing, and recovery observable
+  // without turning a probe into a provider-specific trace parser.
+  'retrieval_reads',
+  'retrieval_required_hits',
+  'retrieval_wasted_reads',
+  'tool_result_tokens',
+  'compaction_count',
+  'compaction_preserved_items',
+  'progress_checkpoint_writes',
+  'progress_checkpoint_recalls',
+  'recovery_attempts',
+  'recovery_successes',
+];
+const RUNTIME_CONTEXT_METRIC_KEYS = [
+  'retrieval_reads',
+  'retrieval_required_hits',
+  'retrieval_wasted_reads',
+  'tool_result_tokens',
+  'compaction_count',
+  'compaction_preserved_items',
+  'progress_checkpoint_writes',
+  'progress_checkpoint_recalls',
+  'recovery_attempts',
+  'recovery_successes',
 ];
 
 const finiteNonNeg = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
@@ -71,6 +96,17 @@ function metricSampleCount(arm, name) {
     ? arm.runs.map((run) => run && run.metrics && run.metrics[name])
     : [arm[`avg_${name}`]];
   return values.filter((value) => typeof value === 'number' && Number.isFinite(value)).length;
+}
+
+function runtimeContextDeltas(armA, armB) {
+  const out = {};
+  for (const name of RUNTIME_CONTEXT_METRIC_KEYS) {
+    const a = metricMean(armA, name);
+    const b = metricMean(armB, name);
+    if (a === null && b === null) continue;
+    out[name] = { arm_a: a, arm_b: b, delta_pct: deltaPct(a, b) };
+  }
+  return out;
 }
 
 function metricCoverageMismatch(baseline, candidate, name) {
@@ -236,6 +272,8 @@ function evaluateProbePair(armA, armB, {
     over_pruned_warning: turnsOverPruned,
     tokens_regressed_warning: tokensRegressed,
   };
+  const runtimeContext = runtimeContextDeltas(armA, armB);
+  if (Object.keys(runtimeContext).length > 0) pareto.runtime_context = runtimeContext;
   if (rawOutputDelta !== null) pareto.output_tokens_delta_pct = roundPct(rawOutputDelta);
   if (rawReasoningDelta !== null) pareto.reasoning_tokens_delta_pct = roundPct(rawReasoningDelta);
   if (baselineCached !== null || candidateCached !== null) pareto.cached_input_tokens_delta_pct = deltaPct(baselineCached, candidateCached);
@@ -380,12 +418,14 @@ module.exports = {
   benchVerdictFromReceipt,
   evaluateProbePair,
   extractNoiseFloor,
+  metricMean,
   parseLabeledCmd,
   probeRunShape,
   recountArm,
   rowLabelProblem,
   sanitizeMetrics,
   statsOf,
+  RUNTIME_CONTEXT_METRIC_KEYS,
   summarizeProbe,
   thirdArmResult,
 };

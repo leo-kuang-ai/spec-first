@@ -23,7 +23,7 @@ Both modes build private drafts with `coverage` (`scenario_capability`, exact `r
 1. Freeze `mode`, `run_id`, `scope` (`base`, `head_sha`, `target`, `changed_files`, `files_changed`, `diff_sha256`, task identity), `status`, `verdict`, `mutation_policy`, `reviewers`, `coverage`, full numbered `findings` (stable unique `#` ordered by severity, descending confidence, path, numeric line), and optional `triage_groups`. Diff-only blocks readiness; agent/inline require report-only and omit Stage 5c apply (`actionable_findings` derives only from `--finalize`).
 2. Pipe the draft to `bash "$SKILL_DIR/scripts/run-python.sh" "$SKILL_DIR/scripts/findings-mechanics.py" --claims` before validation; save `finding_number` + `claim_sha256` (changed claims require fresh checks).
 3. **Stage 5b.** Dispatched reviews follow `references/validation-and-apply.md`; inline supplies no independent results (only cited self-proving mechanical P2/P3 at 100 with null protection allow `validator: direct`, `mechanical: true`).
-4. Pass `{"report": <draft>, "dispatches": [], "validations": [], "grouping": "auto"}` to `findings-mechanics.py --finalize` and use only returned findings, queue, groups, and validation states (missing/invalid output blocks apply and complete handoff, leaving queue empty).
+4. Pass `{"report": <draft>, "dispatches": <launch records>, "validations": <validation records>, "grouping": <requested or "auto">}` to `findings-mechanics.py --finalize`. Supply empty arrays only for absent records. Use only returned findings, queue, groups and validation states. Missing/invalid output blocks apply and complete handoff, leaving the queue empty.
 5. **Stage 5c.** Only admitted default local repair may apply; re-finalize the original draft with `applied_numbers` and `post_fix` per `references/apply-findings.md`. Never discard evidence to reconcile a queue mismatch.
 
 Triage groups (`{title, findings: [numbers], context, preferred_resolution, why}`) use each remaining number at most once (`off` disables, `always` allows singletons) and confer no authority.
@@ -56,7 +56,7 @@ spec-first internal honest-closeout validate \
   --json
 ```
 
-Include each returned check (unique `id`, `status`, reason), limitations, summary ref and closeout outcome in `coverage.verification_evidence`. Record failed reproductions on the original separately from checks on the repaired target. The caller owns durable Work artifacts.
+Set `coverage.verification_evidence.status` to `recorded` for persisted checks and `degraded` if recording fails. Include each returned check (unique `id`, `status`, reason), limitations, `run_summary_ref` and actual `closeout_verdict`. Record failed reproductions on the original separately from checks on the repaired target. The caller owns durable Work artifacts.
 
 ### Stage 5e. Verify the reviewed scope
 

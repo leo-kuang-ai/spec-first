@@ -6,7 +6,7 @@ const crypto = require('node:crypto');
 const { execFileSync, spawnSync } = require('node:child_process');
 
 const { parseFrontmatterFields, assertSafeOutDir } = require('./harden-ops.cjs');
-const { sanitizeMetrics } = require('./probe-results.cjs');
+const { sanitizeMetrics, metricMean, DEFAULT_PARETO_TOLERANCE_PCT } = require('./probe-results.cjs');
 
 const toPosix = (p) => p.split(path.sep).join('/');
 
@@ -104,6 +104,8 @@ function runBlindEval({
   armAPath,
   armBPath,
   casesPath,
+  modelProfile = null,
+  modelProfileSource = null,
   runnerCmd = '',
   outDir = '',
   seed = '',
@@ -206,6 +208,10 @@ function runBlindEval({
               HARDEN_BLIND_PACKET: pktFile,
               HARDEN_BLIND_RESULT: resFile,
               HARDEN_CASE_ID: caseId,
+              ...(modelProfile ? {
+                HARDEN_MODEL_PROFILE_JSON: JSON.stringify(modelProfile),
+                HARDEN_MODEL_PROFILE_SHA256: sha256(JSON.stringify(modelProfile)),
+              } : {}),
             },
             timeout: Number.isFinite(timeoutMs) && timeoutMs >= 1000 ? timeoutMs : 120000,
           });
@@ -279,7 +285,12 @@ function runBlindEval({
   const summarizeMetrics = (arr) => {
     if (arr.length === 0) return null;
     const out = {};
-    for (const k of ['input_tokens', 'output_tokens', 'reasoning_tokens', 'cached_input_tokens', 'turns', 'cost_usd', 'tool_calls']) {
+    for (const k of [
+      'input_tokens', 'output_tokens', 'reasoning_tokens', 'cached_input_tokens', 'turns', 'cost_usd', 'tool_calls',
+      'retrieval_reads', 'retrieval_required_hits', 'retrieval_wasted_reads', 'tool_result_tokens',
+      'compaction_count', 'compaction_preserved_items', 'progress_checkpoint_writes',
+      'progress_checkpoint_recalls', 'recovery_attempts', 'recovery_successes',
+    ]) {
       const v = avgMetric(arr, k);
       if (v !== null) out[k] = v;
     }
@@ -311,7 +322,15 @@ function runBlindEval({
     output: {
       schema_version: schemaVersion,
       mode: 'blind-eval',
+      evidence_kind: 'prompt_preference',
+      behavior_verified: false,
       status: runnerCmd ? 'evaluated' : 'prepared',
+      ...(modelProfile ? {
+        model_profile: modelProfile,
+        model_profile_sha256: sha256(JSON.stringify(modelProfile)),
+        model_profile_completeness: ['model_snapshot', 'reasoning_effort', 'host_runtime'].every((key) => Boolean(modelProfile[key])) ? 'complete' : 'partial',
+        ...(modelProfileSource ? { model_profile_source: modelProfileSource } : {}),
+      } : {}),
       seed: effectiveSeed,
       swap_order: Boolean(swapOrder),
       arm_a: { path: armAPath, sha256: armAHash },
@@ -651,6 +670,40 @@ function runCatalogAudit({
 //    preflight + bench (including --defect-cmd & --aa-receipt noise floor).
 // ============================================================================
 
+function compareEvolutionDimensions(candidate, incumbent, tolerances = {}) {
+  if (!incumbent) return 'first_valid_candidate';
+  const keys = [...new Set([...Object.keys(candidate), ...Object.keys(incumbent)])];
+  if (keys.some((key) => !Number.isFinite(candidate[key]) || !Number.isFinite(incumbent[key]))) return 'incomparable_metric_coverage';
+  const improved = keys.some((key) => candidate[key] < incumbent[key] - Math.abs(incumbent[key]) * (tolerances[key] || 0) / 100);
+  const regressed = keys.some((key) => candidate[key] > incumbent[key] + Math.abs(incumbent[key]) * (tolerances[key] || 0) / 100);
+  if (improved && !regressed) return 'dominates';
+  if (regressed && !improved) return 'dominated_by_incumbent';
+  if (improved && regressed) return 'tradeoff_requires_review';
+  return 'equivalent_to_incumbent';
+}
+
+function evolutionRuntimeDimensions(receipt) {
+  const dimensions = {};
+  const coverage = {};
+  const tolerances = {};
+  const noise = receipt.verified_receipt?.aa_noise_floor;
+  for (const row of receipt.matrix || []) {
+    const arm = row.arm_b_candidate;
+    for (const metric of ['input_tokens', 'turns', 'output_tokens', 'reasoning_tokens', 'cost_usd', 'tool_calls']) {
+      const value = metricMean(arm, metric);
+      if (value === null) continue;
+      const key = 'runtime.' + row.label + '.' + metric;
+      dimensions[key] = value;
+      coverage[key] = arm.runs.filter((run) => Number.isFinite(run.metrics?.[metric]))
+        .map((run) => JSON.stringify([run.metrics.skill_up_case_ids_sha256 ?? null, run.metrics.skill_up_case_count ?? null]))
+        .sort();
+      const metricNoise = metric === 'input_tokens' ? noise?.input_tokens_pct : metric === 'turns' ? noise?.turns_pct : 0;
+      tolerances[key] = Math.max(receipt.pareto_tolerance_pct ?? DEFAULT_PARETO_TOLERANCE_PCT, metricNoise || 0);
+    }
+  }
+  return { dimensions, coverage, tolerances };
+}
+
 function runEvolve({
   repoRoot,
   baselinePath,
@@ -683,6 +736,7 @@ function runEvolve({
   if (!bl.ok) return reject(bl.error);
   const base = bl.base;
   const goal = benchOpts.optimizationGoal || base.optimization_goal || 'slimming';
+  if (benchOpts.evaluationSplit === 'holdout') return reject('holdout_search_forbidden: evolve uses development cases only');
   const limit = Math.max(1, Math.min(20, Number(maxRounds) || 5));
 
   const candSubdirs = fs.readdirSync(candidatesDir, { withFileTypes: true })
@@ -702,40 +756,20 @@ function runEvolve({
     const name = candSubdirs[i];
     const candPath = path.join(candidatesDir, name);
 
-    // 1. Run isolated bench on candidate patch
-    const benchRes = runBench({
-      ...benchOpts,
-      repoRoot,
-      candDir: candPath,
-      baselinePath,
-      optimizationGoal: goal,
-    });
-    const benchDoc = benchRes.output || {};
-    const verdict = benchDoc.verdict || benchDoc.status || 'unknown';
-    const eff = benchDoc.context_efficiency || 'unmeasured';
-    const defectFixes = Number(benchDoc.defect_fixes_verified || 0);
-
-    const benchPassed = benchRes.exitCode === 0 && verdict === 'verified_equivalent';
-    if (!benchPassed) {
+    // 先校验并构造候选副本，静态失败时不运行行为探针。
+    let ps;
+    try {
+      ps = loadCandDir(repoRoot, candPath, {
+        allowEvalEdits: Boolean(benchOpts.allowEvalEdits),
+        rulerPaths: benchOpts.rulerPaths || [],
+      });
+    } catch (err) {
       rounds.push({
-        round: i + 1,
-        candidate: name,
-        bench_verdict: verdict,
-        static_ok: false,
-        context_efficiency: eff,
-        defect_fixes_verified: defectFixes,
-        hot_followed_byte_delta: 0,
-        decision: 'discarded',
-        reason: `bench_failed: verdict=${verdict}`,
+        round: i + 1, candidate: name, static_ok: false,
+        bench_verdict: 'not_run', decision: 'discarded', reason: err.message,
       });
       continue;
     }
-
-    // 2. Build a temporary staged repo copy via validated loadCandDir (prevents path traversal & symlink escape)
-    const ps = loadCandDir(repoRoot, candPath, {
-      allowEvalEdits: Boolean(benchOpts.allowEvalEdits),
-      rulerPaths: benchOpts.rulerPaths || [],
-    });
     const tmpCopy = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'harden-evolve-'));
     let preRes = null;
     const absSrcRepo = path.resolve(repoRoot);
@@ -787,38 +821,68 @@ function runEvolve({
     const staticOk = preRes && preRes.exitCode === 0 && preDoc.static_ok === true;
     const hotDelta = typeof preDoc.hot_followed_byte_delta === 'number' ? preDoc.hot_followed_byte_delta : 0;
 
-    // 3. Pareto dominance check
-    const costNotRegressed = eff !== 'regressed';
-
-    let decision = 'discarded';
-    let reason = '';
     if (!staticOk) {
-      reason = `preflight_failed: ${(preDoc.errors || []).slice(0, 2).join('; ')}`;
-    } else if (!costNotRegressed) {
-      reason = 'runtime_cost_regressed';
-    } else {
-      // Compare against incumbent
-      const beatsIncumbent = !best
-        || defectFixes > best.defect_fixes_verified
-        || (defectFixes === best.defect_fixes_verified && hotDelta < best.hot_followed_byte_delta)
-        || (defectFixes === best.defect_fixes_verified && hotDelta === best.hot_followed_byte_delta && eff === 'improved' && best.context_efficiency !== 'improved');
+      rounds.push({
+        round: i + 1, candidate: name, static_ok: false,
+        bench_verdict: 'not_run', decision: 'discarded',
+        hot_followed_byte_delta: hotDelta, reason: 'preflight_failed',
+      });
+      continue;
+    }
 
-      if (beatsIncumbent) {
-        decision = 'kept_new_incumbent';
-        reason = !best ? 'first_valid_pareto_candidate' : 'pareto_dominates_previous_incumbent';
-        best = {
-          round: i + 1,
-          candidate: name,
-          cand_dir: path.resolve(candPath),
-          verdict,
-          context_efficiency: eff,
-          defect_fixes_verified: defectFixes,
-          hot_followed_byte_delta: hotDelta,
-          receipt: benchDoc,
-        };
-      } else {
-        reason = 'dominated_by_incumbent';
-      }
+    // 静态检查通过后再运行可能昂贵的行为探针。
+    const benchRes = runBench({
+      ...benchOpts,
+      repoRoot,
+      candDir: candPath,
+      baselinePath,
+      optimizationGoal: goal,
+    });
+    const benchDoc = benchRes.output || {};
+    const verdict = benchDoc.verdict || benchDoc.status || 'unknown';
+    const eff = benchDoc.context_efficiency || 'unmeasured';
+    const defectFixes = Number(benchDoc.defect_fixes_verified || 0);
+
+    const benchPassed = benchRes.exitCode === 0 && verdict === 'verified_equivalent';
+    if (!benchPassed) {
+      rounds.push({
+        round: i + 1,
+        candidate: name,
+        bench_verdict: verdict,
+        static_ok: true,
+        context_efficiency: eff,
+        defect_fixes_verified: defectFixes,
+        hot_followed_byte_delta: hotDelta,
+        decision: 'discarded',
+        reason: `bench_failed: verdict=${verdict}`,
+      });
+      continue;
+    }
+
+    // 运行成本按当前最佳候选比较，每个探针保留指标覆盖与噪声口径。
+    const runtime = evolutionRuntimeDimensions(benchDoc);
+    const dimensions = { defect_fixes: -defectFixes, hot_followed_bytes: hotDelta, ...runtime.dimensions };
+    const coverageMatches = !best || JSON.stringify(runtime.coverage) === JSON.stringify(best.runtime_coverage);
+    const dominance = coverageMatches
+      ? compareEvolutionDimensions(dimensions, best && best.dimensions, runtime.tolerances)
+      : 'incomparable_metric_coverage';
+    const costNotRegressed = eff !== 'regressed';
+    const accepted = costNotRegressed && (!best || dominance === 'dominates' || dominance === 'first_valid_candidate');
+    const decision = accepted ? 'kept_new_incumbent' : 'discarded';
+    const reason = !costNotRegressed ? 'runtime_cost_regressed' : dominance;
+    if (accepted) {
+      best = {
+        round: i + 1,
+        candidate: name,
+        cand_dir: path.resolve(candPath),
+        verdict,
+        context_efficiency: eff,
+        defect_fixes_verified: defectFixes,
+        hot_followed_byte_delta: hotDelta,
+        dimensions,
+        runtime_coverage: runtime.coverage,
+        receipt: benchDoc,
+      };
     }
 
     rounds.push({
@@ -829,6 +893,9 @@ function runEvolve({
       context_efficiency: eff,
       defect_fixes_verified: defectFixes,
       hot_followed_byte_delta: hotDelta,
+      selection_dimensions: dimensions,
+      selection_metric_coverage: runtime.coverage,
+      selection_tolerance_pct: runtime.tolerances,
       decision,
       reason,
     });
@@ -1062,6 +1129,7 @@ module.exports = {
   runMineTraces,
   runCatalogAudit,
   runEvolve,
+  compareEvolutionDimensions,
   scanPromptHygiene,
   scanBrittleTestCoupling,
 };

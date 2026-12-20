@@ -10,7 +10,23 @@ const {
   writeJson,
 } = require('../fixtures/spec-harden/verification.cjs');
 
-const { buildFixture, saveBaseline, saveReceipt, benchPatch, applyFiles, verify, cli, bisectRun } = useHardenFixture();
+const { buildFixture, saveBaseline, saveReceipt, benchPatch, applyFiles, verify, cli, bisectRun, nextArtifact } = useHardenFixture();
+
+function writeCompleteModelProfile(nextArtifact, writeJson, overrides = {}) {
+  const file = nextArtifact('model-profile.json');
+  writeJson(file, {
+    provider: 'openai',
+    model: 'gpt-5',
+    model_snapshot: 'gpt-5-2026-12-01',
+    reasoning_effort: 'high',
+    host_runtime: 'codex-cli-test',
+    tool_manifest_sha256: 'tool-manifest-test',
+    context_policy: 'progressive-disclosure-v1',
+    prompt_revision: 'spec-harden-test-1',
+    ...overrides,
+  });
+  return file;
+}
 
 test('direct scan calls treat an empty goal like the CLI default', () => {
   const fx = buildFixture();
@@ -20,6 +36,167 @@ test('direct scan calls treat an empty goal like the CLI default', () => {
     optimizationGoal: '',
   });
   expect(scanned.optimization_goal).toBe('slimming');
+});
+
+test('model profile is recorded and hashed without entering the scanned scope', () => {
+  const fx = buildFixture();
+  const profile = writeCompleteModelProfile(nextArtifact, writeJson);
+  const scanned = cli(['scan', '--repo', fx.repo, '--scope', 'skills/foo', '--profile', profile, '--json']);
+  expect(scanned.status).toBe(0);
+  expect(scanned.json).toMatchObject({
+    model_profile: expect.objectContaining({ provider: 'openai', model: 'gpt-5' }),
+    model_profile_completeness: 'complete',
+  });
+  expect(scanned.json.model_profile_sha256).toMatch(/^[a-f0-9]{64}$/);
+  expect(scanned.json.files.some((file) => file.path === profile)).toBe(false);
+});
+
+test('model profile requires provider and model before scanning', () => {
+  const fx = buildFixture();
+  const profile = nextArtifact('invalid-model-profile.json');
+  writeJson(profile, { model: 'gpt-5' });
+  const scanned = cli(['scan', '--repo', fx.repo, '--scope', 'skills/foo', '--profile', profile, '--json']);
+  expect(scanned.status).toBe(2);
+  expect(hasCode(scanned, 'invalid_model_profile')).toBe(true);
+});
+
+test('baseline profile is inherited by bench and mismatched command profiles are rejected', () => {
+  const fx = buildFixture();
+  const profile = writeCompleteModelProfile(nextArtifact, writeJson);
+  const baseline = saveBaseline(fx, ['--profile', profile]);
+  expect(baseline.data.model_profile_sha256).toMatch(/^[a-f0-9]{64}$/);
+  const candidate = `${fx.entry}\nPROFILE_BOUND_CHANGE: keep\n`;
+  const inherited = benchPatch(fx, { 'skills/foo/SKILL.md': candidate }, { baseline: baseline.path });
+  expect(inherited.status).toBe(0);
+  expect(inherited.json.model_profile_sha256).toBe(baseline.data.model_profile_sha256);
+
+  const otherProfile = writeCompleteModelProfile(nextArtifact, writeJson, { model: 'claude-opus-4-1' });
+  const mismatch = benchPatch(fx, { 'skills/foo/SKILL.md': candidate }, { baseline: baseline.path, extra: ['--profile', otherProfile] });
+  expect(mismatch.status).toBe(2);
+  expect(hasCode(mismatch, 'model_profile_mismatch')).toBe(true);
+});
+
+test('verify rejects a receipt that drops the baseline model profile', () => {
+  const fx = buildFixture();
+  const profile = writeCompleteModelProfile(nextArtifact, writeJson);
+  const baseline = saveBaseline(fx, ['--profile', profile]);
+  const candidate = `${fx.entry}\nPROFILE_RECEIPT_CHANGE: keep\n`;
+  const bench = benchPatch(fx, { 'skills/foo/SKILL.md': candidate }, { baseline: baseline.path });
+  expect(bench.status).toBe(0);
+  const receipt = saveReceipt(bench);
+  const tampered = readJson(receipt);
+  delete tampered.model_profile;
+  delete tampered.model_profile_sha256;
+  delete tampered.model_profile_completeness;
+  delete tampered.verified_receipt.model_profile;
+  delete tampered.verified_receipt.model_profile_sha256;
+  delete tampered.verified_receipt.model_profile_completeness;
+  writeJson(receipt, tampered);
+  applyFiles(fx, { 'skills/foo/SKILL.md': candidate });
+  const sealed = verify(fx, baseline.path, receipt);
+  expect(sealed.status).toBe(2);
+  expect(hasCode(sealed, 'receipt_model_profile_mismatch')).toBe(true);
+});
+
+test.each(['top', 'nested', 'both', 'digest-only', 'nested-missing', 'invalid-profile'])(
+  'profile consistency rejects a %s receipt mutation', (mutation) => {
+    const fx = buildFixture();
+    const profile = writeCompleteModelProfile(nextArtifact, writeJson);
+    const baseline = saveBaseline(fx, ['--profile', profile]);
+    const candidate = fx.entry + ' PROFILE_CONSISTENCY ';
+    const bench = benchPatch(fx, { 'skills/foo/SKILL.md': candidate }, { baseline: baseline.path });
+    expect(bench.status).toBe(0);
+    const receipt = saveReceipt(bench);
+    const changed = readJson(receipt);
+    if (mutation === 'top' || mutation === 'both') changed.model_profile.model = 'other-model';
+    if (mutation === 'nested' || mutation === 'both') changed.verified_receipt.model_profile.model = 'other-model';
+    if (mutation === 'digest-only') delete changed.model_profile;
+    if (mutation === 'invalid-profile') changed.model_profile = false;
+    if (mutation === 'nested-missing') {
+      delete changed.verified_receipt.model_profile;
+      delete changed.verified_receipt.model_profile_sha256;
+    }
+    writeJson(receipt, changed);
+    applyFiles(fx, { 'skills/foo/SKILL.md': candidate });
+    const sealed = verify(fx, baseline.path, receipt);
+    expect(sealed.status).toBe(2);
+    expect(String(sealed.json.errors)).toMatch(/receipt.*model_profile/);
+  },
+);
+
+test('profile consistency accepts reordered profiles and missing derived digests', () => {
+  const fx = buildFixture();
+  const profile = writeCompleteModelProfile(nextArtifact, writeJson);
+  const baseline = saveBaseline(fx, ['--profile', profile]);
+  const candidate = fx.entry + ' PROFILE_REORDERED ';
+  baseline.data.model_profile = Object.fromEntries(Object.entries(baseline.data.model_profile).reverse());
+  writeJson(baseline.path, baseline.data);
+  const bench = benchPatch(fx, { 'skills/foo/SKILL.md': candidate }, { baseline: baseline.path });
+  const receipt = saveReceipt(bench);
+  const changed = readJson(receipt);
+  changed.model_profile = Object.fromEntries(Object.entries(changed.model_profile).reverse());
+  delete changed.model_profile_sha256;
+  delete changed.verified_receipt.model_profile_sha256;
+  writeJson(receipt, changed);
+  applyFiles(fx, { 'skills/foo/SKILL.md': candidate });
+  expect(verify(fx, baseline.path, receipt).status).toBe(0);
+});
+
+test('profile consistency rejects an inconsistent baseline before bench runs', () => {
+  const fx = buildFixture();
+  const profile = writeCompleteModelProfile(nextArtifact, writeJson);
+  const baseline = saveBaseline(fx, ['--profile', profile]);
+  baseline.data.model_profile.model = 'other-model';
+  writeJson(baseline.path, baseline.data);
+  const result = benchPatch(fx, { 'skills/foo/SKILL.md': fx.entry + ' CHANGE ' }, { baseline: baseline.path });
+  expect(result.status).toBe(2);
+  expect(hasCode(result, 'baseline_model_profile_inconsistent')).toBe(true);
+});
+
+test.each(['same', 'model', 'unbound-profile', 'baseline', 'commands', 'rulers', 'files', 'unbound-baseline'])(
+  'A/A calibration checks %s binding before probes', (binding) => {
+    const fx = buildFixture();
+    const profile = writeCompleteModelProfile(nextArtifact, writeJson);
+    const baseline = saveBaseline(fx, ['--profile', profile]);
+    const aa = benchPatch(fx, { 'skills/foo/SKILL.md': fx.entry }, { baseline: baseline.path });
+    expect(aa.status).toBe(0);
+    expect(aa.json.verdict).toBe('aa_control');
+    const receipt = saveReceipt(aa);
+    const calibration = readJson(receipt);
+    if (binding === 'model') {
+      calibration.model_profile.model = 'other-model';
+      calibration.verified_receipt.model_profile.model = 'other-model';
+      delete calibration.model_profile_sha256;
+      delete calibration.verified_receipt.model_profile_sha256;
+    }
+    if (binding === 'unbound-profile') {
+      delete calibration.model_profile;
+      delete calibration.model_profile_sha256;
+      delete calibration.verified_receipt.model_profile;
+      delete calibration.verified_receipt.model_profile_sha256;
+    }
+    if (binding === 'baseline') calibration.verified_receipt.arm_a.baseline_digest = 'different-baseline';
+    if (binding === 'commands') calibration.verified_receipt.cmds = ['different-command'];
+    if (binding === 'rulers') calibration.verified_receipt.arm_a.ruler_hashes = {};
+    if (binding === 'files') calibration.verified_receipt.arm_a.files = {};
+    if (binding === 'unbound-baseline') delete calibration.verified_receipt.arm_a.baseline_digest;
+    writeJson(receipt, calibration);
+    const result = benchPatch(fx, { 'skills/foo/SKILL.md': fx.entry + ' AA_CHANGE ' },
+      { baseline: baseline.path, extra: ['--aa-receipt', receipt] });
+    expect(result.status).toBe(binding === 'same' ? 0 : 2);
+    if (binding !== 'same') expect(String(result.json.error)).toMatch(/aa_receipt/);
+    if (binding !== 'same') expect(fs.existsSync(result.env.HARDEN_PROBE_LOG)).toBe(false);
+  },
+);
+
+test('A/A calibration accepts profile-free baselines from existing callers', () => {
+  const fx = buildFixture();
+  const baseline = saveBaseline(fx);
+  const aa = benchPatch(fx, { 'skills/foo/SKILL.md': fx.entry }, { baseline: baseline.path });
+  expect(aa.status).toBe(0);
+  const result = benchPatch(fx, { 'skills/foo/SKILL.md': fx.entry + ' LEGACY_AA ' },
+    { baseline: baseline.path, extra: ['--aa-receipt', saveReceipt(aa)] });
+  expect(result.status).toBe(0);
 });
 
 test('scan never executes a target repository CLI while collecting rule maturity', () => {

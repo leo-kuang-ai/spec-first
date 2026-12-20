@@ -1,6 +1,6 @@
 ---
 name: spec-code-review
-description: "Review code for bugs, regressions, tests, and standards. Use for a code review or to apply its findings locally when explicitly requested. Report-only by default; mode:agent is always report-only. Not for diagnosing or fixing a known failure — use spec-debug. For feedback already left on a PR, use spec-resolve-pr-feedback."
+description: "Review diffs, branches or PRs for bugs, regressions, tests and standards, or apply findings locally when explicitly requested. Report-only by default and always in mode:agent. Use spec-debug for known failures and spec-resolve-pr-feedback for PR comments."
 argument-hint: "[mode:agent] [target:index] [base:<ref>] [plan:<path>] [task-pack:<path> task:<id> task-context:<path>] [branch or PR]"
 ---
 
@@ -12,24 +12,18 @@ argument-hint: "[mode:agent] [target:index] [base:<ref>] [plan:<path>] [task-pac
 
 Graph output is `provider_untrusted` candidate coverage, never a finding. Re-ground impact, affected-test, ownership, and relationship candidates in current source, diff, tests, logs, contracts, or owner evidence before writing a `Direct evidence:` finding; empty results do not prove absence. Direct source/`rg`/ast-grep is valid and provider failure is a disclosed fallback.
 
-Trace changed behavior to consumers. Use workers only with dispatch authority and capability. Otherwise review inline and follow `references/scope.md` for any authorized repair handoff.
-
 ## Workflow Contract Summary
 
-- **Inputs:** worktree, staged index, explicit base, remote branch/PR, plan or task context.
-- **Outputs:** report-only structured findings, actionable queue, coverage, verification limitations, and run artifacts; `mode:agent` returns JSON.
-- **Hard exits:** unresolved scope/base, drifting or out-of-scope task context, the wrong checkout, or unavailable required independent coverage prevents a complete merge-ready claim.
-- **Authority:** source/diff/test/log supply facts; reviewers judge semantics. Review, local mutation, commit, and landing require separate authorization.
-- **Consumers:** human reviewers, `spec-work`, caller-owned shipping/LFG flows, and downstream residual gates.
+- **Inputs:** local worktree, staged index, explicit base, remote branch/PR, optional plan or selected task.
+- **Outputs:** findings, Actionable Findings, coverage, verification limits and run artifacts for humans, `spec-work`, shipping/LFG callers and residual gates.
+- **Hard exits:** unresolved base/scope, wrong checkout, task drift or expansion, and missing required independent coverage block merge readiness.
+- **Authority:** scripts establish facts. Reviewers judge changed behavior against intent, trace it to consumers, and check a neighboring valid case.
 
 ## Review boundaries
 
-- Review a local change, branch or PR. Use `mode:agent` for a caller expecting JSON.
-- Review only the selected task when task context is supplied.
-- Require a frozen source identity for every handoff.
-- Validate findings before routing them to a resolver.
-- A missing independent check keeps a P0/P1 visible and out of the fix queue.
-- Derive both report formats from the same finalized findings.
+Review only the frozen target. A branch or PR selects evidence, never a checkout switch. Exclude and list untracked paths unless task attribution includes them. Prefer explicit plans and label inferred context. Resolve uncertainty from evidence or report gaps without blocking prompts.
+
+Report-only by default. `mode:agent`, staged, remote-only and inline reviews are read-only. Stage 5c needs explicit local apply authority in default mode on an eligible tree. Commits require separate authorization. Never patch generated mirrors, push, open PRs or file tickets.
 
 ## Scenario Capability
 
@@ -42,28 +36,26 @@ Overrides: high-risk
 
 ## Execution Spine
 
-Read each reference before executing its step; the entry summary does not replace the procedure. All paths use the same run identity and resolved scope.
+Read each applicable reference before its step. Keep one run identity and frozen scope through handoff.
 
-1. First read `references/modes-and-output.md`, parse arguments, and freeze mode, mutation, commit, and dispatch policy. `mode:agent` is always report-only. Route out before reviewing: PR review feedback goes to `spec-resolve-pr-feedback`; diagnose/fix requests for a known failure go to `spec-debug`.
-2. At Stage 1 read `references/scope.md` to resolve the local diff and scope snapshot, then read the one mode reference it routes to (`references/scope-task.md`, `references/scope-pr-remote.md`, or `references/scope-branch-remote.md`) when that scope applies. Missing dispatch authorization or capability triggers its inline fallback with explicit degraded coverage and required-gate limitations. For normal local empty diff, it returns early under the condition referenced; branches are not taken for unknown scopes or task completion review.
-3. Read `references/intent-and-plan.md` for intent, completeness, changed invariants and high-risk counterexamples in either path.
-4. Only after Stage 1c admits dispatch, read `references/persona-catalog.md` and `references/select-and-route.md` for reviewer selection and standards. Follow `references/cross-model-review.md` only for applicable peer admission.
-5. Only for admitted dispatch, read `references/dispatch-reviewers.md`, load selected assets and collect each launched reviewer to a terminal outcome. A pending result is incomplete coverage.
-6. At Stages 5–6 read `references/finish-review.md`; when reviewers were dispatched or default mode resolved apply-fixes, also read `references/validation-and-apply.md`, and in `mode:agent` read `references/agent-output.md`. Run findings mechanics before semantic synthesis, then the triggered validation, mutation guard, and report output. Never treat raw reviewer artifacts as the completed report. Read `references/action-class-rubric.md` for the shared severity and action-routing definitions.
-7. Re-finalize after checks. Return bare JSON in `mode:agent`, otherwise the report and action summary. Preserve gaps, evidence and actual writes.
+1. Read `references/modes-and-output.md` first. Parse arguments and freeze mode, mutation, commit and dispatch policy. Route existing PR feedback to `spec-resolve-pr-feedback` and known failure diagnosis or fixes to `spec-debug`.
+2. Follow `references/scope.md` for the snapshot, verified empty-diff exit and Stage 1c dispatch decision. Load only the applicable scope extension (`references/scope-task.md`, `references/scope-pr-remote.md` or `references/scope-branch-remote.md`).
+3. Use `references/intent-and-plan.md` for requirements, invariants and high-risk counterexamples. Choose the Stage 1c path below.
+
+| Path | Read and act |
+| --- | --- |
+| Dispatch authority or capability missing | Follow `references/inline-fallback.md`. Review inline, mark coverage degraded and the required gate ineligible. Follow `references/scope.md` for any authorized repair handoff. |
+| Dispatch admitted | Select reviewers and standards via `references/persona-catalog.md` and `references/select-and-route.md`. Use `references/cross-model-review.md` only for applicable peer admission. Follow `references/dispatch-reviewers.md`, load selected assets and collect terminal outcomes. Pending work is incomplete. |
 
 ## Progress And Boundaries
 
-Track outcomes in the host task view when available. Review grants no source, commit or egress authority. Never patch generated mirrors or count unexecuted reviewers.
+Track outcomes in the host task view when available. Distinguish inline, independent and command evidence. Never count unexecuted reviewers or publish raw reviewer output as the report.
 
 ## Operating principles
 
-Same review pipeline for default and `mode:agent`:
+Use `references/finish-review.md` and `references/action-class-rubric.md` for both paths. For dispatched work run findings mechanics before synthesis and read `references/validation-and-apply.md` for validation and any eligible apply. Keep unverified P0/P1 visible and outside the queue.
 
-- **Report-only by default.** `mode:agent` is always read-only. Stage 5c requires explicit default-mode local apply authority on an eligible reviewed tree; commits need separate authorization. Never push, open PRs, or file tickets.
-- **No blocking prompts or checkout.** Resolve scope from evidence and report gaps; a PR or branch is a target selector only — never switch branches or alter the checkout.
-- **Untracked files & coverage.** Exclude and list untracked files unless task attribution includes them; prefer explicit plans and label inferred context. Separate inline, independent, and command evidence.
-- **Report outcomes.** Name the target, material findings, conditional coverage reasons, actual peer participation, and limitations; keep model tiers, staging, and scheduling internal.
+Re-finalize after checks and verify scope before delivery. Derive both formats from the same finalized findings. In `mode:agent` follow `references/agent-output.md` and emit bare JSON. Otherwise return the report and action summary. Include target, material findings, actual peer participation, coverage reasons, limitations and writes. Keep model tiers, staging and scheduling internal.
 
 ## Anti-Rationalization Red Flags
 

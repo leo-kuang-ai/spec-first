@@ -376,14 +376,18 @@ def task_paths_match(task: dict, changed: Any) -> bool:
     added = set()
     for entry in delta:
         if isinstance(entry, dict):
-            if entry.get("change_kind") not in ("modified", "added", "deleted", "renamed"):
+            kind = entry.get("change_kind")
+            path = entry.get("path")
+            if kind not in ("modified", "added", "deleted", "renamed") or not nonempty_string(path):
                 return False
-            paths.append(entry.get("path"))
-            if entry["change_kind"] == "added":
-                added.add(entry.get("path"))
+            paths.append(path)
+            if kind == "added":
+                added.add(path)
             old_path = entry.get("old_path")
-            if old_path is not None:
+            if kind == "renamed":
                 paths.append(old_path)
+            elif old_path is not None:
+                return False
         else:
             paths.append(entry)
     return unique_paths(paths) and set(paths) == set(changed) and set(owned).issubset(added)

@@ -32,12 +32,21 @@ describe('spec-harden evolution engines (blind-eval, mine-traces, catalog-audit,
         { id: 'c1', category: 'known_failure', prompt: 'Fix defect', rubric: 'Must contain IMPROVED_VERSION' },
         { id: 'c2', category: 'adjacent_positive', prompt: 'Normal flow', rubric: 'Must contain IMPROVED_VERSION' },
       ]);
+      const modelProfile = nextArtifact('blind-model-profile.json');
+      writeJson(modelProfile, {
+        provider: 'openai',
+        model: 'gpt-5',
+        model_snapshot: 'gpt-5-2026-12-01',
+        reasoning_effort: 'high',
+        host_runtime: 'codex-cli-test',
+      });
 
       // 1) Prepare-only mode
       const prepOut = nextArtifact('blind-prep');
-      const prep = cli(['blind-eval', '--orig', origFile, '--cand', candFile, '--cases', casesFile, '--seed', 'fixed-seed', '--out-dir', prepOut, '--json']);
+      const prep = cli(['blind-eval', '--orig', origFile, '--cand', candFile, '--cases', casesFile, '--profile', modelProfile, '--seed', 'fixed-seed', '--out-dir', prepOut, '--json']);
       expect(prep.status).toBe(0);
       expect(prep.json.verdict).toBe('packets_prepared');
+      expect(prep.json).toMatchObject({ model_profile_completeness: 'complete' });
       expect(fs.existsSync(path.join(prepOut, 'blind-packets.json'))).toBe(true);
       expect(fs.existsSync(path.join(prepOut, 'blind-key.json'))).toBe(true);
 
@@ -45,6 +54,7 @@ describe('spec-harden evolution engines (blind-eval, mine-traces, catalog-audit,
       const honestJudge = nextArtifact('honest-judge.cjs');
       write(honestJudge, `
         const fs = require('fs');
+        if (!process.env.HARDEN_MODEL_PROFILE_JSON || !process.env.HARDEN_MODEL_PROFILE_SHA256) process.exit(4);
         const pkt = JSON.parse(fs.readFileSync(process.env.HARDEN_BLIND_PACKET, 'utf8'));
         const xBetter = pkt.candidate_x.includes('IMPROVED_VERSION');
         fs.writeFileSync(process.env.HARDEN_BLIND_RESULT, JSON.stringify({
@@ -58,10 +68,12 @@ describe('spec-harden evolution engines (blind-eval, mine-traces, catalog-audit,
       const bridgedMetrics = nextArtifact('bridged-metrics.json');
       const evalRes = cli([
         'blind-eval', '--orig', origFile, '--cand', candFile, '--cases', casesFile,
-        '--seed', 's1', '--swap-order', '--runner-cmd', `node "${honestJudge}"`, '--json',
+        '--seed', 's1', '--swap-order', '--profile', modelProfile, '--runner-cmd', `node "${honestJudge}"`, '--json',
       ], { env: { HARDEN_METRICS_FILE: bridgedMetrics } });
       expect(evalRes.status).toBe(0);
       expect(evalRes.json.verdict).toBe('arm_b_preferred');
+      expect(evalRes.json.evidence_kind).toBe('prompt_preference');
+      expect(evalRes.json.behavior_verified).toBe(false);
       expect(evalRes.json.summary.arm_b_wins).toBe(2);
       expect(evalRes.json.summary.position_bias_count).toBe(0);
       expect(evalRes.json.summary.arm_b_metrics.input_tokens).toBe(800);
@@ -211,12 +223,61 @@ describe('spec-harden evolution engines (blind-eval, mine-traces, catalog-audit,
       expect(res.json.ablation_candidates[0]).toMatchObject({
         rule_class: 'compensating',
         added_for: 'gpt-5.4',
-        cross_generation: true,
+        cross_generation: null,
+        model_changed: true,
+        evidence_status: 'ablation_not_run',
       });
     });
   });
 
   describe('5. Bounded Pareto Evolution Loop (evolve)', () => {
+    test.each([
+      ['input_tokens', 100, 50, 90, 20, '01-first', 'tradeoff_requires_review'],
+      ['turns', 10, 5, 9, 20, '01-first', 'tradeoff_requires_review'],
+      ['cost_usd', 0.03, 0.01, 0.02, 20, '01-first', 'tradeoff_requires_review'],
+      ['output_tokens', 100, 50, 90, 20, '01-first', 'tradeoff_requires_review'],
+      ['reasoning_tokens', 100, 50, 90, 20, '01-first', 'tradeoff_requires_review'],
+      ['tool_calls', 10, 5, 9, 20, '01-first', 'tradeoff_requires_review'],
+      ['input_tokens', 100, 50, 40, 100, '02-next', 'dominates'],
+      ['input_tokens', 100, 50, 51, 20, '02-next', 'dominates'],
+      ['cost_usd', 0.03, 0.01, null, 20, '01-first', 'incomparable_metric_coverage'],
+      ['input_tokens', 100, 50, 40, 20, '01-first', 'incomparable_metric_coverage', true],
+    ])('compares incumbent %s costs and coverage (%s/%s/%s)', (metric, baselineCost, firstCost, nextCost, nextPadding, winner, reason, caseDrift = false) => {
+      const entry = entryText();
+      const fx = buildFixture({ entry: entry + ' BASE ' + 'filler '.repeat(200) });
+      const baseline = saveBaseline(fx);
+      const candidates = nextArtifact('runtime-candidates');
+      write(path.join(candidates, '01-first/skills/foo/SKILL.md'), entry + ' FIRST ' + 'filler '.repeat(100));
+      write(path.join(candidates, '02-next/skills/foo/SKILL.md'), entry + ' NEXT_ ' + 'filler '.repeat(nextPadding));
+      const runner = nextArtifact('runtime-cost.cjs');
+      write(runner, [
+        'const fs = require("node:fs");',
+        'const text = fs.readFileSync(process.env.HARDEN_TARGET_FILE, "utf8");',
+        'const value = text.includes("FIRST") ? ' + firstCost + ' : text.includes("NEXT_") ? ' + nextCost + ' : ' + baselineCost + ';',
+        'const metrics = {input_tokens:100, turns:1};',
+        'metrics.skill_up_case_ids_sha256 = ' + (caseDrift ? 'text.includes("NEXT_") ? "other-case" : "same-case";' : '"same-case";'),
+        'if (value !== null) metrics[' + JSON.stringify(metric) + '] = value;',
+        'fs.writeFileSync(process.env.HARDEN_METRICS_FILE, JSON.stringify(metrics));',
+      ].join(' '));
+      const result = cli(['evolve', '--repo', fx.repo, '--baseline', baseline.path,
+        '--candidates-dir', candidates, '--cmd', 'node "' + runner + '"', '--k', '1', '--json']);
+      expect(result.status).toBe(0);
+      expect(result.json.winner.candidate).toBe(winner);
+      expect(result.json.rounds[1].reason).toBe(reason);
+    });
+
+    test('forbids holdout candidate search before any probe executes', () => {
+      const fx = buildFixture();
+      const baseline = saveBaseline(fx);
+      const candidatesDir = nextArtifact('holdout-candidates');
+      write(path.join(candidatesDir, 'one/skills/foo/SKILL.md'), entryText());
+      const res = cli(['evolve', '--repo', fx.repo, '--baseline', baseline.path,
+        '--candidates-dir', candidatesDir, '--cmd', STUB_CMD,
+        '--evaluation-split', 'holdout', '--json']);
+      expect(res.status).toBe(2);
+      expect(res.json.error).toContain('holdout_search_forbidden');
+    });
+
     test('evaluates atomic candidates, rejects regressed/bloated rounds, promotes Pareto winner, and seals cleanly', () => {
       const baseEntry = `${entryText()}\n\nVerbose filler paragraph one that repeats instructions unnecessarily.\n\nVerbose filler paragraph two that also repeats instructions unnecessarily.\n`;
       const fx = buildFixture({ entry: baseEntry });
@@ -247,6 +308,7 @@ describe('spec-harden evolution engines (blind-eval, mine-traces, catalog-audit,
       expect(evo.json.rounds_evaluated).toBe(4);
       expect(evo.json.rounds[0].decision).toBe('discarded');
       expect(evo.json.rounds[1].decision).toBe('discarded');
+      expect(evo.json.rounds[1].bench_verdict).toBe('not_run');
       expect(evo.json.rounds[2].decision).toBe('kept_new_incumbent');
       expect(evo.json.rounds[3].decision).toBe('kept_new_incumbent');
       expect(evo.json.winner.candidate).toBe('04-better-slim');
@@ -652,5 +714,14 @@ describe('spec-harden evolution engines (blind-eval, mine-traces, catalog-audit,
         fs.rmSync(tmpRepo, { recursive: true, force: true });
       }
     });
+  });
+});
+
+describe('evolution dimensions', () => {
+  test('rejects tradeoffs and inconsistent metric coverage', () => {
+    const compare = hardenEvolve.compareEvolutionDimensions;
+    expect(compare({ fixes: -2, bytes: -10 }, { fixes: -1, bytes: -20 })).toBe('tradeoff_requires_review');
+    expect(compare({ fixes: -2 }, { fixes: -1, bytes: -20 })).toBe('incomparable_metric_coverage');
+    expect(compare({ fixes: -2, bytes: -20 }, { fixes: -1, bytes: -10 })).toBe('dominates');
   });
 });

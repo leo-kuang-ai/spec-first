@@ -222,6 +222,46 @@ describe('实际 Git 审查对象', () => {
     expect(run().trim()).toBe('6');
   });
 
+  test.each([
+    ['缺失旧路径', { change_kind: 'renamed' }],
+    ['旧路径为 null', { change_kind: 'renamed', old_path: null }],
+    ['非重命名携带旧路径', { change_kind: 'modified', old_path: 'price.js' }],
+    ['新增路径类型错误', { change_kind: 'added', path: ['新 价格.js'] }],
+  ])('任务审查拒绝错误归属：%s', (_label, invalid) => {
+    git('mv', 'price.js', '新 价格.js');
+    const snapshot = scope('--base', 'HEAD');
+    const [{ from, to }] = snapshot.renamed_files;
+    const digest = 'sha256:' + 'b'.repeat(64);
+    const report = draft();
+    Object.assign(report.scope, {
+      target: 'task', task_id: 'T1', task_pack_digest: digest,
+      changed_files: [from, to], files_changed: 2,
+    });
+    report.coverage.reviewed_files = [from, to];
+    const rename = { path: to, old_path: from, change_kind: 'renamed' };
+    const task = {
+      task_id: 'T1', expected_task_pack_digest: digest, observed_task_pack_digest: digest,
+      task_diff_isolation: 'exact-file', required_gate_eligible: true,
+      task_delta_files: [rename], task_owned_untracked_files: [],
+    };
+    report.coverage.task_scope = task;
+    expect(finish({ report }).verdict).toBe('Ready to merge');
+    // Git 把旧路径单列在 renamed_files。仅核对目标路径会漏掉旧消费者。
+    if (invalid.change_kind === 'renamed') {
+      report.scope.changed_files = snapshot.changed_files;
+      report.scope.files_changed = snapshot.files_changed;
+      report.coverage.reviewed_files = snapshot.changed_files;
+    }
+    task.task_delta_files = [{ path: to, ...invalid }];
+    const result = finish({ report });
+    expect(result.verdict).toBe('Not ready');
+    expect(result.coverage.task_scope.required_gate_eligible).toBe(false);
+    report.findings = draft(['P2']).findings;
+    report.findings[0].file = to;
+    report.coverage.validation.dispatched = 1;
+    expect(finish(bound(report)).actionable_findings).toEqual([]);
+  });
+
   test('工作区抵消暂存变更时分别冻结，检测后续索引漂移', () => {
     write('price.js', 'module.exports = (x, y) => x + y;\n');
     git('add', 'price.js');

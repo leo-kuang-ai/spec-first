@@ -1145,19 +1145,25 @@ group('U4 热分级台账、引用优先与口径跟随', () => {
   const PAIRED_SPEC = { need: [GUARD], ban: ['FORMAT: join='] };
   const PAIRED_CMDS = ['--cmd', `normal::${STUB_CMD}`, '--cmd', `advanced::HARDEN_PROBE_ADD='${JSON.stringify({ example: { token: 'FORMAT: join=', expect: 'a=1;b=2' } })}' ${STUB_CMD}`];
 
-  test('C3【反例】合法懒引用（范围内）：示例移出入口、由范围内的高级文档引用，配对探针通过则封存，报告值与真实削减相符', () => {
+  test('C3【反例】范围内短链引用：配对探针通过则封存，热口径保留间接引用的示例字节', () => {
     const fx = buildFixture();
     const base = saveBaseline(fx);
     const files = { [ENTRY_REL]: fx.entry.replace(OUTPUT_LINK, ADV_LINK_IN), 'skills/foo/references/advanced.md': ADV_IN };
     const r = benchPatch(fx, files, { spec: PAIRED_SPEC, cmds: PAIRED_CMDS });
     expect({ status: r.status, verdict: r.json && r.json.verdict }).toEqual({ status: 0, verdict: 'verified_equivalent' });
     const baseHotPaths = [fx.skill, fx.output];
+    const baseHot = bytesOf(baseHotPaths);
     applyFiles(fx, files);
     const s = verify(fx, base.path, saveReceipt(r));
-    const hotPaths = [fx.skill, fx.at('skills/foo/references/advanced.md')];
-    tierOutputs.set('C3', { s, baseHot: bytesOf(baseHotPaths), coldHotPaths: baseHotPaths.filter((abs) => !hotPaths.includes(abs)), hotPaths, fx });
+    const hotPaths = [fx.skill, fx.at('skills/foo/references/advanced.md'), fx.output];
+    tierOutputs.set('C3', { s, baseHot, coldHotPaths: baseHotPaths.filter((abs) => !hotPaths.includes(abs)), hotPaths, fx });
     expect({ status: s.status, errors: errorText(s) }).toEqual({ status: 0, errors: '' });
-    withinOnePoint(s.json.hot_compression_ratio_pct, reductionPct(bytesOf(baseHotPaths), bytesOf(hotPaths)));
+    withinOnePoint(s.json.hot_compression_ratio_pct, reductionPct(baseHot, bytesOf(hotPaths)));
+    expect(s.json.hot_followed_byte_delta).toBeGreaterThan(0);
+    expect(s.json.tier_changes.some((item) => item.path === OUT_REL)).toBe(false);
+    expect(s.json.tier_changes).toEqual(expect.arrayContaining([
+      expect.objectContaining({ path: 'skills/foo/references/advanced.md', to_tier: 'tier2_hot_ref' }),
+    ]));
   });
 
   const LEDGER_FIELDS = ['path', 'from_tier', 'to_tier', 'moved_to', 'matched_by', 'still_referenced_by_entry', 'bytes_before', 'bytes_after', 'kind'];
@@ -1653,7 +1659,7 @@ group('U6 标尺第三臂', () => {
     expect({ status: ok.status, verdict: ok.json && ok.json.verdict }).toEqual({ status: 0, verdict: 'verified_equivalent' });
   });
 
-  test('S9【反例】合法流程：收据 arm_a.ruler_hashes 等于基线 ruler_hashes，封存无告警；删掉收据里的这一项，封存 baseline_identity_mismatch（退出 1）', () => {
+  test('S9【反例】合法流程仅有单次采样提示；删掉收据 arm_a.ruler_hashes 后封存 baseline_identity_mismatch（退出 1）', () => {
     const fx = buildFixture();
     const base = saveBaseline(fx);
     const cand = goodCut(fx.entry);
@@ -1663,7 +1669,9 @@ group('U6 标尺第三臂', () => {
     write(fx.skill, cand);
     const receipt = saveReceipt(r);
     const v = verify(fx, base.path, receipt);
-    expect({ status: v.status, warnings: v.json && v.json.warnings }).toEqual({ status: 0, warnings: [] });
+    expect({ status: v.status, warnings: v.json && v.json.warnings }).toEqual({
+      status: 0, warnings: [expect.stringMatching(/^single_run_k1:/)],
+    });
     const doc = readJson(receipt);
     delete doc.verified_receipt.arm_a.ruler_hashes;
     const stripped = nextArtifact('receipt-no-ruler-identity.json');

@@ -68,7 +68,8 @@ node skills/spec-harden/scripts/harden-ir.cjs bench \
   - Run trusted commands only. Probes inherit the host environment and linked `node_modules`. Probes receive `HARDEN_TARGET_FILE`, platform-delimited `HARDEN_TARGET_FILES`, `HARDEN_WORKSPACE`, `HARDEN_OUTPUT_DIR`, and `HARDEN_METRICS_FILE`. Quote paths and avoid POSIX-only shell syntax when targeting Windows.
   - Exit `0` passes; Arm A exit `126` or `127` reports `probe_not_runnable`. For single-file comparison without `--cand-dir`, pass `--repo <dir> --target-rel <rel> --orig <orig> --cand <cand>` (passing `--target-rel` without `--repo` is rejected).
 - **Cost Ledger & Noise Floor:**
-  - `HARDEN_METRICS_FILE` (or `skill-up` `result.json` via `--output-dir "$HARDEN_OUTPUT_DIR"`) supports finite non-negative `input_tokens`, `turns`, `output_tokens`, `reasoning_tokens`, `cached_input_tokens`, `cost_usd`, and `tool_calls`. Negative, `NaN`, or mismatched case-ID metrics are rejected (`metrics_missing_on_candidate` / `receipt_inconsistent`).
+   - `HARDEN_METRICS_FILE` (or `skill-up` `result.json` via `--output-dir "$HARDEN_OUTPUT_DIR"`) supports finite non-negative `input_tokens`, `turns`, `output_tokens`, `reasoning_tokens`, `cached_input_tokens`, `cost_usd`, and `tool_calls`. It also accepts runtime-context metrics such as `retrieval_reads`, `retrieval_required_hits`, `retrieval_wasted_reads`, `tool_result_tokens`, `compaction_count`, `compaction_preserved_items`, `progress_checkpoint_writes`, `progress_checkpoint_recalls`, `recovery_attempts`, and `recovery_successes`. Negative, `NaN`, or mismatched case-ID metrics are rejected (`metrics_missing_on_candidate` / `receipt_inconsistent`).
+   - For live model runs, pass the same `--profile <model-profile.json>` to `scan`, `bench`, `bisect`, and `verify`. The profile is hashed into the baseline and receipt. A mismatch blocks sealing, while a missing profile limits the result to current-run evidence.
   - Each arm defaults to `--k 3` and emits `pareto.input_tokens_stats` (`min`, `median`, `max`, `std`). Using `--k 1` records a `single_run_k1` warning when cost metrics are present.
   - When comparing stochastic model runs, run a byte-identical A/A `bench` with `--baseline` first (producing `verdict: "aa_control"`) and pass `--aa-receipt <aa.json>` to `bench`: deltas within the measured A/A noise band are labeled `within_noise` instead of false wins or regressions.
   - When `--strict-pareto` is omitted and runtime cost regresses, `verify` emits an explicit `efficiency_regressed_unblocked` warning.
@@ -141,6 +142,7 @@ node skills/spec-harden/scripts/harden-ir.cjs workspace-clean \
     --orig /tmp/orig.md --cand /tmp/cand.md --cases /tmp/cases.json \
     --runner-cmd '<judge-command>' --swap-order --out-dir /tmp/blind-out --json
   ```
+  Pass the same `--profile <model-profile.json>` used by `scan` and `bench`. The profile is recorded in the blind receipt and exposed to the judge as `HARDEN_MODEL_PROFILE_JSON` and `HARDEN_MODEL_PROFILE_SHA256`. Runtime-context metrics are retained alongside token and cost metrics.
 - **Trace-to-Regression Miner (`mine-traces`):** Extracts `advisory_draft` regression cases from git `fix` history and `docs/solutions/` (always confirm before treating as a confirmed oracle):
   ```bash
   node skills/spec-harden/scripts/harden-ir.cjs mine-traces \
@@ -151,7 +153,7 @@ node skills/spec-harden/scripts/harden-ir.cjs workspace-clean \
   node skills/spec-harden/scripts/harden-ir.cjs catalog-audit \
     --repo <dir> --max-catalog-tokens 3500 --json
   ```
-- **Rule Decay Ablation (`audit-gen --target-model <model>`):** Parses optional `<!-- harden-rule: class=compensating|invariant added_for=<model> -->` annotations and emits a cross-generation `ablation_candidates` queue.
+- **Rule Decay Ablation (`audit-gen --target-model <model>`):** Parses optional `<!-- harden-rule: class=compensating|invariant added_for=<model> -->` annotations and emits an `ablation_candidates` review queue with `model_changed` and `evidence_status: ablation_not_run`.
 - **Bounded Pareto Evolution (`evolve`):** Evaluates up to `--max-rounds` atomic candidate patch subdirectories via `preflight` + `bench` (supporting `--defect-cmd`, `--aa-receipt`, `--strict-pareto`), promoting only Pareto-dominating incumbents and writing `winning-patch/` + `winning-receipt.json` into `--out-dir`:
   ```bash
   node skills/spec-harden/scripts/harden-ir.cjs evolve \
@@ -159,3 +161,19 @@ node skills/spec-harden/scripts/harden-ir.cjs workspace-clean \
     --candidates-dir /tmp/candidates --cmd 'protect::<cmd>' \
     --max-rounds 5 --out-dir /tmp/evolve-winner --json
   ```
+
+### Fresh behavior execution
+
+Run `node skills/spec-harden/scripts/task-eval.cjs --orig <original-entry> --cand <candidate-entry> --cases <cases.json> --execution-cmd '<trusted-runner>' --profile <profile.json> --evaluation-split development --out-dir <fresh-dir>` with two source entries, a cases file, an execution command, a model profile, and an explicit development or holdout split. The runner receives HARDEN_TASK_ARM_FILE and HARDEN_TASK_CASE_FILE, and writes a pass/fail result to HARDEN_TASK_RESULT. The receipt binds arm hashes, the case-set hash, split, outputs, and metrics. Use development cases for candidate search and a frozen holdout once after selection.
+
+The runner owns fresh-session isolation, reference loading, and independent artifact grading. Receipts explicitly record `execution_isolation: runner_owned` and `oracle_source: runner_reported`. A split label records the declared protocol. Holdout custody, single-use evaluation, and candidate freezing require experiment-level review. Task receipts supplement the existing bench/verify protocol and are retained separately.
+
+### 收据与自动候选选择的一致性
+
+模型 profile 的摘要按规范化内容重新计算，并校验基线、收据顶层和 verified_receipt。缺少派生摘要的记录保持兼容，内容与摘要不一致或仅有摘要的记录会被拒绝。
+
+A/A 校准必须匹配当前评测的模型配置、优化目标、基线、探针命令列表、A 臂文件和标尺。未绑定基线、跨模型或跨任务复用会在运行探针前拒绝。
+
+自动候选比较同时使用缺陷修复数、热字节和逐探针实测的 input/output/reasoning tokens、turns、cost_usd、tool_calls。样本数和用例身份不一致时标为 incomparable_metric_coverage。运行指标沿用 Pareto 容差，input_tokens 与 turns 另取匹配 A/A 噪声下限。静态维度精确比较。
+
+task-eval 的 metrics 可省略，显式提供时须包含可识别的有效指标。null、false、0、空字符串、数组、空对象及非法数值均返回 metrics_invalid。

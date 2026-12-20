@@ -163,7 +163,7 @@ node skills/spec-harden/scripts/harden-ir.cjs workspace-clean \
 
 ## 进阶演进能力（盲审、历史轨迹挖题、全目录审计与自动 Pareto 演化）
 
-- **匿名跨模型盲审（`blind-eval`）**：从磁盘直接读取原版与候选，匿名随机打乱顺序并写入独立 `blind-key.json`，可选 `--swap-order` 检测判官位置偏置；在 `bench` 中运行时自动将候选实测成本写回 `HARDEN_METRICS_FILE`。
+- **匿名跨模型盲审（`blind-eval`）**：从磁盘直接读取原版与候选，匿名随机打乱顺序并写入独立 `blind-key.json`，可选 `--swap-order` 检测判官位置偏置；传入同一 `--profile` 后，profile digest 写入收据并通过 `HARDEN_MODEL_PROFILE_JSON`、`HARDEN_MODEL_PROFILE_SHA256` 暴露给判官，运行时上下文指标与成本指标一起保留。
 - **历史轨迹挖回归题（`mine-traces`）**：扫描 git `fix` 提交与 `docs/solutions/`，自动生成 `advisory_draft` 回归用例草案（需人工确认后方可作为正式预言机）。
 - **全目录发现层体检（`catalog-audit`）**：统计全仓所有 `SKILL.md` 的 `description` 常驻总 Token 预算（可配 `--max-catalog-tokens` 门禁）、生成 `N×N` 路由混淆矩阵与消歧探针，并定位跨 Skill 重复样板段落。
 - **有界 Pareto 自动演化（`evolve`）**：对多个原子候选补丁执行有界轮次（`--max-rounds`）的 `preflight` + `bench` 对照，仅保留 Pareto 支配的胜出候选并输出 `winning-patch/` 与 `winning-receipt.json`。
@@ -183,3 +183,54 @@ node skills/spec-harden/scripts/harden-ir.cjs workspace-clean \
 | `concurrent_edit_conflict`（`apply`） | 工作树在扫描后被其他进程修改。检查报告中的冲突路径，决定合并或重新扫描，禁止强行覆盖。 |
 
 创建或迁移 Skill 包可查[公开入口与 Skill 目录](./24-公开入口与Skill目录.md)中的 `spec-write-skill`。想查看三大模式、9 条子命令与退出码的端到端流程图，见 [spec-harden 执行流程全景](./26-spec-harden执行流程.md)；维护者可查阅 [spec-harden 的完整执行说明](../../skills/spec-harden/SKILL.md)。
+
+## 强模型运行条件
+
+真实模型对照需要记录模型、宿主和推理配置。创建一个只包含运行元数据的 JSON 文件，不放入对话内容或凭证：
+
+```json
+{
+  "provider": "openai",
+  "model": "gpt-6.3-astra",
+  "model_snapshot": "gpt-6.3-astra-YYYY-MM-DD",
+  "reasoning_effort": "medium",
+  "host_runtime": "codex",
+  "tool_manifest_sha256": "...",
+  "context_policy": "compaction-v1",
+  "prompt_revision": "skill-code-review@sha"
+}
+```
+
+用 `--profile <model-profile.json>` 同时传给 `scan`、`bench`、`bisect` 和 `verify`。基线和收据会保存 profile digest，配置不一致时封存会阻断。没有 profile 的结果仍可用于当前运行，但不能外推为跨模型结论。
+
+探针可以通过 `HARDEN_METRICS_FILE` 记录 `retrieval_reads`、`retrieval_required_hits`、`retrieval_wasted_reads`、`tool_result_tokens`、`compaction_count`、`compaction_preserved_items`、`progress_checkpoint_writes`、`progress_checkpoint_recalls`、`recovery_attempts` 和 `recovery_successes`。这些指标用于区分静态字节减少与真实上下文行为改善。
+
+## 在真实任务中比较原版与候选版
+
+文本盲评的收据标记为 `evidence_kind: prompt_preference` 和 `behavior_verified: false`。任务执行使用独立的 `task-eval.cjs`，保留两个版本的结果与产物摘要。
+
+```bash
+node skills/spec-harden/scripts/task-eval.cjs \
+  --orig /tmp/original/SKILL.md --cand /tmp/candidate/SKILL.md \
+  --cases /tmp/development-cases.json --profile /tmp/model-profile.json \
+  --execution-cmd 'node /tmp/trusted-task-runner.cjs' \
+  --evaluation-split development --out-dir /tmp/task-run-001
+```
+
+用例文件采用 `[{"id":"case-1","prompt":"真实任务","rubric":"验收条件"}]` 或 `{"cases":[...]}`。runner 从 `HARDEN_TASK_ARM_FILE` 读取当前版本，从 `HARDEN_TASK_CASE_FILE` 读取任务，在 `HARDEN_TASK_RESULT` 写入 `{"passed":true,"output":"任务产物","metrics":{"input_tokens":100,"turns":1}}`。模型配置沿用现有 profile 校验，传入 `HARDEN_MODEL_PROFILE_JSON` 和 `HARDEN_MODEL_PROFILE_SHA256`。
+
+runner 负责建立全新会话、加载该版本所需引用、执行真实任务及独立验收。执行器依次调用两个版本，记录源文件摘要、用例集摘要、退出状态、产物摘要和成本指标。失败、超时、缺失结果、无效 JSON、缺少 output 或非法指标均记为失败。结果文件保留完整 output，收据中的 `oracle_source: runner_reported` 与 `execution_isolation: runner_owned` 表明隔离和验收由 runner 提供。使用可信 runner，按研究协议平衡运行顺序并重复测量。
+
+候选搜索使用 development 集。`evolve --evaluation-split holdout` 会拒绝执行。候选确定后冻结其源码和独立 holdout 集，通过 `task-eval.cjs --evaluation-split holdout --cases-sha256 <冻结摘要>` 做留出验证。单次留出、数据独立性及候选冻结属于研究协议，脚本的 split 字段和摘要记录支持复核。
+
+退出码为 0 表示两个版本全部任务通过，1 表示存在任务失败或输入在执行中发生变化，2 表示参数或输入被拒绝。原版复现失败而候选成功时，需查阅收据判定修复情况。当前执行器机制的本地测试结果不构成各厂商模型的收益结论。
+
+### 评测收据与候选比较的校验
+
+`evolve` 将缺陷修复数、热字节及各探针实测的 input/output/reasoning tokens、turns、cost_usd、tool_calls 与当前最佳候选比较。指标样本数和用例身份必须一致，指标缺失会记录 `incomparable_metric_coverage`。运行指标采用 `--pareto-tolerance`，input_tokens 与 turns 同时考虑匹配 A/A 收据的噪声下限。字节和修复数按精确值比较。未报告运行指标时，选择仅有静态与行为证据。
+
+模型配置按规范化内容重新计算摘要。基线、收据顶层和 verified_receipt 的配置及已保存摘要必须一致。旧记录缺少派生摘要时会重新计算，缺少配置内容却保留摘要的记录会被拒绝。
+
+`--aa-receipt` 必须来自同一模型配置、优化目标、基线、探针命令列表和 A 臂文件及标尺。缺少基线绑定或配置不匹配会在探针运行前拒绝，需要重新生成对应 A/A 收据。无 profile 的基线与收据仍可配套使用。
+
+`task-eval` 允许省略 metrics。显式提供 metrics 时必须包含可识别的有效数值指标，false、0、空字符串、null、数组和空对象均记为 `metrics_invalid`。

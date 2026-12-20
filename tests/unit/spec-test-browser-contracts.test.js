@@ -268,6 +268,9 @@ test('probe reports blocked readiness when exact-origin is absent and does not u
   expect(result.conformance_status).toBe('not_run');
   expect(result.repair_scope).toBe('provider');
   expect(result.next_action).toContain('request-time exact-origin');
+  expect(result.next_action).toContain('0.31.1');
+  expect(result.next_action).toContain('controlled conformance');
+  expect(result.required_capability).toBe('request-time exact-origin');
 
   const missing = wrapper.probeAgentBrowser({ runner: probeRunner({ help: 'open <url>\n--session <name>' }) });
   expect(missing.status).toBe('not_supported');
