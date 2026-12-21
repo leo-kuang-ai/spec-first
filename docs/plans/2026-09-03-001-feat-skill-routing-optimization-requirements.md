@@ -8,7 +8,7 @@ sources:
   - "docs/validation/skill-evals/2026-09-02-entry-routing-and-static-audit.md（三引擎路由测评 + 静态体检 + §8 优化验收）"
   - "docs/validation/skill-evals/routing-audit-20260902/（22 用例 runner + 330 份原始输出）"
   - "docs/validation/skill-evals/results.tsv（三轮行为回归台账）"
-  - "benchmarks/agentic/REPORT-20260820-sonnet5-saturation.md（行为门饱和基线）"
+  - "历史饱和度报告（已删除）（行为门饱和基线）"
 upstream_commits:
   - "01fad369（已落地的 P0/P1 第一批优化）"
 ---

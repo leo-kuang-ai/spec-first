@@ -18,9 +18,9 @@ Check each agent's returned JSON against the findings schema:
 
 ### 3.1b Admit by Consequence
 
-Before any confidence route, establish the consequence independently of the proposed fix. Retain a concern only when following the document, its references and active project conventions cannot satisfy an agreed contract, or would cause a supported wrong outcome or worthwhile avoidable work. Judge omissions against what a competent implementer can already derive. Missing restatements, preferred wording and useful-looking additions do not establish defects.
+Admit only failures of agreed contracts in the document, its references, or active project conventions, supported wrong outcomes, or worthwhile avoidable work. Judge omissions against what a competent implementer can derive. Preferences, restatements, and additions alone are not defects. Apply to all buckets. Residuals may remain unresolved but need a supported consequence and missing evidence; rejected claims stay out. Zero findings is valid. Use semantic judgment, not keywords.
 
-Apply this admission to findings, FYI, residual risks and deferred questions. A residual may retain uncertainty about the resolution, but must identify a supported consequential gap and the missing evidence; it cannot recycle a rejected claim. Drop harmless preferences and disproven claims from every output bucket. Zero findings is valid. This is the lead reviewer's semantic judgment, not a schema or keyword verdict.
+Severity follows consequence, independently of confidence and `autofix_class`. `P0` is permanent data/money loss, corruption, or exploitable security failure; `P1` is core failure, crash, or wrong primary result; `P2` is a bounded edge or secondary audit gap with the core intact; `P3` is a low-impact clarity issue causing minor misreading or extra lookup. Use the highest supported tier.
 
 **STOP. In round 2+, read `references/synthesis-multi-round.md` now. Apply R29 settlement suppression and R30 current-source verification before routing or any mutation; neither is a presentation-only filter.**
 

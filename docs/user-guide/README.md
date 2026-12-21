@@ -1,6 +1,6 @@
 # Spec-First 用户手册
 
-这套手册对应当前 `spec-first` npm CLI 模型。`<host>` 取值由 `getSupportedPlatforms()` 决定，当前为 `claude`、`codex`、`cursor`、`kiro`、`qoder`、`opencode`、`zcode`、`pi`。
+这套手册对应当前 `spec-first` npm CLI 模型。`<host>` 取值由 `getSupportedPlatforms()` 决定，当前为 `claude`、`codex`、`cursor`、`kiro`、`qoder`、`opencode`、`zcode`、`pi`、`agy`。
 
 `spec-first` 是面向 Claude Code、Codex、Cursor、Kiro、Qoder、OpenCode、ZCode、Pi 与 `agy` 的 **AI Coding Harness**：它把一次性的 AI coding 对话，变成可治理、可验证、可复用的工程闭环。AI 写代码很快，真正会丢失的是塑造代码的判断——需求、计划、评审结论和经验常常随对话窗口一起消失。`spec-first` 把这些工作作为持久 artifact 留在你的仓库里：**脚本产出可信事实，LLM 做语义判断，证据留在仓库**，让下一次会话、reviewer 和同事直接继承上下文，而不是从零开始。适配器维护状态为：Claude/Codex/Kiro/Qoder 为 active，Cursor/OpenCode/ZCode/Pi/agy 为 preview；维护状态不代表当前版本的加载或模型调用已经验证，实际限制以 `doctor --<host>` 为准。
 
@@ -8,7 +8,7 @@
 
 落到 CLI，它通过 `doctor / init [--<host> ...] [-y] / update / clean --<host>` 把统一的 `spec-*` workflow 入口投射到各宿主 runtime assets，并同步 workflow skills、agents、agent support files 和受管状态。开发者偏好单独保存在全局 `~/.spec-first/.developer`。
 
-完成 `doctor`、`init` 和宿主重启后，首次进入业务 workflow 前先运行 `spec-runtime-setup`，准备 required harness runtime、MCP/helper readiness 与 setup facts。后续普通 plan/work/debug/review 不需要每次重复 setup，继续使用 bounded direct source reads、`rg`、ast-grep、git diff、tests、logs 和用户提供证据；宿主、provider、helper 配置或 setup facts 变化时再重跑。
+首次安装可以在目标仓库运行 `spec-first quickstart`。确认写入范围并完成初始化后，重启宿主，在同一目录打开新会话，直接描述任务。只有任务缺少必需的 MCP 或辅助工具，或运行环境需要修复时，才请求 `spec-runtime-setup`。详见[快速开始](./01-快速开始.md)。
 
 当前推荐的事实准备、专项审查、治理与知识沉淀入口：
 
@@ -23,7 +23,7 @@
 
 - `spec-first init [--<host> ...] [-y]`：已支持；无平台 flag 时交互式多选，显式平台 flag 会覆盖默认宿主集合；`-y` 默认只安装 Claude Code + Codex，其他宿主使用显式 flag 或交互选择
 - `spec-first doctor`：支持自动检测，也支持 `--claude` / `--codex` / `--cursor` / `--kiro` / `--qoder` / `--opencode` / `--zcode` / `--pi` / `--agy`
-- `spec-first update`：已支持；升级 npm 包到 `@latest`，成功后自动启动 fresh `spec-first init` 刷新本地 runtime；刷新失败或 scope 不明时输出可复制 fallback
+- `spec-first update --dry-run` 可预览目标版本和宿主刷新范围。`spec-first update` 只升级已确认的 npm 全局安装，验证新版本后刷新当前目标中已安装的宿主。
 - `spec-first clean --<host>`：已支持
 - `spec-first repair-worktree`：已支持；预览失效 worktree pointer 的修复指引（`--dry-run` 仅预览）
 - `spec-first tasks <subcommand>` / `spec-first session <subcommand>`：派生 task pack 的确定性校验入口，以及 opt-in 多 actor 会话 advisory
@@ -44,8 +44,8 @@ Plan lifecycle audit 的边界：
 
 关于升级：
 
-- 日常升级直接运行 `spec-first update`：它会把 npm 包升级到 `@latest`，成功后用 fresh `spec-first init` 子进程刷新本地 runtime；刷新失败或 scope 不明时会输出可复制 fallback（它不会在旧进程内直接执行 runtime generator）
-- 如果你不是通过 `npm -g` 安装（如 Claude plugin / pnpm / volta），`update` 可能装出冲突副本，应按你自己的包管理器升级
+- 如果 `update` 无法确定刷新范围或刷新失败，请按输出的恢复指引操作。升级后重启宿主并在新会话里验证入口。
+- 插件通过宿主插件渠道升级。本地依赖、`npx`、开发链接及来源不明的安装只会收到指引。更新原副本后，用同一副本运行 `init` 并预览。
 - 如果 `doctor` 报告 `legacy managed state`，直接重新运行 `spec-first init` 并选择目标宿主
 - `init` 会执行 managed hard reset 并按当前版本全量重建运行时
 - `clean` 只清理当前受管资产，不承担 legacy 迁移
@@ -78,7 +78,7 @@ Plan lifecycle audit 的边界：
 
 ```text
 using-spec-first（入口路由，可选）
-  -> runtime-setup（首次 workflow 前；环境/MCP 变化后重跑）
+  -> runtime-setup（按需补齐必需工具或修复环境）
   -> ideate / brainstorm / prd / doc-review
   -> plan
   -> write-tasks（可选）
@@ -93,7 +93,7 @@ using-spec-first（入口路由，可选）
 
 这不是必须顺序执行的命令链。用户应从当前状态最匹配的节点进入；当下一步不清楚时，在宿主会话里询问即可由 `using-spec-first` 推荐一个公开入口。`write-tasks` 是可选派生 workflow，入口是 `spec-write-tasks`；它不替代 source plan，也不是强制阶段。完整入口表见 [公开入口与 Skill 目录](./24-公开入口与Skill目录.md)。skill 包治理入口为 `spec-write-skill`。
 
-首次 setup 必须完成 required baseline；后续普通 workflow 不把 setup 当成每次运行的硬前置。当外部工具或 setup facts 后续变得 stale 或不可用时，workflow 可以用 bounded direct repo reads 继续，但必须披露 limitation，不能把缺失证据包装成成功证据。
+首次试用可以从当前仓库的源码和测试开始。缺少可选工具时，说明哪些检查无法完成，再用可用的证据继续。缺少任务必需的能力时，先用 `spec-runtime-setup` 补齐，再继续依赖该能力的步骤。
 
 ## 支持的开发模式
 
@@ -125,11 +125,13 @@ using-spec-first（入口路由，可选）
 10. [研发侧需求澄清与计划准入流程](./22-PRD需求文档质量增强流程.md)
 11. [spec-prd 当前执行逻辑与流程图](./23-spec-prd当前执行逻辑.md)
 12. [公开入口与 Skill 目录](./24-公开入口与Skill目录.md)
-13. [常见问题](./04-常见问题.md)
-14. [最佳实践](./05-最佳实践.md)
-15. [三种开发模式](./08-三种开发模式.md)
-16. [本地源码安装](./06-本地源码安装.md)
-17. [内部培训使用讲稿](./07-内部培训使用讲稿.md)
+13. [用 spec-harden 优化已有 Skill 和 Agent Prompt](./25-spec-harden使用指南.md)
+14. [spec-harden 执行流程全景](./26-spec-harden执行流程.md)
+15. [常见问题](./04-常见问题.md)
+16. [最佳实践](./05-最佳实践.md)
+17. [三种开发模式](./08-三种开发模式.md)
+17. [本地源码安装](./06-本地源码安装.md)
+18. [内部培训使用讲稿](./07-内部培训使用讲稿.md)
 
 ## 建议阅读路径
 
@@ -140,6 +142,7 @@ using-spec-first（入口路由，可选）
 - 如果你要判断 OpenSpec 和 spec-first 在不同项目阶段怎么取舍，先看 [OpenSpec 与 spec-first 项目阶段适用性对比](./21-OpenSpec与spec-first阶段适用性对比.md)
 - 如果产品或 owner 已经给出 PRD、需求材料、会议纪要、设计说明或系统增量说明，你要在进入研发 planning 前澄清 WHAT/WHY、owner 决策和计划准入条件，先看 [研发侧需求澄清与计划准入流程](./22-PRD需求文档质量增强流程.md)
 - 如果你要快速理解当前 `spec-prd` 从输入、模板选择、grill、Decision Card 到 checker/finalize 和 handoff 的实际执行逻辑，看 [spec-prd 当前执行逻辑与流程图](./23-spec-prd当前执行逻辑.md)
+- 如果你要理解 `spec-harden` 从 `mode:plan` / `mode:apply` / `audit-gen` 到 9 条 CLI 子命令、隔离对照、封存与回滚的完整执行流程，看 [spec-harden 执行流程全景](./26-spec-harden执行流程.md)
 - 如果你要查当前全部公开 workflow、standalone skill 与 internal helper 清单，看 [公开入口与 Skill 目录](./24-公开入口与Skill目录.md)
 - 如果你要确认真实执行过程，看 [完整示例](./03-完整示例.md)
 - 如果你要判断某个文档或 runtime 目录该不该手改、该不该提交，先看 [产物目录](./10-产物目录.md)
@@ -152,6 +155,6 @@ using-spec-first（入口路由，可选）
 
 ## 版本
 
-本手册对应当前 `spec-first` 代码与运行时资产布局。当前版本以 `spec-first -v` 与 `package.json` 的 `version` 字段为单一真相源（撰写时为 `v1.15.3`），手册不再单独维护版本号以避免漂移。
+运行 `spec-first -v` 查看本机 CLI 版本。手册对应的仓库版本见 [package.json](../../package.json) 中的 `version` 字段。
 
 > 说明：遇到行为疑问时，优先以 source-of-truth 文件、CLI contract 和本手册当前章节为准。

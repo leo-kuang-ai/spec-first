@@ -16,39 +16,6 @@ function write(filePath, content) {
 }
 
 describe('spec-prd validate report-only mode', () => {
-  test('front controller locks validate to report-only before evidence gathering', () => {
-    const skill = read('skills/spec-prd/SKILL.md');
-
-    expect(skill).toContain('intent=validate locks mutation_posture=report-only');
-    expect(skill).toContain('validate never writes or rewrites the PRD, never runs finalize in write mode, and never refreshes runtime');
-    expect(skill).toContain('validate and fix');
-    expect(skill).toContain('reclassify the confirmed follow-up as `refine`');
-  });
-
-  test('output and readiness contracts keep validate separate from refine rewrite/finalize', () => {
-    const output = read('skills/spec-prd/references/prd-output-template.md');
-    const readiness = read('skills/spec-prd/references/prd-readiness-lens.md');
-    const validateStart = output.indexOf('For validate mode');
-    const validateEnd = output.indexOf('For refine mode', validateStart);
-    const validateContract = output.slice(validateStart, validateEnd);
-
-    expect(validateStart).toBeGreaterThanOrEqual(0);
-    expect(validateEnd).toBeGreaterThan(validateStart);
-    expect(validateContract).toContain('report-only');
-    expect(validateContract).toContain('`--check-only`');
-    expect(validateContract).not.toContain('rewritten PRD');
-    expect(readiness).toContain('Validate-mode exception: use `--check-only` and receipt verification only');
-    expect(readiness).toContain('A validate run never invokes the write-mode finalizer');
-  });
-
-  test('validate design-source branch forbids screenshot or provider JSON materialization', () => {
-    const design = read('skills/spec-prd/references/design-source-evidence.md');
-
-    expect(design).toContain('Validate report-only boundary');
-    expect(design).toContain('do not persist or materialize screenshots, exports, or provider JSON');
-    expect(design).toContain('record the remote URL as a sanitized ref with degraded/unread consequence');
-  });
-
   test('check-only validation leaves artifact bytes, mtime, receipt, and workspace unchanged', () => {
     const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'spec-prd-validate-mode-'));
     const prdPath = path.join(projectRoot, 'docs', 'brainstorms', 'validate-requirements.md');

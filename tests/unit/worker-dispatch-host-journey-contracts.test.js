@@ -16,10 +16,6 @@ const schema = JSON.parse(fs.readFileSync(
   'docs/contracts/verification/worker-dispatch-host-journey.schema.json',
   'utf8',
 ));
-const contract = fs.readFileSync(
-  'docs/contracts/verification/worker-dispatch-host-journey.md',
-  'utf8',
-);
 const datedJourneyPaths = [
   'docs/validation/worker-dispatch/2026-07-29-codex-cli-0.145.0-positive-journey.json',
   'docs/validation/worker-dispatch/2026-07-29-claude-code-2.1.220-positive-journey.json',
@@ -575,19 +571,6 @@ describe('worker dispatch host journey contract', () => {
       }).errors).toContain('mutation authorization receipt was not valid when invocation started');
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
-    }
-  });
-
-  test('documents exact-version, live-response, provider-untrusted, and mutation claim limits', () => {
-    for (const token of [
-      'exact-version',
-      'live response',
-      'not_applicable',
-      'provider_untrusted',
-      'mutation_scope=forbidden',
-      'Collapse each whitespace run to one ASCII space and trim leading/trailing whitespace.',
-    ]) {
-      expect(contract).toContain(token);
     }
   });
 

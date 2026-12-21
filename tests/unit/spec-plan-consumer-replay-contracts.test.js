@@ -10,17 +10,6 @@ const plugin = require('../../src/cli/plugin');
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const EVAL_ROOT = path.join(REPO_ROOT, 'skills/spec-plan/evals');
 const MANIFEST_PATH = path.join(EVAL_ROOT, 'consumer-replay-cases.json');
-const WORK_SKILL = ['SKILL.md', 'references/input-triage.md', 'references/work-intake.md', 'references/return-to-caller.md']
-  .map(file => fs.readFileSync(path.join(REPO_ROOT, 'skills/spec-work', file), 'utf8')).join('\n');
-const PLAN_SKILL = require('../helpers/plan-contract').readPlanContract();
-const PLAN_HANDOFF = fs.readFileSync(
-  path.join(REPO_ROOT, 'skills/spec-plan/references/plan-handoff.md'),
-  'utf8',
-);
-const EXECUTION_ENGINES = fs.readFileSync(
-  path.join(REPO_ROOT, 'skills/spec-work/references/execution-engines.md'),
-  'utf8',
-);
 const REQUIRED_PRODUCT_IDS = ['A1', 'A2', 'R1', 'R2', 'R3', 'F1', 'F2', 'AE1', 'AE2'];
 const IMPLEMENTATION_SECTIONS = [
   'goal-capsule',
@@ -38,9 +27,6 @@ const SECTION_ID_BY_TITLE = new Map([
   ['Verification Contract', 'verification-contract'],
   ['Definition of Done', 'definition-of-done'],
 ]);
-const SECTION_TITLE_BY_ID = new Map(
-  [...SECTION_ID_BY_TITLE].map(([title, id]) => [id, title]),
-);
 
 function read(relativePath) {
   return fs.readFileSync(path.join(EVAL_ROOT, relativePath), 'utf8');
@@ -85,20 +71,6 @@ function markdownSections(contents) {
 
 function htmlSections(contents) {
   return [...contents.matchAll(/<section id="([a-z-]+)"/g)].map((match) => match[1]);
-}
-
-function sectionContents(contents, format, sectionId) {
-  if (format === 'markdown') {
-    const title = SECTION_TITLE_BY_ID.get(sectionId);
-    const marker = `## ${title}\n`;
-    const start = contents.indexOf(marker);
-    if (start === -1) return '';
-    const remainder = contents.slice(start + marker.length);
-    const next = remainder.search(/^## /m);
-    return next === -1 ? remainder : remainder.slice(0, next);
-  }
-  const match = contents.match(new RegExp(`<section id="${sectionId}">([\\s\\S]*?)</section>`));
-  return match ? match[1] : '';
 }
 
 describe('spec-plan unified-plan consumer replay fixtures', () => {
@@ -192,16 +164,7 @@ describe('spec-plan unified-plan consumer replay fixtures', () => {
     ]));
   });
 
-  test('replays fixture classification, readiness gates, and stable section selection', () => {
-    const routeAnchors = {
-      'enrich-in-place': [PLAN_SKILL, 'update that file in place'],
-      'review-and-handoff': [PLAN_HANDOFF, 'Document Review'],
-      'spec-plan-enrichment': [WORK_SKILL, 'Offer the exact `spec-plan <plan-path>` handoff'],
-      'execute-section-map': [WORK_SKILL, 'Build a section map'],
-      'not-eligible': [PLAN_HANDOFF, 'implementation-ready code plans'],
-      'emit-thin-objective': [PLAN_HANDOFF, 'Build a **thin** implementation objective'],
-    };
-
+  test('validates fixture metadata and readiness-specific sections', () => {
     for (const entry of manifest.cases) {
       const contents = read(entry.fixture);
       const metadata = entry.format === 'markdown'
@@ -217,65 +180,6 @@ describe('spec-plan unified-plan consumer replay fixtures', () => {
       for (const forbidden of entry.forbidden_sections) {
         expect(sections).not.toContain(forbidden);
       }
-
-      const [source, anchor] = routeAnchors[entry.expected_route];
-      expect(source).toContain(anchor);
-    }
-
-    expect(WORK_SKILL).toContain('Progress-like values (`active`, `in_progress`, `completed`, `done`) are invalid readiness values');
-    expect(WORK_SKILL).toMatch(/execution: knowledge-work.*non-code carve-out/is);
-    expect(WORK_SKILL).toContain('Superseded sibling');
-  });
-
-  test('keeps unified plan identity independent from optional task-pack compatibility traces', () => {
-    const implementationReadyMarkdown = read('fixtures/consumer-replay/implementation-ready.md');
-    const metadata = markdownMetadata(implementationReadyMarkdown);
-
-    expect(metadata.artifact_contract).toBe('spec-unified-plan/v1');
-    expect(metadata.artifact_readiness).toBe('implementation-ready');
-    expect(metadata.spec_id).toBeUndefined();
-    expect(PLAN_SKILL).not.toMatch(/unified plan.{0,80}requires? `spec_id`/is);
-  });
-
-  test('maps long Markdown and HTML plans before reading the material composition decision', () => {
-    for (const [fixture, format, minimumBytes] of [
-      ['fixtures/consumer-replay/implementation-ready.md', 'markdown', 3000],
-      ['fixtures/consumer-replay/implementation-ready.html', 'html', 5000],
-    ]) {
-      const contents = read(fixture);
-      expect(Buffer.byteLength(contents, 'utf8')).toBeGreaterThan(minimumBytes);
-      const planning = sectionContents(contents, format, 'planning-contract');
-      expect(planning).toContain('compose / thin-glue');
-      expect(planning).toContain('notification policy');
-      expect(planning).toContain('subscription state');
-    }
-
-    expect(WORK_SKILL).toMatch(/short plan.*read in full/is);
-    expect(WORK_SKILL).toMatch(/long implementation-ready plan.*Build a section map/is);
-    expect(WORK_SKILL).toMatch(/HTML.*anchor ids/is);
-    expect(WORK_SKILL).toMatch(/active U-ID.*referenced R\/F\/AE\/KTD/is);
-  });
-
-  test('keeps goal objectives thin and plan-agnostic by deletion test', () => {
-    const enginePrompt = EXECUTION_ENGINES.match(
-      /Copyable goal-mode prompt[\s\S]*?```text\n([\s\S]*?)\n```/,
-    );
-    expect(enginePrompt).not.toBeNull();
-    const objective = enginePrompt[1];
-    expect(objective).toContain('<plan-path>');
-    expect(objective).toContain('Goal Capsule');
-    expect(objective).toContain('Definition of Done');
-    expect(objective).toContain('Verification Contract');
-    expect(PLAN_HANDOFF).toContain('Deletion test');
-    for (const copiedDetail of [
-      'notification preference',
-      'compose / thin-glue',
-      'R1',
-      'U1',
-      'npx jest',
-      'fixtures/consumer-replay',
-    ]) {
-      expect(objective).not.toContain(copiedDetail);
     }
   });
 

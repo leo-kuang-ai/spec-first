@@ -65,7 +65,7 @@ Follow the same interaction style as `spec-brainstorm`:
 - Do **not** ask the user to make decisions before you have evidence
 - Lead with a recommendation and explain it briefly
 
-The goal is not to force the user through a checklist. The goal is to help them make a good maintenance decision with the smallest amount of friction.
+Help the user make a good maintenance decision with minimal friction; do not force a checklist.
 
 ## Refresh Order
 
@@ -75,13 +75,7 @@ Refresh in this order:
 2. Note which learnings stayed valid, were updated, were consolidated, were replaced, or were deleted
 3. Then review any pattern docs that depend on those learnings
 
-Why this order:
-
-- learning docs are the primary evidence
-- pattern docs are derived from one or more learnings
-- stale learnings can make a pattern look more valid than it really is
-
-If the user starts by naming a pattern doc, you may begin there to understand the concern, but inspect the supporting learning docs before changing the pattern.
+Learning docs are the primary evidence and pattern docs derive from them, so stale learnings can make a pattern look more valid than it is. If the user names a pattern doc, you may start there to understand the concern, but inspect the supporting learning docs before changing the pattern.
 
 ## Maintenance Model
 
@@ -109,8 +103,8 @@ For each candidate artifact, classify it into one of five outcomes:
    - the codebase investigation found the current approach and can document it as the successor, or
    - newer docs, pattern docs, PRs, or issues provide strong successor evidence.
 8. **Deletion requires the complete evidence gate.** Missing code alone does not prove the problem domain disappeared. Apply the three-condition gate in `references/classify.md`, including actual successor coverage and inbound-citation meaning, before deleting. Substantive citations require preserving their content through Keep or a verified successor; genuine uncertainty is never deletion authority.
-9. **Evaluate document-set design, not just accuracy.** In addition to checking whether each doc is accurate, evaluate whether it is still the right unit of knowledge. If two or more docs overlap heavily, determine whether they should remain separate, be cross-scoped more clearly, or be consolidated into one canonical document. Redundant docs are dangerous because they drift silently — two docs saying the same thing will eventually say different things.
-10. **Delete, don't archive.** There is no `_archived/` directory. When a doc is no longer useful, delete it. Git history preserves every deleted file — that is the archive. A dedicated archive directory creates problems: archived docs accumulate, pollute search results, and nobody reads them. If someone needs a deleted doc, `git log --diff-filter=D -- docs/solutions/` will find it.
+9. **Evaluate document-set design, not just accuracy.** Check whether each doc is still the right unit of knowledge: heavily overlapping docs should remain separate, be cross-scoped more clearly, or be consolidated into one canonical document. Redundant docs drift silently.
+10. **Delete, don't archive.** There is no `_archived/` directory; delete a doc that is no longer useful. Git history preserves every deleted file (`git log --diff-filter=D -- docs/solutions/`), while an archive directory accumulates and pollutes search results.
 
 ## Scope Selection
 

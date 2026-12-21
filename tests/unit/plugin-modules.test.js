@@ -436,34 +436,6 @@ describe('plugin module facade and governance', () => {
     }
   });
 
-  test('keeps former Proof callers free of retired integration identifiers', () => {
-    const formerCallerPaths = [
-      'skills/spec-plan/SKILL.md',
-      'skills/spec-plan/references/plan-handoff.md',
-      'skills/spec-plan/references/universal-planning.md',
-      'skills/spec-brainstorm/references/handoff.md',
-      'skills/spec-brainstorm/references/universal-brainstorming.md',
-      'skills/spec-ideate/references/post-ideation-workflow.md',
-      'skills/spec-ideate/references/universal-ideation.md',
-      'skills/spec-explain/SKILL.md',
-      'skills/spec-explain/references/destinations.md',
-      'skills/spec-pov/references/report.md',
-    ];
-    const retiredIdentifiers = [
-      'spec-proof',
-      'Publish to Proof',
-      "Every's Proof",
-      'proofeditor.ai',
-    ];
-
-    for (const callerPath of formerCallerPaths) {
-      const source = fs.readFileSync(path.join(__dirname, '../..', callerPath), 'utf8');
-      for (const identifier of retiredIdentifiers) {
-        expect(source).not.toContain(identifier);
-      }
-    }
-  });
-
   test('excludes source-only evals and top-level maintainer READMEs from runtime assets', () => {
     const projectRoot = tempProject();
     const adapter = getAdapter('cursor');

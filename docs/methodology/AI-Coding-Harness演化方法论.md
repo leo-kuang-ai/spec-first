@@ -1,234 +1,114 @@
-# AI Coding Harness 演化方法论
+# AI Coding Harness 演化方法论 v2.0
 
-> 用最小、可验证、可失效的机制，把正确意图更快地转化为可信变更。
+> 好的 Harness 不是替强模型思考的脚手架，而是让正确意图更快撞上真实环境反馈、且随模型进化持续变薄的工程底盘。
 
-本文是 `spec-first` 面向 AI coding harness 演化的精练方法论。它回答“面对一个能力设想或系统问题，应该如何判断和推进”，不定义具体 workflow、命令、schema、宿主实现或 runtime 路径。
-
-权威关系：
-
-- [`结构化项目角色契约.md`](./结构化项目角色契约.md) 定义使命、价值权重和 durable boundaries，是本方法论的上位 source of truth。
-- [`docs/contracts/`](../contracts/) 定义当前实现映射和 living contracts。
-- 本文提供可重复使用的判断顺序；与角色契约冲突时，以角色契约为准。
+本文是 `spec-first` 面向当下落地与未来演进的操作方法基线，承接 [项目宪章 v4.0](./结构化项目角色契约.md) 的使命、公理（`A1–A7`）、冲突偏序（`P1–P5`）与五大出口门禁（`G1–G5`），不重复定义宪章条款，也不替代 [`docs/contracts/`](../contracts/README.md) 中的工程协议。冲突时一律让位于项目宪章。
 
 ---
 
-## 1. 核心目标
+## 1. 演化主线与八步判断法
 
-AI coding 的稀缺资源不是代码，而是正确意图、有效上下文、可靠反馈、验证能力和人的注意力。
+永远从真实阻力出发，不从“新增什么能力或追什么热点”出发：
 
 ```text
-可信变更 = 清晰意图 × 有效上下文 × 有界执行 × 可核验证据
-系统复利 = 可信变更 × 可失效学习
+Outcome → Bottleneck → Evidence → Boundary → L0–L4 Mechanism → Bounded Loop → Exit Proof → Env Hardening / Decay
 ```
 
-前者判断一次变更能否成为可信结果；后者判断已验证结果能否在适用范围内跨任务复用和持续改进。一次变更不因未沉淀为 durable knowledge 而失去可信性。
-
-Harness 演化不追求更多 prompt、agent、skill 或自动化步骤，而追求：
-
-- 更短的 `time-to-trusted-change`
-- 更高的 `quality-adjusted throughput`
-- 更低的澄清、返工、审查、验证和维护负担
-- 更强的恢复、交接、复用和持续采用能力
-
-任何局部提速，如果把成本转移给 reviewer、CI、集成、生产稳定性或未来维护，都不算系统改善。
+1. **定义可观察结果**：用领域术语写明谁在什么任务受阻、改善后下游能观察到什么变化。代码量、agent 数与 artifact 数只是活动量，不是价值。
+2. **锚定瓶颈与事实分级**：严格区分 `confirmed`（源码/测试/日志/现场样本直接证实）、`advisory`（外部或单点线索）与 `hypothesis`（待证假设）。交接失真时，沿具体约定追踪第一处丢失或误用位置，修共享根因。
+3. **建立 Claim → Evidence 边界**：沿用宪章四层证据域——`Structure`（结构与契约）、`Behavior & Oracle`（独立标尺与反例证伪）、`Cost & Reviewability`（运行成本与人工审查负载）、`Field Outcome`（真实任务结果）。四层互不代偿，未测层必须显式记 `not-run` 或 `unmeasured`。
+4. **画清系统边界与信任平面**：每项能力写明 `source / producer / consumer / authority / trust_plane / side_effect / failure_and_retirement`。遵循 `A3` 隔离控制面与不可信数据面，切断“外源输入 → 凭证/外发/控制面写入”的致命三元组。
+5. **按 L0 → L4 梯度与五姿态选最小机制**：先按 `A2` 判断能否下沉为类型/Schema/形式化不变量（`L0`）、带修复指引的静态/架构传感器（`L1`）或可执行预言机（`L2`），再按 `Adopt → Experiment/Defer → Wrap → Build → Ablate/Retire` 取舍，并强制标注资产类别：`invariant`（永久不变量）或 `model_compensating`（带模型代际有效期的补偿脚手架）。
+6. **设计可收敛的有界执行环**：遵循 `A5`，无论交互交付、多 Worktree 并行还是后台常态仓库维护，都须绑定范围、策略半径、预算、契约面归属、幂等检查点、副作用账本与确定性熔断。小批次、低冲突、满足**人类可审性预算**优先于最大并行度。
+7. **只守五大出口（G1–G5），不限制思考**：硬门禁需可验证 blocking primitive；缺原语时标注 `loud convention` 并披露未强制范围。验证面改动必触发 `oracle_surface_modified` 独立复核（`A4`）。
+8. **让结果硬化环境并执行默认衰减**：`Trusted Change` 是 claim-scoped 且可撤销状态。复盘第 0 问是“能否下沉为 `L0–L2` 环境传感器”；不能机械表达的经验，经独立验证、非祈使化并附 `invalidation_condition` 后才写入 `docs/solutions/`。每次前沿模型换代，对 `model_compensating` 脚手架执行默认消融（`A7`）。
 
 ---
 
-## 2. 一条方法论主线
+## 2. 面向 2026–2030 的演进坐标（未来思考）
 
-```text
-Outcome
-  -> Bottleneck
-  -> Evidence
-  -> Boundary
-  -> Minimum Mechanism
-  -> Bounded Loop
-  -> Exit Proof
-  -> Field Learning
-```
+软件工程的核心瓶颈正不可逆地从**“写出代码”**迁移为**“精确定义规格、构造抗作弊预言机、保持仓库对 Agent 可读、守住人类注意力”**。`spec-first` 的长期演化沿以下五条轴线推进，但不提前为尚未出现的痛点造重框架：
 
-用这条主线定位当前决策缺什么。先明确用户要改善的结果和本次交付终点，再查瓶颈、决定是否改变机制。已有可靠依据的判断可以复用。完成、推广和沉淀各自需要与结论相称的证据。
-
-不要从“我们可以新增什么能力”开始。
+| 演进轴 | 当下重心（Now） | 未来方向（Next） | 触发升级的实证信号 | 严守的边界 |
+|---|---|---|---|---|
+| **约束载体** | 压缩入口、守预算、清死链 | **Agent-Legible 仓库**：自愈式 L0–L1 传感器、架构边界 lint、自动文档防漂移 | 同一机械错误跨任务重复出现 ≥ 2 次 | 不把语义判断写进硬规则脚本 |
+| **验证标尺** | `honest-closeout` 指纹 + 示例单测 | **抗过拟合预言机**：标尺与实现者物理/机械隔离；高风险面引入性质、模糊、变异测试与轻量形式化不变量 | 强模型出现改弱断言、特判输入或测试绿但语义错 | 不为低风险小改强加形式化重负担 |
+| **自治形态** | 单会话委托 + 显式阶段交接 | **双流自治**：异步长时程多 Worktree 交付 + 后台常态仓库园艺（依赖/安全/过期脚手架清理） | 后台任务常态化、并行合入出现语义冲突 | 无策略半径与幂等账本绝不放开无人自治 |
+| **人机界面** | 文本摘要 + 完整 diff 审查 | **分层决策包**：首层只呈意图偏差、预言机变更、不可逆面与 `review-overload` 预警，代码按需展开 | 人类 reviewer 因 diff 过载退化为橡皮图章 | 不允许用更长 AI 总结掩饰未验证风险 |
+| **资产代谢** | 手动盘点清理旧 Skill/文档 | **代际默认消融**：模型升级自动将 `model_compensating` 标为待删，凭消融对照续期 | 前沿模型换代后旧脚手架拖慢执行或引发过拟合 | 永不因“模型更强”而删除安全、授权与业务 `invariant` |
 
 ---
 
-## 3. 八步判断法
+## 3. 持续演进循环（C1–C8）与未完成记账
 
-### 第一步：定义用户结果
+面向多周期演进或跨模块重构，按需组合以下八个动作（非刚性状态机；只委托计划或审查则止于该范围）：
 
-用项目里的领域术语说明谁在什么任务中遇到阻力，以及改善后使用者能观察到什么。源码和运行记录解释今天怎样工作，已确认的需求和决策给出预期。两者出现差异时记录差异。需要改变产品规则或接受高风险时，向有权的负责人说明选项及其对行为和验收的影响。
+| 环节 | 核心动作 | 停止 / 升级条件 |
+|---|---|---|
+| **C1 建立基线** | 从源码、测试输出与 git 状态读取真实基线；不把文档里的状态声明当作事实 | 无法回源裁决的事实冲突 → 升级 Owner |
+| **C2 行业研究** | 围绕“能否改变本项目决策”定向取证；标明 provenance、freshness 与适用边界 | 新增来源不再改变决策 → 停 |
+| **C3 机制对标** | 产出机制级对照矩阵，每行明确 `Adopt / Experiment / Defer / Reject` 与反证条件 | 不再产生新的决策差异 → 停 |
+| **C4 差距识别** | 用 C1 事实支撑差距，按四层证据域与运行状态（`passed / failed / degraded / not-run / blocked`）分列 | 写不出关闭该差距的验证证据 → 降级观察项 |
+| **C5 路线收敛** | 锁定唯一主要矛盾与反证条件；默认排序：关内部证据缺口 → 修阻断取证的矛盾 → 对照验证已有能力 → 实证 durable gap 后再新增 | 无真实 consumer 的能力 → 删除或降级 `Experiment/Defer` |
+| **C6 行为切分** | 需分工或跨会话时，按可独立验证的行为切分，给清契约面归属、依赖、预言机与停止条件 | 接手者须回看原对话才能理解预期 → 把决策补回源规格 |
+| **C7 独立回归与审查** | 分别核对预言机（行为）与工程质量（权限/安全/可维护性）；作者自检不等于独立验证 | 所需独立视角不可用 → 保留未完成事实，不宣称通过 |
+| **C8 下沉、消融与记账** | 机械错误下沉 `L0–L2`；有效经验带失效条件沉淀；**每次收口必做未完成记账** | 无新证据连败 / 振荡 / 超预算 → 停并升级 |
 
-好的目标指向可信交付，例如减少需求误解、降低 review 返工或缩短验证时间。代码量、agent 数、artifact 数和调用次数只能说明活动量，不能说明价值。
-
-### 第二步：确认当前瓶颈
-
-区分：
-
-- `confirmed fact`：有 source、test、log、field sample 或用户证据支持
-- `hypothesis`：合理但尚未验证
-- `aspirational`：希望未来成立，但当前缺激活路径或数据
-
-没有 baseline 时，先测量、dogfood 或保持 opt-in，不宣称已经改善。
-
-如果瓶颈出现在交接中，选一条会改变交付判断的约定，按实际走过的路径追踪它。例如需求已写明「删除者超过 30 秒不能撤销」，接手者能否从源计划或任务引用找回它？最终检查能否识别过期后仍恢复对象的实现？若源计划已保留规则，问题可能在验证覆盖。若检查已经报错而摘要仍宣称完成，问题在消费检查结果的一方。优先修复第一处丢失或误用约定的位置，再用同一输入复验。[核心流程试点](../plans/2026-11-27-001-refactor-core-skill-handoffs-plan.md#implementation-units)
-
-### 第三步：建立 claim 与 evidence 对应关系
-
-每个结论都要问：它具体声称什么，哪类证据能覆盖它？
-
-```text
-结构存在       -> schema / source check
-机械行为正确   -> deterministic test / log / exit code
-语义方案合理   -> independent review / human correction
-相对方案更好   -> matched baseline / blind comparison
-真实研发有效   -> representative field outcome
-```
-
-Transcript、自检、测试绿灯、provider 输出或多 agent 共识都不能越过自己的 claim scope。
-
-### 第四步：画清边界
-
-每项能力至少明确：
-
-- source：真相从哪里来
-- producer：谁产生事实或 artifact
-- consumer：谁实际使用
-- authority：谁能决定语义、授权 mutation 或确认结果
-- side effect：可能写什么、发出什么、暴露什么
-- failure：如何降级、恢复、撤销或退役
-
-有效 mutation authority 是任务授权、组织/仓库政策、目标 scope 与 host 实际权限的交集。外部工具的读取、数据外发、凭证使用和 mutation 权限应分别对待。
-
-### 第五步：选择最小能力姿态
-
-按以下姿态判断；它们是能力取舍，不是刚性成熟度状态：
-
-1. **Adopt**：宿主原生能力已经足够，直接采用。
-2. **Experiment / Defer**：价值未确认，先做可逆试验或暂缓。
-3. **Wrap**：外部能力或实验有价值，但必须补权限、证据、可移植或降级边界。
-4. **Build**：真实实验确认存在项目长期拥有、跨宿主且宿主无法提供的 durable gap。
-5. **Thin / Retire**：已无 consumer、维护成本过高、制造多真相源，或能力已经商品化。
-
-优先 Adopt；价值未确认时直接 Experiment / Defer；当实验对象存在权限、证据、可移植或降级风险时，只建设支撑实验的最小、可撤销 Wrap，不因此进入核心路径；真实证据确认 durable gap 后才 Build。
-
-### 第六步：设计可收敛的执行 loop
-
-先确定目标、范围、权限和能观察到结果的反馈。低风险、可逆且能在当前会话验收的任务，直接完成所委托的交付并核验结果。高影响或长时任务要约定资源预算、检查点、恢复位置、停止条件和最终验收人。
-
-需要分工或跨会话时，按可独立验收的行为拆分，标出阻塞依赖。让接手者只凭项目产物找到适用版本的约定、决定理由、未决问题和上次验证位置，并能自行检查其负责的行为。若仍须回看原对话才能确定预期，把缺失的决策补回其所属规格或计划。
-
-重复尝试没有产生新证据、修改发生振荡、冲突持续增加或验证成本超过预期收益时，应停止扩张。
-
-优化的是系统 WIP 和可信吞吐量，不是同时运行的 agent 数量。小批次、低冲突和快速反馈优先于最大并行度。
-
-### 第七步：约束出口，而不是限制思考
-
-脚本建立确定性地板，LLM 或 human 判断语义充分性。硬 gate 只守：
-
-1. mutation
-2. verification claim
-3. source/runtime
-4. handoff/context reset
-5. knowledge promotion
-
-只有宿主具备可验证的 blocking primitive 时，才能称为 hard gate；否则必须显式记录为 loud convention 或 degraded，不能伪装成已经硬强制。
-
-### 第八步：让结果修正系统
-
-`Trusted Change` 是 claim-scoped、带新鲜度且可撤销的状态，不是永久结论。生产结果、新反例或依赖变化可以触发：
-
-- 变更信任降级
-- 纠正或回滚评估
-- harness 机制重估
-- 关联 knowledge 更新或失效
-
-同一次运行的实现、自检与总结共享来源。重复错误若可机械判定，优先把它变成日常检查。需要判断的经验，用独立于作者总结的事实验证，再记录依据、适用范围和失效条件。后续任务实际补上的断言、改变的选择或发现已失效的前提，可以说明这条经验怎样影响了研发。
+- **专家协作边界**：跨领域专家（产品价值、Harness 架构、Skill 逻辑、安全/红队、评测证据、多宿主运行时）产出默认是 `advisory`；委派须携带目标、范围、已有证据与不确定项；多 agent 共识不升级 claim，须回源核验。见 [Worker 分派契约](../contracts/workflows/worker-dispatch-capability.md)。
+- **未完成记账四要素**：每次收口必须写全 **已完成 / 未完成 / 为什么未完成 / 重估触发条件**。不得把“线下已通过”当仓内证据，也不得以“缺少外部条件”掩盖可内部关闭的缺口。
 
 ---
 
-## 4. Context、Loop 与 Harness 的关系
+## 4. 评估、代际消融与 Skill 四象限取舍
 
-Harness 不是静态指令集合，而是围绕决策和反馈组织环境。
+评估 Harness 变化或裁决一段指导是否留存时：
 
-### Context
+1. **同条件对照**：固定模型、宿主、任务、权限、预算与独立预言机，单变量比较“有 vs 无”该机制的差异。
+2. **非补偿式门禁（遵循 `P1–P5`）**：先检授权/安全、标尺完整性与关键行为漏检，再看返工、人工审查负载、耗时与上下文成本。Token 或速度收益绝不抵消正确性、安全性或可审性退化。
+3. **留出集与现场分层**：推广前用未参与调优的代表性任务复核；宣称研发提效必须具备真实 `Field Outcome`，缺失则诚实保留 `not-run`。
+4. **代际消融（Ablation-by-Default）**：模型、宿主原语或项目契约换代后，对 `model_compensating` 脚手架做移除对照；无该指导仍稳定达标即删或下沉。
 
-目标不是加载最多内容，而是提高 `decision sufficiency per token`：相关、可信、新鲜、能改变当前判断。
+### Skill 指令两轴成本与四象限取舍
 
-### Loop
+优化或新建 Skill 时同时衡量**发现期索引成本**（`name` / `description`）与**执行期热上下文成本**（`SKILL.md` 及直链引用），动态体量基线统一以 [`workflow-entry-budget.json`](../../src/cli/contracts/workflow-entry-budget.json) 为准，具体执行交由 `spec-write-skill`、`spec-harden` 与 [Skill/Agent 质量治理合同](../contracts/workflows/skill-agent-quality-governance.md)：
 
-Loop 让 agent 通过环境反馈修正行动。可委托范围不得超过可观察和可验证范围；agent 无法检查的最终状态，不能由其 self-report 证明。
+| 动作 | 适用对象 | 裁决与验证门槛 |
+|---|---|---|
+| **删（Release / Ablate）** | 微观步骤脚手架、旧模型堆叠警告、跨文件重复教程、未通过代际消融的 `model_compensating` 规则 | 单变量移除对照：同条件不掉质量且读量或返工不升即删 |
+| **移（Defer）** | 低频分支、兼容细则、长格式附录与专用模板 | 从入口一跳可达 + 明确触发条件与不可达退路；正例真命中（Recall）、负例零误读（Precision），且核对宿主投射后仍可达 |
+| **留（Anchor）** | 入口近邻区分与排除条件、授权/副作用/完成边界、项目独有契约与脚本收据接线（`invariant`） | 去掉会导致越权、早停、标尺失真或漏检原约定时以最短表达保留，并优先评估下沉 `L0–L2` |
+| **加（Sharpen）** | 高区分力业务反例、独立证伪问题与清晰停止条件 | 仅在真实任务或对照回放复现漏检/早停后定点补充，不堆砌泛泛说教 |
 
-### Harness
-
-Harness 负责把 context、权限、工具、反馈、证据、恢复和学习连接起来，但不替代 host runtime，也不替代 LLM 或 human 的语义判断。
-
-跨宿主 portability 追求 project-owned intent、claim、evidence 与 knowledge 的语义可移植和可导出，不追求 host feature parity。
-
----
-
-## 5. 评估方法
-
-评估 harness 变化时，同时记录：
-
-- 任务类型、风险和代码库熟悉度
-- 模型、host、harness 和关键工具版本
-- 人工主动工作、review、verification 和返工时间
-- agent compute、排队、CI、merge 和冲突成本
-- 质量、稳定性、缺陷、回退和持续采用信号
-
-关键条件变化时重新建立 baseline，并说明无法排除的混杂因素。
-
-效果评估至少覆盖两类价值：
-
-1. 对相同任务，是否更快、更稳、更可信。
-2. 是否扩大可行任务边界，使过去不会做、成本过高或难以并行的工作变得可行。
-
-低风险改动用能发现目标错误的聚焦验证。决定某段方法指导是否进入默认 Skill 时，固定模型、宿主、任务、权限、预算和验收条件，对照有无这段指导的结果。先比较关键行为漏检、错误完成声明与返工，再看耗时和上下文成本。已有能力足以达标且指导没有增益时，删去冗余指导。只在特定风险下有用时，把它放到对应条件下读取。授权与验证等工程边界继续适用。
-
-推广前用未参与调优的代表性任务复核。要声称实际研发提效，还需现场任务结果。模型、宿主或项目约定改变了原有条件时，重新检验这项取舍。具体实验设计见[Skill 设计与优化方法论](./skill-prompt-设计与优化方法论-v2.md)。
+**强推理模型五项设计校准（跨 Claude / OpenAI / Gemini 共识）：**
+- **自由度匹配脆弱度**：高脆弱操作（写盘/迁移/发布/封存）用低自由度脚本与硬门禁；中脆弱交付用参数化模板；低脆弱探索留高自由度意图与原则。
+- **指令零矛盾**：强推理模型严格字面执行，入口与按需引用间任何口径冲突都会触发 `reasoning_tokens` 内耗或越权，须先消冲突再调优。
+- **缓存前缀卫生与长数据前置**：静态入口前缀严禁内嵌动态时间戳/随机 ID 以保护 Prompt/Implicit Cache；长材料放前、指令与验收条件放后。
+- **自主度、详略度与防过度思考**：显式界定探索边界、继续/暂停授权边界与输出详略度，明示“信息不足时直言缺口”，剥离旧式 CoT 废话与推理模型 `temperature=0` 硬编码。
+- **长程状态外置**：多轮长程 Skill 用结构化进度文件/检查清单持久化状态，不依赖有损对话历史压缩。
 
 ---
 
-## 6. 常见反模式
+## 5. 常见反模式与最小演化提案模板
 
-- 从工具、agent 或 framework 出发寻找用途
-- 把 host primitive 重新实现为项目核心能力
-- 用脚本替代架构、需求或 review 语义判断
-- 用 LLM 声明替代测试、日志和环境结果
-- 把协议连接成功当成权限、安全或证据可信
-- 把 benchmark、demo 或单个成功案例当成普遍 field outcome
-- 用最大并行度优化表面吞吐，忽略 review 和 integration backpressure
-- 把 runtime mirror、cache、transcript 或 provider 输出升级为第二真相源
-- 用一次 agent run 的自检和总结证明 durable knowledge
-- 为所有任务增加相同 gate、artifact 和步骤
+**六大反模式：**
+- 从工具、框架或新模型热度反找用途，而非从实证瓶颈出发
+- 复建宿主即将商品化的原语，或把 runtime mirror / transcript / provider 输出升格为第二真相源
+- 能用 `L0–L2` 环境传感器解决的问题，继续堆叠 `L4` Prompt 说教
+- 用实现者自检、单一快乐路径绿灯或改弱后的测试证明交付正确
+- 盲目拉高并行 agent 数量，无视语义合并冲突与人类审查背压
+- 把“机制已就位”当成终态，长期搁置过期脚手架不做消融清理
 
----
-
-## 7. 最小演化提案模板
-
-提出一个 harness 变化时，只需回答：
+**最小演化提案模板**（答不清楚即说明问题未收敛或机制已过度设计）：
 
 ```text
 User outcome:
 Confirmed bottleneck / hypothesis:
-Affected trusted-change factor:
-Source / producer / consumer / authority:
-Minimum mechanism:
-Mutation and failure boundary:
-Claim-specific verification:
-Countermetric and baseline:
+Asset class (invariant | model_compensating + epoch):
+Encoding level (L0-L4) & posture (Adopt | Experiment | Wrap | Build | Ablate-Retire):
+Source / producer / consumer / authority / trust_plane:
+Oracle & falsification check (including anti-gaming / overfitting defense):
+Cost, reviewability budget & countermetric:
 Degraded / rollback / retirement condition:
 ```
 
-如果这些问题无法简洁回答，说明问题尚未收敛，或机制已经超过当前证据支持的复杂度。
-
----
-
-## 8. 最终判断
-
-每次演化只问：
-
-> 它是否用最小可维护机制，更快地把正确意图变成可复核、可恢复、可撤销、可学习的可信结果，同时没有把隐藏成本转移给人、集成系统或未来维护？
-
-答案不清楚时，优先补证据、收窄范围或保持实验；不要用更多自动化掩盖不确定性。
+> 最终检验回到宪章唯一判据：它是否用最小可维护机制，更快地把正确意图转化为经独立标尺证实的可信变更，同时降低人类审查、集成与未来维护总负载？

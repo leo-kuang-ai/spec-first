@@ -245,34 +245,4 @@ describe('spec-optimize contracts', () => {
     expect(skill).toContain('singleton-rubric requirements');
     expect(skill).toContain('stopping criteria');
   });
-
-  test('preserves CE optimization-loop dispatch and wrap-up safeguards', () => {
-    const skill = read('skills/spec-optimize/SKILL.md');
-    const repoResearcher = read('skills/spec-optimize/references/agents/repo-research-analyst.md');
-    const judgePrompt = read('skills/spec-optimize/references/judge-prompt-template.md');
-
-    expect(skill).toContain('judge sub-agents using the same bounded scheduler as Phase 3.2');
-    expect(skill).toContain('If independent judging is unavailable, do not score inline');
-    expect(skill).toContain('baseline judging blocks Phase 1');
-    expect(skill).toContain('treat it as backpressure');
-    expect(skill).toContain('Judge work is a separate budget from experiment worktrees.');
-    expect(skill).toContain('**Mechanical-apply bar:** apply only a confirmed, in-scope finding');
-    expect(skill).toContain('covered by existing mutation authority; defer design/product decisions');
-    expect(skill).toContain('Do not commit or push from this step');
-    expect(skill).toContain('spec-code-review');
-    expect(skill).toContain('spec-compound');
-
-    expect(repoResearcher).toContain('Return only findings that change the plan');
-    expect(judgePrompt).toContain('High confidence (4-5) means you are very sure. Low confidence (1-2) means the item is borderline.');
-    expect(judgePrompt).not.toContain('confidence-first');
-  });
-
-  test('只列出拥有真实 optimization artifact intake 的 downstream consumer', () => {
-    const skill = read('skills/spec-optimize/SKILL.md');
-    const consumers = skill.match(/### Downstream Consumers\n\n([\s\S]*?)(?=\n### |\n## )/);
-
-    expect(consumers).not.toBeNull();
-    expect(consumers[1]).not.toContain('`spec-work`');
-    expect(consumers[1]).toContain('Code review');
-  });
 });

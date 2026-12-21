@@ -579,6 +579,24 @@
       }
     },
     {
+      "skill_name": "spec-harden",
+      "entry_surface": "standalone_skill",
+      "command_name": null,
+      "host_scope": "dual_host",
+      "owner_host": null,
+      "host_delivery": {
+        "claude": "skill",
+        "codex": "skill",
+        "cursor": "skill",
+        "kiro": "skill",
+        "qoder": "skill",
+        "opencode": "skill",
+        "zcode": "skill",
+        "pi": "skill",
+        "agy": "skill"
+      }
+    },
+    {
       "skill_name": "spec-test-browser",
       "entry_surface": "internal_only",
       "command_name": null,

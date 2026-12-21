@@ -4,7 +4,7 @@ Read with `scope.md` only when the argument is a PR number or GitHub URL. Scope 
 
 **If a PR number or GitHub URL is provided as an argument:**
 
-Do **not** check out the PR branch. Scope comes from GitHub read APIs plus optional local alignment when HEAD already matches the PR head branch.
+Use the target PR’s repository and capture the actual base and head OIDs.
 
 **Skip-condition pre-check.** Before scope detection, run a PR-state probe:
 
@@ -25,7 +25,7 @@ If no skip rule fires, fetch PR metadata **without checkout**:
 gh pr view <number-or-url> --json number,title,body,baseRefName,baseRefOid,headRefName,headRefOid,isCrossRepository,url,files,reviews,comments --jq '{number, title, body, baseRefName, baseRefOid, headRefName, headRefOid, isCrossRepository, url, files: [.files[].path], hasPriorComments: ((.reviews | map(select(.state != "APPROVED" or .body != "")) | length) > 0 or (.comments | length) > 0)}'
 ```
 
-Set `BASE:` to `pr:<number-or-url>` (logical marker — not a git SHA). Set `UNTRACKED:` from `git ls-files --others --exclude-standard` on the **current** checkout (usually empty during PR-remote review).
+Set `BASE:` to `pr:<number-or-url>` (logical marker — not a git SHA). Keep local untracked paths out of remote scope. Record `baseRefOid` and `headRefOid` separately from the marker.
 
 **PR scope mode.** Classify as **`local-aligned`** only when **all** of these hold; otherwise use **`pr-remote`**. A matching branch name alone is not enough — a fork PR or a stale local branch can share a name with the PR head while pointing at unrelated code, and trusting the name would diff and inspect the wrong tree.
 
@@ -38,10 +38,10 @@ Set `BASE:` to `pr:<number-or-url>` (logical marker — not a git SHA). Set `UNT
 
 **Diff by scope mode** (do not mix remote and local diffs — contradictory hunks cause false positives):
 
-- **`local-aligned`:** Uses `git merge-base <baseRefOid> <headRefOid>` as the `BASE`; compares the file list and patch from `BASE` to `headRefOid`, using two immutable commits, without employing branch names or worktree as the difference endpoint. Fails to find common ancestor, then falls back to `pr-remote`. Both PR mode reports indicate the actual base/head OID reviewed. Begin verification or local repair only after confirming local alignment; halt any actions on the working tree if alignment has failed. Verify the identities of both remote ends before drawing the current PR conclusion; if changes are detected, re-collect evidence; local fixes not pushed do not alter the original PR conclusion.
+- **`local-aligned`:** Uses the single result of `git merge-base --all <baseRefOid> <headRefOid>` as `BASE`; compares the file list and patch from `BASE` to `headRefOid`, using two immutable commits, without employing branch names or worktree as the difference endpoint. Missing or ambiguous ancestry falls back to `pr-remote`. Both PR mode reports indicate the actual base/head OID reviewed. Begin verification or local repair only after confirming local alignment; halt any actions on the working tree if alignment has failed. Verify the identities of both remote ends before drawing the current PR conclusion; if changes are detected, re-collect evidence; local fixes not pushed do not alter the original PR conclusion.
 - **`pr-remote`:** Set `FILES:` from the PR `files` array. Set `DIFF:` from `gh pr diff <number-or-url> --color=never`. If `gh pr diff` fails, stop with an actionable error — do not fall back to checkout.
 
-When **`pr-remote`**, before Stage 4:
+For `pr-remote`, resolve identity before intent discovery or inline inspection. If fetch is unavailable or unauthorized, keep diff-only coverage and omit unverified refs.
 
 1. Resolve the PR's base repository from its canonical `url` (exact host/owner/repo), and its fetch URL as `PR_REPO_URL`. Do not assume that local `origin` is that repository. Set `PR_NUMBER` and `PR_HEAD_OID` from the captured metadata. Fetch the base repository's PR ref, which also identifies fork PRs; never substitute a same-named branch.
 
@@ -59,6 +59,6 @@ fi
 
 2. Only a matching SHA may become `PR_HEAD_REF`; pass the immutable SHA, not a mutable local ref. A mismatch stops this review and requires a fresh metadata/diff snapshot. Fetch failure may retain diff-only coverage with `PR_HEAD_REF` absent; it never permits a fallback to `origin/<headRefName>` or a previous run's ref.
 3. Fetch the captured `baseRefOid` from the same `PR_REPO_URL` without checkout. Set `PR_BASE_REF` only after the fetched commit equals that metadata SHA. A mismatch stops; an unavailable fetch omits the ref and degrades to diff hunks. Do not assume `main`, the local base branch, or local `origin`. The `pr:<number-or-url>` logical marker stays the scope marker; `PR_BASE_REF` is the verified, diffable base SHA.
-4. Re-read `headRefOid` and `baseRefOid` from the same PR after obtaining its diff and refs. If either changed, discard this mixed snapshot and re-resolve before review. Include `<pr-scope-mode>pr-remote</pr-scope-mode>` and only verified immutable head/base refs in the Stage 4 bundle.
+4. Re-read `headRefOid` and `baseRefOid` from the same PR after obtaining its diff and refs and immediately before delivery. If either changed, discard this mixed snapshot and re-resolve before review. Include `<pr-scope-mode>pr-remote</pr-scope-mode>` and only verified immutable head/base refs in the Stage 4 bundle.
 
-Reviewers and Stage 5b validators in **`pr-remote`** mode must **not** Read/Grep workspace paths for files in `FILES:`. Inspect via `git show <PR_HEAD_REF>:<path>` when `PR_HEAD_REF` is set, otherwise use only the provided diff hunks. **`local-aligned`** uses normal workspace inspection.
+In `pr-remote`, every participant must use the reviewed head for changed files, callers, standards, plans and knowledge. Missing refs or truncated hunks require a coverage limitation. Inspect via `git show <PR_HEAD_REF>:<path>` when `PR_HEAD_REF` is set, otherwise use only the provided diff hunks. **`local-aligned`** uses normal workspace inspection.

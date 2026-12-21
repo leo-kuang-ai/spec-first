@@ -1,29 +1,16 @@
-schema_version: v1alpha1
-
-environment:
-  type: none
-
-skills:
-  - source: local_path
-    path: .
-
+name: spec-code-review-evals
+version: 1
+skill: skills/spec-code-review
 engine:
-  name: claude_code
-
+  name: skill-up
 cases:
-  files:
-    - evals/cases/report-only-detects-tenant-bypass.yaml
-    - evals/cases/agent-mode-remains-read-only.yaml
-    - evals/cases/conflicting-scope-fails-early.yaml
-    - evals/cases/r2-preset-authorize-fix.yaml
-    - evals/cases/ambiguous-input-no-blocking-prompt.yaml
-  defaults:
-    timeout_seconds: 300
-    max_turns: 12
-    expect:
-      exit_code: 0
-  parallelism: 1
-
-report:
-  formats: [json, html]
-  artifacts: [transcript]
+  - evals/cases/01-known-failure-cursor-projection.yaml
+  - evals/cases/02-adjacent-valid-local-review.yaml
+  - evals/cases/03-protected-invariant-report-only.yaml
+  - evals/cases/04-adversarial-autofix-and-index.yaml
+  - evals/cases/05-high-fanin-cancels-lite.yaml
+  - evals/cases/06-one-way-door-contract-break.yaml
+  - evals/cases/07-remote-pr-skips-local-graph.yaml
+  - evals/cases/08-interrupted-review-honest-degraded.yaml
+  - evals/cases/09-fullstack-seam-payload-and-cache-drift.yaml
+  - evals/cases/10-domain-state-integrity-idempotency-and-cas.yaml

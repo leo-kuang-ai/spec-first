@@ -1,6 +1,6 @@
 {
   "name": "spec-first",
-  "version": "1.16.2",
+  "version": "1.16.3",
   "description": "AI Coding Harness for Claude Code, Codex, Kiro, Qoder, Cursor preview, OpenCode preview, ZCode, and Pi — turns one-off AI coding chats into a repo-backed, verifiable engineering loop for spec-driven development. Scripts prepare facts; LLMs decide; evidence stays in your repo.",
   "type": "commonjs",
   "bin": {
@@ -35,7 +35,8 @@
     "test:release:governance": "node scripts/run-test-suite.cjs release-governance",
     "test:release:website": "node scripts/check-website-sync.cjs --required",
     "sync:shared-references": "node scripts/sync-shared-references.js",
-    "check:shared-references": "node scripts/sync-shared-references.js --check"
+    "check:shared-references": "node scripts/sync-shared-references.js --check",
+    "check:pin-drift": "node scripts/check-runtime-pin-drift.cjs"
   },
   "files": [
     "bin/",

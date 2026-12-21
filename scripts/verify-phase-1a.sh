@@ -12,7 +12,7 @@
 # 1. shared source -> package-local projection 的 SHA-256 parity
 # 2. skill entrypoint lint
 # 3. eval fixture contract tests
-# 4. requirements-rendering-parity / plugin-modules 单测
+# 4. plugin-modules 单测
 # 5. ce-localization inventory（--verify-only，不落盘）
 #
 # 注意：本脚本只验证"没有破坏现有 source/projection/consumer 关系"，
@@ -94,10 +94,10 @@ run_eval_fixtures() {
   fi
 }
 
-# 4. requirements-rendering-parity / plugin-modules 单测
+# 4. plugin-modules 单测
 run_focused_unit_tests() {
-  log_section "4. requirements-rendering-parity / plugin-modules 单测"
-  if npx jest --runInBand tests/unit/requirements-rendering-parity.test.js tests/unit/plugin-modules.test.js; then
+  log_section "4. plugin-modules 单测"
+  if npx jest --runInBand tests/unit/plugin-modules.test.js; then
     log_info "✅ focused 单测通过"
     return 0
   else

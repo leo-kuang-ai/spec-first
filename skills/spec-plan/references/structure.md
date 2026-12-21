@@ -2,7 +2,7 @@
 
 **Trigger:** Before Phase 2 planning questions through Phase 4 composition.
 
-This reference owns only the phases below. The entrypoint's planning-only, Product Contract, evidence, authorization, and completion boundaries remain in force. Resolve `references/...` paths from the `spec-plan` skill root. If a required source is unavailable, keep its dependent action and claim open.
+Apply the global contract in `SKILL.md`. This owner covers only the phases below. Resolve `references/...` paths from the `spec-plan` skill root. A missing required source blocks its dependent action and claim.
 
 ### Phase 2: Resolve Planning Questions
 

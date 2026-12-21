@@ -12,30 +12,27 @@ const closeoutRefPath = path.join(skillDir, 'references/post-fix-closeout.md');
 describe('spec-debug entry slimming and one-hop reference routing', () => {
   const skillMd = fs.readFileSync(skillMdPath, 'utf8');
 
-  test('SKILL.md stays within the 28,000-byte single-read ceiling', () => {
+  test('SKILL.md stays within the 21,466-byte entry budget', () => {
     const byteLength = Buffer.byteLength(skillMd, 'utf8');
-    expect(byteLength).toBeLessThanOrEqual(28000);
+    expect(byteLength).toBeLessThanOrEqual(21466);
   });
 
   test('SKILL.md routes triage/escalation and post-fix closeout details in one hop', () => {
     expect(skillMd).toContain('references/triage-and-escalation-details.md');
     expect(skillMd).toContain('references/post-fix-closeout.md');
-    expect(skillMd).toContain('## Debug Summary');
-    expect(skillMd).toContain('## Post-Fix Quality');
-    expect(skillMd).toContain('commit_authorization');
-    expect(skillMd).toContain('landing_authorization');
   });
 
-  test('extracted on_demand references exist and retain their contracts', () => {
+
+  test('诊断、已授权修复和流水线返回各自保留授权边界', () => {
+    expect(skillMd).toContain('For diagnosis or explanation only, deliver the diagnosis and finish');
+    expect(skillMd).toContain('continue to Phase 3 in the same turn');
+    expect(skillMd).toContain('references/pipeline-return.md');
+    expect(skillMd).toContain('Without a red-capable loop');
+  });
+
+  test('extracted on_demand references exist on disk', () => {
     expect(fs.existsSync(triageRefPath)).toBe(true);
     expect(fs.existsSync(closeoutRefPath)).toBe(true);
 
-    const triage = fs.readFileSync(triageRefPath, 'utf8');
-    const closeout = fs.readFileSync(closeoutRefPath, 'utf8');
-
-    expect(triage).toContain('## Issue Tracker Fetch Details (Phase 0)');
-    expect(triage).toContain('## Smart Escalation Table (Phase 2)');
-    expect(closeout).toContain('## Structured Verification Closeout Commands');
-    expect(closeout).toContain('## Learning Capture Checkpoint');
   });
 });

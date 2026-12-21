@@ -44,7 +44,7 @@ Validate before reviewer dispatch:
 2. Hash the current task-pack file bytes as SHA-256 and compare them with `task_pack_digest`. Digest drift returns `status: failed`, `required_gate_eligible: false`, and reason `task-pack-digest-drift`; do not silently review a different pack.
 3. Confirm task-pack `source_plan`, optional explicit `plan:`, context `source_plan`, and `work_run_base`/`base:` agree. A mismatch is a failed scope contract, not inferred intent.
 4. Read the Task Card's `files`, `expected_side_effects`, `review_gate`, and `review_focus`. The declared files plus narrowly bounded expected side effects are the allowed task surface. `review_focus` guides reviewers but never suppresses correctness findings.
-5. Require a pre-task file fact for every task delta path and both rename endpoints. Re-hash every current delta file and compare it with `current_content_sha256` (`absent` for deletion). Missing, drifting, or contradictory attribution returns `status: degraded`, reason `task-scope-unattributed`, and `required_gate_eligible: false`; a required review must not pass on an invented or concurrently changed task diff.
+5. Require pre-task facts for every delta path. For `renamed` include both `old_path` and `path` in the task bundle, `scope.changed_files` and its count. The checkout snapshot lists rename sources separately in `renamed_files`. Check both endpoints and surviving callers before claiming coverage. Other changes omit `old_path` or use null. Re-hash current files against `current_content_sha256` (`absent` for deletion). Missing, drifting or contradictory attribution returns `status: degraded`, `task-scope-unattributed` and `required_gate_eligible: false`.
 
 ### Task-Scoped Live Plan Context
 

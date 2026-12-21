@@ -66,7 +66,7 @@
   ],
   "evidence_paths": [
     {
-      "path": "tests/unit/spec-work-contracts.test.js",
+      "path": "tests/unit/spec-work-run-artifact-contract.test.js",
       "reason": "focused verification target"
     }
   ],

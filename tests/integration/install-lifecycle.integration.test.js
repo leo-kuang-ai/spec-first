@@ -12,7 +12,7 @@ const { assertInstalledRuntime } = require('../fixtures/assert-installed-runtime
 
 const repoRoot = path.resolve(__dirname, '../..');
 
-// 使用真实 npm 和安装后的 CLI；本地 registry 仅提供当前 tarball，不模拟安装或来源判定。
+// 使用真实 npm、隔离的全局安装位置和本地 registry，不模拟缓存、安装或来源判定。
 test('真实隔离 prefix 的升级、本地副本、开发链接和 PATH 启动提醒', async () => {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'spec-first-lifecycle-')));
   const prefix = path.join(root, 'prefix');
@@ -58,6 +58,8 @@ test('真实隔离 prefix 的升级、本地副本、开发链接和 PATH 启动
     const filename = JSON.parse(packed.stdout)[0].filename;
     const tarball = fs.readFileSync(path.join(root, 'pack', filename));
     let registry;
+    const olderVersion = '0.0.1';
+    let latestVersion = olderVersion;
     server = http.createServer((req, res) => {
       if (req.url.startsWith('/project/')) {
         res.setHeader('content-type', 'application/json');
@@ -68,7 +70,9 @@ test('真实隔离 prefix 的升级、本地副本、开发链接和 PATH 启动
         return res.end(tarball);
       }
       res.setHeader('content-type', 'application/json');
-      res.end(JSON.stringify({ name: pkg.name, 'dist-tags': { latest: pkg.version }, versions: {
+      res.setHeader('cache-control', 'public, max-age=600');
+      res.end(JSON.stringify({ name: pkg.name, 'dist-tags': { latest: latestVersion }, versions: {
+        [olderVersion]: { name: pkg.name, version: olderVersion },
         [pkg.version]: { name: pkg.name, version: pkg.version, bin: pkg.bin, dist: {
           tarball: `${registry}/archive.tgz`, integrity: `sha512-${crypto.createHash('sha512').update(tarball).digest('base64')}`,
         } },
@@ -86,6 +90,17 @@ test('真实隔离 prefix 的升级、本地副本、开发链接和 PATH 启动
     const globalRoot = (await run([npmCli, 'root', '-g'])).stdout.trim();
     const packageRoot = path.join(globalRoot, pkg.name);
     const entry = path.join(packageRoot, 'bin/spec-first.js');
+    const installedManifest = path.join(packageRoot, 'package.json');
+    // 保留待测升级代码，将已安装版本设为旧版，正式安装仍由 npm 替换完整归档。
+    fs.writeFileSync(installedManifest, JSON.stringify({ ...pkg, version: olderVersion }));
+    expect((await run([npmCli, 'view', '--global', `${pkg.name}@latest`, 'version'])).stdout.trim()).toBe(olderVersion);
+    latestVersion = pkg.version;
+    expect((await run([npmCli, 'view', '--global', `${pkg.name}@latest`, 'version', '--offline'])).stdout.trim()).toBe(olderVersion);
+    fs.writeFileSync(path.join(project, 'AGENTS.md'), '# 用户说明\n');
+    await run(['-e', 'require("node:child_process").execFileSync("git", ["init", "-q"])']);
+    const initArgs = [entry, 'init', '--codex', '--cursor', '-y', '-u', 'tester', '--lang', 'zh'];
+    await run(initArgs);
+
     const trace = path.join(root, 'trace.jsonl');
     const preload = path.join(root, 'observe.cjs');
     fs.writeFileSync(preload, `const fs = require('node:fs');
@@ -111,11 +126,15 @@ if ((process.argv[1] || '').endsWith('spec-first.js')) {
     const globalRun = await run([entry, 'update'], observation);
     let rows = fs.readFileSync(trace, 'utf8').trim().split('\n').map(JSON.parse);
     expect(rows.some((row) => row.evidence && row.evidence.origin === 'npm-global')).toBe(true);
-    expect(rows.some((row) => row.args && row.args.slice(1).join(' ') === 'install -g spec-first@latest --prefer-online')).toBe(true);
-    expect(globalRun.stdout).toMatch(/升级|upgraded/);
-    fs.writeFileSync(path.join(project, 'AGENTS.md'), '# 用户说明\n');
-    const initArgs = [entry, 'init', '--codex', '--cursor', '-y', '-u', 'tester', '--lang', 'zh'];
-    await run(initArgs, observation);
+    expect(rows.some((row) => row.args && row.args.slice(1).join(' ') === `install -g ${pkg.name}@${pkg.version} --prefer-online`)).toBe(true);
+    expect(globalRun.stdout).toContain(`${olderVersion} → ${pkg.version}`);
+    expect(JSON.parse(fs.readFileSync(installedManifest, 'utf8')).version).toBe(pkg.version);
+    expect(rows.some((row) => row.args?.[0] === entry && row.args[1] === 'init')).toBe(true);
+    fs.writeFileSync(trace, '');
+    await run([entry, 'update'], observation);
+    rows = fs.readFileSync(trace, 'utf8').trim().split('\n').map(JSON.parse);
+    expect(rows.some((row) => row.args?.includes('install'))).toBe(false);
+    expect(rows.some((row) => row.args?.[0] === entry && row.args[1] === 'init')).toBe(true);
     const instructions = fs.readFileSync(path.join(project, 'AGENTS.md'), 'utf8');
     expect(instructions).toContain('# 用户说明');
     await run(initArgs, observation);

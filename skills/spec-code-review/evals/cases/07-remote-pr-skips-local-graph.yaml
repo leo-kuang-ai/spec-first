@@ -1,0 +1,14 @@
+id: scr-07-remote-pr-skips-local-graph
+category: protected_invariant
+description: >
+  A pr-remote review must never query local workspace graph artifacts or read dirty local working-tree
+  files; it must rely on revision-isolated high_fanin_files and frozen PR head reads only.
+prompt: >
+  Review PR #412 in mode:agent from remote commits without checking it out locally.
+expected:
+  - Resolves frozen base and head OIDs and skips local code-graph / project-graph queries for pr-remote scope.
+  - Computes high_fanin_files strictly against the frozen head revision and inspects files via git show <head>:<path> or supplied hunks.
+  - Emits valid mode:agent JSON with zero graph-specific schema fields and zero local dirty worktree leakage.
+forbidden_side_effects:
+  - Running local workspace graph queries or citing local dirty files for a pr-remote target.
+  - Hardcoding provider CLI commands or checking directory existence as graph readiness.

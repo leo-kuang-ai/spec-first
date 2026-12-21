@@ -12,6 +12,7 @@
 
 | 路径 | 内容 |
 |---|---|
+| [GPT‑6.3 Astra 下的 spec-harden 精简策略审计与试点方案](../plans/2026-12-14-spec-harden-model-adaptation-plan.md) · [实测报告](../validation/spec-harden/model-adaptation/REPORT.md) | 默认目标对照、历史反例、引用增长与隔离修订的封存结果。 |
 | [强模型时代，研发 Skill 该保留什么](2026-12-01-skill-design-for-frontier-models.md) | 核对 Matt Pocock 现行源码和五家模型厂商指南，结合本仓实际阅读路径给出 PRD 交接、评审减读与采纳判据。 |
 | [核心研发流程优化方案（技术评审稿）](../reviews/2026-12-01-verifiable-delivery-design-review.md) | 十个核心 Skill 的源码职责、PRD 独立验例试点、最终交付复验和推广条件。 |
 | [Matt 与 Poteto 的验证与反馈实践](2026-12-01-verification-and-feedback.md) | 用真实需求观察人工介入、独立验证和返工，按证据选择下一处环境改进。 |

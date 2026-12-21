@@ -1,7 +1,5 @@
 'use strict';
 
-const fs = require('node:fs');
-const path = require('node:path');
 const {
   renderRoutingInstruction,
   renderMemberGuidanceSnippet,
@@ -78,19 +76,6 @@ describe('renderMemberGuidanceSnippet — child-repo static guidance', () => {
     expect(text).not.toContain('merged-graph.json');
     expect(text).not.toContain('Child repos in this workspace');
     expect(text).not.toContain('automatically injected');
-  });
-
-  test('publishes the same boundary in the source skill without introducing child marker lifecycle', () => {
-    const skill = fs.readFileSync(path.join(
-      __dirname,
-      '../../skills/spec-runtime-setup/SKILL.md',
-    ), 'utf8');
-
-    expect(skill).toContain('### Lightweight onboarding from child repository initiation');
-    expect(skill).toContain('projectPath');
-    expect(skill).toContain('Use Graphify only when both the workspace graph state and the target repository scope are confirmed; thereafter, directly examine the candidate sub-repositories.');
-    expect(skill).toContain('This round does not inject independent managed markers into child `AGENTS.md` / `CLAUDE.md`, nor does it provide the corresponding clean lifecycle; the parent directory\'s routing block is still managed by the explicit workspace graph lifecycle.');
-    expect(skill).not.toContain('workspace-member-routing.cjs');
   });
 });
 

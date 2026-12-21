@@ -128,7 +128,7 @@ integration, invoke `spec-write-skill`, or authorize commit/landing. If arm
 identity, corpus identity, a repeatable harness, or the pre-registered threshold
 is missing, stop before measurement instead of inventing it after seeing data.
 
-First-run specs should default to `execution.mode: serial`, `execution.max_concurrent: 1`, `stopping.max_iterations: 4`, `stopping.max_hours: 1`, `stopping.plateau_iterations: 3`, and `max_runner_up_merges_per_batch: 0`. Treat higher-throughput settings as opt-in. If a provided spec asks for `execution.max_concurrent > 4`, `stopping.max_iterations > 30`, `stopping.max_hours > 4`, or uncapped judge spend, surface those costs in the approval gate before running the baseline.
+Apply the Quick Start defaults plus `stopping.plateau_iterations: 3` and `max_runner_up_merges_per_batch: 0`; treat higher-throughput settings as opt-in. Surface `execution.max_concurrent > 4`, `stopping.max_iterations > 30`, `stopping.max_hours > 4`, or uncapped judge spend in the approval gate before running the baseline.
 
 ## Runtime Context Exclusion
 
@@ -155,19 +155,11 @@ worker_bounded_parallelism: supported | unsupported | unknown
 
 Parallel experiments additionally require both dispatch facts above, explicit `execution.mode`, bounded `execution.max_concurrent`, clean mutable/immutable scope, and the worktree readiness probes below. Worktree-backed mutation happens in experiment worktrees; Codex delegation must fall back after repeated failures when the serial/local path can continue. The orchestrator owns final integration: selecting kept experiments, merging or cherry-picking winners, reverting non-winners, cleaning worktrees, updating experiment logs, and presenting post-completion actions. Workers never stage, commit, merge, push, or mutate the authoritative experiment log.
 
-## Required-read phase references
+## Phase References And Workflow Sequence
 
-Load the phase reference before entering that phase; these files are the canonical procedures for the workflow body:
-
-- Phase 0 spec input and validation: `references/spec.md`
-- Phase 0.3-1.7 measurement scaffolding and approval gate: `references/measurement.md`
-- Persistence, checkpoints, and resume: `references/persistence.md`
-- Phases 2-3 hypotheses and optimization loop: `references/loop.md`
-- Phase 4 deferred work, summary, and cleanup: `references/wrap-up.md`
+Read each phase reference before entering its phase; they are the canonical procedures for the workflow body.
 
 The top-level skill owns the workflow contract, admission and budget gates, runtime context exclusion, evidence boundary, and dispatch authority. Phase references own detailed execution procedures. Use authorized, isolated judge sub-agents using the same bounded scheduler as Phase 3.2. Judges must neither author the hypothesis nor run the experiment they score, and must not see other judges' results. If independent judging is unavailable, do not score inline: baseline judging blocks Phase 1; a candidate becomes an unmeasured `error`, is logged, and cannot become `best`. Judge work is a separate budget from experiment worktrees. For capacity errors, treat it as backpressure. Codex failure cascade after authorization or capability failure falls back to serial inline/local execution only for work that does not require independence. The strategy digest is derived, reconstructable state; the experiment log remains the canonical resume and audit source. Wrap-up may run `spec-code-review` and `spec-compound`; the **Mechanical-apply bar:** apply only a confirmed, in-scope finding whose concrete `suggested_fix` is clear, reversible and covered by existing mutation authority; defer design/product decisions. Do not commit or push from this step. A phase reference may strengthen a boundary but cannot grant mutation, measurement, dispatch, commit, or landing authority.
-
-## Workflow sequence
 
 1. Read `references/persistence.md` before Phase 0 or any run-state write. Checkpoints CP-0 through CP-5 require write-then-read verification; a checkpoint proves persisted work, never a user decision.
 2. Read `references/spec.md` and save or validate the optimization spec. On resume, first detect the existing run and recover markers; do not overwrite its spec or baseline.

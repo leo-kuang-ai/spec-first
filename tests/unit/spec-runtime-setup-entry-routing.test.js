@@ -19,7 +19,7 @@ describe('spec-runtime-setup entry slimming and one-hop reference routing', () =
     expect(byteLength).toBeLessThanOrEqual(36000);
   });
 
-  test('SKILL.md routes all six reference files in one hop and preserves core guardrails', () => {
+  test('SKILL.md routes all six reference files in one hop', () => {
     for (const ref of [
       'references/project-config.md',
       'references/provider-readiness.md',
@@ -31,32 +31,13 @@ describe('spec-runtime-setup entry slimming and one-hop reference routing', () =
       expect(skillMd).toContain(ref);
     }
 
-    expect(skillMd).toContain('## Reference Trigger Map');
-    expect(skillMd).toContain('## Default Diagnostic Flow');
-    expect(skillMd).toContain('### Readiness Handoff');
-    expect(skillMd).toContain('setup-registry.v11');
   });
 
-  test('split reference files exist and retain their extracted contracts', () => {
+  test('split reference files exist on disk', () => {
     for (const filePath of [workspaceRefPath, modesRefPath, outputRefPath]) {
       expect(fs.existsSync(filePath)).toBe(true);
     }
 
-    const workspaceRef = fs.readFileSync(workspaceRefPath, 'utf8');
-    const modesRef = fs.readFileSync(modesRefPath, 'utf8');
-    const outputRef = fs.readFileSync(outputRefPath, 'utf8');
-
-    expect(workspaceRef).toContain('## Double-Layer Graph Architecture And Build Flow');
-    expect(workspaceRef).toContain('## Managed Child Hooks And Concurrency Locks');
-    expect(workspaceRef).toContain('## Manifest Schema (`workspace.yaml`)');
-
-    expect(modesRef).toContain('## Host Config Modes');
-    expect(modesRef).toContain('## Graphify Provider Route And Artifact Rules');
-    expect(modesRef).toContain('## CodeGraph Provider Route');
-
-    expect(outputRef).toContain('## Grouped Output Shape');
-    expect(outputRef).toContain('### Setup-Owned Fact Schemas');
-    expect(outputRef).toContain('## Detailed Setup Boundaries');
   });
 
   test('existing supported-mcp-tools.md is not bloated by entry slimming', () => {

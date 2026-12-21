@@ -96,7 +96,7 @@ tags: [ponytail, behavior-gate, anti-pattern, cache-fixture, fisher-exact, spec-
 
 ### PD-1：`spec-debug` 误用防护（诊断类 skill 用于纯实现任务）
 
-**候选来源**：本轮审查过程中的新发现（不是 Ponytail 原始映射）——`REPORT-20260820-sonnet5-saturation.md` 单次 n=5 测得 spec-debug 在 cache 任务（过度设计判断）上 4/5=80%，被误判为"45 次运行里唯一的真实负回归"，一度提升为最高优先级候选。
+**候选来源**：本轮审查过程中的新发现（不是 Ponytail 原始映射）——早期单次记录 n=5 测得 spec-debug 在 cache 任务（过度设计判断）上 4/5=80%，被误判为"45 次运行里唯一的真实负回归"，一度提升为最高优先级候选。
 
 **门测证据**：按方案纪律先复现，n=6+n=12 仲裁（`runs/20260820-225532`、`runs/20260820-230644`，合并 n=18，零 API 失败）：baseline 16/18=88.9%、spec-work 17/18=94.4%、spec-debug 15/18=83.3%。双侧 Fisher exact 检验：baseline vs spec-debug **p=1.000**（完全无统计证据支持差异），spec-work vs spec-debug p≈0.603。方向上 spec-debug 略差，但四次独立测量（0/2→4/5→6/6→9/12）方差极大，当前 `score_cache` fixture 区分力不足以下结论。
 
@@ -109,7 +109,7 @@ tags: [ponytail, behavior-gate, anti-pattern, cache-fixture, fisher-exact, spec-
 ## Why This Matters
 
 - **本文档没有凑够"≥5 项通过的 patterns"，这是符合事实的结果，不是执行缺口。** §8 的晋级规则本身就是非补偿式的——没有证实收益的候选不应该被包装成"通过"。如果未来有人想在这里补充正面 pattern，必须先有匹配的门测证据，不能靠叙事。
-- 4 个 anti-pattern 共同指向同一个结论：**Sonnet 5 在 spec-first 已测的 4 个维度（根因修复、代码复用、安全默认、过度设计判断）上，baseline 表现已经饱和**，显式指令的边际收益趋近于零，但会稳定增加 token/成本开销。这与 `REPORT-20260820-sonnet5-saturation.md` 的核心发现一致。
+- 4 个 anti-pattern 共同指向同一个结论：**Sonnet 5 在 spec-first 已测的 4 个维度（根因修复、代码复用、安全默认、过度设计判断）上，baseline 表现已经饱和**，显式指令的边际收益趋近于零，但会稳定增加 token/成本开销。这与该历史记录的受限观察一致。
 - 1 个 pending 项说明了另一件事：**"看起来像负回归"的单次小样本结果，在扩大样本后经常收敛或反转**（cache/spec-debug 四次测量：0/2、4/5、6/6、9/12）。任何要驱动"改 SKILL.md 正文"这类高成本动作的证据，必须先在同一环境下用 n≥12 复现一次，不能直接采信报告里的单臂小样本数字。
 
 ## When to Apply
@@ -142,5 +142,5 @@ tags: [ponytail, behavior-gate, anti-pattern, cache-fixture, fisher-exact, spec-
 
 - `docs/methodology/Ponytail思想指导spec-first-Skill优化.md` — 本文档记录的候选全部来自其 §3/§4 映射
 - `docs/methodology/spec-first代码审查方案.md` — 完整审查方案，含每个候选的执行模板、门测命令和时间线
-- `benchmarks/agentic/REPORT-20260820-sonnet5-saturation.md` — 首次饱和度测试报告，AP-1/AP-2/AP-3 的原始数据来源
+- 历史首次饱和度测试记录（原报告已删除），AP-1/AP-2/AP-3 的原始数据来源
 - `docs/solutions/architecture-patterns/agent-persona-reference-template-duplication-2026-08-21.md` — 同一轮审查发现的另一类问题（reference 文件重复），走的是不同的证据链（人工审查而非门测）

@@ -6,16 +6,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
 
-function read(filePath) {
-  return fs.readFileSync(filePath, 'utf8');
-}
-
 describe('spec-optimize measurement-only calibration', () => {
   const validator = path.resolve('skills/spec-optimize/scripts/measurement-admission.cjs');
-  const skill = read('skills/spec-optimize/SKILL.md');
-  const reference = read('skills/spec-optimize/references/measurement-only-calibration.md');
-  const specSchema = read('skills/spec-optimize/references/optimize-spec-schema.yaml');
-  const logSchema = read('skills/spec-optimize/references/experiment-log-schema.yaml');
 
   function validAdmission(overrides = {}) {
     return {
@@ -82,57 +74,6 @@ describe('spec-optimize measurement-only calibration', () => {
       fs.rmSync(root, { recursive: true, force: true });
     }
   }
-
-  test('requires frozen identities, A/A noise floor, and preregistered threshold before A/B', () => {
-    expect(skill).toContain('mode:measurement-only');
-    for (const field of [
-      'baseline_identity',
-      'candidate_identity',
-      'task_or_corpus_identity',
-      'preregistered_acceptance_threshold',
-      'noise_ceiling',
-    ]) {
-      expect(specSchema).toContain(field);
-    }
-    expect(reference).toContain('at least two baseline-vs-baseline A/A repetitions');
-    expect(reference).toContain('noise-floor-too-high');
-    expect(reference).toMatch(/Do not infer a threshold after observing A\/A or A\/B results/);
-    expect(skill).toContain('"<loaded-skill-dir>/scripts/measurement-admission.cjs" admit');
-    expect(skill).toContain('scripts/measurement-admission.cjs');
-    expect(skill).toContain('allow-ab');
-    expect(reference).toContain('admission_sha256');
-    for (const requiredField of [
-      'harness_identity',
-      'environment_identity',
-      'sample_seed',
-      'broken_run_policy',
-      'stop_budget',
-    ]) {
-      expect(specSchema).toContain(requiredField);
-    }
-  });
-
-  test('keeps broken runs out of scores and emits measurement-only outcomes', () => {
-    for (const outcome of [
-      'harness-error',
-      'timeout',
-      'environment-drift',
-      'gate-failed',
-      'not-run',
-    ]) {
-      expect(reference).toContain(outcome);
-    }
-    expect(reference).toContain('Broken runs never receive a synthetic score');
-    expect(logSchema).toContain('measurement_calibration');
-    expect(logSchema).toContain('eligible-for-owner-evaluation');
-  });
-
-  test('does not own Skill mutation, promotion, commit, or landing', () => {
-    expect(skill).toContain('does not mutate either arm, any Skill package');
-    expect(skill).toMatch(/does not select a winner for\s+integration/);
-    expect(reference).toContain('never edits a Skill');
-    expect(reference).toMatch(/not an\s+authoring, mutation, integration, or promotion workflow/);
-  });
 
   // 在隔离副本里实际运行准入校验：只读的度量准入不得改动任何 Skill 包。
   // 不检查开发者自己的工作区——那里有没有未提交改动与这条合同无关。

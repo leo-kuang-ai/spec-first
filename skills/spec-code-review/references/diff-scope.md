@@ -4,24 +4,17 @@ These rules apply to every reviewer. They define what is "your code to review" v
 
 ## Scope Discovery
 
-Determine the diff to review using this priority order:
-
-1. **Task-scoped bundle.** When `<task-scope>` is present, use its labeled `FILES`/`DIFF`, exact/cumulative provenance, task-owned untracked additions, and limitations exactly. Do not widen to the full working tree, and do not call a `cumulative-file` patch isolated task work.
-2. **User-specified scope.** If the caller passed `BASE:`, `FILES:`, or `DIFF:` markers, use that scope exactly.
-3. **Working copy changes.** If there are unstaged or staged changes (`git diff HEAD` is non-empty), review those.
-4. **Unpushed commits vs base branch.** If the working copy is clean, review `git diff $(git merge-base HEAD <base>)..HEAD` where `<base>` is the default branch (main or master).
-
-The scope step in the SKILL.md handles discovery and passes you the resolved diff. You do not need to run git commands yourself unless PR scope mode requires it (below).
+Use the caller’s frozen `BASE`, `FILES` and `DIFF`. Read any staged bundle before inspection. An empty, missing or incomplete bundle never permits choosing another base or switching to local changes. Report the missing scope or unread ranges. When `<task-scope>` is present, keep its exact/cumulative provenance, task-owned additions, exclusions and limitations. Never widen to the full checkout.
 
 ## Remote scope (`pr-remote` and `branch-remote`)
 
-When the review context includes `<pr-scope-mode>pr-remote</pr-scope-mode>` or `<pr-scope-mode>branch-remote</pr-scope-mode>`, the working tree is **not** the reviewed head. Do **not** use Read/Grep on workspace paths for files in the changed-file list — they may not match the branch or PR under review.
+Use the immutable `<pr-head-ref>` or `<branch-head-ref>` with `git show <head>:<path>` for all inspection including callers, context and standards. Without a verified ref use only the supplied hunks and disclose incomplete coverage. Never use the unrelated local checkout.
 
-Instead:
+## Compare behavior at the frozen target
 
-- Prefer `git show <remote-head-ref>:<path>` when `<pr-head-ref>` or `<branch-head-ref>` is provided in context.
-- Otherwise rely on diff hunks in the provided `<diff>` only.
-- Do not treat local workspace contents as evidence for findings on changed files.
+For `target:index` use staged blobs (`git show :<path>`), including callers, plans, standards and tests. Treat `index_worktree_delta` as exclusions from staged evidence. Inspect both rename endpoints, including unchanged consumers of the old name. Follow exports, registrations, configuration or event subscribers to a concrete effect. Check one adjacent valid path before escalating. Record unavailable or truncated paths as gaps.
+
+For a consequential uncertainty use a targeted read-only reproducer when available. If authorized to run isolated tests, compare base, candidate and a nearby correct input under matching conditions. An intentional behavior change follows its new contract. To test assertion strength, change just the suspected condition in a disposable copy, observe whether the relevant test fails for the intended reason, then discard the copy. Never mutate reviewed files, real services or persistent data for a probe. With insufficient authority or an unavailable runtime give the exact proposed check, missing facts and limits. Only executed commands support execution claims.
 
 ## Delete entire file and surviving consumer
 

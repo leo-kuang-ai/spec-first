@@ -156,3 +156,4 @@ graphify-out/
 
 # local-only provider artifacts and session logs (not managed by spec-first init)
 *command-message*.txt
+.harden/

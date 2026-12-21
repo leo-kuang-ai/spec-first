@@ -139,7 +139,7 @@ source_baseline: docs/research/2026-09-24-skill-prompt-source-baseline.json
 | E9 | AGENTS 治理区由 CLAUDE 派生 | `scripts/sync-instruction-files.js` `deriveInstructionContents` | 未来入口改动从 source 派生，不双份手改 |
 | E10 | measurement-only 已支持身份绑定、A/A 和 A/B 准入 | `skills/spec-optimize/references/measurement-only-calibration.md`；`skills/spec-optimize/scripts/measurement-admission.cjs` | 使用当前实现，不照抄旧“尚不支持”描述 |
 | E11 | 已有明确的 prompt 分类、压缩与评测方法论 | `docs/methodology/skill-prompt-设计与优化方法论-v2.md`；专项 companion | 沿用 Body-L1/L2/L3，不新造 P0/P1/P2 |
-| E12 | 根入口仍引用已被勘误的 saturation 结论 | `CLAUDE.md` 开头与 `benchmarks/agentic/REPORT-20260820-sonnet5-saturation.md` 首段冲突 | 先纠偏再冻结公平对照 |
+| E12 | 根入口仍引用已被勘误的 saturation 结论 | `CLAUDE.md` 开头与早期行为门报告首段冲突 | 先纠偏再冻结公平对照 |
 
 E12 的具体边界：报告 2026-09-20 勘误写明现存数据复算为 60 attempts / 55 valid / 5 excluded；spec arms 只追加各自 SKILL.md；所有 arms 有 NO_RUN；没有支持显著性结论的统计检验。因此不能再引用“完整 36,166 行指令与零指导无差异”作为删除理由。本方案不重写历史原始结果。
 

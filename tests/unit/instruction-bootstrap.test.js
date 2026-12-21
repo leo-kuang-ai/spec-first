@@ -46,6 +46,9 @@ describe('instruction bootstrap contract', () => {
     expect(block).not.toContain('skills/using-spec-first/SKILL.md');
     expect(block).not.toContain('CHANGELOG.md');
     expect(block).not.toContain('### Changelog');
+    expect(block).not.toContain('absolute hard-execution requirement');
+    expect(block).toContain(lang === 'zh' ? '历史错误' : 'historical error');
+    expect(block).toContain(lang === 'zh' ? '副作用授权' : 'Entry selection');
   });
 
   test('inspection requires one balanced managed block and the installed runtime skill', () => {

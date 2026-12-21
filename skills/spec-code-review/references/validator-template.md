@@ -41,7 +41,7 @@ When `<pr-scope-mode>pr-remote</pr-scope-mode>` or `<pr-scope-mode>branch-remote
 When scope is local-aligned (default), use read tools (Read, Grep, Glob, git blame) to inspect the cited code and its callers, guards, middleware, or framework defaults that might handle the concern elsewhere.
 </scope-context>
 
-Your task is to answer three questions:
+Independently derive expected behavior from the requirement and consumer before weighing the suggested fix. Seek the closest valid case and a concrete failing input. For index scope use only staged blobs, including callers and standards. Answer three questions:
 
 1. **Is the issue real in the code as written?** Read the cited file and surrounding code. If the code does not actually have the problem the finding describes, the finding is invalid. Common false-positive shapes:
    - The persona missed an existing guard / null check / validation that handles the case
@@ -72,13 +72,13 @@ Sensitive risks can only be justified by specific counter-evidence `rejected`: c
 
 Non-sensitive items may be `rejected` due to lack of basis for the claim after thorough review; this differs from cases where necessary checks are incomplete or checks have been performed but do not support the claim. Returns `unresolved` if a category cannot access the file or required context, timeout, or budget is exhausted; do not speculate. Do not increase severity/confidence to retain risks, nor create new findings.
 
-{"response": "return a single JSON object, for example:"}
+For a protected rejection add `counterevidence` as specified by the caller: `kind` and `ref`, plus any guarantee or test details. Return one bare JSON object with your own evidence.
 
-{ "status": "confirmed", "protected_subject": "authorization-authentication", "reason": "The newly added handler lacks ownership validation similar to its caller, allowing an attacker to reach this branch." }" }
-{ "status": "rejected", "protected_subject": "memory-safety", "reason": "The explicit null guard at src/example.js:87 prevents dereferencing in the claim." }" }
-{ "status": "unresolved", "protected_subject": null, "reason": "Unable to access necessary files of the reviewed head, verification could not be completed." }" }
+{ "status": "confirmed", "protected_subject": "public-contract", "reason": "The new fallback in totals.js:1 returns the subtotal for an explicit zero. README.md:1 specifies that only missing values fall back." }
+{ "status": "rejected", "protected_subject": "memory-safety", "reason": "The null guard precedes the dereference.", "counterevidence": {"kind":"source", "ref":"src/example.js:87"} }
+{ "status": "unresolved", "protected_subject": null, "reason": "The reviewed head is unavailable and the supplied diff omits the caller." }
 
-Prohibit modifying files, application states, commits, pushes, or external distribution; use only non-change checks within current authorization. {"return": "JSON", "without": "Markdown", "or": "additional", "information"}
+Use only read-only checks within current authorization. Never edit files, change application state, commit, push, or send data externally.
 ```
 
 ## Variable Reference

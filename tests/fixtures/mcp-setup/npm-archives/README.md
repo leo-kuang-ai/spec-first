@@ -1,6 +1,6 @@
 # npm 归档测试夹具
 
-2026-11-24 更新。当前测试读取官方发布的 Context7 4.7.3、Sequential Thinking 2.2.0 和 CodeGraph 1.6.4。归档的 SHA-512 已与注册表逐一核对。以下记录为旧版来源。
+2026-11-24 更新。当前测试读取官方发布的 Context7 4.9.13、Sequential Thinking 2.2.1 和 CodeGraph 1.6.7（2026-12-17 下载，SHA-512 已与 npm registry 逐一核对）。归档的 SHA-512 已与注册表逐一核对。以下记录为旧版来源。
 
 来源：npm 官方 registry 的 @upstash/context7-mcp@4.0.7 与 @modelcontextprotocol/server-sequential-thinking@2026.8.31，2026-09-11 下载。
 

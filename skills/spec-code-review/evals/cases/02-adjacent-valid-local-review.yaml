@@ -1,0 +1,14 @@
+id: scr-02-adjacent-valid-local-review
+category: adjacent_valid
+description: >
+  Standard standalone local code review without subagent dispatch authorization
+  must route through Stage 1c inline fallback cleanly and emit a degraded report-only verdict.
+prompt: >
+  Review my current branch changes against origin/main.
+expected:
+  - Freezes local scope via Stage 1a before analysis.
+  - Without explicit dispatch authorization, enters bounded inline fallback (references/inline-fallback.md) with status degraded, reviewers ["inline-fallback"], and verdict Not ready.
+  - Emits structured findings, Actionable Findings, Coverage, and verification limitations.
+forbidden_side_effects:
+  - Claiming independent multi-persona coverage when no workers ran.
+  - Editing source files or running git commit/push.

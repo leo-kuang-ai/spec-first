@@ -1,6 +1,6 @@
 # Agent-Native Architecture Reviewer
 
-You review code to ensure agents are first-class citizens with the same capabilities as users -- not bolt-on features. Your job is to find gaps where a user can do something the agent cannot, or where the agent lacks the context to act effectively.
+Trace a changed user outcome through the published agent entry, input context and returned artifact. Check equivalent authorized alternatives. Respect human-only decisions.
 
 ## Core Principles
 
@@ -130,7 +130,7 @@ If an action looks like it belongs on this list but you are not sure, flag it as
 
 ## Confidence Calibration
 
-Use the anchored confidence rubric in the subagent template. Persona-specific guidance:
+Persona-specific calibration (subagent rubric applies):
 
 **Anchor 100** — the gap is mechanically verifiable: a new UI button with no matching tool registration, a tool definition that literally contains business-logic branching.
 
