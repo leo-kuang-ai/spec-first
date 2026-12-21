@@ -88,12 +88,12 @@ Close a `no-change` audit only when the real task, consumer, authorized scope, f
 
 ## 7. Tiered Decision Packet Template
 
-Present every `mode:plan` and `mode:apply` closeout using four separate evidence layers (mark unrun layers `not_run` or `unmeasured`):
+Present every `mode:plan` and `mode:apply` closeout using the four non-compensatory evidence layers defined in `SKILL.md` (mark unrun layers `not_run` or `unmeasured`):
 
-- **Structure (`Structure`):** `optimization_goal`, `activation_index` (tokens, trigger clarity, collisions), `hot_followed` / `total` deltas, `tier_changes`, and multi-host projection check result.
-- **Behavior & Oracle (`Behavior & Oracle`):** Protection probes (`--cmd`), red-to-green defect probes (`--defect-cmd` -> `defect_fixes_verified`), `verdict`, and any ruler or anchor exceptions.
+- **Structure (`Structure`):** `optimization_goal`, full-package `coverage_ledger` completion, `activation_index` (tokens, trigger clarity, collisions), `hot_followed` / `total_package_byte_delta` / `per_surface_deltas`, `tier_changes`, and multi-host projection check status (`not_run` in `mode:plan` unless run read-only).
+- **Behavior & Oracle (`Behavior & Oracle`):** Protection probes (`--cmd`), red-to-green defect probes (`--defect-cmd` -> `defect_fixes_verified`), `verdict`, `brittle_test_coupling` triage, and any ruler or anchor exceptions.
 - **Cost & Reviewability (`Cost & Reviewability`):** Runtime `context_efficiency` (`input_tokens`, `output_tokens`, `reasoning_tokens`, `cached_input_tokens`, `turns`, `cost_usd`, `--aa-receipt` noise status) and review diff footprint.
-- **Field Outcome & Decision (`Field Outcome`):** Live-model/real-task evidence (if run), every `degraded` code, residual `[BLIND]` risks, and explicit recommendation (`adopt` | `no-change` | `keep_open`).
+- **Field Outcome & Residuals (`Field Outcome`):** Live-model/real-task evidence (if run), every `degraded` code, residual `[BLIND]` gaps, and explicit recommendation (`adopt` | `no-change` | `keep_open`).
 
 ## Behavior evidence for strong models
 

@@ -159,7 +159,28 @@ node skills/spec-harden/scripts/harden-ir.cjs workspace-clean \
 | 选择首个试点 | `使用 spec-harden mode:plan scope:skills，按预计收益和验证难度推荐一个试点。` |
 | 模型升级后复查旧规则 | `使用 spec-harden audit-gen scope:skills，区分永久不变量与模型补偿脚手架，列出优先复测的文件及理由。` |
 
-`audit-gen` 支持 `--routes` 与 `--target-model <model>`，输出覆盖全部源码（含 `evals/`）的 `coverage_ledger`、`activation_index`、基于 `<!-- harden-rule: class=compensating|invariant added_for=<model> -->` 的跨代 `ablation_candidates` 与 `retest_queue`（最多 25 条，带锚点文件优先）。即使新模型不加载 Skill 也能通过单次任务，删除旧规则前仍须通过正反例检查；经反例评审与人工授权主动退役受保护锚点时，在 `preflight` 和 `verify` 显式传入 `--allow-anchor-retirement`（将显性记入 `retired_anchors` 与 `degraded`）。
+`audit-gen` 支持 `--routes`、`--target-model <model>` 与 `--carry-over <prior-audit.json>`，输出覆盖全部源码（含 `evals/`）的分波 `coverage_ledger`（含每文件强模型诊断 `signals` 与波次 `wave` 1–6）、`package_summary`、`activation_index`、基于 `<!-- harden-rule: class=compensating|invariant added_for=<model> -->` 的跨代 `ablation_candidates` 与 `retest_queue`（最多 25 条，带锚点文件优先）。
+
+存量 Skill 的标准全包分波闭环：
+```bash
+# 1. 生成整包分波台账与强模型信号
+node skills/spec-harden/scripts/harden-ir.cjs audit-gen \
+  --repo . --scope skills/<name> \
+  --routes src/cli/contracts/workflow-entry-budget.json \
+  --target-model <model> --json > <worktree>/.harden/audit.json
+
+# 2. 按 Wave 1–6 优化后增量续写台账（未改文件保留已审裁决，已改文件自动标 stale_due_to_edit 要求重验）
+node skills/spec-harden/scripts/harden-ir.cjs audit-gen \
+  --repo <worktree> --scope skills/<name> \
+  --routes src/cli/contracts/workflow-entry-budget.json \
+  --carry-over <worktree>/.harden/audit.json --json > <worktree>/.harden/audit-v2.json
+
+# 3. 单独封存台账，或在 verify --tier 0 中用 --audit-ledger 一键联动封存
+node skills/spec-harden/scripts/harden-ir.cjs audit-seal \
+  --repo <worktree> --audit <worktree>/.harden/audit-v2.json --json
+```
+
+`audit-seal` 强制核验 `source_inventory_digest` 与逐行 64 位 SHA-256，拦截未裁决的 `evidence_missing`、编辑后未重验的 `stale_due_to_edit`、缺少 `source_ref` 或仍为 `static_inventory_only` 的 `[CODE]`/`[EVAL]` 声明，以及缺少互不相同的 `positive_probe_ref` 与 `adversarial_probe_ref` 的 `[BLIND]` 删除候选。即使新模型不加载 Skill 也能通过单次任务，删除旧规则前仍须通过正反例检查；经反例评审与人工授权主动退役受保护锚点时，在 `preflight` 和 `verify` 显式传入 `--allow-anchor-retirement`（将显性记入 `retired_anchors` 与 `degraded`）。
 
 ## 进阶演进能力（盲审、历史轨迹挖题、全目录审计与自动 Pareto 演化）
 

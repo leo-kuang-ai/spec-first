@@ -5,7 +5,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { execFileSync, spawnSync } = require('node:child_process');
 
-const { parseFrontmatterFields, assertSafeOutDir } = require('./harden-ops.cjs');
+const { parseFrontmatterFields, assertSafeOutDir, hasExclusionCue, indexTokens } = require('./harden-ops.cjs');
 const { sanitizeMetrics, metricMean, DEFAULT_PARETO_TOLERANCE_PCT } = require('./probe-results.cjs');
 
 const toPosix = (p) => p.split(path.sep).join('/');
@@ -20,13 +20,7 @@ const CATALOG_STOPWORDS = new Set([
 ]);
 
 function tokenizeCatalogText(text) {
-  return [...new Set(
-    String(text || '')
-      .toLowerCase()
-      .replace(/[^a-z0-9_-]+/g, ' ')
-      .split(/\s+/)
-      .filter((w) => w.length >= 4 && !CATALOG_STOPWORDS.has(w)),
-  )];
+  return indexTokens(text).filter((w) => !CATALOG_STOPWORDS.has(w));
 }
 
 // ============================================================================
@@ -551,7 +545,7 @@ function runCatalogAudit({
     const desc = fm.description || '';
     const descBytes = Buffer.byteLength(desc, 'utf8');
     const descTokens = estimateTokens(desc);
-    const hasExclusion = /\b(?:do not|don't|never|exclude|instead|route\b.*\bto|stays with|not for)\b/i.test(desc);
+    const hasExclusion = hasExclusionCue(desc, fm.name || d.name);
     const tokens = tokenizeCatalogText(desc);
 
     catalog.push({
@@ -937,8 +931,10 @@ function runEvolve({
 //    Grounded in Claude 4.x, OpenAI GPT-5/Codex, and Gemini 3.x official guidance.
 // ============================================================================
 
-const CACHE_BUSTER_RE = /\$\(\s*date\b|\bDate\.now\s*\(|\bnew\s+Date\s*\(|\bMath\.random\s*\(|\{\{\s*(?:now|timestamp|date|uuid|random|session_id)\s*\}\}|\$\{?\s*(?:TIMESTAMP|CURRENT_TIME|SESSION_ID)\s*\}?/i;
+const CACHE_TEMPLATE_RE = /\$\(\s*date\b|\{\{\s*(?:now|timestamp|date|uuid|random|session_id)\s*\}\}|\$\{?\s*(?:TIMESTAMP|CURRENT_TIME|SESSION_ID)\s*\}?/i;
+const CACHE_RUNTIME_CALL_RE = /\bDate\.now\s*\(|\bnew\s+Date\s*\(|\bMath\.random\s*\(/i;
 const LEGACY_COT_RE = /\b(?:think step by step|take a deep breath|double-check everything twice|you are a world-class expert|be 100% sure before answering)\b/i;
+const MODEL_COMPENSATING_PROSE_RE = /\b(?:always remember to|be very careful not to|make sure you never forget|follow every step in exact order|never skip any of these steps)\b|(?:千万不要忘记|务必严格按以下每一步)/i;
 const ZERO_TEMP_RE = /\btemperature\s*[:=]\s*0(?:\.0+)?\b/i;
 const STRICT_READONLY_RE = /\b(?:strictly read-only|read-only only|never modify (?:any )?files|do not edit (?:any )?files)\b/i;
 const MODE_SPLIT_RE = /\b(?:mode:apply|when authorized|if authorized|opt-in|explicit(?:ly)? requested|write mode)\b/i;
@@ -999,7 +995,10 @@ function scanPromptHygiene(mdContents) {
       const proseLine = line.replace(/`[^`\n]+`/g, '');
 
       // 1. Static Prefix Cache-Buster (first 25 non-fence lines of entry/hot files)
-      if (nonFenceLinesSeen <= 25 && CACHE_BUSTER_RE.test(line) && !NEGATION_CONTEXT_RE.test(proseLine)) {
+      // 模板变量/shell 日期替换无论是否在反引号中都检出；Date.now/Math.random 仅在非反引号正文检出，避免误报审查清单里提及的业务代码 API
+      if (nonFenceLinesSeen <= 25
+        && (CACHE_TEMPLATE_RE.test(line) || CACHE_RUNTIME_CALL_RE.test(proseLine))
+        && !NEGATION_CONTEXT_RE.test(proseLine)) {
         findings.push({
           code: 'cache_busting_static_prefix',
           severity: 'warn',
@@ -1017,6 +1016,18 @@ function scanPromptHygiene(mdContents) {
           path: relPath,
           line: i + 1 + lineOffset,
           detail: 'Legacy chain-of-thought or redundant self-check boilerplate can trigger over-analysis and reasoning_tokens inflation on modern reasoning models.',
+        });
+      }
+
+      // 2b. Generic model-compensating self-discipline prose (Bitter Lesson ablation candidate for strong models)
+      // 不受通用 NEGATION_CONTEXT_RE 屏蔽，否则包含 "never" 的保姆短语会成为死分支
+      if (MODEL_COMPENSATING_PROSE_RE.test(proseLine)) {
+        findings.push({
+          code: 'model_compensating_prose',
+          severity: 'info',
+          path: relPath,
+          line: i + 1 + lineOffset,
+          detail: 'Generic self-discipline scaffolding is a strong-model ablation candidate; keep explicit authority, schema, and oracle contracts instead.',
         });
       }
 

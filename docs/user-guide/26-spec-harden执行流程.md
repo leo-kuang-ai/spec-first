@@ -5,15 +5,16 @@
 > [!NOTE]
 > **源码真相源**：
 > - 入口指令：[SKILL.md](../../skills/spec-harden/SKILL.md)
+> - 全包优化参考：[full-package-optimization.md](../../skills/spec-harden/references/full-package-optimization.md)
 > - 质量诊断参考：[quality-diagnosis.md](../../skills/spec-harden/references/quality-diagnosis.md)
 > - 验证与封存手册：[verification-and-sealing.md](../../skills/spec-harden/references/verification-and-sealing.md)
-> - 确定性引擎：[harden-ir.cjs](../../skills/spec-harden/scripts/harden-ir.cjs)、[harden-ops.cjs](../../skills/spec-harden/scripts/harden-ops.cjs)、[probe-results.cjs](../../skills/spec-harden/scripts/probe-results.cjs)
+> - 确定性引擎：[harden-ir.cjs](../../skills/spec-harden/scripts/harden-ir.cjs)、[harden-audit.cjs](../../skills/spec-harden/scripts/harden-audit.cjs)、[harden-ops.cjs](../../skills/spec-harden/scripts/harden-ops.cjs)、[harden-evolve.cjs](../../skills/spec-harden/scripts/harden-evolve.cjs)、[probe-results.cjs](../../skills/spec-harden/scripts/probe-results.cjs)、[task-eval.cjs](../../skills/spec-harden/scripts/task-eval.cjs)
 
 ---
 
-## 1. 总体架构与三大执行模式
+## 1. 总体架构与四大执行入口
 
-`spec-harden` 将**确定性事实采集与门禁**交给零依赖 Node.js 引擎（`harden-ir.cjs`），将**语义诊断与改写判断**留给大模型，严格遵循“先锚定真实任务与消费者，再按模式分流”的原则。
+`spec-harden` 将**确定性事实采集与门禁**交给零依赖 Node.js 引擎（`harden-ir.cjs`），将**语义诊断与改写判断**留给大模型，严格遵循“先锚定真实任务与消费者，存量 Skill 默认全包审计，再按模式分流”的原则。
 
 ```mermaid
 flowchart TD
@@ -21,29 +22,31 @@ flowchart TD
     Anchor --> Parse["解析模式与优化目标"]
 
     Parse -->|"mode:plan (默认, 只读)"| Plan["只读诊断流"]
-    Parse -->|"mode:apply (授权本地修改)"| Apply["隔离验证与机械交付流"]
-    Parse -->|"audit-gen (模型升级复测)"| Audit["全包台账与规则消融队列"]
+    Parse -->|"mode:apply (授权本地修改)"| Apply["隔离 Worktree 验证与机械交付流"]
+    Parse -->|"audit-gen / audit-seal (全包审计与模型消融)"| Audit["全包分波台账与封存闭环"]
 
-    Plan --> P1["scan 摘要扫描 + activation_index"]
-    P1 --> P2["按需读 quality-diagnosis.md"]
-    P2 --> P3["构建文件处置台账 + 证据分级"]
+    Plan --> P1["scan 摘要扫描 + activation_index + prompt_hygiene"]
+    P1 --> P2["按需读 quality-diagnosis.md / full-package-optimization.md"]
+    P2 --> P3["构建全包文件处置台账 + 证据分级"]
     P3 --> Packet["输出四层分层决策包 (不改文件)"]
 
-    Audit --> A1["audit-gen --routes"]
-    A1 --> A2["输出 coverage_ledger + retest_queue"]
-    A2 --> A3["区分 invariant 与 model_compensating"]
+    Audit --> A1["audit-gen --routes [--target-model] [--carry-over]"]
+    A1 --> A2["输出分波 coverage_ledger + signals + package_summary + ablation_candidates"]
+    A2 --> A3["逐文件分配证据与处置 -> audit-seal 强制核验哈希与来源"]
     A3 --> Packet
 
-    Apply --> M1["1. scan --json 保存外部 baseline.json"]
-    M1 --> M2["2. 仓外完整副本改写 + preflight --check-projections"]
+    Apply --> M0["0. workspace-init 创建 .worktrees/<slug> 与 .harden/"]
+    M0 --> M1["1. scan --json 保存 <worktree>/.harden/baseline.json"]
+    M1 --> M2["2. 在 worktree 内按 Wave 1-6 改写 + preflight --check-projections [--ratchet-on]"]
     M2 --> M3["3. stage-patch 自动生成补丁目录"]
     M3 --> M4["4. 原版在位跑 bench (--cmd + --defect-cmd + --aa-receipt)"]
     M4 -->|"单文件确定性失败"| M4b["bisect 自动二分定位修复段落"]
-    M4b --> M5["5. 副本预演 verify"]
+    M4b --> M5["5. worktree 预演 verify [--audit-ledger]"]
     M4 -->|"通过"| M5
     M5 --> M6["6. apply --journal 三方哈希检查并落盘"]
-    M6 --> M7["7. verify --tier 0 + 项目测试"]
-    M7 -->|"全部通过"| Packet
+    M6 --> M7["7. verify --tier 0 [--audit-ledger] + 项目测试"]
+    M7 -->|"全部通过"| M8["workspace-clean 清理工作树"]
+    M8 --> Packet
     M7 -->|"任一失败"| RB["rollback --journal 精准回滚"]
     RB --> Packet
 ```
@@ -53,14 +56,15 @@ flowchart TD
 调用语法（在 `SKILL.md` frontmatter 与正文双处镜像，防止 Cursor 等宿主剥离 `argument-hint`）：
 
 ```text
-[mode:plan | mode:apply | audit-gen] [goal:slimming|quality_repair|combined] [target:<pct>] [scope:<paths> | prompt:<file>]
+[mode:plan | mode:apply | audit-gen | audit-seal] [goal:slimming|quality_repair|combined] [profile:<json>] [target:<pct>] [scope:<paths> | prompt:<file>]
 ```
 
 | 维度 | 取值 | 行为约束 |
 | --- | --- | --- |
 | **执行模式** | `mode:plan`（默认） | 严格只读，仅在对话中输出分层决策包，不修改任何文件 |
-| | `mode:apply` | 授权本地源码改动，走完整的“基线 → 预检 → 补丁 → 隔离对照 → 落盘 → 封存/回滚”闭环；严禁手改 `.claude/`、`.codex/`、`.agents/skills/` 等宿主镜像 |
-| | `audit-gen` | 生成覆盖全部源码（含 `evals/`）的 `coverage_ledger`、`activation_index` 与最多 25 条的模型升级复测队列 |
+| | `mode:apply` | 授权本地源码改动，走完整的“隔离 worktree → 基线 → 预检 → 补丁 → 隔离对照 → 落盘 → 封存/回滚”闭环；严禁手改 `.claude/`、`.codex/`、`.agents/skills/` 等宿主镜像 |
+| | `audit-gen` | 生成覆盖全部源码（含 `evals/`）的分波 `coverage_ledger`（含 `wave` 1–6 与强模型诊断 `signals`）、`package_summary`、`activation_index`、`ablation_candidates` 与复测队列；支持 `--carry-over` 多波次增量续写 |
+| | `audit-seal` | 重新盘点当前源树，严格校验 `source_inventory_digest` 与逐行 SHA-256，阻断未裁决行、`stale_due_to_edit`、缺少 `source_ref` 或未审 `evidence_basis` 的 `[CODE]`/`[EVAL]` 声明，以及缺少正反探针引用的 `[BLIND]` 删除候选 |
 | **优化目标** | `slimming`（默认） | 保持已验证行为并降低热上下文；封存强制 `--ratchet` |
 | | `quality_repair` | 修复已复现的正确性/路由/授权/证据/维护缺陷；允许记录必要最小增长，封存省略 `--ratchet` |
 | | `combined` | 修复缺陷的同时沿用 `--ratchet` 禁止热区膨胀；质量与成本分别报告，互不抵消 |
@@ -219,43 +223,50 @@ node skills/spec-harden/scripts/harden-ir.cjs bench \
 
 ---
 
-## 4. 模式三：`audit-gen`（模型升级后的规则消融队列）
+## 4. 模式三：`audit-gen` 与 `audit-seal`（全包分波审计与强模型消融闭环）
 
-随模型换代（“苦涩的教训”原则），把历史 `model_compensating` 脚手架纳入周期性消融审查，同时保护永久 `invariant` 规则：
+面向存量 Skill 全包优化与模型换代（“苦涩的教训”原则），把完整源包的每个文件纳入 6 波次台账，区分永久 `invariant` 与旧模型补偿脚手架 `model_compensating`：
 
 ```bash
 node skills/spec-harden/scripts/harden-ir.cjs audit-gen \
   --repo <dir> --scope <paths> \
-  --routes src/cli/contracts/workflow-entry-budget.json --json
+  --routes src/cli/contracts/workflow-entry-budget.json \
+  [--target-model <model>] [--carry-over <prior-audit.json>] --json > <worktree>/.harden/audit.json
+
+node skills/spec-harden/scripts/harden-ir.cjs audit-seal \
+  --repo <dir> --audit <worktree>/.harden/audit.json --json
 ```
 
 - **产物**：
-  - `coverage_ledger`：覆盖范围内全部文件（含 `evals/`，分类为 `entry` / `reference` / `script` / `asset` / `test_or_eval` / `notice_or_docs` / `other`）。
-  - `activation_index`：全范围入口发现层指标与同级碰撞告警。
-  - `retest_queue`（最多 25 条）：优先列出含受保护锚点（`retest_legacy_anchors_on_new_model`）或 ≥ 8 KiB（`bloated_skill_reablation`）的文件。
-- **消融铁律**：即便裸模型单次任务通过，删除任何旧规则前仍须用正例 + 对抗负例复验；退役锚点必须经反例评审与人工授权，并在 `preflight`/`verify` 传 `--allow-anchor-retirement`。
+  - `coverage_ledger`：覆盖范围内全部文件（含 `evals/`），包含 `surface`、`wave`（1–6）、`runtime_tier`、`est_tokens` 与强模型诊断 `signals`。
+  - `package_summary`：按 `surface` 与按 `wave` 汇总总包与热/冷体量、待消融规则数、卫生告警数与重复浪费字节。
+  - `carry_over_summary`（传入 `--carry-over` 时）：未改文件自动继承已审阅裁决，编辑过的文件强制标为 `stale_due_to_edit: true` 并重置为 `evidence_missing`。
+  - `activation_index`、`ablation_candidates` 与 `retest_queue`（最多 25 条）。
+- **封存铁律**：`audit-seal`（或 `verify --tier 0 --audit-ledger`）拒绝缺少或漂移的源哈希、未裁决行、缺少 `source_ref` 或未审 `evidence_basis` 的 `[CODE]`/`[EVAL]` 声明，以及缺少互不相同正反探针引用的 `[BLIND]` 删除候选；退役受保护锚点必须经反例评审与人工授权，并在 `preflight`/`verify` 传 `--allow-anchor-retirement`。
 
 ---
 
-## 5. 15 条 CLI 子命令与退出码速查
+## 5. 16 条 CLI 子命令与独立行为评测器速查
 
 | 子命令 | 职责 | 退出 `0` | 退出 `1` | 退出 `2` |
 | --- | --- | --- | --- | --- |
 | `workspace-init` | 自动创建 `.worktrees/<slug>` 隔离工作树（分支 `harden/<slug>`）与 `.harden/` 证据目录；非 Git 仓降级 `tmp_fallback` | `created` / `reused_existing_worktree` | — | 参数/路径错误或工作树已存在 |
 | `workspace-clean` | 安全销毁托管的 `.worktrees/` 或 `tmp_fallback` 工作区，默认拒绝删除含未提交改动的工作树 | `removed` / `already_removed` | `worktree_dirty`（未传 `--force`） | 非托管路径或参数错误 |
 | `scan` | 扫描范围、生成基线、`activation_index`、规则衰减台账与路线分层 | 成功 | — | 参数/路径/合同/生成目录拒绝 |
-| `preflight` | 候选副本静态预算、锚点与多宿主投射预检 | `static_ok: true` | 棘轮/目标/锚点等门禁失败 | 输入或基线非法 |
+| `preflight` | 候选副本静态预算（支持 `--ratchet-on hot\|total\|both`）、全包分面变化、锚点与全包多宿主投射预检 | `static_ok: true` | 棘轮/目标/锚点/投射等门禁失败 | 输入或基线非法 |
 | `stage-patch` | 从候选副本自动生成确定性补丁目录与删除清单 | `staged` / `no_changes` | — | 参数/生成路径/读取错误 |
 | `bench` | 隔离工作区 A/B（及可选 Arm C）探针与成本对照 | `verified_equivalent` / 授权例外 | 回归 / `baseline_invalid` / 缺陷未复现或未修复 | 身份漂移 / 标尺篡改 / 探针不可运行 |
 | `bisect` | 单文件确定性失败的标题/段落级自动二分修复 | 修复并通过验证 | 无法自动修复 | 同 `bench` 前置拒绝 |
 | `apply` | 三方哈希冲突检查后原子落盘并写恢复日志 | `applied` / `already_applied` | `concurrent_edit_conflict`（零写入） | 参数/符号链接/补丁错误 |
-| `verify --tier 0` | 独立复算收据、标尺、棘轮、锚点与外部引用并封存 | `passed: true` | 封存不通过 / 收据不一致 | 参数/基线/目标不匹配 |
+| `verify --tier 0` | 独立复算收据、标尺、棘轮、全包分面变化、锚点、外部引用及可选 `--audit-ledger` 并封存 | `passed: true` | 封存不通过 / 收据不一致 / 台账未完备 | 参数/基线/目标不匹配 |
 | `rollback` | 按恢复日志精准撤销本次落盘 | `rolled_back` | `partial_rollback_preserved_conflicts` | 日志缺失或损坏 |
-| `audit-gen` | 生成全包台账、跨代规则消融队列（`--target-model`）与复测队列 | 成功 | — | 参数或路线合同非法 |
+| `audit-gen` | 生成全包分波台账、强模型诊断信号、`package_summary`、跨代消融队列与 `--carry-over` 续写 | 成功 | — | 参数、路线合同或前序台账非法 |
+| `audit-seal` | 刷新源树并封存全包台账：强制核验源哈希、已审 `[CODE]`/`[EVAL]` 来源、完备处置与正反探针引用 | `sealed` | `incomplete`（含 `unresolved` 清单） | 参数、台账格式或刷新失败 |
 | `blind-eval` | 磁盘原版/候选匿名打乱盲审（`--swap-order` 检出位置偏置）并桥接成本指标 | `prepared` / `arm_b_preferred` / `tie_or_equivalent` | `arm_a_preferred` | 参数/文件缺失/运行器失败 |
 | `mine-traces` | 从 git `fix` 历史与 `docs/solutions/` 抽取 `advisory_draft` 最小回归用例 | `mined` / `no_traces_found` | — | 参数或仓库路径非法 |
 | `catalog-audit` | 全目录发现层总 Token 预算、`N×N` 路由混淆矩阵与跨 Skill 重复样板审计 | `ok` | `budget_exceeded`（超出 `--max-catalog-tokens`） | 参数或 `skills/` 目录缺失 |
 | `evolve` | 有界 Pareto 自动演化环：按 `preflight` + `bench` 筛选原子候选，保留支配胜者 | `evolved`（产出 `winning-patch/` 与收据） | `no_dominating_candidate` | 参数或候选目录非法 |
+| `task-eval.cjs`（独立脚本） | 双臂新鲜执行真实任务评测（`development` / `holdout` 分离，绑定 profile 与用例摘要） | 两臂全过且输入未变 | 任一用例失败或输入被修改 | 参数、用例或 profile 非法 |
 
 ---
 

@@ -31,10 +31,11 @@ Edit inside the created worktree (`.worktrees/<slug>`), keeping routes, baseline
 ```bash
 node skills/spec-harden/scripts/harden-ir.cjs preflight \
   --repo <worktree> --baseline <worktree>/.harden/baseline.json \
-  --check-projections --json
+  --ratchet-on hot|total|both --check-projections --json
 ```
 
-- `--check-projections` runs a read-only multi-host projection dry-run across supported adapters (`transformSkillContent`), flagging unresolved `<this-skill-dir>` tokens or frontmatter hints dropped by host adapters (e.g., Cursor stripping `argument-hint`) unless mirrored in the body.
+- `--check-projections` runs a read-only multi-host projection dry-run across supported adapters (`transformSkillContent` across all non-eval Skill Markdown files including `SKILL.md` and `references/`, plus `transformAgentContent` for `references/agents/*.md`), flagging unresolved `<this-skill-dir>` paths or frontmatter hints dropped by host adapters (e.g., Cursor stripping `argument-hint`) unless mirrored in the body.
+- Both `preflight` and `verify` emit `total_package_bytes`, `total_package_byte_delta`, `total_package_compression_ratio_pct`, and `per_surface_deltas` (computed over `files + code_files`; `evals/` ruler byte totals are reported in `audit-gen.package_summary`) alongside hot-context metrics so prompt slimming and script/test sinking are reported separately. Pass `--ratchet-on both` to guard both hot context and total Markdown prose bytes during preflight and sealing (non-Markdown `scripts/`/`assets/` growth from L0–L2 sinking is surfaced in `total_package_byte_delta` and `per_surface_deltas` rather than blocked by the prose ratchet).
 - For an explicit reduction target, pass `--target 30` (30% reduction) and `--enforce-target` when mandatory. `--enforce-target` requires an explicit `--target`. For a net-reduction goal, verify the relevant `hot_followed_*_delta` is strictly negative (zero delta passes the ratchet without saving context).
 - Under `slimming` or `combined`, both newly entry-linked `on_demand` files and positive byte growth in already-entry-linked `on_demand` files trigger `ratchet_hot_bloat`.
 - To retire a protected anchor intentionally (e.g., Bitter Lesson ablation after counterexample review and user approval), pass `--allow-anchor-retirement` to `preflight` and `verify`. Approved retirements are recorded in `retired_anchors` and surfaced in `degraded` (`anchor_retirement_approved`).
@@ -105,12 +106,13 @@ node skills/spec-harden/scripts/harden-ir.cjs apply \
 ```
 
 - `apply` compares baseline, current working tree, and staged hashes (including absent paths). Already-applied identical changes are skipped; any concurrent external edit stops writes before mutation and reports conflicting paths.
-- Seal the delivered tree with matching baseline and receipt (add `--ratchet` for `slimming` or `combined`; omit `--ratchet` for documented `quality_repair`), then run project checks:
+- Seal the delivered tree with matching baseline and receipt (add `--ratchet` for `slimming` or `combined`, `--ratchet-on both` for full-package compression, and optional `--audit-ledger <audit-gen.json>` to enforce full-package ledger completeness in the same seal step; omit `--ratchet` for documented `quality_repair`), then run project checks:
 
 ```bash
 node skills/spec-harden/scripts/harden-ir.cjs verify --tier 0 \
   --repo <dir> --baseline <worktree>/.harden/baseline.json \
   --bench-receipt <worktree>/.harden/receipt.json \
+  [--audit-ledger <worktree>/.harden/audit.json] \
   --goal <goal> --ratchet --json
 ```
 
@@ -153,7 +155,7 @@ node skills/spec-harden/scripts/harden-ir.cjs workspace-clean \
   node skills/spec-harden/scripts/harden-ir.cjs catalog-audit \
     --repo <dir> --max-catalog-tokens 3500 --json
   ```
-- **Rule Decay Ablation (`audit-gen --target-model <model>`):** Parses optional `<!-- harden-rule: class=compensating|invariant added_for=<model> -->` annotations and emits an `ablation_candidates` review queue with `model_changed` and `evidence_status: ablation_not_run`.
+- **Rule Decay & Incremental Full-Package Ledger (`audit-gen --target-model <model> --carry-over <prior.json>`):** Parses optional `<!-- harden-rule: class=compensating|invariant added_for=<model> -->` annotations, tags every package file with `wave` (1–6) and `signals`, emits `package_summary` and `ablation_candidates` (`evidence_status: ablation_not_run`), and via `--carry-over` preserves verified rows for unchanged hashes while invalidating edited rows (`stale_due_to_edit: true`) until re-verified.
 - **Bounded Pareto Evolution (`evolve`):** Evaluates up to `--max-rounds` atomic candidate patch subdirectories via `preflight` + `bench` (supporting `--defect-cmd`, `--aa-receipt`, `--strict-pareto`), promoting only Pareto-dominating incumbents and writing `winning-patch/` + `winning-receipt.json` into `--out-dir`:
   ```bash
   node skills/spec-harden/scripts/harden-ir.cjs evolve \

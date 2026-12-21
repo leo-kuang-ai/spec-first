@@ -18,27 +18,27 @@ Anchor each optimization to a real task, consumer, and authorized source. Preser
 
 ## Modes and Entry Commands
 
-Inline `skills/spec-harden/scripts/harden-ir.cjs` on every shell command rather than assuming shell variables survive across tool calls.
+Inline `skills/spec-harden/scripts/harden-ir.cjs` on every command; shell variables do not persist across calls.
 
-- **`mode:plan` (default, read-only):** Run `node skills/spec-harden/scripts/harden-ir.cjs scan --repo <dir> --scope <paths> --goal <goal> [--profile <model-profile.json>]` (omit `--json`; add `--routes` or `--prompt` when needed). Use `catalog-audit` or `mine-traces` for global checks and regression cases. Read [Quality diagnosis](references/quality-diagnosis.md). Deliver a Tiered Decision Packet without editing files.
-- **`mode:apply` (authorized local edits):** Read [Quality diagnosis](references/quality-diagnosis.md) and [Verification and sealing](references/verification-and-sealing.md) before running probes or modifying files; stay read-only if required references or authority are missing. Pause only affected actions for missing critical inputs, spend, subagent dispatch, external writes, commits, releases, or rule exceptions.
-  1. Run `workspace-init --repo <dir> --scope <paths>` to create an isolated git worktree under `.worktrees/<slug>` (branch `harden/<slug>`) and `.harden/` artifacts dir (auto-falls back to `tmp_fallback` on non-git repos). Save `scan --json` to `<worktree>/.harden/baseline.json`.
-  2. Edit inside the worktree, run `preflight --check-projections`, and build a deterministic patch into `<worktree>/.harden/patch` with `stage-patch`.
-  3. Run `bench` with protection (`--cmd`) and red-to-green probes (`--defect-cmd`), bind one `--profile` to every model run, and emit runtime-context metrics for retrieval, tool results, compaction, checkpoints, and recovery. Add `--aa-receipt`, `blind-eval`, or `evolve` as needed.
-  4. Seal the worktree copy first (`verify --tier 0`), then keep it for review or apply with `apply --journal`, seal with the goal ratchet, and run project tests. On failure use `rollback --journal`; clean finished worktrees with `workspace-clean`.
-- **`audit-gen`:** Run `node skills/spec-harden/scripts/harden-ir.cjs audit-gen --repo <dir> --scope <paths> [--routes <contract.json>] [--target-model <model>]` for the ledger, activation index, ablation, and retest queue. Bare-model passes still need positive and adversarial probes before deletion.
+- **`mode:plan` (default, read-only):** Run `node skills/spec-harden/scripts/harden-ir.cjs scan --repo <dir> --scope <paths> --goal <goal> [--routes <json> | --prompt <file>] [--profile <json>]` (omit `--json` for counts) and `audit-gen` for stored Skills; use `catalog-audit`/`mine-traces` as needed. Read [Quality diagnosis](references/quality-diagnosis.md); deliver a Tiered Decision Packet without editing (`preflight` is `not_run` unless run read-only).
+- **`mode:apply` (authorized local edits):** Read [Quality diagnosis](references/quality-diagnosis.md) and [Verification and sealing](references/verification-and-sealing.md) before probing or editing; stay read-only if references or authority are missing. Pause only affected actions for missing inputs, spend, subagent dispatch, external writes, commits, releases, or rule exceptions.
+  1. Run `workspace-init --repo <dir> --scope <paths>` to create `.worktrees/<slug>` (`harden/<slug>`) and `.harden/` (`tmp_fallback` on non-git repos). Save `scan --json` to `<worktree>/.harden/baseline.json`.
+  2. Edit in the worktree, run `preflight --check-projections [--ratchet-on hot|total|both]`, and stage `<worktree>/.harden/patch` via `stage-patch`.
+  3. Run `bench` with `--cmd` (protection) and `--defect-cmd` (red-to-green), bind one `--profile` to every model run, and emit runtime-context metrics (retrieval, tool results, compaction, checkpoints, recovery). Add `--aa-receipt`, `blind-eval`, or `evolve` as needed.
+  4. Seal the worktree (`verify --tier 0 [--audit-ledger <audit.json>]`), then review or apply with `apply --journal`, seal with the goal ratchet, and run project tests. On failure run `rollback --journal`; clean finished worktrees with `workspace-clean`.
+- **`audit-gen`:** Run `node skills/spec-harden/scripts/harden-ir.cjs audit-gen --repo <dir> --scope <paths> [--goal <goal>] [--routes <json>] [--target-model <model>] [--carry-over <prior.json>]` for wave/signal ledger, `package_summary`, `optimization_backlog`, activation index, ablation, and retest queue. Bare-model passes still need positive and adversarial probes before deletion.
 
-For stored Skills, `audit-gen` is inventory only. Resolve every row before applying a candidate.
+For stored Skills, `audit-gen` is inventory only; `--carry-over` keeps unchanged rows and invalidates edited ones.
 
-Then run `node skills/spec-harden/scripts/harden-ir.cjs audit-seal --repo <dir> --audit <audit-gen.json> --json` to refresh hashes and reject unresolved or unprobed blind deletions.
+Then run `node skills/spec-harden/scripts/harden-ir.cjs audit-seal --repo <dir> --audit <audit-gen.json> --json` (or `verify --audit-ledger`) to enforce hashes, sourced `[CODE]`/`[EVAL]` claims, and probed blind deletions.
 
 ## Optimization Goals
 
 Declare one `optimization_goal` at `scan` and carry it unchanged through `preflight`, `bench`/`bisect`, and `verify`:
 
-- **`slimming`:** Preserve verified behavior while reducing hot context. Enforces the hot-context ratchet (`--ratchet`).
-- **`quality_repair`:** Fix a reproduced correctness, routing, authorization, evidence, or maintainability defect. Minimal documented growth is allowed; omit `--ratchet` when sealing and explain the growth.
-- **`combined`:** Fix a defect without bloating hot context. Enforces the hot-context ratchet and reports quality and cost separately — neither compensates for the other.
+- **`slimming`:** Preserve verified behavior while cutting hot context; enforces `--ratchet`.
+- **`quality_repair`:** Fix a reproduced correctness, routing, authorization, evidence, or maintainability defect. Minimal documented growth is allowed; omit `--ratchet` and explain growth.
+- **`combined`:** Fix a defect without bloating hot context. Enforces `--ratchet`; quality and cost stay separate and non-compensatory.
 
 Report percentage gaps only against an explicit user `target:<pct>`; the CLI default `70%` is informational.
 

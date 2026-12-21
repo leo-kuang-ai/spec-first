@@ -54,14 +54,46 @@ function parseFrontmatterFields(content) {
   };
 }
 
+const CJK_STOPWORDS = new Set(['用于', '使用', '用户', '需要', '文件', '进行', '通过', '以及', '或者', '如果', '可以', '提供', '支持']);
+const EXCLUSION_NON_TARGETS = new Set(['this', 'the', 'it', 'that', 'these', 'those', 'a', 'an', 'your', 'our']);
+
+function hasExclusionCue(desc, selfName = '') {
+  const text = String(desc || '');
+  const selfLower = String(selfName || '').trim().toLowerCase();
+  if (/\b(?:do not|don't|never|exclude|avoid|instead|route\b.*\bto|stays with|not for|prefer\s+[a-z0-9_-]+\s+for)\b/i.test(text)) {
+    return true;
+  }
+  if (/(?:不用于|不负责|不要用于|勿用于|请改用|改用|转由|交给|路由到)/.test(text)) {
+    return true;
+  }
+  // 匹配 “Use <other-skill> for ...” 或 “For ..., use <other-skill>”，但排除自指（selfName）和冠词/代词（this/the/it）
+  for (const m of text.matchAll(/\buse\s+([a-z][a-z0-9]*(?:-[a-z0-9]+)+)\s+for\b/gi)) {
+    const target = m[1].toLowerCase();
+    if (!EXCLUSION_NON_TARGETS.has(target) && (!selfLower || target !== selfLower)) return true;
+  }
+  for (const m of text.matchAll(/\bfor\s+[^.;,]{2,60},\s*use\s+([a-z][a-z0-9_-]+)\b/gi)) {
+    const target = m[1].toLowerCase();
+    if (!EXCLUSION_NON_TARGETS.has(target) && (!selfLower || target !== selfLower)) return true;
+  }
+  return false;
+}
+
 function indexTokens(text) {
-  return [...new Set(
-    String(text || '')
-      .toLowerCase()
-      .replace(/[^a-z0-9_-]+/g, ' ')
-      .split(/\s+/)
-      .filter((w) => w.length >= 4 && !INDEX_STOPWORDS.has(w)),
-  )];
+  const raw = String(text || '');
+  const latin = raw
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 4 && !INDEX_STOPWORDS.has(w));
+  // 对长度 >= 2 的中文词段统一切分 2-gram，避免 <=4 字与 >4 字词段完全零重叠
+  const cjk = [];
+  for (const run of raw.match(/[\u4e00-\u9fff]{2,}/g) || []) {
+    for (let i = 0; i <= run.length - 2; i += 1) {
+      const gram = run.slice(i, i + 2);
+      if (!CJK_STOPWORDS.has(gram)) cjk.push(gram);
+    }
+  }
+  return [...new Set([...latin, ...cjk])];
 }
 
 function scanActivationIndex(repoRoot, scannedFiles, estimateTokens) {
@@ -100,7 +132,8 @@ function scanActivationIndex(repoRoot, scannedFiles, estimateTokens) {
     const desc = fm.description || '';
     const descBytes = Buffer.byteLength(desc, 'utf8');
     const descEstTokens = estimateTokens(desc);
-    const hasExclusionCue = /\b(?:do not|don't|never|exclude|instead|route\b.*\bto|stays with|not for)\b/i.test(desc);
+    const entryName = fm.name || path.basename(path.dirname(entry.path));
+    const hasExclusion = hasExclusionCue(desc, entryName);
     const myTokens = indexTokens(desc);
     const overlaps = [];
     for (const sib of siblings) {
@@ -125,7 +158,7 @@ function scanActivationIndex(repoRoot, scannedFiles, estimateTokens) {
       description_bytes: descBytes,
       description_est_tokens: descEstTokens,
       has_argument_hint: Boolean(fm.argumentHint),
-      has_exclusion_cue: hasExclusionCue,
+      has_exclusion_cue: hasExclusion,
       sibling_overlaps: overlaps.slice(0, 5),
     });
   }
@@ -177,30 +210,57 @@ function assertSafeOutDir(outDir, protectedRoots) {
   return '';
 }
 
+function stripFencedCodeBlocks(text) {
+  const lines = String(text || '').split(/\r?\n/);
+  const kept = [];
+  let inFence = false;
+  let fenceChar = '';
+  let fenceLen = 0;
+  for (const line of lines) {
+    const m = line.match(/^\s*(`{3,}|~{3,})/);
+    if (m) {
+      const ch = m[1][0];
+      const len = m[1].length;
+      if (!inFence) { inFence = true; fenceChar = ch; fenceLen = len; }
+      else if (ch === fenceChar && len >= fenceLen) { inFence = false; }
+      continue;
+    }
+    if (!inFence) kept.push(line);
+  }
+  return kept.join('\n');
+}
+
 function checkMultiHostProjections(repoRoot, scannedFiles) {
   // Always load adapters from the trusted installed spec-first package (never require() target repo code).
   const adapterEntry = path.resolve(__dirname, '../../../src/cli/adapters/index.js');
   if (!fs.existsSync(adapterEntry)) {
-    return { status: 'unavailable', reason: 'no_trusted_adapters', platforms_checked: [], issues: [] };
+    return { status: 'unavailable', reason: 'no_trusted_adapters', platforms_checked: [], files_checked: 0, issues: [] };
   }
   let adapters;
   try {
     adapters = require(adapterEntry);
   } catch (err) {
-    return { status: 'unavailable', reason: `adapter_load_error: ${err.message}`, platforms_checked: [], issues: [] };
+    return { status: 'unavailable', reason: `adapter_load_error: ${err.message}`, platforms_checked: [], files_checked: 0, issues: [] };
   }
   if (typeof adapters.getSupportedPlatforms !== 'function' || typeof adapters.getAdapter !== 'function') {
-    return { status: 'unavailable', reason: 'invalid_adapter_registry', platforms_checked: [], issues: [] };
+    return { status: 'unavailable', reason: 'invalid_adapter_registry', platforms_checked: [], files_checked: 0, issues: [] };
   }
   const platforms = adapters.getSupportedPlatforms();
-  const skillEntries = (scannedFiles || []).filter((f) => /^skills\/[^/]+\/SKILL\.md$/i.test(f.path));
+  // 全包检查：覆盖 skills/<name>/SKILL.md 以及同包内非 evals/ 的全部 references/agents Markdown 文件
+  const skillMarkdownFiles = (scannedFiles || []).filter(
+    (f) => /^skills\/[^/]+\/.+\.md$/i.test(f.path) && !/^skills\/[^/]+\/(?:evals|tests)\//i.test(f.path),
+  );
   const issues = [];
-  for (const entry of skillEntries) {
-    const skillName = entry.path.split('/')[1];
+  for (const entry of skillMarkdownFiles) {
+    const parts = entry.path.split('/');
+    const skillName = parts[1];
+    const relativePath = parts.slice(2).join('/');
+    const isEntry = relativePath.toLowerCase() === 'skill.md';
+    const isAgent = /^references\/agents\/[^/]+\.md$/i.test(relativePath);
     let raw = '';
     try { raw = fs.readFileSync(path.join(repoRoot, entry.path), 'utf8'); } catch { continue; }
-    const origFm = parseFrontmatterFields(raw);
-    const hintTokens = origFm.argumentHint
+    const origFm = isEntry ? parseFrontmatterFields(raw) : null;
+    const hintTokens = origFm && origFm.argumentHint
       ? [...new Set((origFm.argumentHint.match(/\b[a-z][a-z0-9_-]*:/gi) || []).map((t) => t.toLowerCase()))]
       : [];
     for (const platform of platforms) {
@@ -208,30 +268,47 @@ function checkMultiHostProjections(repoRoot, scannedFiles) {
       if (!adapter || typeof adapter.transformSkillContent !== 'function') continue;
       let projected;
       try {
-        projected = adapter.transformSkillContent(raw, { skillName, relativePath: 'SKILL.md' });
+        projected = adapter.transformSkillContent(raw, { skillName, relativePath });
       } catch (err) {
         issues.push({ path: entry.path, platform, code: 'projection_transform_error', detail: err.message });
         continue;
       }
-      if (projected.includes('<this-skill-dir>')) {
-        issues.push({ path: entry.path, platform, code: 'projection_unresolved_skill_dir', detail: 'projected SKILL.md still contains unrewritten <this-skill-dir>' });
-      }
-      const projFm = parseFrontmatterFields(projected);
-      if (origFm.argumentHint && !projFm.argumentHint && hintTokens.length > 0) {
-        const bodyOnly = projected.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '').toLowerCase();
-        const missing = hintTokens.filter((tok) => !bodyOnly.includes(tok));
-        if (missing.length > 0) {
-          issues.push({
-            path: entry.path,
-            platform,
-            code: 'projection_argument_hint_stripped',
-            detail: `adapter strips argument-hint and body omits [${missing.join(', ')}]`,
-          });
+      if (isEntry) {
+        if (projected.includes('<this-skill-dir>')) {
+          issues.push({ path: entry.path, platform, code: 'projection_unresolved_skill_dir', detail: 'projected SKILL.md still contains unrewritten <this-skill-dir>' });
+        }
+        const projFm = parseFrontmatterFields(projected);
+        if (origFm.argumentHint && !projFm.argumentHint && hintTokens.length > 0) {
+          const bodyOnly = projected.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '').toLowerCase();
+          const missing = hintTokens.filter((tok) => !bodyOnly.includes(tok));
+          if (missing.length > 0) {
+            issues.push({
+              path: entry.path,
+              platform,
+              code: 'projection_argument_hint_stripped',
+              detail: `adapter strips argument-hint and body omits [${missing.join(', ')}]`,
+            });
+          }
+        }
+      } else {
+        // 非入口文档：直接检查完整投射正文（含代码块命令），单独提及 `<this-skill-dir>` 概念不带 `/` 不会误报
+        if (/<this-skill-dir>\/[^\s`'"]+/.test(projected)) {
+          issues.push({ path: entry.path, platform, code: 'projection_unresolved_skill_dir', detail: `projected ${relativePath} still contains unrewritten <this-skill-dir>/ path` });
+        }
+        if (isAgent && typeof adapter.transformAgentContent === 'function') {
+          try {
+            const agentProjected = adapter.transformAgentContent(raw);
+            if (/<this-skill-dir>\/[^\s`'"]+/.test(agentProjected)) {
+              issues.push({ path: entry.path, platform, code: 'projection_unresolved_skill_dir', detail: `projected agent ${relativePath} still contains unrewritten <this-skill-dir>/ path` });
+            }
+          } catch (err) {
+            issues.push({ path: entry.path, platform, code: 'projection_transform_error', detail: `transformAgentContent failed: ${err.message}` });
+          }
         }
       }
     }
   }
-  return { status: 'checked', platforms_checked: platforms, issues };
+  return { status: 'checked', platforms_checked: platforms, files_checked: skillMarkdownFiles.length, issues };
 }
 
 function readBufferSafeLocal(filePath) {
@@ -946,6 +1023,8 @@ function runWorkspaceClean({
 
 module.exports = {
   assertSafeOutDir,
+  hasExclusionCue,
+  indexTokens,
   parseFrontmatterFields,
   scanActivationIndex,
   checkMultiHostProjections,

@@ -16,22 +16,27 @@ The package is complete only when every source file in `coverage_ledger` has:
 
 ## Package loop
 
-1. **Inventory.** Run `scan` and `audit-gen` over the complete Skill directory. Include `SKILL.md`, all references and agents, scripts, assets, contracts, evals, tests, notices, and documentation. Do not use `--prompt` for a package audit.
+1. **Inventory.** Run `scan` and `audit-gen` over the complete Skill directory with `--goal <goal>` and, when a routes contract exists (e.g., `src/cli/contracts/workflow-entry-budget.json` in `spec-first`), pass `--routes <contract.json>` so `link_graph` fallback does not inflate hot context. Include `SKILL.md`, all references and agents, scripts, assets, contracts, evals, tests, notices, and documentation. Do not use `--prompt` for a package audit. Inspect `package_summary` (bytes and estimated tokens by `surface` and `wave`), wave-ordered `optimization_backlog`, and per-row `signals` (`anchored_headings_count`, `compensating_rules_count`, `prompt_hygiene_count`, `large_fenced_blocks_count`, `fenced_bytes`, `code_shadow`, `duplicate_overlap`, `sibling_boilerplate`, `is_orphan`, `brittle_tests_count`, `discovery_missing_exclusion`, `discovery_sibling_overlaps`).
 2. **Map consumers.** For each file, record its loading trigger, downstream consumer, source owner, runtime tier, direct links, sibling overlap, and generated-runtime boundary.
-3. **Classify evidence.** Separate deterministic enforcement (`[CODE]`), independent task probes (`[EVAL]`), and prose-only or untested behavior (`[BLIND]`). Do not delete a critical `[BLIND]` rule before creating a discriminating positive and adversarial probe.
+3. **Classify evidence.** Separate deterministic enforcement (`[CODE]`), independent task probes (`[EVAL]`), and prose-only or untested behavior (`[BLIND]`). Every sealed row (including `[BLIND]`) must replace the stock `static_inventory_only` basis with a reviewed `evidence_basis`; `[CODE]`/`[EVAL]` rows must also cite a verifiable `source_ref`, and `[BLIND]` rows must provide a reviewed `reason` (stock `audit-gen` placeholder text fails sealing). Do not delete a critical `[BLIND]` rule before creating distinct positive and adversarial probes.
 4. **Choose disposition.** Remove decision-neutral repetition, merge rules at one owner, move low-frequency content behind one-hop triggers, sink deterministic constraints into scripts or schemas, and keep domain invariants. Treat model-compensating scaffolding as an ablation candidate rather than an automatic deletion.
-5. **Optimize in waves.** Process the entry and discovery layer, hot references, conditional references and agents, deterministic scripts/contracts, evals/tests, and notices/docs. A wave may be partial, but the package closeout waits for every ledger row.
-6. **Verify consumers.** Re-run source contracts, tests, route budgets, multi-host projection checks, and the relevant task probes after all waves. Recheck direct links, on-demand reachability, script ownership, eval integrity, and source/runtime separation.
-7. **Seal the package.** Report hot-context delta, total-package delta, per-surface dispositions, unresolved evidence, model-compensating rules reviewed, and real-task/live-model evidence separately. A static byte reduction cannot close a behavior or field-outcome gap.
+5. **Optimize in waves (`wave` 1–6).** Process Wave 1 (`entry_and_discovery`), Wave 2 (`hot_references`), Wave 3 (`conditional_refs_and_agents`), Wave 4 (`scripts_and_contracts`), Wave 5 (`evals_and_tests`), and Wave 6 (`notices_and_docs`). After each wave edit, run `audit-gen --carry-over <prior-audit.json>` so unchanged files retain verified decisions while edited files are automatically invalidated (`stale_due_to_edit: true`, `disposition: evidence_missing`) until re-verified.
+6. **Verify consumers.** Re-run source contracts, tests, route budgets, full-package multi-host projection checks (`preflight --check-projections [--ratchet-on both]`), and the relevant task probes after all waves. Recheck direct links, on-demand reachability, script ownership, eval integrity, and source/runtime separation.
+7. **Seal the package.** Report hot-context delta (`hot_followed_byte_delta`), total-package delta (`total_package_byte_delta`), `per_surface_deltas`, per-surface dispositions, unresolved evidence, model-compensating rules reviewed, and real-task/live-model evidence separately. A static byte reduction cannot close a behavior or field-outcome gap.
 
-Use the deterministic closeout check after editing the ledger.
+Use the deterministic closeout check after editing the ledger, or bind it directly into final sealing via `verify --tier 0 --audit-ledger <audit-gen.json>`:
 
 ```bash
 node skills/spec-harden/scripts/harden-ir.cjs audit-seal \
   --repo <repo> --audit <audit-gen.json> --json
+
+node skills/spec-harden/scripts/harden-ir.cjs verify --tier 0 \
+  --repo <repo> --baseline <worktree>/.harden/baseline.json \
+  --bench-receipt <worktree>/.harden/receipt.json \
+  --audit-ledger <audit-gen.json> --goal <goal> --ratchet --json
 ```
 
-The command refreshes the package inventory and compares every ledger path and source hash with the current tree. It exits incomplete when a row lacks an evidence tier, remains `evidence_missing`, or omits owner, source reference, or next action for a non-`retain`/`protect` disposition. `[BLIND]` deletion candidates also need separate positive and adversarial probe references.
+`audit-seal` refreshes the package inventory (resolving relative `routes_source.path` against `--repo` and checking `routes_source.sha256`) and strictly verifies `source_inventory_digest` and every row's 64-hex `sha256` against the current tree. It exits incomplete when a row lacks a valid hash, remains `evidence_missing` or `stale_due_to_edit`, leaves `evidence_basis` as `static_inventory_only`/`stale_after_source_edit` or a `[BLIND]` `reason` as stock placeholder text, claims `[CODE]`/`[EVAL]` without a verifiable `source_ref`, or omits `owner`, `source_ref`, or `next_action` for a non-`retain`/`protect` disposition. `[BLIND]` deletion candidates also require distinct `positive_probe_ref` and `adversarial_probe_ref` values.
 
 ## Strong-model adaptation
 
