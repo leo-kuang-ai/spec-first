@@ -68,7 +68,7 @@ describe('spec-plan default-plan route slimming and on-demand reference split', 
     expect(skill).toContain('## Workflow contract and safety');
     expect(skill).not.toContain('## Project Intelligence Evidence Boundary');
     expect(skill).not.toContain('## Workflow Contract Summary');
-    expect(Buffer.byteLength(skill, 'utf8')).toBeLessThanOrEqual(14542);
+    expect(Buffer.byteLength(skill, 'utf8')).toBeLessThanOrEqual(routeContract.skills['spec-plan'].skill_md_max_bytes);
   });
 
   test('defers the post-write handoff owner until the plan exists', () => {

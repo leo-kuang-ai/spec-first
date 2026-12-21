@@ -4,7 +4,7 @@ At every authorized native dispatch boundary, correct a pre-launch argument reje
 
 **Trigger:** Before Phase 1 research, including inline research or authorized worker dispatch.
 
-This reference owns only the phases below. The entrypoint's planning-only, Product Contract, evidence, authorization, and completion boundaries remain in force. Resolve `references/...` paths from the `spec-plan` skill root. If a required source is unavailable, keep its dependent action and claim open.
+Apply the global contract in `SKILL.md`. This owner covers only the phases below. Resolve `references/...` paths from the `spec-plan` skill root. A missing required source blocks its dependent action and claim.
 
 ### Phase 1: Gather Context
 

@@ -1,5 +1,7 @@
 # Changelog
 
+- v1.16.3 2026-12-21 codex: refactor(spec-plan): 压缩 5 个高频 reference 的重复 owner 前言，统一指向 SKILL.md 全局契约并保留阶段范围、路径解析和缺失源阻断规则。default-plan 热区从 152,983 B / 1,501 行降至 152,708 B / 1,501 行，九宿主 projection 预检和聚焦合同测试通过。真实模型行为与成本仍未测量。详见 docs/validation/2026-12-20-spec-plan-harden.md。 (user-visible)
+
 - v1.16.3 2026-12-21 codex: refactor(spec-plan): 压缩入口提示词正文，将重复的入口契约、输出层级、只读边界与完成出口合并为单一 owner。SKILL.md 从 18,399 B / 125 行降至 14,542 B / 108 行，默认规划热区从 156,869 B / 1,518 行降至 152,983 B / 1,501 行。补充路线预算与压缩回归，真实厂商模型行为和成本仍未测量。详见 docs/validation/2026-12-20-spec-plan-harden.md。 (user-visible)
 
 - v1.16.3 2026-12-20 codex: refactor(spec-plan): 修复初始计划写入前预加载 `plan-handoff.md` 的路线合同冲突，将退出流程移至 on-demand，并同步阶段指令与输入提示，减少默认规划热区 22,462 B。通过路线回归、九宿主投影预检、workflow-entry-budget 和 tier-0 ratchet 封存。真实模型行为与成本尚未测量。详见 docs/validation/2026-12-20-spec-plan-harden.md。 (user-visible)

@@ -2,7 +2,7 @@
 
 **Trigger:** Before Phase 5 review/write, or directly on arrival at Phase 5.3 from an eligible resume/deepen route.
 
-Apply the entrypoint boundaries. Resolve references from the skill root and block claims or actions missing required sources.
+Apply the global contract in `SKILL.md`. Resolve references from the skill root. Missing sources block dependent claims and actions.
 
 ### Phase 5: Final Review, Write File, and Handoff
 

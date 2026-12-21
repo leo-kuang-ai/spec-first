@@ -62,3 +62,15 @@
 本阶段通过 spec-plan-route-slim.test.js 6/6、workflow-entry-budget lint、skill-entrypoint lint、typecheck 225 files、workflow-entry-budget 与 plugin-modules 聚焦测试，以及 spec-harden preflight 的九宿主 projection check。git diff --check 通过。预检中的 10 个 dangling directives 与上一轮相同，属于既有告警。
 
 本阶段没有运行真实 Claude、OpenAI 或其他厂商模型，没有 A/A 校准、输入/输出/推理 token、turns 或美元成本收据。当前证据证明的是正文与静态热区下降以及确定性合同保持，不能声明模型质量或现场成本收益。 本阶段建议 adopt，范围限于入口正文压缩与既有合同保持。
+
+## 第三阶段：高频 reference owner 前言压缩
+
+本阶段处理了 5 个高频 reference 的重复前言：intake.md、research.md、structure.md、resume.md 和 final-review.md。它们统一引用 SKILL.md 的全局契约，保留阶段触发条件、owner 范围、reference 路径解析和缺失源阻断规则。没有改写阶段业务规则、Product Contract 规则或 handoff 细则。
+
+| 指标 | 第二阶段交付 | 当前交付 | 变化 |
+| --- | ---: | ---: | ---: |
+| default-plan hot route | 152,983 B / 1,501 行 | 152,708 B / 1,501 行 | -275 B |
+| active hot bytes | 168,634 B | 168,359 B | -275 B |
+| 修改 reference 数量 | 0 | 5 | owner 前言归并 |
+
+本阶段聚焦测试仍为 3 个测试套件、15 个相关测试通过，workflow-entry-budget lint 通过，spec-harden preflight 静态检查和九宿主 projection check 通过。预检中的 10 个 dangling directives 仍是既有告警。
