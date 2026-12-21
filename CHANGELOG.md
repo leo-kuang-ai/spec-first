@@ -1,5 +1,7 @@
 # Changelog
 
+- v1.16.3 2026-12-21 codex: feat(spec-harden): 将存量 Skill 优化升级为全包审计。`audit-gen` 现在为范围内每个源文件生成 surface、哈希、evidence tier 与 disposition 台账，新增 `audit-seal` 重新盘点当前树并阻断未裁决的 `evidence_missing`、来源漂移和无正反探针的盲删候选；补齐全包优化参考、路线预算与回归测试。入口热区和总包体量分开报告，入口压缩至 7,214 B，静态盘点不替代真实模型、成本或现场结果证据。 (user-visible)
+
 - v1.16.3 2026-12-21 codex: refactor(spec-plan): 压缩 5 个高频 reference 的重复 owner 前言，统一指向 SKILL.md 全局契约并保留阶段范围、路径解析和缺失源阻断规则。default-plan 热区从 152,983 B / 1,501 行降至 152,708 B / 1,501 行，九宿主 projection 预检和聚焦合同测试通过。真实模型行为与成本仍未测量。详见 docs/validation/2026-12-20-spec-plan-harden.md。 (user-visible)
 
 - v1.16.3 2026-12-21 codex: refactor(spec-plan): 压缩入口提示词正文，将重复的入口契约、输出层级、只读边界与完成出口合并为单一 owner。SKILL.md 从 18,399 B / 125 行降至 14,542 B / 108 行，默认规划热区从 156,869 B / 1,518 行降至 152,983 B / 1,501 行。补充路线预算与压缩回归，真实厂商模型行为和成本仍未测量。详见 docs/validation/2026-12-20-spec-plan-harden.md。 (user-visible)

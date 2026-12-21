@@ -1,19 +1,20 @@
 ---
 name: spec-harden
 description: "Audit, repair, or slim an existing Skill or agent prompt against real tasks using isolated probes, red-to-green defect checks, and deterministic sealing. Use for a read-only optimization plan, verified edits to existing prompt source, or model-upgrade rule ablation. Route new Skill authoring to spec-write-skill and product bug fixes to spec-debug."
-argument-hint: "[mode:plan | mode:apply | audit-gen] [goal:slimming|quality_repair|combined] [target:<pct>] [scope:<paths> | prompt:<file>]"
+argument-hint: "[mode:plan | mode:apply | audit-gen | audit-seal] [goal:slimming|quality_repair|combined] [target:<pct>] [scope:<paths> | prompt:<file>]"
 ---
 
 <!-- Adapted from backnotprop/pstack@f9979ee under MIT License. See co-located THIRD_PARTY_NOTICES.md. -->
 
 # Harden an Existing Skill or Agent Prompt
 
-Anchor every optimization to at least one real task, its downstream consumer, and authorized source files. Prioritize correct completion first, then lower discovery and runtime cost, fewer retries, and fewer maintenance sites. Never hand-edit generated host runtime mirrors (`.claude/`, `.codex/`, `.agents/skills/`, etc.).
+Anchor each optimization to a real task, consumer, and authorized source. Preserve correctness before reducing discovery/runtime cost, retries, or maintenance. Never edit generated host mirrors.
 
-**Invocation syntax** (mirrored here for hosts that omit frontmatter hints):
-`[mode:plan | mode:apply | audit-gen] [goal:slimming|quality_repair|combined] [profile:<json>] [target:<pct>] [scope:<paths> | prompt:<file>]`
+**Stored Skills are full-package.** Ledger every file, including references, agents, scripts, assets, contracts, evals, tests, notices, and docs. `retain`/`protect` are valid; closeout cannot leave `evidence_missing`. See [Full-package optimization](references/full-package-optimization.md).
 
-**Enforcement boundary (`loud convention`):** `skills/spec-harden/scripts/harden-ir.cjs` enforces deterministic local checks, three-way write safety, and internal receipt consistency, but it is not a host-level blocking hook and unsigned JSON receipts do not prove cryptographic provenance. External side effects, runtime projections, and cross-session authority remain human-reviewed conventions.
+**Invocation:** `[mode:plan | mode:apply | audit-gen | audit-seal] [goal:slimming|quality_repair|combined] [profile:<json>] [target:<pct>] [scope:<paths> | prompt:<file>]`
+
+**Boundary (`loud convention`):** `harden-ir.cjs` enforces local checks, three-way write safety, and receipt consistency. It is not a host blocking hook. External effects and projections remain reviewed.
 
 ## Modes and Entry Commands
 
@@ -25,7 +26,11 @@ Inline `skills/spec-harden/scripts/harden-ir.cjs` on every shell command rather 
   2. Edit inside the worktree, run `preflight --check-projections`, and build a deterministic patch into `<worktree>/.harden/patch` with `stage-patch`.
   3. Run `bench` with protection (`--cmd`) and red-to-green probes (`--defect-cmd`), bind one `--profile` to every model run, and emit runtime-context metrics for retrieval, tool results, compaction, checkpoints, and recovery. Add `--aa-receipt`, `blind-eval`, or `evolve` as needed.
   4. Seal the worktree copy first (`verify --tier 0`), then keep it for review or apply with `apply --journal`, seal with the goal ratchet, and run project tests. On failure use `rollback --journal`; clean finished worktrees with `workspace-clean`.
-- **`audit-gen` (model-upgrade ablation queue):** Run `node skills/spec-harden/scripts/harden-ir.cjs audit-gen --repo <dir> --scope <paths> [--routes <contract.json>] [--target-model <model>]` to emit `coverage_ledger`, `activation_index`, model-change `ablation_candidates`, and `retest_queue`. Review small decision files too; bare-model passes still require positive and adversarial probes before deleting a rule.
+- **`audit-gen`:** Run `node skills/spec-harden/scripts/harden-ir.cjs audit-gen --repo <dir> --scope <paths> [--routes <contract.json>] [--target-model <model>]` for the ledger, activation index, ablation, and retest queue. Bare-model passes still need positive and adversarial probes before deletion.
+
+For stored Skills, `audit-gen` is inventory only. Resolve every row before applying a candidate.
+
+Then run `node skills/spec-harden/scripts/harden-ir.cjs audit-seal --repo <dir> --audit <audit-gen.json> --json` to refresh hashes and reject unresolved or unprobed blind deletions.
 
 ## Optimization Goals
 
@@ -48,7 +53,7 @@ Report percentage gaps only against an explicit user `target:<pct>`; the CLI def
 
 Report four non-compensatory evidence layers separately, marking unrun layers `not_run` or `unmeasured`:
 
-1. **Structure:** `optimization_goal`, `activation_index` metrics and collision warnings, `hot_followed` deltas, `tier_changes`, and multi-host projection check status.
+1. **Structure:** `optimization_goal`, full-package `coverage_ledger` completion, `activation_index` metrics and collision warnings, `hot_followed` and total-package deltas, `tier_changes`, and multi-host projection check status.
 2. **Behavior & Oracle:** Protection probe pass counts, `defect_fixes_verified` (red-to-green probes), `verdict`, `brittle_test_coupling` triage (`true_regression` vs `brittle_assertion`), and any modified rulers or retired anchors.
 3. **Cost & Reviewability:** Measured `context_efficiency` (input/output/reasoning tokens, turns, `cost_usd`, and `--aa-receipt` noise status when present) and human review diff footprint.
 4. **Field Outcome & Residuals:** Real-task or live-model evidence (if run), every `degraded` item, residual `[BLIND]` gaps, and an explicit adoption recommendation (`adopt`, `no-change`, or `keep_open`).

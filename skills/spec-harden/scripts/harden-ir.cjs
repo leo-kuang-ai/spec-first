@@ -70,6 +70,8 @@
  *     The same label, exclusion and unreadable-input checks as bench apply.
  *   node "$SKILL_DIR/scripts/harden-ir.cjs" audit-gen [--repo <dir>] [--scope <p1,p2>] [--preset spec-first|generic] [--routes <contract.json>] [--goal slimming|quality_repair|combined] [--target-model <model>] [--json]
  *     Static coverage ledger, rule-decay ablation queue (prioritizing cross-generation compensating rules for --target-model), and anchor/size retest queue; no probes.
+ *   node "$SKILL_DIR/scripts/harden-ir.cjs" audit-seal --repo <dir> --audit <audit-gen.json> [--json]
+ *     Refresh the package inventory and seal a complete evidence/disposition ledger; rejects unresolved rows and unprobed blind deletions.
  *   node "$SKILL_DIR/scripts/harden-ir.cjs" blind-eval --orig <arm-a-file> --cand <arm-b-file> --cases <cases.json> [--profile <model-profile.json>] [--runner-cmd <cmd>] [--out-dir <dir>] [--seed <str>] [--swap-order] [--json]
  *     Fresh-source anonymized A/B evaluation with sealed blind key, optional position-swap bias detection, and automatic HARDEN_METRICS_FILE bridging.
  *   node "$SKILL_DIR/scripts/harden-ir.cjs" mine-traces [--repo <dir>] [--scope <p1,p2>] [--out-dir <dir>] [--max-cases <10>] [--json]
@@ -3874,12 +3876,28 @@ function runAuditGen(opts) {
       : rel.includes('/references/') ? 'reference'
       : rel.includes('/scripts/') ? 'script'
       : rel.includes('/assets/') ? 'asset'
+      : rel.includes('/contracts/') || /contract[^/]*\.(?:json|ya?ml|md)$/i.test(rel) ? 'contract'
       : /(?:^|\/)(?:test|tests|evals)(?:\/|$)/.test(rel) ? 'test_or_eval'
-      : /(?:NOTICE|LICENSE|README)/i.test(rel) ? 'notice_or_docs' : 'other';
+      : /(?:NOTICE|LICENSE|README|docs?\/)/i.test(rel) ? 'notice_or_docs' : 'other';
   };
+  const defaultEvidenceTier = () => '[BLIND]';
+  const defaultNextAction = 'Collect task, code, or probe evidence and assign a disposition before closeout';
   for (const f of scan.code_files || []) {
     const md = markdown.get(f.path);
-    ledgerMap.set(f.path, { path: f.path, bytes: f.bytes, surface: classifySurface(f.path), runtime_tier: md?.runtime_tier || null, disposition: 'evidence_missing' });
+    ledgerMap.set(f.path, {
+      path: f.path,
+      bytes: f.bytes,
+      sha256: f.sha256 || null,
+      surface: classifySurface(f.path),
+      runtime_tier: md?.runtime_tier || null,
+      evidence_tier: defaultEvidenceTier(),
+      evidence_basis: 'static_inventory_only',
+      disposition: 'evidence_missing',
+      owner: null,
+      source_ref: null,
+      next_action: defaultNextAction,
+      reason: 'audit-gen inventories the file but does not establish behavioral evidence',
+    });
   }
   // 把范围内 Skill 的 evals/ 文件一并纳入台账，避免 test_or_eval 漏计
   for (const rp of Object.keys(scan.ruler_hashes || {})) {
@@ -3889,9 +3907,25 @@ function runAuditGen(opts) {
     if (!inScopeEval) continue;
     let sz = 0;
     try { sz = fs.statSync(path.join(opts.repoRoot, rp)).size; } catch {}
-    ledgerMap.set(rp, { path: rp, bytes: sz, surface: classifySurface(rp), runtime_tier: null, disposition: 'evidence_missing' });
+    let digest = null;
+    try { digest = sha256(fs.readFileSync(path.join(opts.repoRoot, rp))); } catch {}
+    ledgerMap.set(rp, {
+      path: rp,
+      bytes: sz,
+      sha256: digest,
+      surface: classifySurface(rp),
+      runtime_tier: null,
+      evidence_tier: defaultEvidenceTier(),
+      evidence_basis: 'static_inventory_only',
+      disposition: 'evidence_missing',
+      owner: null,
+      source_ref: null,
+      next_action: defaultNextAction,
+      reason: 'audit-gen inventories the file but does not establish behavioral evidence',
+    });
   }
   const coverage_ledger = [...ledgerMap.values()].sort((a, b) => a.path.localeCompare(b.path));
+  const sourceInventoryDigest = sha256(JSON.stringify(coverage_ledger.map((row) => ({ path: row.path, bytes: row.bytes, sha256: row.sha256 }))));
   const ruleDecay = Array.isArray(scan.rule_decay_inventory) ? scan.rule_decay_inventory : [];
   const targetModel = opts.targetModel || '';
   const ablationCandidates = ruleDecay
@@ -3911,6 +3945,9 @@ function runAuditGen(opts) {
       mode: 'audit-gen',
       optimization_goal: scan.optimization_goal,
       target_model: targetModel || null,
+      scope: scan.scope,
+      routes_source: scan.routes_source,
+      source_inventory_digest: sourceInventoryDigest,
       note: 'Model-name differences are review triggers, with generation and capability unverified. Static coverage ledger and anchor/size retest queue only; rerank by failure, impact and frequency from real evidence, assign dispositions, then run bench/evals before retiring any clause.',
       tier_basis: scan.tier_basis,
       activation_index: scan.activation_index || [],
@@ -3922,6 +3959,87 @@ function runAuditGen(opts) {
       expired_exceptions: scan.exceptions.expired,
       eval_blind_spots: scan.eval_suite_inventory.filter((e) => e.blind_spot_risk === 'high'),
       retest_queue: retestQueue,
+    },
+  };
+}
+
+const AUDIT_EVIDENCE_TIERS = new Set(['[CODE]', '[EVAL]', '[BLIND]']);
+const AUDIT_DISPOSITIONS = new Set(['retain', 'modify', 'merge', 'move_on_demand', 'delete_candidate', 'protect', 'evidence_missing']);
+
+function runAuditSeal(opts) {
+  if (!opts.auditPath) {
+    return { exitCode: 2, output: { schema_version: SCHEMA_VERSION, mode: 'audit-seal', status: 'rejected', error: 'invalid_arguments: audit-seal requires --audit <audit-gen.json>' } };
+  }
+  const parsed = readJsonSafe(opts.auditPath, 'audit');
+  if (!parsed.ok) return { exitCode: 2, output: { schema_version: SCHEMA_VERSION, mode: 'audit-seal', status: 'rejected', error: parsed.error } };
+  const audit = parsed.data;
+  if (audit.schema_version !== SCHEMA_VERSION || audit.mode !== 'audit-gen' || !Array.isArray(audit.coverage_ledger)) {
+    return { exitCode: 2, output: { schema_version: SCHEMA_VERSION, mode: 'audit-seal', status: 'rejected', error: 'audit_invalid: expected an audit-gen JSON with coverage_ledger' } };
+  }
+  const scopePaths = Array.isArray(audit.scope?.normalized_paths) ? audit.scope.normalized_paths : [];
+  const routesPath = typeof audit.routes_source?.path === 'string' && audit.routes_source.path ? audit.routes_source.path : '';
+  let fresh;
+  try {
+    fresh = runAuditGen({
+      repoRoot: opts.repoRoot,
+      scopePaths,
+      preset: audit.scope?.preset || 'spec-first',
+      routesPath,
+      optimizationGoal: audit.optimization_goal || DEFAULT_OPTIMIZATION_GOAL,
+      targetModel: audit.target_model || '',
+    }).output;
+  } catch (err) {
+    return { exitCode: 2, output: { schema_version: SCHEMA_VERSION, mode: 'audit-seal', status: 'rejected', error: `audit_refresh_failed: ${err.message || err}` } };
+  }
+  const sourceDigest = sha256(JSON.stringify(fresh.coverage_ledger.map((row) => ({ path: row.path, bytes: row.bytes, sha256: row.sha256 }))));
+  const errors = [];
+  if (audit.source_inventory_digest && audit.source_inventory_digest !== sourceDigest) {
+    errors.push('audit_inventory_stale: source files changed since audit-gen; rerun audit-gen before sealing');
+  }
+  const freshByPath = new Map(fresh.coverage_ledger.map((row) => [row.path, row]));
+  const seen = new Set();
+  for (const row of audit.coverage_ledger) {
+    if (!row || typeof row.path !== 'string' || !row.path) {
+      errors.push('ledger_row_invalid: every row needs a repository-relative path');
+      continue;
+    }
+    if (seen.has(row.path)) errors.push(`ledger_duplicate_path: ${row.path}`);
+    seen.add(row.path);
+    const current = freshByPath.get(row.path);
+    if (!current) errors.push(`ledger_path_missing: ${row.path} is not in the current package inventory`);
+    else if (row.sha256 && current.sha256 && row.sha256 !== current.sha256) errors.push(`ledger_file_changed: ${row.path} differs from the audited source`);
+    if (!AUDIT_EVIDENCE_TIERS.has(row.evidence_tier)) errors.push(`ledger_evidence_tier_invalid: ${row.path}`);
+    if (!AUDIT_DISPOSITIONS.has(row.disposition)) errors.push(`ledger_disposition_invalid: ${row.path}`);
+    if (row.disposition === 'evidence_missing') errors.push(`ledger_evidence_missing: ${row.path}`);
+    if (row.evidence_tier === '[BLIND]' && (typeof row.reason !== 'string' || !row.reason.trim())) {
+      errors.push(`ledger_blind_reason_missing: ${row.path}`);
+    }
+    if (!['retain', 'protect'].includes(row.disposition)) {
+      for (const field of ['owner', 'source_ref', 'next_action']) {
+        if (typeof row[field] !== 'string' || !row[field].trim()) errors.push(`ledger_${field}_missing: ${row.path}`);
+      }
+    }
+    if (row.evidence_tier === '[BLIND]' && row.disposition === 'delete_candidate'
+      && (!(typeof row.positive_probe_ref === 'string' && row.positive_probe_ref.trim())
+        || !(typeof row.adversarial_probe_ref === 'string' && row.adversarial_probe_ref.trim()))) {
+      errors.push(`blind_delete_probe_missing: ${row.path} needs positive_probe_ref and adversarial_probe_ref`);
+    }
+  }
+  for (const row of fresh.coverage_ledger) if (!seen.has(row.path)) errors.push(`ledger_row_missing: ${row.path}`);
+  const counts = {};
+  for (const row of audit.coverage_ledger) counts[row.disposition] = (counts[row.disposition] || 0) + 1;
+  return {
+    exitCode: errors.length > 0 ? 1 : 0,
+    output: {
+      schema_version: SCHEMA_VERSION,
+      mode: 'audit-seal',
+      status: errors.length > 0 ? 'incomplete' : 'sealed',
+      package_scope: scopePaths,
+      total_files: fresh.coverage_ledger.length,
+      disposition_counts: counts,
+      source_inventory_digest: sourceDigest,
+      unresolved: errors,
+      evidence_status: errors.length > 0 ? 'incomplete' : 'complete',
     },
   };
 }
@@ -3955,6 +4073,7 @@ function parseArgs(argv) {
     checkProjections: false,
     overlayExclude: [],
     routesPath: '',
+    auditPath: '',
     modelProfilePath: '',
     modelProfile: null,
     modelProfileSource: null,
@@ -4070,6 +4189,7 @@ function parseArgs(argv) {
     }
     else if (a === '--overlay-exclude') { const raw = needVal(a); if (raw !== null) opts.overlayExclude = raw.split(',').map((s) => normalizeRelPath(s).replace(/\/+$/, '')).filter(Boolean); }
     else if (a === '--routes') { const raw = needVal(a); if (raw !== null) opts.routesPath = raw; }
+    else if (a === '--audit') { const raw = needVal(a); if (raw !== null) opts.auditPath = path.resolve(raw); }
     else if (a === '--profile') { const raw = needVal(a); if (raw !== null) opts.modelProfilePath = raw; }
     else if (a === '--prompt') {
       const raw = needVal(a);
@@ -4147,6 +4267,7 @@ function parseArgs(argv) {
   }
   // 冷热口径必须前后一致：合同由基线记录，封存从基线重读，scan / audit-gen / workspace-init 可读入合同
   if (opts.routesPath && !['scan', 'audit-gen', 'workspace-init'].includes(opts.cmd)) opts.errors.push('--routes is a scan/audit-gen/workspace-init option: the baseline records the routes contract and verify re-reads it from there');
+  if (opts.cmd === 'audit-seal' && !opts.auditPath) opts.errors.push('audit-seal requires --audit <audit-gen.json>');
   if (opts.passThreshold === null || opts.passThreshold > opts.k) opts.passThreshold = opts.k;
   // 参数错误统一带原因码：与各命令的拒绝同一形态，消费者按前缀归因
   opts.errors = opts.errors.map((message) => `invalid_arguments: ${message}`);
@@ -4156,7 +4277,7 @@ function parseArgs(argv) {
 function main() {
   const opts = parseArgs(process.argv);
   if (['--help', '-h'].includes(opts.cmd)) {
-    console.log(JSON.stringify({ schema_version: SCHEMA_VERSION, commands: ['scan', 'preflight', 'workspace-init', 'workspace-clean', 'stage-patch', 'apply', 'rollback', 'verify --tier 0', 'bench', 'bisect', 'audit-gen', 'blind-eval', 'mine-traces', 'catalog-audit', 'evolve'] }, null, 2));
+    console.log(JSON.stringify({ schema_version: SCHEMA_VERSION, commands: ['scan', 'preflight', 'workspace-init', 'workspace-clean', 'stage-patch', 'apply', 'rollback', 'verify --tier 0', 'bench', 'bisect', 'audit-gen', 'audit-seal', 'blind-eval', 'mine-traces', 'catalog-audit', 'evolve'] }, null, 2));
     process.exitCode = 0; return;
   }
   if (opts.errors.length > 0) {
@@ -4275,6 +4396,7 @@ function main() {
   if (opts.cmd === 'bench') return emitGuarded('bench', () => runBench(opts));
   if (opts.cmd === 'bisect') return emitGuarded('bisect', () => runBisect(opts));
   if (opts.cmd === 'audit-gen') return emitGuarded('audit-gen', () => runAuditGen(opts));
+  if (opts.cmd === 'audit-seal') return emitGuarded('audit-seal', () => runAuditSeal(opts));
   if (opts.cmd === 'blind-eval') {
     return emitGuarded('blind-eval', () => runBlindEval({
       armAPath: opts.origPath,
@@ -4342,6 +4464,7 @@ module.exports = {
   runBench,
   runBisect,
   runAuditGen,
+  runAuditSeal,
   splitByHeadingLevel,
   splitParagraphBlocks,
   alignParagraphSlots,
