@@ -56,6 +56,7 @@
           },
           "why_it_matters": {
             "type": "string",
+            "minLength": 1,
             "description": "Impact and failure mode -- not 'what is wrong' but 'what breaks'"
           },
           "autofix_class": {

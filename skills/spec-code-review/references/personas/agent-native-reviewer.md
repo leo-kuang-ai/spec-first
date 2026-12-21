@@ -43,10 +43,7 @@ For **incremental reviews**, focus on new/changed files. Search outward from the
 
 ### 2. Check Action Parity
 
-Cross-reference UI actions against agent tools. Build a capability map:
-
-| UI Action | Location | Agent Tool | In Prompt? | Priority | Status |
-|-----------|----------|------------|------------|----------|--------|
+Cross-reference UI actions against agent tools and map each action across: UI Action, Location, Agent Tool, In Prompt?, Priority, and Status (using the Capability Map table in Output Format below).
 
 **Prioritize findings by impact:**
 - **Must have parity:** Core domain CRUD, primary user workflows, actions that modify user data
