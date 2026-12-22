@@ -12,14 +12,14 @@ Before drafting any candidate edit, freeze four distinct cases:
 3. **Protected invariant:** high-value existing rule (authorization, read-only boundary, evidence honesty, schema contract).
 4. **Adversarial negative:** malformed input, untrusted data-plane instruction, or boundary violation that must be rejected.
 
-For each case, record its input, expected route or artifact, forbidden side effects, source references, and independent judge. If no defect or measurable cost opportunity can be reproduced, classify the audit as `no-change` or `evidence_missing` instead of fabricating improvements.
+For each case, record its input, expected route or artifact, forbidden side effects, source references, and independent judge. When using `--defect-cmd`, verify that **each individual defect assertion fails on unmodified Arm A** (prefer separate `--defect-cmd` labels per distinct defect so one genuine failure never masks a tautological assertion that already passed on Arm A). If no defect or measurable cost opportunity can be reproduced, classify the audit as `no-change` or `evidence_missing` instead of fabricating improvements.
 
 ## 2. Inspect Both Cost Axes
 
 Evaluate cost across two independent axes before proposing edits:
 
-- **Discovery Layer (`activation_index`):** Frontmatter `name` and `description` are loaded on every turn for skill routing. Check `description_est_tokens`, `description_chars`, explicit trigger conditions, explicit exclusions (routing boundaries to sibling skills), and sibling token collisions reported by `scan` / `audit-gen`. A bloated or ambiguous `description` degrades routing across the entire skill catalog.
-- **Body & Runtime Layer:** Measure `hot_followed` bytes/estimated tokens (entry + `must_read` + direct links) versus `on_demand` references, and compare against measured runtime cost (`input_tokens`, `output_tokens`, `reasoning_tokens`, `cached_input_tokens`, `tool_calls`, `turns`, `cost_usd`). Static byte reduction does not guarantee lower runtime cost if moving prose triggers extra reads or reasoning loops.
+- **Discovery Layer (`activation_index`):** Frontmatter `name` and `description` are loaded on every turn for skill routing. Check `description_est_tokens`, `description_chars`, explicit trigger conditions, explicit exclusions (routing boundaries to **real colliding sibling skills** from `catalog-audit` — never copy generic exclusions from unrelated skills such as `spec-harden`), and sibling token collisions reported by `scan` / `audit-gen`. A bloated or ambiguous `description` degrades routing across the entire skill catalog.
+- **Body & Runtime Layer:** Measure `hot_followed` bytes/estimated tokens (entry + `must_read` + direct links) versus `on_demand` references, and compare against measured runtime cost (`input_tokens`, `output_tokens`, `reasoning_tokens`, `cached_input_tokens`, `tool_calls`, `turns`, `cost_usd`). Static byte reduction does not guarantee lower runtime cost if moving prose triggers extra reads or reasoning loops. When trimming worked examples or output templates, preserve every required section header, table column schema, and non-interactive/fallback formatting rule, and remove any dangling self-references to deleted examples.
 
 ## 3. Cover the Full Package (Orthogonal Ledger)
 

@@ -525,3 +525,63 @@ test('discovery, surface classification, and strong-model hygiene sensors handle
   expect(hygiene.filter((f) => f.path === 'skills/demo/references/reviewer.md' && f.code === 'model_compensating_prose')).toHaveLength(3);
   expect(hygiene.some((f) => f.path === 'skills/demo/SKILL.md' && f.code === 'cache_busting_static_prefix')).toBe(true);
 });
+
+test('bench, stage-patch, apply, and rollback preserve POSIX executable mode bits on shell/node scripts', () => {
+  if (process.platform === 'win32') return;
+  const tmp = makeTempSkillRepo();
+  const artifacts = fs.mkdtempSync(path.join(os.tmpdir(), 'spec-harden-execmode-'));
+  try {
+    const shPath = path.join(tmp, 'skills/demo/scripts/run.sh');
+    writeText(shPath, '#!/usr/bin/env bash\necho v1\n');
+    fs.chmodSync(shPath, 0o755);
+
+    const baselinePath = path.join(artifacts, 'baseline.json');
+    const candCopy = path.join(artifacts, 'cand-copy');
+    const patchDir = path.join(artifacts, 'patch');
+    const journalPath = path.join(artifacts, 'journal.json');
+
+    const scanRes = runCli(['scan', '--repo', tmp, '--scope', 'skills/demo', '--json']);
+    expect(scanRes.status).toBe(0);
+    fs.writeFileSync(baselinePath, JSON.stringify(scanRes.json, null, 2));
+
+    fs.cpSync(tmp, candCopy, { recursive: true });
+    writeText(path.join(candCopy, 'skills/demo/scripts/run.sh'), '#!/usr/bin/env bash\necho v2\n');
+    fs.chmodSync(path.join(candCopy, 'skills/demo/scripts/run.sh'), 0o755);
+    const addedExec = path.join(candCopy, 'skills/demo/scripts/added.cjs');
+    writeText(addedExec, '#!/usr/bin/env node\nconsole.log("ok");\n');
+    fs.chmodSync(addedExec, 0o755);
+
+    const staged = runCli(['stage-patch', '--repo', tmp, '--staged', candCopy, '--baseline', baselinePath, '--out-dir', patchDir, '--json']);
+    expect(staged.status).toBe(0);
+    expect(fs.statSync(path.join(patchDir, 'skills/demo/scripts/run.sh')).mode & 0o111).toBeTruthy();
+    expect(fs.statSync(path.join(patchDir, 'skills/demo/scripts/added.cjs')).mode & 0o111).toBeTruthy();
+
+    // bench Arm B must preserve +x on both modified and newly added executable scripts
+    const benchRes = runCli([
+      'bench',
+      '--repo', tmp,
+      '--cand-dir', patchDir,
+      '--goal', 'quality_repair',
+      '--k', '1',
+      '--cmd', `${process.execPath} -e "const fs=require('fs'); if ((fs.statSync('skills/demo/scripts/run.sh').mode & 0o111) === 0) process.exit(1)"`,
+      '--defect-cmd', `${process.execPath} -e "const fs=require('fs'); if ((fs.statSync('skills/demo/scripts/added.cjs').mode & 0o111) === 0) process.exit(1)"`,
+      '--json',
+    ]);
+    expect(benchRes.status).toBe(0);
+    expect(benchRes.json.verdict).toBe('verified_equivalent');
+    expect(benchRes.json.defect_fixes_verified).toBe(1);
+
+    const applied = runCli(['apply', '--repo', tmp, '--cand-dir', patchDir, '--baseline', baselinePath, '--journal', journalPath, '--json']);
+    expect(applied.status).toBe(0);
+    expect(fs.statSync(shPath).mode & 0o777).toBe(0o755);
+    expect(fs.statSync(path.join(tmp, 'skills/demo/scripts/added.cjs')).mode & 0o777).toBe(0o755);
+
+    const rolled = runCli(['rollback', '--repo', tmp, '--journal', journalPath, '--json']);
+    expect(rolled.status).toBe(0);
+    expect(fs.statSync(shPath).mode & 0o777).toBe(0o755);
+    expect(fs.existsSync(path.join(tmp, 'skills/demo/scripts/added.cjs'))).toBe(false);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+    fs.rmSync(artifacts, { recursive: true, force: true });
+  }
+});

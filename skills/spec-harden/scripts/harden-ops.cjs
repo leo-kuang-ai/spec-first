@@ -316,7 +316,7 @@ function readBufferSafeLocal(filePath) {
     const st = fs.lstatSync(filePath);
     if (st.isSymbolicLink()) return { ok: false, code: 'SYMLINK' };
     if (!st.isFile()) return { ok: false, code: 'NOT_A_FILE' };
-    return { ok: true, buf: fs.readFileSync(filePath) };
+    return { ok: true, buf: fs.readFileSync(filePath), mode: st.mode & 0o777 };
   } catch (err) {
     return { ok: false, code: err && err.code ? err.code : 'ERR' };
   }
@@ -427,8 +427,8 @@ function runStagePatch({
     if (!rf.ok) return reject(`unreadable_inputs: cannot read staged file "${rel}" (${rf.code})`);
     const dstAbs = safeResolveInside(resolvedOut, rel);
     fs.mkdirSync(path.dirname(dstAbs), { recursive: true });
-    writeFileAtomic(dstAbs, rf.buf);
-    writtenFiles.push({ path: rel, sha256: sha256(rf.buf), bytes: rf.buf.length });
+    writeFileAtomic(dstAbs, rf.buf, rf.mode);
+    writtenFiles.push({ path: rel, sha256: sha256(rf.buf), bytes: rf.buf.length, mode: rf.mode });
   }
   if (deleted.length > 0) {
     writeFileAtomic(path.join(resolvedOut, '.harden-deleted.json'), `${JSON.stringify(deleted, null, 2)}\n`);
@@ -506,11 +506,19 @@ function runApply({
       conflicts.push({ path: rel, kind: 'modified_concurrently', baseline_sha256: baseHash, current_sha256: diskHash, candidate_sha256: candHash });
       continue;
     }
+    const candMode = ps.fileModes && typeof ps.fileModes.get(rel) === 'number' ? ps.fileModes.get(rel) : null;
+    const origMode = disk.ok && typeof disk.mode === 'number' ? disk.mode : null;
+    // 修改脚本时默认保住原可执行权限位；若候选自身带可执行位（如新建脚本 chmod 755）则沿用候选位
+    const appliedMode = candMode !== null && (candMode & 0o111) !== 0
+      ? candMode
+      : (origMode !== null && (origMode & 0o111) !== 0 ? origMode : candMode);
     toApply.push({
       path: rel,
       action: baseHash === null ? 'add' : 'modify',
       baseline_sha256: baseHash,
       applied_sha256: candHash,
+      original_mode: origMode,
+      applied_mode: appliedMode,
       original_base64: disk.ok ? disk.buf.toString('base64') : null,
       candBuf,
     });
@@ -540,6 +548,8 @@ function runApply({
       action: 'delete',
       baseline_sha256: baseHash,
       applied_sha256: null,
+      original_mode: disk.ok && typeof disk.mode === 'number' ? disk.mode : null,
+      applied_mode: null,
       original_base64: disk.ok ? disk.buf.toString('base64') : null,
       candBuf: null,
     });
@@ -592,7 +602,7 @@ function runApply({
       fs.rmSync(targetAbs, { force: true });
     } else {
       fs.mkdirSync(path.dirname(targetAbs), { recursive: true });
-      writeFileAtomic(targetAbs, item.candBuf);
+      writeFileAtomic(targetAbs, item.candBuf, item.applied_mode ?? null);
     }
     applied.push({ path: item.path, action: item.action, sha256: item.applied_sha256 });
   }
@@ -663,7 +673,7 @@ function runRollback({
       }
       if (typeof entry.original_base64 === 'string') {
         fs.mkdirSync(path.dirname(targetAbs), { recursive: true });
-        writeFileAtomic(targetAbs, Buffer.from(entry.original_base64, 'base64'));
+        writeFileAtomic(targetAbs, Buffer.from(entry.original_base64, 'base64'), entry.original_mode ?? null);
         restored.push({ path: entry.path, action: 'recreated_from_journal' });
       }
       continue;
@@ -683,7 +693,7 @@ function runRollback({
       fs.rmSync(targetAbs, { force: true });
       restored.push({ path: entry.path, action: 'removed_added_file' });
     } else if (typeof entry.original_base64 === 'string') {
-      writeFileAtomic(targetAbs, Buffer.from(entry.original_base64, 'base64'));
+      writeFileAtomic(targetAbs, Buffer.from(entry.original_base64, 'base64'), entry.original_mode ?? null);
       restored.push({ path: entry.path, action: 'restored_original' });
     }
   }

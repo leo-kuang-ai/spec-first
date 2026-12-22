@@ -1,5 +1,7 @@
 # Changelog
 
+- v1.16.3 2026-12-22 agy: fix(spec-harden): 修复隔离验证与机械补丁链路写入文件时丢失 POSIX 可执行权限（`0755 → 0644`）的根因缺陷。`harden-ir.cjs` 的 `writeFileAtomic` / `loadCandDir` / `prepareSanitizedWorkspace`、`harden-evolve.cjs` 与 `harden-ops.cjs` 的 `stage-patch` / `apply` / `rollback` 全链路保留并回滚文件权限位（在 journal 记录 `original_mode` / `applied_mode`），防止 `.sh`/CLI 脚本在 `bench`（Arm B/C）、`evolve` 或 `apply` 后静默失权；在 `references/quality-diagnosis.md` 补充逐缺陷独立红绿校验、基于 `catalog-audit` 的真实同级排除词与模板契约保留三条护栏，并新增覆盖 `bench`→`stage-patch`→`apply`→`rollback` 的权限保持回归单测。入口字节零增长，九宿主投射 0 issues，未刷新宿主 runtime 镜像。 (user-visible)
+
 - v1.16.3 2026-12-22 01:34:21 codex: fix(spec-plan): 补齐 `default-plan` 的按需 agent seed 注册，覆盖架构、数据完整性、部署验证、历史分析、模式识别、性能、安全和迁移审查资产，避免 `deepening-workflow.md` 条件加载时落入未登记路径。使用 `spec-harden` 隔离基线完成保护探针与红绿缺陷探针，`defect_fixes_verified=1`。未刷新宿主 runtime 镜像，真实模型行为与现场成本仍未测量。详见 `docs/validation/2026-12-20-spec-plan-harden.md`。 (user-visible)
 
 - v1.16.3 2026-12-21 agy: refactor(spec-code-review): 使用 `spec-harden mode:apply goal:combined` 完成全包优化与强模型模板压缩。删除 git 跟踪的遗留本地工作区文件 `references/personas/spec-first.code-workspace`；在 `references/findings-schema.json` 为 `why_it_matters` 补齐 `minLength: 1` 消除 L0/L2 校验漂移；将高并发 `subagent-template.md`（−53.9%）与 `validator-template.md`（−24.6%）按单一真相源精简，合并 `select-and-route.md` 重复选择条件并消除 `agent-native-reviewer.md` 重复表头，整包净减 17,736 B（热区零膨胀），新增红绿缺陷与占位符单次嵌入回归测试。详见 `docs/validation/2026-12-21-spec-code-review-full-package-harden.md`。 (user-visible)

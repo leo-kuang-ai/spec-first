@@ -458,12 +458,15 @@ function assertNoSymlinkInWritePath(rootDir, targetPath) {
   }
 }
 
-function writeFileAtomic(targetPath, content) {
+function writeFileAtomic(targetPath, content, mode = null) {
   const abs = path.resolve(targetPath);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   const tmp = path.join(path.dirname(abs), `.${path.basename(abs)}.harden-tmp-${process.pid}-${Date.now()}`);
   try {
     fs.writeFileSync(tmp, content, 'utf8');
+    if (typeof mode === 'number' && Number.isInteger(mode) && mode > 0) {
+      try { fs.chmodSync(tmp, mode & 0o777); } catch { /* ignore on platforms without POSIX mode bits */ }
+    }
     fs.renameSync(tmp, abs);
   } catch (err) {
     try { fs.rmSync(tmp, { force: true }); } catch { /* ignore */ }
@@ -2282,7 +2285,7 @@ function checkTree({
   };
 }
 
-function prepareSanitizedWorkspace({ content = null, overlayRepo = '', targetRel = '', fileOverrides = null, deletedRels = null, overlayExclude = [], touchedRels = [] } = {}) {
+function prepareSanitizedWorkspace({ content = null, overlayRepo = '', targetRel = '', fileOverrides = null, fileModes = null, deletedRels = null, overlayExclude = [], touchedRels = [] } = {}) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ws-run-'));
   let targetPath = path.join(tmpDir, 'SKILL.md');
   try {
@@ -2368,7 +2371,12 @@ function prepareSanitizedWorkspace({ content = null, overlayRepo = '', targetRel
         const dest = safeResolveInside(tmpDir, rel);
         assertNoSymlinkInWritePath(tmpDir, dest);
         fs.mkdirSync(path.dirname(dest), { recursive: true });
-        fs.writeFileSync(dest, body, 'utf8');
+        if (Buffer.isBuffer(body)) fs.writeFileSync(dest, body);
+        else fs.writeFileSync(dest, body, 'utf8');
+        if (process.platform !== 'win32' && fileModes && fileModes.has(rel)) {
+          const m = fileModes.get(rel);
+          if (typeof m === 'number' && Number.isInteger(m)) fs.chmodSync(dest, m & 0o777);
+        }
       }
     }
     if (deletedRels) {
@@ -2628,6 +2636,7 @@ function loadCandDir(repoRoot, candDir, { allowEvalEdits = false, rulerPaths = [
   }
   const absRepo = path.resolve(repoRoot);
   const fileOverrides = new Map();
+  const fileModes = new Map();
   const deletedRels = new Set();
   const delFile = path.join(absCand, '.harden-deleted.json');
   if (fs.existsSync(delFile)) {
@@ -2677,9 +2686,11 @@ function loadCandDir(repoRoot, candDir, { allowEvalEdits = false, rulerPaths = [
   for (const rel of candidateRels) {
     safeResolveInside(absRepo, rel);
     // 按原始字节进候选臂：二进制文件解码成文本会损坏内容，收据哈希也就对不上磁盘文件
-    const rf = readBufferSafe(path.join(absCand, rel));
+    const candAbs = path.join(absCand, rel);
+    const rf = readBufferSafe(candAbs);
     if (!rf.ok) throw new RejectedError(rf.error);
     fileOverrides.set(rel, rf.buffer);
+    try { fileModes.set(rel, fs.lstatSync(candAbs).mode & 0o777); } catch { /* ignore */ }
   }
   const overlapDeleted = [...fileOverrides.keys()].filter((rel) => deletedRels.has(rel)).sort();
   if (overlapDeleted.length > 0) {
@@ -2703,7 +2714,7 @@ function loadCandDir(repoRoot, candDir, { allowEvalEdits = false, rulerPaths = [
   const rulerIntegrity = rulerTouched.length > 0
     ? 'modified_by_candidate'
     : (rulerSet.rulerPaths.length > 0 ? 'explicit_paths_locked' : 'heuristic_no_registered_edits');
-  return { fileOverrides, deletedRels, touched, rulerTouched, rulerIntegrity, origBytes, candBytes };
+  return { fileOverrides, fileModes, deletedRels, touched, rulerTouched, rulerIntegrity, origBytes, candBytes };
 }
 
 // Skill 根（skills/<name>）：bench 与 bisect 由触达路径推出，scan 由扫描范围推出。
@@ -3174,11 +3185,12 @@ function runBench({
         specC = {
           ...patchSpec,
           fileOverrides: new Map([...ps.fileOverrides].filter(([rel]) => !ps.rulerTouched.includes(rel))),
+          fileModes: ps.fileModes ? new Map([...ps.fileModes].filter(([rel]) => !ps.rulerTouched.includes(rel))) : null,
           deletedRels: new Set([...ps.deletedRels].filter((rel) => !ps.rulerTouched.includes(rel))),
         };
       }
       specA = { ...patchSpec };
-      specB = { ...patchSpec, fileOverrides: ps.fileOverrides, deletedRels: ps.deletedRels };
+      specB = { ...patchSpec, fileOverrides: ps.fileOverrides, fileModes: ps.fileModes || null, deletedRels: ps.deletedRels };
       workspaceMode = 'multi-file-patchset-no-git';
     } else {
       if (targetRel && !overlayRepo) targetRel = normalizeRelPath(targetRel);

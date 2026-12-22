@@ -793,7 +793,7 @@ function runEvolve({
         const dstAbs = safeResolveInside(tmpCopy, rel);
         assertNoSymlinkInWritePath(tmpCopy, dstAbs);
         fs.mkdirSync(path.dirname(dstAbs), { recursive: true });
-        writeFileAtomic(dstAbs, candBuf);
+        writeFileAtomic(dstAbs, candBuf, ps.fileModes ? ps.fileModes.get(rel) : null);
       }
       for (const rel of ps.deletedRels) {
         const dstAbs = safeResolveInside(tmpCopy, rel);
