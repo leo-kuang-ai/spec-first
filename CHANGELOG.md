@@ -1,5 +1,7 @@
 # Changelog
 
+- v1.16.3 2026-12-22 01:34:21 codex: fix(spec-plan): 补齐 `default-plan` 的按需 agent seed 注册，覆盖架构、数据完整性、部署验证、历史分析、模式识别、性能、安全和迁移审查资产，避免 `deepening-workflow.md` 条件加载时落入未登记路径。使用 `spec-harden` 隔离基线完成保护探针与红绿缺陷探针，`defect_fixes_verified=1`。未刷新宿主 runtime 镜像，真实模型行为与现场成本仍未测量。详见 `docs/validation/2026-12-20-spec-plan-harden.md`。 (user-visible)
+
 - v1.16.3 2026-12-21 agy: refactor(spec-code-review): 使用 `spec-harden mode:apply goal:combined` 完成全包优化与强模型模板压缩。删除 git 跟踪的遗留本地工作区文件 `references/personas/spec-first.code-workspace`；在 `references/findings-schema.json` 为 `why_it_matters` 补齐 `minLength: 1` 消除 L0/L2 校验漂移；将高并发 `subagent-template.md`（−53.9%）与 `validator-template.md`（−24.6%）按单一真相源精简，合并 `select-and-route.md` 重复选择条件并消除 `agent-native-reviewer.md` 重复表头，整包净减 17,736 B（热区零膨胀），新增红绿缺陷与占位符单次嵌入回归测试。详见 `docs/validation/2026-12-21-spec-code-review-full-package-harden.md`。 (user-visible)
 
 - v1.16.3 2026-12-21 agy: feat(spec-harden): 闭环存量 Skill 全包优化与强模型适配链路。抽离独立审计引擎 `harden-audit.cjs`；`audit-gen` 新增 6 波次分波标记（`wave`）、单文件强模型诊断 `signals`（含巨型围栏块与发现层信号）、波次排序的 `optimization_backlog`、`package_summary` 与防洗白的多波次增量续写 `--carry-over`；`audit-seal` 强制校验 64 位源哈希与 `routes_source.sha256`（按 `--repo` 解析），并对全部行（含 `[BLIND]`）拦截未审 `evidence_basis`/默认占位理由及无 `source_ref` 的 `[CODE]`/`[EVAL]` 声明；`preflight` / `verify --tier 0` 统一输出全包分面差值（`per_surface_deltas`）、`--ratchet-on` 预检、全包九宿主投射检查（含代码块与 `agents/`）及 `verify --audit-ledger` 联动封存；校准 `classifyPackageSurface`、`hasExclusionCue`（排除自指、支持中文）、CJK 2-gram `indexTokens` 与 `scanPromptHygiene`，并完成独立 `fresh_source_eval` 挑刺修复与全套对抗回归测试。 (user-visible)

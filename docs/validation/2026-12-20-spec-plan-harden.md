@@ -74,3 +74,26 @@
 | 修改 reference 数量 | 0 | 5 | owner 前言归并 |
 
 本阶段聚焦测试仍为 3 个测试套件、15 个相关测试通过，workflow-entry-budget lint 通过，spec-harden preflight 静态检查和九宿主 projection check 通过。预检中的 10 个 dangling directives 仍是既有告警。
+
+## 第四阶段：补齐条件 specialist 的按需路线登记
+
+本阶段复核发现，`deepening-workflow.md` 会按风险条件加载 specialist seed，但 `src/cli/contracts/workflow-entry-budget.json` 只登记了研究型 agent，导致架构、数据完整性、迁移、部署验证、历史分析、模式识别、性能和安全 seed 在声明路由下未登记。候选仅补齐 `default-plan.on_demand`，没有把这些资产移入 `must_read` 或热上下文。
+
+### Structure
+
+- `spec-harden scan` 范围为 `skills/spec-plan`、路线合同和聚焦合同测试，路线 contract 由 source tree 读取。候选总包增加 447 B，热路径字节与估算 tokens 均为 0 delta。
+- `preflight --check-projections` 检查 Claude、Codex、Cursor、Kiro、Qoder、OpenCode、ZCode、Pi 和 AGY，issues 为 0。候选扫描的 `true_orphan_files` 为 0，说明每个 skill-local agent seed 都有声明的按需路径。
+
+### Behavior & Oracle
+
+- 保护探针 `npx jest tests/unit/spec-plan-route-slim.test.js --runInBand` 在基线和候选均通过。
+- 红绿缺陷探针逐一比较 agent 目录与 `default-plan.on_demand`。基线为 0/1，候选为 1/1，`defect_fixes_verified=1`。
+- 候选 `verify --tier 0` 通过，`receipt_verified=true`，`degraded=[]`。
+
+### Cost & Reviewability
+
+本阶段没有真实厂商模型、A/A 校准、输入输出或推理 token、turns、工具成本和美元成本收据。新增资产只在条件分支注册，不增加默认规划热区。
+
+### Field Outcome 与限制
+
+建议 `adopt`，范围限于补齐条件 specialist seed 的按需注册。10 条既有 dangling directives 仍作为基线告警保留，未扩大本阶段范围。历史 `spec-plan` 评测夹具已从当前 checkout 移除，依赖这些夹具的旧测试仍会因缺少 `skills/spec-plan/evals/` 失败，本阶段没有把该既有缺口伪装成候选回归。未刷新宿主 runtime 镜像，因为本次只修改 source route contract。
