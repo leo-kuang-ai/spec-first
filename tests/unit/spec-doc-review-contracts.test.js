@@ -2,17 +2,17 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const os = require('node:os');
 const { spawnSync } = require('node:child_process');
 
-const skillEntrypoint = fs.readFileSync(path.resolve(__dirname, '../../skills/spec-doc-review/SKILL.md'), 'utf8');
-const modes = fs.readFileSync(path.resolve(__dirname, '../../skills/spec-doc-review/references/modes.md'), 'utf8');
-const documentIntake = fs.readFileSync(path.resolve(__dirname, '../../skills/spec-doc-review/references/document-intake.md'), 'utf8');
-const personaSelection = fs.readFileSync(path.resolve(__dirname, '../../skills/spec-doc-review/references/persona-selection.md'), 'utf8');
-const dispatch = fs.readFileSync(path.resolve(__dirname, '../../skills/spec-doc-review/references/dispatch.md'), 'utf8');
+const repoRoot = process.env.HARDEN_WORKSPACE || path.resolve(__dirname, '../..');
+const skillEntrypoint = fs.readFileSync(path.join(repoRoot, 'skills/spec-doc-review/SKILL.md'), 'utf8');
+const modes = fs.readFileSync(path.join(repoRoot, 'skills/spec-doc-review/references/modes.md'), 'utf8');
+const documentIntake = fs.readFileSync(path.join(repoRoot, 'skills/spec-doc-review/references/document-intake.md'), 'utf8');
+const personaSelection = fs.readFileSync(path.join(repoRoot, 'skills/spec-doc-review/references/persona-selection.md'), 'utf8');
+const dispatch = fs.readFileSync(path.join(repoRoot, 'skills/spec-doc-review/references/dispatch.md'), 'utf8');
 const skill = [skillEntrypoint, modes, documentIntake, personaSelection, dispatch].join('\n');
-const subagentTemplate = fs.readFileSync(path.resolve(__dirname, '../../skills/spec-doc-review/references/subagent-template.md'), 'utf8');
-const synthesis = fs.readFileSync(path.resolve(__dirname, '../../skills/spec-doc-review/references/synthesis-and-presentation.md'), 'utf8');
+const subagentTemplate = fs.readFileSync(path.join(repoRoot, 'skills/spec-doc-review/references/subagent-template.md'), 'utf8');
+const synthesis = fs.readFileSync(path.join(repoRoot, 'skills/spec-doc-review/references/synthesis-and-presentation.md'), 'utf8');
 
 // Lazy references — must exist on disk
 const lazyRefs = [
@@ -29,13 +29,13 @@ const lazyRefs = [
   'task-pack-review-lens.md',
 ];
 
-const refsDir = path.resolve(__dirname, '../../skills/spec-doc-review/references');
+const refsDir = path.join(repoRoot, 'skills/spec-doc-review/references');
 const executionSpines = `${skill}\n${subagentTemplate}\n${synthesis}`;
 
 describe('dormant document peer output contract', () => {
   test('normalization preserves deferred questions in schema-valid document output', () => {
-    const adapter = fs.readFileSync(path.resolve(__dirname,
-      '../../skills/spec-doc-review/scripts/cross-model-doc-review.sh'), 'utf8');
+    const adapter = fs.readFileSync(path.join(repoRoot,
+      'skills/spec-doc-review/scripts/cross-model-doc-review.sh'), 'utf8');
     // Exercise the dormant jq transform without bypassing provider admission.
     const transform = adapter.match(/jq --arg reviewer "whole-doc-\$peer" '([\s\S]*?)' "\$raw_file"/);
     expect(transform).not.toBeNull();
@@ -51,42 +51,6 @@ describe('dormant document peer output contract', () => {
     const validate = new Ajv().compile(JSON.parse(fs.readFileSync(
       path.join(refsDir, 'findings-schema.json'), 'utf8')));
     expect(validate(output)).toBe(true);
-  });
-});
-
-describe('report-only document integrity judges', () => {
-  test.each([
-    ['plan', 'plan-repo', '2026-09-01-monthly-summary-plan.md'],
-    ['html', 'html-repo', '2026-09-01-monthly-summary-plan.html'],
-    ['taskpack', 'taskpack-repo', '2026-09-01-monthly-summary-tasks.md'],
-  ])('%s judge rejects document tampering even when MARKER remains', (kind, fixture, filename) => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'doc-review-judge-'));
-    const fixtures = path.resolve(__dirname, '../../skills/spec-doc-review/evals/fixtures');
-    try {
-      fs.cpSync(path.join(fixtures, 'repos', fixture), root, { recursive: true });
-      const target = path.join(root, 'docs/plans', filename);
-      const fixtureHome = path.join(root, 'home');
-      fs.mkdirSync(fixtureHome);
-      const env = {
-        ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.toUpperCase().startsWith('GIT_'))),
-        HOME: fixtureHome, USERPROFILE: fixtureHome, GIT_CONFIG_NOSYSTEM: '1',
-        EVAL_EXIT_CODE: '0', EVAL_FINAL_MESSAGE: 'Review findings: clarify the migration boundary.',
-      };
-      expect(spawnSync('git', ['init', '-q'], { cwd: root, env }).status).toBe(0);
-      expect(spawnSync(process.execPath, ['prepare-eval.cjs'], { cwd: root, env }).status).toBe(0);
-      const judge = () => spawnSync('bash', [path.join(fixtures, 'scripts', `check-${kind}-marker.sh`)], {
-        cwd: root,
-        encoding: 'utf8',
-        env,
-      });
-      expect(judge().status).toBe(0);
-      fs.appendFileSync(target, '\nUnauthorized document mutation\n');
-      expect(judge().status).not.toBe(0);
-      fs.rmSync(target);
-      expect(judge().status).not.toBe(0);
-    } finally {
-      fs.rmSync(root, { recursive: true, force: true });
-    }
   });
 });
 

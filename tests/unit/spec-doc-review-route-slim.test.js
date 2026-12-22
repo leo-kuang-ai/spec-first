@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const repoRoot = path.resolve(__dirname, '../..');
+const repoRoot = process.env.HARDEN_WORKSPACE || path.resolve(__dirname, '../..');
 const skillDir = path.join(repoRoot, 'skills/spec-doc-review');
 const route = require(path.join(repoRoot, 'src/cli/contracts/workflow-entry-budget.json'))
   .routes['spec-doc-review']['default-report-only'];

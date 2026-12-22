@@ -26,15 +26,7 @@ Severity follows consequence, independently of confidence and `autofix_class`. `
 
 ### 3.2 Confidence Gate (Anchor-Based)
 
-Gate findings by their `confidence` anchor value. Anchors are discrete integers (`0`, `25`, `50`, `75`, `100`) with behavioral definitions documented in `references/findings-schema.json` and embedded in the persona rubric (`references/subagent-template.md`).
-
-| Anchor | Meaning | Route |
-|--------|---------|-------|
-| `0`    | False positive or pre-existing issue | Drop silently |
-| `25`   | Might be real but could not verify | Drop silently |
-| `50`   | Supported consequence below the actionable bar | Surface in FYI subsection |
-| `75`   | Double-checked, will hit in practice, directly impacts correctness | Enter actionable tier (classify by `autofix_class`) |
-| `100`  | Evidence directly confirms; will happen frequently | Enter actionable tier (classify by `autofix_class`) |
+Gate findings by their `confidence` anchor value. Anchors are discrete integers (`0`, `25`, `50`, `75`, `100`) with behavioral definitions owned by `references/findings-schema.json` (and embedded in `references/subagent-template.md`). Route them as follows:
 
 - **Dropped silently** (anchors `0` and `25`): these do not surface in any output bucket. Record the total drop count as a Coverage footnote line when non-zero: `Dropped: N (anchors 0/25 suppressed)`. The footnote appears below the Coverage table, alongside the `Chains:` footnote when both apply. Omit the footnote when N is zero.
 - **FYI-subsection** (anchor `50`): surface in the presentation layer's FYI subsection regardless of `autofix_class`. These do not enter the walk-through or any bulk action — observational value without forcing a decision.
@@ -118,8 +110,10 @@ Apply the run-local `mutation_policy` resolved in `references/document-intake.md
 - **`report-only`:** do not edit the document, append Open Questions, enter the walkthrough, or invoke bulk Apply/Defer mechanics. Set `fixes_applied: 0`. Reclassify confidence-100 `safe_auto` findings as `producer_fix_candidates` in the envelope so an owning producer can decide whether to regenerate the artifact. Keep `gated_auto`, `manual`, FYI, residual, deferred, Coverage, and limitation surfaces intact.
 
 For `report-only`, the reviewer never turns an HTML finding into a Markdown-style patch and never gains producer authority. A caller such as `spec-plan` may consume a uniquely determined producer-fix candidate and perform a full artifact recompose under its own contract; this review run remains byte-preserving. Interactive delivery does not weaken this boundary: return the same report-only envelope and do not load `references/walkthrough.md`, `references/bulk-preview.md`, or `references/open-questions-defer.md`.
+For interactive `markdown-write` presentation, read `references/review-output-template.md`.
 
-Under `markdown-write`, list every applied fix in the output summary so the user can see what changed. Use enough detail to convey the substance of each fix (section, what was changed, reviewer attribution).
+After any Apply, re-read the changed document and verify the original consequence and dependents using R30 in `references/synthesis-multi-round.md` before rendering completion, including round 1 and headless runs.
+Under `markdown-write`, list every applied fix in the output summary with its section, change and reviewer.
 
 ### Route Remaining Findings
 
@@ -243,24 +237,7 @@ When `document_type: task-pack`, replace `task_pack_outcome: null` with the foll
 }
 ```
 
-In JSON, each finding retains severity, section, title, reviewer, confidence, why_it_matters, suggested_fix, and dependency/root information (if present). `fixes_applied` always represents the actual number of fixes applied; `applied_fixes` stores a summary of the same section/change/reviewer format as the text envelope: in `report-only` mode, both must be `0` and `[]` respectively; under normal `markdown-write` + `output:json` mode, it reports the actual count `N` along with the corresponding details. `coverage` retains selected/skipped personas, cost shape, isolation, and reviewer outcomes; confidence-100 `safe_auto` enters `producer_fix_candidates` only in `report-only` mode; no producer write authority is granted due to JSON output. Normal `output_mode: text` continues to use the existing Markdown/text envelope, retaining the default behavior.
-
-**Compact rendering for FYI observations, residual concerns, and deferred questions (high-count mode).** When the combined count of these three buckets is 5 or more, collapse each to a one-line count followed by a tight bullet list without per-item `Why` expansion.
-
-**Interactive `markdown-write` mode:**
-
-Present findings using the review output template (read `references/review-output-template.md`). Within each severity level, separate findings by type:
-
-- Errors (design tensions, contradictions, incorrect statements) first
-- Omissions (missing steps, absent details, forgotten entries) second
-
-Brief summary at the top: "Applied N fixes. K items need attention (X errors, Y omissions). Z FYI observations."
-
-Include the Coverage table, applied fixes, FYI observations (as a distinct subsection), residual concerns, and deferred questions.
-
-**All tables MUST be pipe-delimited markdown (`| col | col |`). Do NOT use ASCII box-drawing characters (`┌ ┬ ┐ ├ ┼ ┤ └ ┴ ┘ │ ─`).**
-
-After any Apply, re-read the changed document and verify the intended consequence and provisional dependent withdrawals using R30 before rendering completion.
+In JSON, each finding retains severity, section, title, reviewer, confidence, why_it_matters, suggested_fix, and dependency/root information (if present). `fixes_applied` always represents the actual number of fixes applied; `applied_fixes` stores a summary of the same section/change/reviewer format as the text envelope: in `report-only` mode, both must be `0` and `[]` respectively; under normal `markdown-write` + `output:json` mode, it reports the actual count `N` along with the corresponding details. `coverage` retains selected/skipped personas, cost shape, isolation, and reviewer outcomes; confidence-100 `safe_auto` enters `producer_fix_candidates` only in `report-only` mode; no producer write authority is granted due to JSON output. Normal `output_mode: text` continues to use the existing Markdown/text envelope, retaining the default behavior. All rendered tables MUST be pipe-delimited Markdown (`| col | col |`, never ASCII box-drawing characters). In high-count mode (combined FYI + Residual + Deferred count `>= 5`), collapse each of those three observational buckets to a one-line count plus tight bullet list without per-item `Why` expansion.
 
 ### Protected Artifacts
 

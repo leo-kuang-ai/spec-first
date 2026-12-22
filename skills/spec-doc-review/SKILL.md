@@ -1,16 +1,16 @@
 ---
 name: spec-doc-review
-description: Review requirements, plans, task packs, or specs through reviewer personas. Use to assess existing planning and execution documents; standard roster uses at most 3 reviewers, while roster:full selects every qualifying lens.
+description: Review existing requirements, plans, task packs, or specs through reviewer personas. Do not use for code/PR diff review (use spec-code-review), authoring new requirements/plans (use spec-brainstorm or spec-plan), or adoption verdicts (use spec-pov). Standard roster uses <=3 reviewers; roster:full selects every qualifying lens.
 argument-hint: "[mode:non-interactive] [mutation:report-only|mutation:apply-fixes] [output:json] [roster:lite|standard|full] [path/to/document.md]"
 ---
 
 # Document Review
 
-Review requirements or plan documents through multi-persona analysis. Task packs are reviewed as derived, report-only execution inputs against their current source plan. Dispatches generic subagents seeded with skill-local reviewer prompt assets, applies `safe_auto` fixes only when the run-local mutation policy is `markdown-write`, and preserves the same structural/semantic review as report-only findings when mutation is unavailable or forbidden.
+Review planning documents and derived task packs through reviewer personas. Task packs are checked against their source plan. `safe_auto` fixes apply only under the run-local `markdown-write` policy.
 
 ## Workflow Contract Summary
 
-- **Inputs:** requirements, unified or legacy plans, task packs, or readable spec artifacts, with optional roster/output/mutation flags.
+- **Inputs:** requirements, plans, task packs, or specs. Invocation `[mode:non-interactive] [mutation:report-only|mutation:apply-fixes] [output:json] [roster:lite|standard|full] [path/to/document.md]`.
 - **Outputs:** report-only findings by default, coverage, recommendations, and optional JSON. Markdown fixes require explicit apply authority.
 - **Hard exits:** unreadable documents, conflicting flags, task-pack/source-plan drift, ambiguous format/source ownership, or missing mutation authority block writes.
 - **Dispatch boundary:** `worker_dispatch_authorization`, `capability_probe`, `worker_dispatch_capability`, `worker_capability_unproven`, `provider_untrusted`, `dispatch_authorization_missing`, and `subagent_capability_missing` are recorded before dispatch; direct invocation does not authorize workers, and inline fallback never claims independent persona coverage.

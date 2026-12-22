@@ -14,93 +14,53 @@ This template describes the Phase 4 interactive presentation — what the user s
 
 **Confidence column.** The `Confidence` column shows the integer anchor value (`50`, `75`, or `100`) — never a decimal or percentage. Anchor `50` = advisory (routed to FYI); anchor `75` = verified, will hit in practice; anchor `100` = certain, evidence directly confirms. Anchors `0` and `25` are dropped by synthesis before this layer and never appear in the rendered output. Confidence changes require new supporting evidence; note the evidence and contributors, never a vote-derived increment. All buckets first pass consequence admission.
 
-## Example
+## Layout sketch
 
 ```markdown
 ## Document Review Results
-
-**Document:** docs/plans/2026-03-15-feat-user-auth-plan.md
-**Type:** plan
-**Reviewers:** coherence, feasibility, security-lens, scope-guardian
-- security-lens -- plan adds public API endpoint with auth flow
-- scope-guardian -- plan has 15 requirements across 3 priority levels
-
-Applied 5 fixes. 4 items need attention (2 errors, 2 omissions). 2 FYI observations.
+**Document:** <path>
+**Type:** <type>
+**Reviewers:** <selected personas>
+<summary line>
 
 ### Applied fixes
-
-- Standardized "pipeline"/"workflow" terminology to "pipeline" throughout (coherence)
-- Fixed cross-reference: Section 4 referenced "Section 3.2" which is actually "Section 3.1" (coherence)
-- Updated unit count from "6 units" to "7 units" to match listed units (coherence)
-- Added "update API rate-limit config" step to Unit 4 -- implied by Unit 3's rate-limit introduction (feasibility)
-- Added auth token refresh to test scenarios -- required by Unit 2's token expiry handling (security-lens)
+- <what changed and where> (<persona>)
 
 ### P0 — Must Fix
-
 #### Errors
-
 | # | Section | Issue | Reviewer | Confidence | Tier |
 |---|---------|-------|----------|------------|------|
-| 1 | Requirements Trace | Target commitment to offline availability, but the solution requires continuous online connectivity. Determine whether to retain offline targets with a remediation plan, or have product reduce commitments. | coherence | 100 | manual |
+| 1 | <section> | <consequential error> | <persona> | 100 | manual |
 
 ### P1 — Should Fix
-
-#### Errors
-
-| # | Section | Issue | Reviewer | Confidence | Tier |
-|---|---------|-------|----------|------------|------|
-| 2 | Scope Boundaries | Among the 12 units, 8 are construction and management backends, with only 2 directly serving the current phase objectives. Please confirm which backend capabilities are essential this period; move all other items out of this period. | scope-guardian | 75 | manual |
-
 #### Omissions
-
 | # | Section | Issue | Reviewer | Confidence | Tier |
 |---|---------|-------|----------|------------|------|
-| 3 | Implementation Unit 3 | Plan proposes custom auth but does not mention existing Devise setup or migration path | feasibility | 100 | gated_auto |
+| 2 | <section> | <consequential omission> | <persona> | 75 | gated_auto |
 
 ### P2 — Consider Fixing
-
-#### Omissions
-
-| # | Section | Issue | Reviewer | Confidence | Tier |
-|---|---------|-------|----------|------------|------|
-| 4 | API Design | Public webhook endpoint has no rate limiting mentioned | security-lens | 75 | gated_auto |
+(Same table columns as P0/P1; include `#### Errors` / `#### Omissions` only when non-empty.)
 
 ### FYI Observations
-
-Low-confidence observations surfaced without requiring a decision. Content advisory only.
-
 | # | Section | Observation | Reviewer | Confidence |
 |---|---------|-------------|----------|------------|
-| 1 | Naming | The documented import example uses a deprecated alias; the cited current version accepts it with a migration warning | coherence | 50 |
-| 2 | Risk Analysis | The rollout checklist omits the existing alert owner, creating a verified handoff lookup that can be avoided | scope-guardian | 50 |
+| 1 | <section> | <supported anchor-50 observation> | <persona> | 50 |
 
 ### Residual Concerns
-
-Residual concerns identify supported consequential gaps whose resolution or evidence is still incomplete. They cannot reintroduce rejected or user-settled concerns.
-
 | # | Concern | Source |
 |---|---------|--------|
-| 1 | Migration rollback strategy not addressed for Phase 2 data changes | feasibility |
+| 1 | <consequential unresolved gap> | <persona> |
 
 ### Deferred Questions
-
 | # | Question | Source |
-|---|---------|--------|
-| 1 | Should the API use versioned endpoints from launch? | feasibility, security-lens |
+|---|----------|--------|
+| 1 | <unresolved question for later stage> | <persona> |
 
 ### Coverage
-
 | Persona | Status | Findings | Auto | Proposed | Decisions | FYI | Residual |
 |---------|--------|----------|------|----------|-----------|-----|----------|
-| coherence | completed | 5 | 3 | 0 | 1 | 1 | 0 |
-| feasibility | completed | 2 | 1 | 1 | 0 | 0 | 1 |
-| security-lens | completed | 2 | 1 | 1 | 0 | 0 | 0 |
-| scope-guardian | completed | 2 | 0 | 0 | 1 | 1 | 0 |
-| product-lens | not activated | -- | -- | -- | -- | -- | -- |
-| design-lens | not activated | -- | -- | -- | -- | -- | -- |
-
-Dropped: 3 (anchors 0/25 suppressed)
-Restated: 2 (residual/deferred items suppressed as duplicates of actionable findings)
+| <persona> | completed | 1 | 0 | 1 | 0 | 0 | 0 |
+| <persona> | not activated | -- | -- | -- | -- | -- | -- |
 ```
 
 ## Section Rules

@@ -1,6 +1,6 @@
 # `why_it_matters` — Writing Guide
 
-This is a **lazy reference** for the sub-agent template spine. The spine carries the core rules (observable consequence first, 2-4 sentences, anti-pattern warning). This file contains the full weak-vs-strong comparison example and detailed framing guidance.
+This is a **lazy reference** for the sub-agent template spine. The spine requires consequence-first, concise framing. This file contains a weak-vs-strong example and detailed guidance.
 
 Read this when you need to calibrate your `why_it_matters` framing — especially when transitioning from document-structure descriptions to observable-consequence-first writing.
 

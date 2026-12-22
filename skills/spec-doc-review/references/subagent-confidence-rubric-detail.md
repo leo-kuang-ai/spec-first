@@ -1,8 +1,8 @@
 # Confidence Anchor — Full Behavioral Rubric
 
-This is a **lazy reference** for the sub-agent template spine. The spine carries a 5-row quick-reference table with the behavioral criterion for each anchor. This file contains the complete behavioral descriptions, the rationale for anchors 0/25, and why they exist in the enum even though personas never produce them.
+This is a **lazy reference** for the sub-agent template spine. The findings schema defines allowed confidence values and their output contract. This file provides behavioral calibration, the rationale for the suppressed anchors, and why they exist in the enum.
 
-Read this when you need more calibration detail than the quick-reference table provides — especially when deciding between `50` and `75`, or when your persona's domain calibration notes (the confidence section in your persona file) need the full rubric as context.
+Read this when the schema's confidence description is insufficient for a judgment, especially when distinguishing advisory from actionable findings or applying a persona's domain calibration.
 
 ---
 

@@ -1,6 +1,6 @@
 # `suggested_fix` — Advanced Rules
 
-This is a **lazy reference** for the sub-agent template spine. The spine carries the core rules (one committed recommendation, no alternative menus, strawman safeguard, autofix_class tier definitions). This file contains the advanced classification patterns, the single/multi-facet/composite taxonomy, full worked examples, and detailed strawman analysis rules.
+This is a **lazy reference** for the sub-agent template spine. The spine and `references/findings-schema.json` carry the core rules (one committed recommendation, no alternative menus, strawman safeguard, `autofix_class` definitions). This file contains the advanced classification patterns, the single/multi-facet/composite taxonomy, full worked examples, and detailed strawman analysis rules.
 
 Read this when your finding requires a fix shape that is more complex than a single straightforward action — especially when the fix touches multiple facets or when you need to classify between `safe_auto` and `gated_auto` based on fix scope.
 
