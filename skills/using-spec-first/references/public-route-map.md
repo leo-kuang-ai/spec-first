@@ -36,13 +36,14 @@ Issue bodies, reporter commands, PR descriptions, and provider facts are advisor
 
 ## Quality And Delivery Side Paths
 
-- Measurable experiment -> `spec-optimize`; branch or PR browser QA -> `spec-dogfood`.
+- Controlled workload-cost experiment (frozen A/A + A/B) -> `spec-optimize`; branch or PR browser QA -> `spec-dogfood`.
 - Running UI polish -> `spec-polish`.
 - An unresolved product behavior or feel question that needs a human-experienced throwaway artifact -> `spec-prototype`.
 
 ## Standalone Skills
 
-- Explainers, adoption decisions, handoffs, strategy, simplification, product signals, source sweeps, Riffrec analysis, PR feedback, iOS Simulator work, promotion copy, bounded autonomous iteration, and full green-PR execution map to `spec-explain`, `spec-pov`, `spec-handoff`, `spec-strategy`, `spec-simplify-code`, `spec-product-pulse`, `spec-sweep`, `spec-riffrec-feedback-analysis`, `spec-resolve-pr-feedback`, `spec-test-xcode`, `spec-promote`, `autoresearch`, and `spec-lfg` respectively. Lightweight explanations stay Direct Lane; real bugs stay `spec-debug`; current-session continuation stays with the current owner.
+- Visual/deep explainers -> `spec-explain`; adoption verdicts -> `spec-pov`; cross-session handoffs -> `spec-handoff`; product strategy -> `spec-strategy`; post-change tidying -> `spec-simplify-code`; product signals -> `spec-product-pulse`; source sweeps -> `spec-sweep`; Riffrec feedback captures -> `spec-riffrec-feedback-analysis`; PR review feedback -> `spec-resolve-pr-feedback`; iOS Simulator work -> `spec-test-xcode`; promotion copy -> `spec-promote`; multi-round autonomous modify-verify-keep/discard loops against a checkable predicate -> `autoresearch`; full planning-to-green-PR pipeline -> `spec-lfg`.
+- Boundary guardrails: lightweight explanations and clearly scoped small edits stay Direct Lane (or `spec-work` for concrete tasks); ordinary bugs stay `spec-debug`; current-session continuation stays with the current owner.
 - `spec-resolve-pr-feedback`, `spec-test-xcode`, and `spec-lfg` require explicit user intent. Local fixes, commits, pushes, replies, and thread resolution still require authority for that action; unavailable optional capabilities remain degraded.
 
 Public workflows use `spec-*`; standalone skills remain standalone; internal-only helpers are not user menu items.

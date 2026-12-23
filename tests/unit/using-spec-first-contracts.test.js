@@ -2,6 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { getSupportedPlatforms } = require('../../src/cli/adapters');
 
 const repoRoot = path.resolve(__dirname, '../..');
 const skillPath = path.join(repoRoot, 'skills/using-spec-first/SKILL.md');
@@ -64,5 +65,62 @@ describe('using-spec-first entry-governor contracts', () => {
     const commit = fs.readFileSync(path.join(repoRoot, 'skills/spec-commit/SKILL.md'), 'utf8');
 
     expect(commit).toMatch(/^user-invocable:\s*false$/m);
+  });
+
+  test('covers every supported platform managed runtime path in Runtime Maintenance and Ordinary Context Exclusions', () => {
+    const runtimeStart = boundary.indexOf('## Runtime Maintenance');
+    const scenarioStart = boundary.indexOf('## Scenario Fingerprints');
+    const exclusionsStart = boundary.indexOf('## Ordinary Context Exclusions');
+    expect(runtimeStart).toBeGreaterThan(-1);
+    expect(scenarioStart).toBeGreaterThan(runtimeStart);
+    expect(exclusionsStart).toBeGreaterThan(scenarioStart);
+
+    const runtimeSection = boundary.slice(runtimeStart, scenarioStart);
+    const exclusionsSection = boundary.slice(exclusionsStart);
+    const expectedPlatformTokens = {
+      claude: '.claude/',
+      codex: '.codex/',
+      cursor: '.cursor/',
+      kiro: '.kiro/',
+      qoder: '.qoder/',
+      opencode: '.opencode/',
+      zcode: '.zcode/',
+      pi: '.pi/',
+      agy: '.agents/spec-first/agy/',
+    };
+
+    const platforms = getSupportedPlatforms();
+    for (const platform of platforms) {
+      expect(expectedPlatformTokens[platform]).toBeTruthy();
+      expect(runtimeSection).toContain(expectedPlatformTokens[platform]);
+      expect(exclusionsSection).toContain(expectedPlatformTokens[platform]);
+    }
+    expect(exclusionsSection).toContain('.qoder/settings.json');
+  });
+
+  test('pairs standalone skill intents explicitly without positional respectively zips and guards autoresearch boundaries', () => {
+    const standaloneStart = routeMap.indexOf('## Standalone Skills');
+    expect(standaloneStart).toBeGreaterThan(-1);
+    const standaloneSection = routeMap.slice(standaloneStart);
+
+    expect(standaloneSection).not.toMatch(/map to[^\n]+respectively/i);
+    expect(standaloneSection).toMatch(/-> `autoresearch`/);
+    expect(standaloneSection).toContain('Direct Lane');
+    expect(standaloneSection).toContain('`spec-work`');
+    expect(standaloneSection).toContain('`spec-debug`');
+    expect(routeMap).toMatch(/-> `spec-optimize`/);
+  });
+
+  test('declares default-entry must_read and on_demand route budget in workflow-entry-budget.json', () => {
+    const budget = JSON.parse(
+      fs.readFileSync(path.join(repoRoot, 'src/cli/contracts/workflow-entry-budget.json'), 'utf8'),
+    );
+    expect(budget.routes['using-spec-first']?.['default-entry']).toMatchObject({
+      must_read: ['SKILL.md'],
+      on_demand: [
+        'references/public-route-map.md',
+        'references/conditional-routing-boundaries.md',
+      ],
+    });
   });
 });

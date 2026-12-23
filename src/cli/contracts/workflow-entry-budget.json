@@ -37,7 +37,7 @@
     "spec-worktree": { "skill_md_max_lines": 157, "skill_md_max_bytes": 14897 },
     "spec-write-skill": { "skill_md_max_lines": 62, "skill_md_max_bytes": 9901 },
     "spec-write-tasks": { "skill_md_max_lines": 143, "skill_md_max_bytes": 11295 },
-    "using-spec-first": { "skill_md_max_lines": 49, "skill_md_max_bytes": 5347 }
+    "using-spec-first": { "skill_md_max_lines": 40, "skill_md_max_bytes": 4530 }
   },
   "routes": {
     "spec-brainstorm": {
@@ -454,6 +454,19 @@
         ],
         "max_lines": 61,
         "max_bytes": 7214
+      }
+    },
+    "using-spec-first": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/public-route-map.md",
+          "references/conditional-routing-boundaries.md"
+        ],
+        "max_lines": 40,
+        "max_bytes": 4530
       }
     }
   }
