@@ -106,15 +106,38 @@ node skills/spec-harden/scripts/harden-ir.cjs apply \
 ```
 
 - `apply` compares baseline, current working tree, and staged hashes (including absent paths). Already-applied identical changes are skipped; any concurrent external edit stops writes before mutation and reports conflicting paths.
-- Seal the delivered tree with matching baseline and receipt (add `--ratchet` for `slimming` or `combined`, `--ratchet-on both` for full-package compression, and optional `--audit-ledger <audit-gen.json>` to enforce full-package ledger completeness in the same seal step; omit `--ratchet` for documented `quality_repair`), then run project checks:
+- Seal the delivered tree with matching baseline and receipt (add `--ratchet` for `slimming` or `combined`, `--ratchet-on both` for full-package compression, optional `--audit-ledger <audit-gen.json>` to enforce full-package ledger completeness, and `--review-receipt <review.json>` [plus `--require-review` when mandatory] to bind the post-optimization code review in the same seal step; omit `--ratchet` for documented `quality_repair`), then run project checks:
 
 ```bash
 node skills/spec-harden/scripts/harden-ir.cjs verify --tier 0 \
   --repo <dir> --baseline <worktree>/.harden/baseline.json \
   --bench-receipt <worktree>/.harden/receipt.json \
   [--audit-ledger <worktree>/.harden/audit.json] \
+  [--review-receipt <worktree>/.harden/review.json] \
   --goal <goal> --ratchet --json
 ```
+
+### 5.1 Automatic Post-Optimization Code & Fresh-Source Review (`review-record`, `--review-receipt`)
+
+In `mode:apply`, optimization is **not** complete until an independent read-only review has audited the delivered diff and current disk source (automatic whenever subagent dispatch is authorized—no separate review-request prompt required):
+
+1. **Dispatch independent review (subagent-first):**
+   - **Preferred (Subagent Mode):** Always prefer spawning a **fresh read-only subagent** (isolated context, reading the delivered git diff and current source files directly from disk—never sharing the optimizer's session memory or cached typed-skill definitions). Have it audit code, scripts, schemas, tests, and multi-file diffs against `spec-code-review` (`mode:report-only`) standards, and perform a **fresh-source eval** (per `docs/contracts/workflows/fresh-source-eval-checklist.md`) whenever `SKILL.md`, `references/**`, or `agents/**` changed.
+   - **Secondary (`spec-code-review`):** When `spec-code-review` itself orchestrates isolated subagent reviewers in `mode:report-only`, invoke it directly and attach fresh-source eval checks for prose changes.
+2. **Minimum audit targets:** Verify (a) discovery exclusions name real colliding sibling skills rather than copy-pasted boilerplate; (b) trimmed templates retain required section headers, table column schemas, and non-interactive formatting rules with zero dangling self-references; (c) every `--defect-cmd` assertion genuinely failed on unmodified Arm A; (d) modified/added scripts keep POSIX executable bits (`0755`), tool preflight checks, and fail-closed schema validation; and (e) validation reports / `CHANGELOG.md` match exact diff metrics and disclose any modified or retired test rulers.
+3. **Bounded fix-and-reverify loop:** Any confirmed **`P0` / `P1` / `P2`** finding blocks delivery (`adopt`). Fix in source, re-run affected tests and `preflight --check-projections`, re-stage (`stage-patch`) and re-run `bench` to refresh `--bench-receipt`, then re-seal via `verify --tier 0` (plus `audit-seal` if package files changed) and re-verify the fixed findings via a fresh read-only subagent check (at most 2 repair rounds; if blockers remain, stop and close as `keep_open`). Record `P3` items as fixed or explicit residuals.
+4. **Bind the review outcome deterministically (`review-record` -> `verify --review-receipt`):**
+   ```bash
+   node skills/spec-harden/scripts/harden-ir.cjs review-record \
+     --repo <dir> --baseline <worktree>/.harden/baseline.json \
+     --status passed --reviewer fresh_readonly_subagent \
+     --fresh-source-eval passed --findings 0,0,0,0 \
+     --summary "Independent fresh read-only subagent code & fresh-source review passed" \
+     --out <worktree>/.harden/review.json --json
+   ```
+   - `review-record` snapshots exact 64-hex SHA-256 hashes of every changed/deleted file relative to `--baseline` (and refuses to overwrite baseline-tracked files or follow in-repo symlinks). If any file is edited afterward without re-reviewing, `verify --review-receipt` fails with `review_receipt_stale`. `--review-receipt` / `--require-review` require `--baseline`.
+   - `status: passed` rejects non-independent reviewers (`self`, `none`, `auto`, `author`) and any unresolved `P0`/`P1`/`P2` findings or `fresh_source_eval: concerns`.
+   - **Honest fallback when dispatch is unavailable, unauthorized, or explicitly disabled:** Never self-certify `passed`. Perform a direct source self-check, record `--status not_run --reviewer none --not-run-reason "<concrete reason>"`, and pass `--review-receipt` to `verify` (which surfaces `post_optimization_review_not_run` in `degraded` and `warnings`; strict callers passing `--require-review` block until an independent review passes). Run `workspace-clean` only after final `verify --review-receipt` succeeds.
 
 - If sealing or project tests fail after `apply`, run mechanical rollback — it restores only files that still match what this run applied, preserving any concurrent edits:
 
@@ -133,7 +156,7 @@ node skills/spec-harden/scripts/harden-ir.cjs workspace-clean \
 ## 6. Sealing Integrity and `loud convention` Boundaries
 
 - `verify` recomputes verdicts from raw recorded runs across all changed/deleted files, rulers (symmetric union of Arm A and Arm B keys), and in-repo `external_entry_refs`. On `receipt_inconsistent`, preserve raw logs and rerun `bench`/`bisect` with original settings.
-- Report every `degraded` entry (`receipt_baseline_unbound`, `overlay_excluded`, `external_ref_unbound`, `anchor_retirement_approved`) and every warning (`single_run_k1`, `efficiency_regressed_unblocked`, `no_machine_defect_probe`, and `activation_index_overlap` from `scan`). Unbound external content never counts as savings.
+- Report every `degraded` entry (`receipt_baseline_unbound`, `overlay_excluded`, `external_ref_unbound`, `anchor_retirement_approved`, `post_optimization_review_not_run`, `fresh_source_eval_not_run`) and every warning (`single_run_k1`, `efficiency_regressed_unblocked`, `no_machine_defect_probe`, `post_optimization_review_not_run`, `fresh_source_eval_not_run`, `fresh_source_eval_not_recorded`, and `activation_index_overlap` from `scan`). Unbound external content never counts as savings.
 - Remember the `loud convention` boundary: unsigned JSON receipts verify internal consistency against the working tree, not cryptographic provenance or host-level execution hooks.
 
 ## 7. Evolution, Blind Judging, Trace Mining, and Catalog Audit

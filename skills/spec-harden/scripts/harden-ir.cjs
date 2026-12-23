@@ -43,7 +43,9 @@
  *     Three-way SHA-256 concurrency check + atomic write with a recovery journal; aborts cleanly on conflicts.
  *   node "$SKILL_DIR/scripts/harden-ir.cjs" rollback --repo <dir> --journal <file> [--json]
  *     Restore only files still matching their applied candidate hashes; preserve concurrent edits loudly.
- *   node "$SKILL_DIR/scripts/harden-ir.cjs" verify --tier 0 [--repo <dir>] [--baseline <scan.json>] [--bench-receipt <bench.json>] [--audit-ledger <audit-gen.json>] [--scope <p1,p2>] [--preset spec-first|generic] [--goal slimming|quality_repair|combined] [--target <70>] [--enforce-target] [--ratchet] [--ratchet-on hot|total|both] [--allow-modified-ruler] [--allow-baseline-ruler-failure] [--allow-pass-regression] [--allow-anchor-retirement] [--json]
+ *   node "$SKILL_DIR/scripts/harden-ir.cjs" review-record --repo <dir> --baseline <scan.json> --status passed|concerns|not_run --reviewer <name> [--fresh-source-eval passed|concerns|not_run|N/A] [--findings <p0,p1,p2,p3>] [--summary <text>] [--not-run-reason <text>] [--out <review.json>] [--json]
+ *     Snapshot SHA-256 hashes of all changed/deleted files relative to --baseline into a verifiable post-optimization code-review receipt.
+ *   node "$SKILL_DIR/scripts/harden-ir.cjs" verify --tier 0 [--repo <dir>] [--baseline <scan.json>] [--bench-receipt <bench.json>] [--audit-ledger <audit-gen.json>] [--review-receipt <review.json>] [--require-review] [--scope <p1,p2>] [--preset spec-first|generic] [--goal slimming|quality_repair|combined] [--target <70>] [--enforce-target] [--ratchet] [--ratchet-on hot|total|both] [--allow-modified-ruler] [--allow-baseline-ruler-failure] [--allow-pass-regression] [--allow-anchor-retirement] [--json]
  *     Without --baseline: static checks only. With it: the working tree is compared against the
  *     baseline, and every change must be covered by the bench or bisect receipt in --bench-receipt,
  *     entry-referenced files outside the scope included. Failures enumerating a ruler root recorded
@@ -111,6 +113,8 @@ const {
   runRollback,
   runWorkspaceInit,
   runWorkspaceClean,
+  runReviewRecord,
+  validateReviewReceipt,
 } = require('./harden-ops.cjs');
 const {
   parseRuleDecayAnnotations,
@@ -1441,6 +1445,8 @@ function checkTree({
   modelProfileSource = null,
   benchReceiptPath = '',
   auditLedgerPath = '',
+  reviewReceiptPath = '',
+  requireReview = false,
   allowModifiedRuler = false,
   allowBaselineRulerFailure = false,
   allowPassRegression = false,
@@ -1599,8 +1605,8 @@ function checkTree({
   let disappearedFiles = [];
   let changedOrAddedFiles = [];
   const retiredAnchors = [];
-  // 基线、收据与全包台账是验证控制文件，不属于候选交付内容。它们位于扫描范围内时始终豁免。
-  const selfRels = new Set(pathsInsideRepo(repoRoot, [baselinePath, benchReceiptPath, auditLedgerPath]));
+  // 基线、收据、审查收据与全包台账是验证控制文件，不属于候选交付内容。它们位于扫描范围内时始终豁免。
+  const selfRels = new Set(pathsInsideRepo(repoRoot, [baselinePath, benchReceiptPath, auditLedgerPath, reviewReceiptPath]));
   const isExemptSelf = (rel) => selfRels.has(rel);
   const curPkg = summarizePackageSurfaces(current, isExemptSelf);
   const basePkg = base ? summarizePackageSurfaces(base, isExemptSelf) : null;
@@ -2230,6 +2236,42 @@ function checkTree({
     }
   }
 
+  // 可选联动独立代码审查收据：确保优化后的交付树与审查快照哈希一致且无未解 P0/P1/P2
+  let postOptimizationReviewSummary = undefined;
+  if (!base && (reviewReceiptPath || requireReview)) {
+    return reject(2, ['review_receipt_requires_baseline: --review-receipt and --require-review require --baseline <scan.json>']);
+  }
+  if (requireReview && !reviewReceiptPath) {
+    errors.push('review_receipt_required: verify --require-review requires --review-receipt <review.json>');
+  } else if (reviewReceiptPath) {
+    const parsedReview = readJsonSafe(reviewReceiptPath, 'review_receipt');
+    if (!parsedReview.ok) return reject(2, [parsedReview.error]);
+    const currentShaByPath = new Map();
+    for (const item of [...(current.files || []), ...(current.code_files || [])]) {
+      if (item && typeof item.path === 'string' && !isExemptSelf(item.path)) currentShaByPath.set(item.path, item.sha256);
+    }
+    for (const ref of (current.external_entry_refs || [])) {
+      if (ref && typeof ref.path === 'string' && !ref.outside_repo && ref.sha256 && !isExemptSelf(ref.path)) currentShaByPath.set(ref.path, ref.sha256);
+    }
+    for (const [rp, h] of Object.entries(current.ruler_hashes || {})) {
+      if (typeof rp === 'string' && typeof h === 'string' && !isExemptSelf(rp)) currentShaByPath.set(rp, h);
+    }
+    const revCheck = validateReviewReceipt({
+      receipt: parsedReview.data,
+      schemaVersion: SCHEMA_VERSION,
+      sha256,
+      changedOrAddedFiles,
+      disappearedFiles,
+      currentShaByPath,
+      requireReview,
+      errors,
+      warnings,
+      degraded,
+    });
+    if (revCheck.rejected) return reject(2, [revCheck.rejected]);
+    postOptimizationReviewSummary = revCheck.summary;
+  }
+
   const passed = errors.length === 0;
   if (effectiveModelProfile && modelProfileCompleteness(effectiveModelProfile) === 'partial') {
     warnings.push('model_profile_incomplete: cross-model or cross-host generalization is unmeasured until model_snapshot, reasoning_effort, and host_runtime are recorded');
@@ -2276,6 +2318,7 @@ function checkTree({
       disappeared_files: disappearedFiles,
       ...(retiredAnchors.length > 0 ? { retired_anchors: retiredAnchors } : {}),
       ...(auditLedgerSummary ? { audit_ledger: auditLedgerSummary } : {}),
+      ...(postOptimizationReviewSummary ? { post_optimization_review: postOptimizationReviewSummary } : {}),
       defect_fixes_verified: defectFixesVerified,
       receipt_verified: receiptVerified,
       broken_links_count: current.summary.broken_links,
@@ -4011,6 +4054,14 @@ function parseArgs(argv) {
     routesPath: '',
     auditPath: '',
     auditLedgerPath: '',
+    reviewReceiptPath: '',
+    requireReview: false,
+    reviewStatus: '',
+    reviewer: '',
+    freshSourceEval: '',
+    reviewFindings: { p0: 0, p1: 0, p2: 0, p3: 0 },
+    reviewSummary: '',
+    notRunReason: '',
     carryOverPath: '',
     modelProfilePath: '',
     modelProfile: null,
@@ -4129,6 +4180,31 @@ function parseArgs(argv) {
     else if (a === '--routes') { const raw = needVal(a); if (raw !== null) opts.routesPath = raw; }
     else if (a === '--audit') { const raw = needVal(a); if (raw !== null) opts.auditPath = path.resolve(raw); }
     else if (a === '--audit-ledger') { const raw = needVal(a); if (raw !== null) opts.auditLedgerPath = path.resolve(raw); }
+    else if (a === '--review-receipt') { const raw = needVal(a); if (raw !== null) opts.reviewReceiptPath = path.resolve(raw); }
+    else if (a === '--require-review') opts.requireReview = true;
+    else if (a === '--status') { const raw = needVal(a); if (raw !== null) opts.reviewStatus = raw.trim(); }
+    else if (a === '--reviewer') { const raw = needVal(a); if (raw !== null) opts.reviewer = raw.trim(); }
+    else if (a === '--fresh-source-eval') { const raw = needVal(a); if (raw !== null) opts.freshSourceEval = raw.trim(); }
+    else if (a === '--findings') {
+      const raw = needVal(a); if (raw === null) continue;
+      const parts = raw.split(',').map((s) => s.trim()).filter(Boolean);
+      const positional = parts.every((p) => /^\d+$/.test(p));
+      if (positional && parts.length === 4) {
+        const nums = parts.map(Number);
+        opts.reviewFindings = { p0: nums[0], p1: nums[1], p2: nums[2], p3: nums[3] };
+      } else if (parts.length > 0 && parts.every((p) => /^p[0-3]=\d+$/i.test(p))) {
+        const next = { p0: 0, p1: 0, p2: 0, p3: 0 };
+        for (const p of parts) {
+          const [k, v] = p.split('=');
+          next[k.toLowerCase()] = Number(v);
+        }
+        opts.reviewFindings = next;
+      } else {
+        opts.errors.push('invalid --findings: expected p0,p1,p2,p3 (e.g. 0,0,0,1) or p0=0,p1=0,p2=0,p3=1');
+      }
+    }
+    else if (a === '--summary') { const raw = needVal(a); if (raw !== null) opts.reviewSummary = raw; }
+    else if (a === '--not-run-reason') { const raw = needVal(a); if (raw !== null) opts.notRunReason = raw; }
     else if (a === '--carry-over') { const raw = needVal(a); if (raw !== null) opts.carryOverPath = path.resolve(raw); }
     else if (a === '--profile') { const raw = needVal(a); if (raw !== null) opts.modelProfilePath = raw; }
     else if (a === '--prompt') {
@@ -4209,6 +4285,11 @@ function parseArgs(argv) {
   if (opts.routesPath && !['scan', 'audit-gen', 'workspace-init'].includes(opts.cmd)) opts.errors.push('--routes is a scan/audit-gen/workspace-init option: the baseline records the routes contract and verify re-reads it from there');
   if (opts.carryOverPath && opts.cmd !== 'audit-gen') opts.errors.push('--carry-over is an audit-gen option');
   if (opts.auditLedgerPath && opts.cmd !== 'verify') opts.errors.push('--audit-ledger is a verify option');
+  if (opts.reviewReceiptPath && opts.cmd !== 'verify') opts.errors.push('--review-receipt is a verify option');
+  if (opts.requireReview && opts.cmd !== 'verify') opts.errors.push('--require-review is a verify option');
+  if ((opts.reviewStatus || opts.reviewer || opts.freshSourceEval || opts.reviewSummary || opts.notRunReason || args.includes('--findings')) && opts.cmd !== 'review-record') {
+    opts.errors.push('--status/--reviewer/--fresh-source-eval/--findings/--summary/--not-run-reason are review-record options');
+  }
   if (opts.cmd === 'audit-seal' && !opts.auditPath) opts.errors.push('audit-seal requires --audit <audit-gen.json>');
   if (opts.passThreshold === null || opts.passThreshold > opts.k) opts.passThreshold = opts.k;
   // 参数错误统一带原因码：与各命令的拒绝同一形态，消费者按前缀归因
@@ -4219,7 +4300,7 @@ function parseArgs(argv) {
 function main() {
   const opts = parseArgs(process.argv);
   if (['--help', '-h'].includes(opts.cmd)) {
-    console.log(JSON.stringify({ schema_version: SCHEMA_VERSION, commands: ['scan', 'preflight', 'workspace-init', 'workspace-clean', 'stage-patch', 'apply', 'rollback', 'verify --tier 0', 'bench', 'bisect', 'audit-gen', 'audit-seal', 'blind-eval', 'mine-traces', 'catalog-audit', 'evolve'] }, null, 2));
+    console.log(JSON.stringify({ schema_version: SCHEMA_VERSION, commands: ['scan', 'preflight', 'workspace-init', 'workspace-clean', 'stage-patch', 'apply', 'rollback', 'review-record', 'verify --tier 0', 'bench', 'bisect', 'audit-gen', 'audit-seal', 'blind-eval', 'mine-traces', 'catalog-audit', 'evolve'] }, null, 2));
     process.exitCode = 0; return;
   }
   if (opts.errors.length > 0) {
@@ -4332,6 +4413,28 @@ function main() {
       safeResolveInside,
       writeFileAtomic,
       assertNoSymlinkInWritePath,
+    }));
+  }
+  if (opts.cmd === 'review-record') {
+    return emitGuarded('review-record', () => runReviewRecord({
+      repoRoot: opts.repoRoot,
+      baselinePath: opts.baselinePath,
+      outPath: opts.outPath,
+      status: opts.reviewStatus,
+      reviewer: opts.reviewer,
+      freshSourceEval: opts.freshSourceEval,
+      findings: opts.reviewFindings,
+      summary: opts.reviewSummary,
+      notRunReason: opts.notRunReason,
+      schemaVersion: SCHEMA_VERSION,
+      readBaselineDoc,
+      loadRoutesContract,
+      runScan,
+      pathsInsideRepo,
+      sha256,
+      safeResolveInside,
+      assertNoSymlinkInWritePath,
+      writeFileAtomic,
     }));
   }
   if (opts.cmd === 'verify' && opts.tier === 0) return emitGuarded('verify-tier0', () => runVerifyTier0(opts));

@@ -129,10 +129,19 @@ node skills/spec-harden/scripts/harden-ir.cjs apply \
   --baseline <worktree>/.harden/baseline.json \
   --journal <worktree>/.harden/journal.json --json
 
-# 5. 封存核验（slimming/combined 加 --ratchet；quality_repair 省略）并运行项目测试
+# 5. 优化完成后自动做独立代码与 fresh-source 审查（优先派发全新只读子 Agent，按 spec-code-review mode:report-only 与 fresh-source 清单审查当前磁盘源码 + diff）
+#    修复全部 P0–P2 发现并复验后，生成与交付树哈希绑定的审查收据（若宿主不支持子 Agent 派发则如实记 --status not_run --not-run-reason）
+node skills/spec-harden/scripts/harden-ir.cjs review-record \
+  --repo . --baseline <worktree>/.harden/baseline.json \
+  --status passed --reviewer fresh_readonly_subagent \
+  --fresh-source-eval passed --findings 0,0,0,0 \
+  --out <worktree>/.harden/review.json --json
+
+# 6. 封存核验（slimming/combined 加 --ratchet；quality_repair 省略；--review-receipt 校验审查快照无过期且无未解 P0–P2）并运行项目测试
 node skills/spec-harden/scripts/harden-ir.cjs verify --tier 0 \
   --repo . --baseline <worktree>/.harden/baseline.json \
   --bench-receipt <worktree>/.harden/receipt.json \
+  --review-receipt <worktree>/.harden/review.json \
   --ratchet --json
 
 # 若封存或项目测试失败，按恢复日志精准回滚（自动保留外部并发改动）

@@ -8,29 +8,28 @@ argument-hint: "[mode:plan | mode:apply | audit-gen | audit-seal] [goal:slimming
 
 # Harden an Existing Skill or Agent Prompt
 
-Anchor each optimization to a real task, consumer, and authorized source. Preserve correctness before reducing discovery/runtime cost, retries, or maintenance. Never edit generated host mirrors.
+Anchor each optimization to a real task, consumer, and authorized source. Preserve correctness before cutting discovery/runtime cost, retries, or maintenance. Never edit generated host mirrors.
 
-**Stored Skills are full-package.** Ledger every file, including references, agents, scripts, assets, contracts, evals, tests, notices, and docs. `retain`/`protect` are valid; closeout cannot leave `evidence_missing`. See [Full-package optimization](references/full-package-optimization.md).
+**Stored Skills are full-package.** Ledger every file (references, agents, scripts, assets, contracts, evals, tests, notices, docs); `retain`/`protect` are valid, closeout forbids `evidence_missing`. See [Full-package optimization](references/full-package-optimization.md).
 
 **Invocation:** `[mode:plan | mode:apply | audit-gen | audit-seal] [goal:slimming|quality_repair|combined] [profile:<json>] [target:<pct>] [scope:<paths> | prompt:<file>]`
 
-**Boundary (`loud convention`):** `harden-ir.cjs` enforces local checks, three-way write safety, and receipt consistency. It is not a host blocking hook. External effects and projections remain reviewed.
+**Boundary (`loud convention`):** `harden-ir.cjs` enforces local checks, 3-way write safety, and receipt consistency; it is not a host blocking hook, and external effects/projections stay reviewed.
 
 ## Modes and Entry Commands
 
-Inline `skills/spec-harden/scripts/harden-ir.cjs` on every command; shell variables do not persist across calls.
+Inline `skills/spec-harden/scripts/harden-ir.cjs` per command; shell variables do not persist across calls.
 
-- **`mode:plan` (default, read-only):** Run `node skills/spec-harden/scripts/harden-ir.cjs scan --repo <dir> --scope <paths> --goal <goal> [--routes <json> | --prompt <file>] [--profile <json>]` (omit `--json` for counts) and `audit-gen` for stored Skills; use `catalog-audit`/`mine-traces` as needed. Read [Quality diagnosis](references/quality-diagnosis.md); deliver a Tiered Decision Packet without editing (`preflight` is `not_run` unless run read-only).
-- **`mode:apply` (authorized local edits):** Read [Quality diagnosis](references/quality-diagnosis.md) and [Verification and sealing](references/verification-and-sealing.md) before probing or editing; stay read-only if references or authority are missing. Pause only affected actions for missing inputs, spend, subagent dispatch, external writes, commits, releases, or rule exceptions.
-  1. Run `workspace-init --repo <dir> --scope <paths>` to create `.worktrees/<slug>` (`harden/<slug>`) and `.harden/` (`tmp_fallback` on non-git repos). Save `scan --json` to `<worktree>/.harden/baseline.json`.
+- **`mode:plan` (default, read-only):** Run `node skills/spec-harden/scripts/harden-ir.cjs scan --repo <dir> --scope <paths> --goal <goal> [--routes <json> | --prompt <file>] [--profile <json>]` (omit `--json` for counts) plus `audit-gen` for stored Skills (`catalog-audit`/`mine-traces` as needed). Read [Quality diagnosis](references/quality-diagnosis.md); deliver a Tiered Decision Packet read-only (`preflight` is `not_run` unless run).
+- **`mode:apply` (authorized local edits):** Read [Quality diagnosis](references/quality-diagnosis.md) and [Verification and sealing](references/verification-and-sealing.md) before probing/editing; stay read-only without references or authority. Pause only affected actions for missing inputs, spend, unauthorized dispatch, external writes, commits, releases, or exceptions.
+  1. Run `workspace-init --repo <dir> --scope <paths>` for `.worktrees/<slug>` (`harden/<slug>`) + `.harden/` (`tmp_fallback` off-git). Save `scan --json` to `<worktree>/.harden/baseline.json`.
   2. Edit in the worktree, run `preflight --check-projections [--ratchet-on hot|total|both]`, and stage `<worktree>/.harden/patch` via `stage-patch`.
-  3. Run `bench` with `--cmd` (protection) and `--defect-cmd` (red-to-green), bind one `--profile` to every model run, and emit runtime-context metrics (retrieval, tool results, compaction, checkpoints, recovery). Add `--aa-receipt`, `blind-eval`, or `evolve` as needed.
-  4. Seal the worktree (`verify --tier 0 [--audit-ledger <audit.json>]`), then review or apply with `apply --journal`, seal with the goal ratchet, and run project tests. On failure run `rollback --journal`; clean finished worktrees with `workspace-clean`.
+  3. Run `bench` (`--cmd` protection, `--defect-cmd` red-to-green), bind one `--profile` to model runs, emit runtime-context metrics; add `--aa-receipt`, `blind-eval`, or `evolve` as needed.
+  4. Seal worktree (`verify --tier 0 [--audit-ledger <audit.json>]`), `apply --journal`, run tests, seal with goal ratchet (`rollback --journal` on failure).
+  5. Auto-run independent review via a **fresh read-only subagent** first (diff + disk source, `spec-code-review` `mode:report-only` + fresh-source eval for prose), fix P0–P2, re-verify, bind via `review-record` + `verify --review-receipt` (never self-certify; record `not_run` if dispatch unavailable), then `workspace-clean`.
 - **`audit-gen`:** Run `node skills/spec-harden/scripts/harden-ir.cjs audit-gen --repo <dir> --scope <paths> [--goal <goal>] [--routes <json>] [--target-model <model>] [--carry-over <prior.json>]` for wave/signal ledger, `package_summary`, `optimization_backlog`, activation index, ablation, and retest queue. Bare-model passes still need positive and adversarial probes before deletion.
 
-For stored Skills, `audit-gen` is inventory only; `--carry-over` keeps unchanged rows and invalidates edited ones.
-
-Then run `node skills/spec-harden/scripts/harden-ir.cjs audit-seal --repo <dir> --audit <audit-gen.json> --json` (or `verify --audit-ledger`) to enforce hashes, sourced `[CODE]`/`[EVAL]` claims, and probed blind deletions.
+For stored Skills, `audit-gen` is inventory only (`--carry-over` keeps unchanged rows, invalidates edits); seal via `node skills/spec-harden/scripts/harden-ir.cjs audit-seal --repo <dir> --audit <audit-gen.json> --json` (or `verify --audit-ledger`) for hashes, sourced `[CODE]`/`[EVAL]`, and probed blind deletes.
 
 ## Optimization Goals
 
@@ -51,11 +50,11 @@ Report percentage gaps only against an explicit user `target:<pct>`; the CLI def
 
 ## Closeout (Tiered Decision Packet)
 
-Report four non-compensatory evidence layers separately, marking unrun layers `not_run` or `unmeasured`:
+Report four non-compensatory layers separately, marking unrun ones `not_run` or `unmeasured`:
 
-1. **Structure:** `optimization_goal`, full-package `coverage_ledger` completion, `activation_index` metrics and collision warnings, `hot_followed` and total-package deltas, `tier_changes`, and multi-host projection check status.
-2. **Behavior & Oracle:** Protection probe pass counts, `defect_fixes_verified` (red-to-green probes), `verdict`, `brittle_test_coupling` triage (`true_regression` vs `brittle_assertion`), and any modified rulers or retired anchors.
-3. **Cost & Reviewability:** Measured `context_efficiency` (input/output/reasoning tokens, turns, `cost_usd`, and `--aa-receipt` noise status when present) and human review diff footprint.
-4. **Field Outcome & Residuals:** Real-task or live-model evidence (if run), every `degraded` item, residual `[BLIND]` gaps, and an explicit adoption recommendation (`adopt`, `no-change`, or `keep_open`).
+1. **Structure:** `optimization_goal`, `coverage_ledger` completion, `activation_index` metrics/collisions, `hot_followed` & package deltas, `tier_changes`, and multi-host projection status.
+2. **Behavior & Oracle:** Protection probes, `defect_fixes_verified` (red-to-green), `verdict`, `post_optimization_review` (`status`, reviewer, fresh-source eval, P0–P3), `brittle_test_coupling` triage, and modified rulers/retired anchors.
+3. **Cost & Reviewability:** Measured `context_efficiency` (input/output/reasoning tokens, turns, `cost_usd`, `--aa-receipt` noise status) and review diff footprint.
+4. **Field Outcome & Residuals:** Real-task/live-model evidence (if run), every `degraded` item, residual `[BLIND]` gaps, and adoption verdict (`adopt`, `no-change`, `keep_open`).
 
 A justified `no-change` completes an audit. Claim delivery only when candidate evidence, sealing, and project checks all match on the delivered tree.

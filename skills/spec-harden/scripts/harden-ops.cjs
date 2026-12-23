@@ -1031,6 +1031,336 @@ function runWorkspaceClean({
   };
 }
 
+const NON_INDEPENDENT_REVIEWERS = /^(self|none|auto|author|same[-_ ]?session|unreviewed|n\/a)$/i;
+const VALID_REVIEW_STATUSES = new Set(['passed', 'concerns', 'not_run']);
+const CLI_FRESH_SOURCE_STATUSES = new Set(['passed', 'concerns', 'not_run', 'N/A']);
+const VALID_FRESH_SOURCE_STATUSES = new Set(['passed', 'concerns', 'not_run', 'N/A', 'not_checked']);
+
+function isProseFile(rel) {
+  return /\.(md|mdc|txt)$/i.test(String(rel || ''));
+}
+
+function runReviewRecord({
+  repoRoot,
+  baselinePath,
+  outPath = '',
+  status = '',
+  reviewer = '',
+  freshSourceEval = '',
+  findings = {},
+  summary = '',
+  notRunReason = '',
+  schemaVersion,
+  readBaselineDoc,
+  loadRoutesContract,
+  runScan,
+  pathsInsideRepo,
+  sha256,
+  safeResolveInside,
+  assertNoSymlinkInWritePath,
+  writeFileAtomic,
+}) {
+  const reject = (error) => ({
+    exitCode: 2,
+    output: { schema_version: schemaVersion, mode: 'review-record', status: 'rejected', error },
+  });
+  if (!repoRoot || !fs.existsSync(repoRoot) || !fs.statSync(repoRoot).isDirectory()) {
+    return reject(`repo_not_found: ${repoRoot || '<missing>'}`);
+  }
+  if (!baselinePath) return reject('invalid_arguments: review-record requires --baseline <scan.json>');
+  if (!VALID_REVIEW_STATUSES.has(status)) {
+    return reject('invalid_arguments: review-record requires --status passed|concerns|not_run');
+  }
+  const cleanReviewer = String(reviewer || '').trim();
+  if (!cleanReviewer) {
+    return reject('invalid_arguments: review-record requires non-empty --reviewer <name>');
+  }
+  if (status === 'passed' && NON_INDEPENDENT_REVIEWERS.test(cleanReviewer)) {
+    return reject(`review_not_independent: status=passed requires an independent reviewer (got "${cleanReviewer}")`);
+  }
+  const p0 = findings.p0 ?? 0;
+  const p1 = findings.p1 ?? 0;
+  const p2 = findings.p2 ?? 0;
+  const p3 = findings.p3 ?? 0;
+  for (const [label, val] of [['p0', p0], ['p1', p1], ['p2', p2], ['p3', p3]]) {
+    if (!Number.isInteger(val) || val < 0) {
+      return reject(`invalid_arguments: findings.${label} must be an integer >= 0`);
+    }
+  }
+  const cleanNotRunReason = String(notRunReason || '').trim();
+  if (status === 'not_run' && !cleanNotRunReason) {
+    return reject('review_not_run_reason_missing: --not-run-reason is required when --status not_run');
+  }
+  if (freshSourceEval && !CLI_FRESH_SOURCE_STATUSES.has(freshSourceEval)) {
+    return reject('invalid_arguments: --fresh-source-eval must be passed|concerns|not_run|N/A');
+  }
+  if (status === 'passed' && (p0 + p1 + p2 > 0 || freshSourceEval === 'concerns')) {
+    return reject('review_receipt_inconsistent: status=passed cannot have unresolved P0/P1/P2 findings or fresh_source_eval=concerns');
+  }
+  if (status === 'not_run' && freshSourceEval === 'passed') {
+    return reject('review_receipt_inconsistent: status=not_run cannot pair with fresh_source_eval=passed');
+  }
+  if (freshSourceEval === 'not_run' && !cleanNotRunReason) {
+    return reject('fresh_source_eval_not_run_reason_missing: --not-run-reason is required when --fresh-source-eval not_run');
+  }
+
+  const bl = readBaselineDoc(baselinePath);
+  if (!bl.ok) return reject(bl.error);
+  const base = bl.base;
+
+  // 若 --out 落在仓库内，先防符号链接写穿并禁止覆盖基线受控源文件
+  let resolvedOut = '';
+  if (outPath) {
+    resolvedOut = path.resolve(outPath);
+    const outInsideRels = pathsInsideRepo(repoRoot, [resolvedOut]);
+    if (outInsideRels.length > 0) {
+      const outRel = outInsideRels[0];
+      const baseTracked = new Set([
+        ...(base.files || []).map((f) => f && f.path).filter(Boolean),
+        ...(base.code_files || []).map((f) => f && f.path).filter(Boolean),
+        ...Object.keys(base.ruler_hashes || {}),
+      ]);
+      if (baseTracked.has(outRel)) {
+        return reject(`unsafe_out_path: --out "${outRel}" would overwrite a baseline-tracked file`);
+      }
+      if (typeof assertNoSymlinkInWritePath === 'function') {
+        assertNoSymlinkInWritePath(repoRoot, resolvedOut);
+      }
+    }
+  }
+
+  let routesContract = null;
+  if (base.routes_source && typeof base.routes_source.path === 'string' && base.routes_source.path) {
+    const recPath = base.routes_source.path;
+    const resolvedContract = path.isAbsolute(recPath) ? recPath : path.resolve(repoRoot, recPath);
+    const lc = loadRoutesContract(resolvedContract, repoRoot);
+    if (lc.ok) routesContract = lc;
+  }
+  const scope = Array.isArray(base.scope && base.scope.normalized_paths) ? base.scope.normalized_paths : [];
+  const preset = (base.scope && base.scope.preset) || 'spec-first';
+  const promptEntry = (base.scope && base.scope.prompt_entry) || '';
+  const curScan = runScan({
+    repoRoot,
+    scopePaths: scope,
+    preset,
+    routesContract,
+    promptEntry,
+    inventoryOnly: true,
+    optimizationGoal: base.optimization_goal || 'slimming',
+  });
+
+  const exemptSet = new Set(pathsInsideRepo(repoRoot, [baselinePath, resolvedOut].filter(Boolean)));
+  const isExempt = (rel) => exemptSet.has(rel);
+
+  const baseMap = new Map();
+  for (const item of [...(base.files || []), ...(base.code_files || [])]) {
+    if (item && typeof item.path === 'string' && !isExempt(item.path)) baseMap.set(item.path, item.sha256);
+  }
+  for (const ref of (base.external_entry_refs || [])) {
+    if (ref && typeof ref.path === 'string' && !ref.outside_repo && ref.sha256 && !isExempt(ref.path)) baseMap.set(ref.path, ref.sha256);
+  }
+  for (const [rp, h] of Object.entries(base.ruler_hashes || {})) {
+    if (typeof rp === 'string' && typeof h === 'string' && !isExempt(rp)) baseMap.set(rp, h);
+  }
+
+  const curMap = new Map();
+  for (const item of [...(curScan.files || []), ...(curScan.code_files || [])]) {
+    if (item && typeof item.path === 'string' && !isExempt(item.path)) curMap.set(item.path, item.sha256);
+  }
+  for (const ref of (curScan.external_entry_refs || [])) {
+    if (ref && typeof ref.path === 'string' && !ref.outside_repo && ref.sha256 && !isExempt(ref.path)) curMap.set(ref.path, ref.sha256);
+  }
+  for (const [rp, h] of Object.entries(curScan.ruler_hashes || {})) {
+    if (typeof rp === 'string' && typeof h === 'string' && !isExempt(rp)) curMap.set(rp, h);
+  }
+
+  const reviewedEntries = [];
+  for (const [rel, curHash] of curMap.entries()) {
+    if (baseMap.get(rel) !== curHash) reviewedEntries.push([rel, curHash]);
+  }
+  for (const rel of baseMap.keys()) {
+    if (!curMap.has(rel)) {
+      const abs = safeResolveInside(repoRoot, rel);
+      let lstatExists = false;
+      try { fs.lstatSync(abs); lstatExists = true; } catch { lstatExists = false; }
+      if (!lstatExists) reviewedEntries.push([rel, 'DELETED']);
+      else {
+        const rf = readBufferSafeLocal(abs);
+        if (!rf.ok) return reject(`unreadable_inputs: baseline path "${rel}" is not a readable regular file (${rf.code})`);
+        if (sha256(rf.buf) !== baseMap.get(rel)) reviewedEntries.push([rel, sha256(rf.buf)]);
+      }
+    }
+  }
+  reviewedEntries.sort((a, b) => a[0].localeCompare(b[0]));
+  const reviewedFiles = Object.fromEntries(reviewedEntries);
+  const proseFilesChanged = reviewedEntries.filter(([rel]) => isProseFile(rel)).length;
+  const effectiveFreshEval = freshSourceEval
+    || (status === 'not_run' ? 'not_run' : (proseFilesChanged > 0 ? 'not_checked' : 'N/A'));
+
+  const receipt = {
+    schema_version: schemaVersion,
+    mode: 'review-record',
+    recorded_at: new Date().toISOString(),
+    status,
+    reviewer: cleanReviewer,
+    fresh_source_eval: effectiveFreshEval,
+    findings: { p0, p1, p2, p3 },
+    prose_files_changed: proseFilesChanged,
+    reviewed_files: reviewedFiles,
+    reviewed_files_digest: sha256(JSON.stringify(reviewedEntries)),
+    ...(summary ? { summary: String(summary).trim() } : {}),
+    ...(cleanNotRunReason ? { not_run_reason: cleanNotRunReason } : {}),
+  };
+
+  if (resolvedOut) {
+    fs.mkdirSync(path.dirname(resolvedOut), { recursive: true });
+    writeFileAtomic(resolvedOut, `${JSON.stringify(receipt, null, 2)}\n`);
+  }
+
+  return { exitCode: 0, output: receipt };
+}
+
+function validateReviewReceipt({
+  receipt,
+  schemaVersion,
+  sha256,
+  changedOrAddedFiles,
+  disappearedFiles,
+  currentShaByPath,
+  requireReview = false,
+  errors,
+  warnings,
+  degraded,
+}) {
+  if (!receipt || typeof receipt !== 'object' || Array.isArray(receipt)) {
+    return { rejected: 'invalid_review_receipt: expected JSON object' };
+  }
+  if (receipt.schema_version !== undefined && receipt.schema_version !== schemaVersion) {
+    return { rejected: `invalid_review_receipt: unsupported schema_version "${receipt.schema_version}"` };
+  }
+  if (receipt.mode !== undefined && receipt.mode !== 'review-record') {
+    return { rejected: `invalid_review_receipt: unexpected mode "${receipt.mode}"` };
+  }
+  const status = typeof receipt.status === 'string' ? receipt.status.trim() : '';
+  if (!VALID_REVIEW_STATUSES.has(status)) {
+    return { rejected: `invalid_review_receipt: status must be passed|concerns|not_run (got "${status}")` };
+  }
+  const reviewer = typeof receipt.reviewer === 'string' ? receipt.reviewer.trim() : '';
+  if (!reviewer) {
+    return { rejected: 'invalid_review_receipt: reviewer must be a non-empty string' };
+  }
+  const rawFindings = receipt.findings && typeof receipt.findings === 'object' && !Array.isArray(receipt.findings)
+    ? receipt.findings
+    : null;
+  if (!rawFindings) {
+    return { rejected: 'invalid_review_receipt: findings object { p0, p1, p2, p3 } is required' };
+  }
+  const p0 = rawFindings.p0 ?? 0;
+  const p1 = rawFindings.p1 ?? 0;
+  const p2 = rawFindings.p2 ?? 0;
+  const p3 = rawFindings.p3 ?? 0;
+  for (const [label, val] of [['p0', p0], ['p1', p1], ['p2', p2], ['p3', p3]]) {
+    if (!Number.isInteger(val) || val < 0) {
+      return { rejected: `invalid_review_receipt: findings.${label} must be an integer >= 0` };
+    }
+  }
+  let freshSourceEval = 'not_checked';
+  if (receipt.fresh_source_eval !== undefined) {
+    if (typeof receipt.fresh_source_eval !== 'string' || !VALID_FRESH_SOURCE_STATUSES.has(receipt.fresh_source_eval.trim())) {
+      return { rejected: `invalid_review_receipt: invalid fresh_source_eval "${receipt.fresh_source_eval}"` };
+    }
+    freshSourceEval = receipt.fresh_source_eval.trim();
+  }
+  const notRunReason = typeof receipt.not_run_reason === 'string' ? receipt.not_run_reason.trim() : '';
+  const summary = typeof receipt.summary === 'string' ? receipt.summary.trim() : '';
+  const reviewedFiles = receipt.reviewed_files && typeof receipt.reviewed_files === 'object' && !Array.isArray(receipt.reviewed_files)
+    ? receipt.reviewed_files
+    : null;
+
+  if (receipt.reviewed_files_digest !== undefined) {
+    if (!reviewedFiles || typeof receipt.reviewed_files_digest !== 'string') {
+      errors.push('review_receipt_inconsistent: reviewed_files_digest requires reviewed_files object');
+    } else {
+      const sortedEntries = Object.entries(reviewedFiles).sort((a, b) => a[0].localeCompare(b[0]));
+      const expectedDigest = sha256(JSON.stringify(sortedEntries));
+      if (receipt.reviewed_files_digest !== expectedDigest) {
+        errors.push('review_receipt_inconsistent: reviewed_files_digest does not match reviewed_files');
+      }
+    }
+  }
+
+  const blockingFindings = p0 + p1 + p2;
+  if (status === 'passed') {
+    if (NON_INDEPENDENT_REVIEWERS.test(reviewer)) {
+      errors.push(`review_not_independent: status=passed cannot use reviewer "${reviewer}"`);
+    }
+    if (blockingFindings > 0 || freshSourceEval === 'concerns') {
+      errors.push(`review_receipt_inconsistent: status=passed conflicts with unresolved P0=${p0} P1=${p1} P2=${p2} or fresh_source_eval=${freshSourceEval}`);
+    }
+    if (!reviewedFiles) {
+      errors.push('invalid_review_receipt: reviewed_files object is required when status=passed');
+    } else {
+      for (const rel of changedOrAddedFiles) {
+        if (!Object.prototype.hasOwnProperty.call(reviewedFiles, rel)) {
+          errors.push(`review_receipt_missing_file: ${rel}`);
+          continue;
+        }
+        const recHash = reviewedFiles[rel];
+        const curHash = currentShaByPath.get(rel);
+        if (typeof recHash !== 'string' || !/^[a-f0-9]{64}$/i.test(recHash) || recHash !== curHash) {
+          errors.push(`review_receipt_stale: ${rel} modified after review`);
+        }
+      }
+      for (const rel of disappearedFiles) {
+        if (reviewedFiles[rel] !== 'DELETED') {
+          errors.push(`review_receipt_missing_deletion: ${rel}`);
+        }
+      }
+    }
+    const proseTouched = [...changedOrAddedFiles, ...disappearedFiles].some((rel) => isProseFile(rel));
+    if (proseTouched) {
+      if (freshSourceEval === 'not_run') {
+        if (!notRunReason) {
+          errors.push('fresh_source_eval_not_run_reason_missing: prose files changed with fresh_source_eval=not_run without not_run_reason');
+        } else {
+          if (!degraded.includes('fresh_source_eval_not_run')) degraded.push('fresh_source_eval_not_run');
+          warnings.push(`fresh_source_eval_not_run: ${notRunReason}`);
+        }
+      } else if (freshSourceEval !== 'passed') {
+        warnings.push('fresh_source_eval_not_recorded: prose files changed without fresh_source_eval=passed');
+      }
+    }
+  } else if (status === 'concerns') {
+    errors.push(`review_blocking_findings: status=concerns (unresolved P0=${p0} P1=${p1} P2=${p2}, fresh_source_eval=${freshSourceEval})`);
+  } else if (status === 'not_run') {
+    if (freshSourceEval === 'passed') {
+      errors.push('review_receipt_inconsistent: status=not_run cannot pair with fresh_source_eval=passed');
+    }
+    if (!notRunReason) {
+      errors.push('review_not_run_reason_missing: status=not_run requires a non-empty not_run_reason');
+    } else {
+      if (!degraded.includes('post_optimization_review_not_run')) degraded.push('post_optimization_review_not_run');
+      warnings.push(`post_optimization_review_not_run: ${notRunReason}`);
+    }
+    if (requireReview) {
+      errors.push('review_receipt_required: --require-review does not accept status=not_run');
+    }
+  }
+
+  return {
+    rejected: null,
+    summary: {
+      status,
+      reviewer,
+      fresh_source_eval: freshSourceEval,
+      reviewed_files_count: reviewedFiles ? Object.keys(reviewedFiles).length : 0,
+      findings: { p0, p1, p2, p3 },
+      ...(summary ? { summary } : {}),
+      ...(notRunReason ? { not_run_reason: notRunReason } : {}),
+    },
+  };
+}
+
 module.exports = {
   assertSafeOutDir,
   hasExclusionCue,
@@ -1043,4 +1373,6 @@ module.exports = {
   runRollback,
   runWorkspaceInit,
   runWorkspaceClean,
+  runReviewRecord,
+  validateReviewReceipt,
 };

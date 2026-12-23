@@ -91,7 +91,7 @@ Close a `no-change` audit only when the real task, consumer, authorized scope, f
 Present every `mode:plan` and `mode:apply` closeout using the four non-compensatory evidence layers defined in `SKILL.md` (mark unrun layers `not_run` or `unmeasured`):
 
 - **Structure (`Structure`):** `optimization_goal`, full-package `coverage_ledger` completion, `activation_index` (tokens, trigger clarity, collisions), `hot_followed` / `total_package_byte_delta` / `per_surface_deltas`, `tier_changes`, and multi-host projection check status (`not_run` in `mode:plan` unless run read-only).
-- **Behavior & Oracle (`Behavior & Oracle`):** Protection probes (`--cmd`), red-to-green defect probes (`--defect-cmd` -> `defect_fixes_verified`), `verdict`, `brittle_test_coupling` triage, and any ruler or anchor exceptions.
+- **Behavior & Oracle (`Behavior & Oracle`):** Protection probes (`--cmd`), red-to-green defect probes (`--defect-cmd` -> `defect_fixes_verified`), `verdict`, `post_optimization_review` (`status`, reviewer, `fresh_source_eval`, P0–P3 found/fixed, or `not_run_reason`), `brittle_test_coupling` triage, and any ruler or anchor exceptions.
 - **Cost & Reviewability (`Cost & Reviewability`):** Runtime `context_efficiency` (`input_tokens`, `output_tokens`, `reasoning_tokens`, `cached_input_tokens`, `turns`, `cost_usd`, `--aa-receipt` noise status) and review diff footprint.
 - **Field Outcome & Residuals (`Field Outcome`):** Live-model/real-task evidence (if run), every `degraded` code, residual `[BLIND]` gaps, and explicit recommendation (`adopt` | `no-change` | `keep_open`).
 

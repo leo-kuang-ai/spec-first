@@ -585,3 +585,216 @@ test('bench, stage-patch, apply, and rollback preserve POSIX executable mode bit
     fs.rmSync(artifacts, { recursive: true, force: true });
   }
 });
+
+test('review-record and verify --review-receipt bind delivered hashes, block stale/self/unresolved reviews, and allow honest not_run', () => {
+  const tmp = makeTempSkillRepo();
+  const artifacts = fs.mkdtempSync(path.join(os.tmpdir(), 'spec-harden-review-'));
+  try {
+    // Add an unlinked obsolete reference so deletion does not break entry links
+    writeText(path.join(tmp, 'skills/demo/references/obsolete.md'), '# Obsolete\n\nLegacy note.\n');
+
+    const baselinePath = path.join(artifacts, 'baseline.json');
+    const candCopy = path.join(artifacts, 'cand-copy');
+    const patchDir = path.join(artifacts, 'patch');
+    const receiptPath = path.join(artifacts, 'bench-receipt.json');
+    const journalPath = path.join(artifacts, 'journal.json');
+    const reviewPath = path.join(artifacts, 'review.json');
+    const notRunReviewPath = path.join(artifacts, 'review-not-run.json');
+    const concernsReviewPath = path.join(artifacts, 'review-concerns.json');
+
+    const scanRes = runCli(['scan', '--repo', tmp, '--scope', 'skills/demo', '--goal', 'quality_repair', '--json']);
+    expect(scanRes.status).toBe(0);
+    fs.writeFileSync(baselinePath, JSON.stringify(scanRes.json, null, 2));
+
+    // Stage a real candidate edit (modify guide.md + delete unlinked obsolete.md), bench, and apply
+    fs.cpSync(tmp, candCopy, { recursive: true });
+    writeText(path.join(candCopy, 'skills/demo/references/guide.md'), '# Guide\n\nUpdated concise guidance.\n');
+    fs.rmSync(path.join(candCopy, 'skills/demo/references/obsolete.md'));
+
+    expect(runCli(['stage-patch', '--repo', tmp, '--staged', candCopy, '--baseline', baselinePath, '--out-dir', patchDir, '--json']).status).toBe(0);
+    const benchRes = runCli([
+      'bench', '--repo', tmp, '--cand-dir', patchDir, '--baseline', baselinePath,
+      '--goal', 'quality_repair', '--k', '1',
+      '--cmd', `${process.execPath} -e "process.exit(0)"`,
+      '--json',
+    ]);
+    expect(benchRes.status).toBe(0);
+    fs.writeFileSync(receiptPath, JSON.stringify(benchRes.json, null, 2));
+    expect(runCli(['apply', '--repo', tmp, '--cand-dir', patchDir, '--baseline', baselinePath, '--journal', journalPath, '--json']).status).toBe(0);
+
+    // 1. Self-review cannot record status=passed
+    const selfPass = runCli([
+      'review-record', '--repo', tmp, '--baseline', baselinePath,
+      '--status', 'passed', '--reviewer', 'self', '--fresh-source-eval', 'passed', '--json',
+    ]);
+    expect(selfPass.status).toBe(2);
+    expect(String(selfPass.json?.error || '')).toMatch(/^review_not_independent:/);
+
+    // 2. status=passed with unresolved P1 is rejected; status=not_run + fresh_source_eval=passed is rejected
+    const inconsistentPass = runCli([
+      'review-record', '--repo', tmp, '--baseline', baselinePath,
+      '--status', 'passed', '--reviewer', 'spec-code-review', '--fresh-source-eval', 'passed',
+      '--findings', '0,1,0,0', '--json',
+    ]);
+    expect(inconsistentPass.status).toBe(2);
+    expect(String(inconsistentPass.json?.error || '')).toMatch(/^review_receipt_inconsistent:/);
+
+    const inconsistentNotRun = runCli([
+      'review-record', '--repo', tmp, '--baseline', baselinePath,
+      '--status', 'not_run', '--reviewer', 'none', '--fresh-source-eval', 'passed',
+      '--not-run-reason', 'dispatch unavailable', '--json',
+    ]);
+    expect(inconsistentNotRun.status).toBe(2);
+    expect(String(inconsistentNotRun.json?.error || '')).toMatch(/^review_receipt_inconsistent:/);
+
+    // 2b. --out inside repo cannot overwrite a baseline-tracked file; invalid --fresh-source-eval not_checked is rejected
+    const overwriteSource = runCli([
+      'review-record', '--repo', tmp, '--baseline', baselinePath,
+      '--status', 'passed', '--reviewer', 'fresh_readonly_subagent', '--fresh-source-eval', 'passed',
+      '--out', path.join(tmp, 'skills/demo/SKILL.md'), '--json',
+    ]);
+    expect(overwriteSource.status).toBe(2);
+    expect(String(overwriteSource.json?.error || '')).toMatch(/^unsafe_out_path:/);
+
+    const badFreshCli = runCli([
+      'review-record', '--repo', tmp, '--baseline', baselinePath,
+      '--status', 'passed', '--reviewer', 'fresh_readonly_subagent', '--fresh-source-eval', 'not_checked', '--json',
+    ]);
+    expect(badFreshCli.status).toBe(2);
+
+    // 3. status=not_run without --not-run-reason is rejected
+    const missingReason = runCli([
+      'review-record', '--repo', tmp, '--baseline', baselinePath,
+      '--status', 'not_run', '--reviewer', 'none', '--json',
+    ]);
+    expect(missingReason.status).toBe(2);
+    expect(String(missingReason.json?.error || '')).toMatch(/^review_not_run_reason_missing:/);
+
+    // 4. Valid independent review receipt passes verify --review-receipt --require-review
+    const recOk = runCli([
+      'review-record', '--repo', tmp, '--baseline', baselinePath,
+      '--status', 'passed', '--reviewer', 'fresh_readonly_subagent', '--fresh-source-eval', 'passed',
+      '--findings', 'p0=0,p1=0,p2=0,p3=1',
+      '--summary', '0 P0-P2, 1 minor P3 noted',
+      '--out', reviewPath, '--json',
+    ]);
+    expect(recOk.status).toBe(0);
+    expect(recOk.json.reviewed_files['skills/demo/references/guide.md']).toMatch(/^[a-f0-9]{64}$/);
+    expect(recOk.json.reviewed_files['skills/demo/references/obsolete.md']).toBe('DELETED');
+
+    const verifyOk = runCli([
+      'verify', '--tier', '0', '--repo', tmp, '--baseline', baselinePath,
+      '--bench-receipt', receiptPath,
+      '--goal', 'quality_repair', '--review-receipt', reviewPath, '--require-review', '--json',
+    ]);
+    expect(verifyOk.status).toBe(0);
+    expect(verifyOk.json.post_optimization_review).toMatchObject({
+      status: 'passed',
+      reviewer: 'fresh_readonly_subagent',
+      fresh_source_eval: 'passed',
+      findings: { p0: 0, p1: 0, p2: 0, p3: 1 },
+    });
+
+    // 4b. verify --review-receipt without --baseline is rejected (fail-closed)
+    const verifyNoBaseline = runCli([
+      'verify', '--tier', '0', '--repo', tmp, '--scope', 'skills/demo',
+      '--goal', 'quality_repair', '--review-receipt', reviewPath, '--require-review', '--json',
+    ]);
+    expect(verifyNoBaseline.status).toBe(2);
+    expect(verifyNoBaseline.json.errors.some((e) => e.startsWith('review_receipt_requires_baseline:'))).toBe(true);
+
+    // 4c. Tampered reviewed_files_digest is caught by verify
+    const tamperedReviewPath = path.join(artifacts, 'review-tampered.json');
+    const tamperedDoc = JSON.parse(fs.readFileSync(reviewPath, 'utf8'));
+    tamperedDoc.reviewed_files_digest = '0'.repeat(64);
+    fs.writeFileSync(tamperedReviewPath, JSON.stringify(tamperedDoc, null, 2));
+    const verifyTampered = runCli([
+      'verify', '--tier', '0', '--repo', tmp, '--baseline', baselinePath,
+      '--bench-receipt', receiptPath,
+      '--goal', 'quality_repair', '--review-receipt', tamperedReviewPath, '--json',
+    ]);
+    expect(verifyTampered.status).toBe(1);
+    expect(verifyTampered.json.errors.some((e) => e.startsWith('review_receipt_inconsistent:'))).toBe(true);
+
+    // 4d. Prose changed with fresh_source_eval=not_run surfaces degraded + warning
+    const freshNotRunPath = path.join(artifacts, 'review-fresh-not-run.json');
+    expect(runCli([
+      'review-record', '--repo', tmp, '--baseline', baselinePath,
+      '--status', 'passed', '--reviewer', 'spec-code-review', '--fresh-source-eval', 'not_run',
+      '--not-run-reason', 'code-only reviewer used', '--out', freshNotRunPath, '--json',
+    ]).status).toBe(0);
+    const verifyFreshNotRun = runCli([
+      'verify', '--tier', '0', '--repo', tmp, '--baseline', baselinePath,
+      '--bench-receipt', receiptPath,
+      '--goal', 'quality_repair', '--review-receipt', freshNotRunPath, '--json',
+    ]);
+    expect(verifyFreshNotRun.status).toBe(0);
+    expect(verifyFreshNotRun.json.degraded).toContain('fresh_source_eval_not_run');
+
+    // 5. Concerns receipt blocks verify
+    const recConcerns = runCli([
+      'review-record', '--repo', tmp, '--baseline', baselinePath,
+      '--status', 'concerns', '--reviewer', 'fresh_readonly_subagent', '--fresh-source-eval', 'concerns',
+      '--findings', '0,0,2,0', '--out', concernsReviewPath, '--json',
+    ]);
+    expect(recConcerns.status).toBe(0);
+    const verifyConcerns = runCli([
+      'verify', '--tier', '0', '--repo', tmp, '--baseline', baselinePath,
+      '--bench-receipt', receiptPath,
+      '--goal', 'quality_repair', '--review-receipt', concernsReviewPath, '--json',
+    ]);
+    expect(verifyConcerns.status).toBe(1);
+    expect(verifyConcerns.json.errors.some((e) => e.startsWith('review_blocking_findings:'))).toBe(true);
+
+    // 6. Honest not_run passes standard verify (recording degraded + warning) but blocks --require-review
+    const recNotRun = runCli([
+      'review-record', '--repo', tmp, '--baseline', baselinePath,
+      '--status', 'not_run', '--reviewer', 'none',
+      '--not-run-reason', 'host lacks subagent dispatch primitive',
+      '--out', notRunReviewPath, '--json',
+    ]);
+    expect(recNotRun.status).toBe(0);
+    const verifyNotRun = runCli([
+      'verify', '--tier', '0', '--repo', tmp, '--baseline', baselinePath,
+      '--bench-receipt', receiptPath,
+      '--goal', 'quality_repair', '--review-receipt', notRunReviewPath, '--json',
+    ]);
+    expect(verifyNotRun.status).toBe(0);
+    expect(verifyNotRun.json.degraded).toContain('post_optimization_review_not_run');
+    expect(verifyNotRun.json.warnings.some((w) => w.startsWith('post_optimization_review_not_run:'))).toBe(true);
+
+    const verifyRequireBlocksNotRun = runCli([
+      'verify', '--tier', '0', '--repo', tmp, '--baseline', baselinePath,
+      '--bench-receipt', receiptPath,
+      '--goal', 'quality_repair', '--review-receipt', notRunReviewPath, '--require-review', '--json',
+    ]);
+    expect(verifyRequireBlocksNotRun.status).toBe(1);
+    expect(verifyRequireBlocksNotRun.json.errors.some((e) => e.startsWith('review_receipt_required:'))).toBe(true);
+
+    // 7. Post-review edit (stale), post-review added file (missing_file), and post-review deleted file (missing_deletion) are all caught
+    writeText(path.join(tmp, 'skills/demo/references/guide.md'), '# Guide\n\nSneaky post-review edit.\n');
+    writeText(path.join(tmp, 'skills/demo/references/sneaky.md'), '# Sneaky\n');
+    fs.rmSync(path.join(tmp, 'skills/demo/THIRD_PARTY_NOTICES.md'));
+    const verifyStale = runCli([
+      'verify', '--tier', '0', '--repo', tmp, '--baseline', baselinePath,
+      '--bench-receipt', receiptPath,
+      '--goal', 'quality_repair', '--review-receipt', reviewPath, '--json',
+    ]);
+    expect(verifyStale.status).toBe(1);
+    expect(verifyStale.json.errors.some((e) => e.startsWith('review_receipt_stale: skills/demo/references/guide.md'))).toBe(true);
+    expect(verifyStale.json.errors.some((e) => e.startsWith('review_receipt_missing_file: skills/demo/references/sneaky.md'))).toBe(true);
+    expect(verifyStale.json.errors.some((e) => e.startsWith('review_receipt_missing_deletion: skills/demo/THIRD_PARTY_NOTICES.md'))).toBe(true);
+
+    // 8. --require-review without --review-receipt blocks sealing
+    const verifyMissingReceipt = runCli([
+      'verify', '--tier', '0', '--repo', tmp, '--baseline', baselinePath,
+      '--bench-receipt', receiptPath,
+      '--goal', 'quality_repair', '--require-review', '--json',
+    ]);
+    expect(verifyMissingReceipt.status).toBe(1);
+    expect(verifyMissingReceipt.json.errors.some((e) => e.startsWith('review_receipt_required:'))).toBe(true);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+    fs.rmSync(artifacts, { recursive: true, force: true });
+  }
+});
