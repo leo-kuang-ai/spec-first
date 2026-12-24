@@ -928,7 +928,7 @@ function runEvolve({
 
 // ============================================================================
 // 6. Frontier Prompt Hygiene Sensors (Cache Prefix, Contradictions, Over-Thinking)
-//    Grounded in Claude 4.x, OpenAI GPT-5/Codex, and Gemini 3.x official guidance.
+//    Grounded in modern frontier reasoning and agentic model guidance.
 // ============================================================================
 
 const CACHE_TEMPLATE_RE = /\$\(\s*date\b|\{\{\s*(?:now|timestamp|date|uuid|random|session_id)\s*\}\}|\$\{?\s*(?:TIMESTAMP|CURRENT_TIME|SESSION_ID)\s*\}?/i;
@@ -1008,7 +1008,7 @@ function scanPromptHygiene(mdContents) {
         });
       }
 
-      // 2. Legacy CoT / Over-Analysis Smell (Gemini 3.x & Claude 4.x)
+      // 2. Legacy CoT / Over-Analysis Smell on frontier reasoning models
       if (LEGACY_COT_RE.test(proseLine) && !NEGATION_CONTEXT_RE.test(proseLine)) {
         findings.push({
           code: 'legacy_overthinking_prompt',
@@ -1031,18 +1031,18 @@ function scanPromptHygiene(mdContents) {
         });
       }
 
-      // 3. Hard-coded temperature=0 anti-pattern on reasoning models (Gemini 3.x)
+      // 3. Hard-coded temperature=0 anti-pattern on reasoning models
       if (ZERO_TEMP_RE.test(proseLine) && !NEGATION_CONTEXT_RE.test(proseLine)) {
         findings.push({
           code: 'reasoning_zero_temperature',
           severity: 'info',
           path: relPath,
           line: i + 1 + lineOffset,
-          detail: 'Hard-coded temperature=0 can degrade reasoning models (Gemini 3.x recommends default temperature 1.0); verify model compatibility.',
+          detail: 'Hard-coded temperature=0 can degrade modern reasoning models (many recommend default temperature 1.0); verify model compatibility.',
         });
       }
 
-      // 4. Read-only vs unguarded mutation contradiction (OpenAI GPT-5 / Claude 4.x literal execution)
+      // 4. Read-only vs unguarded mutation contradiction on literal-execution frontier models
       if (hasStrictReadonly && !hasModeSplit && UNGUARDED_MUTATION_RE.test(line) && !NEGATION_CONTEXT_RE.test(proseLine)) {
         findings.push({
           code: 'instruction_contradiction_readonly_mutation',

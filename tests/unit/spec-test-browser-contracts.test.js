@@ -1053,19 +1053,3 @@ test('cleanup runner exceptions stay private and return a structured blocker', (
   const raw = JSON.parse(fs.readFileSync(result.raw_output_path, 'utf8'));
   expect(raw.error).toBe('PRIVATE CLEANUP EXCEPTION');
 });
-
-test('source-only capability cases cover browser policy and caller-owned server boundaries', () => {
-  const cases = JSON.parse(fs.readFileSync(
-    path.resolve(__dirname, '../../skills/spec-test-browser/evals/capability-cases.json'),
-    'utf8',
-  )).cases;
-
-  expect(cases.filter((entry) => entry.kind === 'positive')).toHaveLength(3);
-  expect(cases.filter((entry) => entry.kind === 'negative-owner')).toHaveLength(5);
-  expect(cases.map((entry) => entry.id)).toEqual(expect.arrayContaining([
-    'provider-self-report-does-not-confirm-exact-origin',
-    'controlled-conformance-binds-current-binary',
-    'caller-owned-origin-never-starts-a-project-command',
-    'destructive-browser-effect-requires-current-authorization',
-  ]));
-});

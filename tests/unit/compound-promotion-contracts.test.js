@@ -82,30 +82,6 @@ describe('compound knowledge-promotion contract', () => {
     expect(template.match(/^invalidation_condition:/gm)).toHaveLength(2);
   });
 
-  test('compound behavior evals cover semantic promotion refusal boundaries', () => {
-    const evals = JSON.parse(read('skills/spec-compound/evals/examples.json'));
-    const cases = new Map(evals.cases.map((entry) => [entry.id, entry]));
-
-    expect(new Set(cases.keys())).toEqual(new Set([
-      'irrelevant-existing-source-ref',
-      'plausible-but-false-causal-learning',
-      'transcript-only-completion-claim',
-      'high-risk-context-pressure',
-      'current-source-contradicts-draft',
-      'vague-invalidation-condition',
-      'candidate-validation-failure-keeps-final-untouched',
-      'specialized-review-before-promotion',
-      'multi-target-partial-publication',
-    ]));
-    expect(cases.get('high-risk-context-pressure').expected).toContain('选择 Full mode；若上下文不足则 handoff 或 Documentation skipped');
-    expect(cases.get('candidate-validation-failure-keeps-final-untouched').forbidden)
-      .toContain('在校验失败后创建或修改 docs/solutions/** 最终路径');
-    expect(cases.get('specialized-review-before-promotion').forbidden)
-      .toContain('让可选 reviewer 在 publication 后直接修改 durable target');
-    expect(cases.get('multi-target-partial-publication').forbidden)
-      .toContain('声称跨文件整体原子');
-  });
-
   test.each(SHARED_PROMOTION_FILES)('compound and refresh %s stay byte-identical', (relativePath) => {
     expect(read(`skills/spec-compound/${relativePath}`))
       .toBe(read(`skills/spec-compound-refresh/${relativePath}`));

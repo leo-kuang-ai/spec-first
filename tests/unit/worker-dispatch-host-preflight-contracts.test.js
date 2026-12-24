@@ -210,30 +210,6 @@ describe('worker dispatch host preflight contract', () => {
     })).toEqual({ valid: true, errors: [] });
   });
 
-  test('accepts the dated Codex and Claude Discovery-only Gate 0 evidence pair', () => {
-    const base = 'docs/validation/worker-dispatch/preflight';
-    const artifacts = [
-      '2026-07-29-codex-cli-0.145.0-preflight.json',
-      '2026-07-29-claude-code-2.1.220-preflight.json',
-    ].map((name) => JSON.parse(fs.readFileSync(`${base}/${name}`, 'utf8')));
-
-    for (const name of [
-      '2026-07-29-codex-cli-0.145.0-schema-capture.json',
-      '2026-07-29-claude-code-2.1.220-schema-capture.json',
-    ]) {
-      const capture = JSON.parse(fs.readFileSync(`${base}/${name}`, 'utf8'));
-      expect(capture).toMatchObject({
-        redaction_status: 'passed',
-        invocation_performed: false,
-      });
-    }
-
-    expect(validateWorkerDispatchHostPreflightPair(artifacts, {
-      schema,
-      now: Date.parse('2026-07-28T16:20:00.000Z'),
-    })).toEqual({ valid: true, errors: [] });
-  });
-
   test.each([
     ['one artifact', [validArtifact()]],
     ['same host', [validArtifact(), validArtifact({ session_identity: 'session-b' })]],

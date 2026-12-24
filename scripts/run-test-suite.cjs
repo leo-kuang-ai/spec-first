@@ -153,6 +153,7 @@ function runRelease() {
 }
 
 function runAll() {
+  runNode(['scripts/sync-shared-references.js', '--check']);
   runUnit();
   runSmoke();
   runIntegration();

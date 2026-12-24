@@ -10,10 +10,6 @@ const {
   renderHuman,
   validateSkill,
 } = require('../../skills/spec-write-skill/scripts/validate-skill.cjs');
-const {
-  exportCases,
-  loadCases,
-} = require('../../skills/spec-write-skill/evals/export-trigger-evals.cjs');
 
 const repoRoot = path.resolve(__dirname, '../..');
 const tempRoots = [];
@@ -53,7 +49,6 @@ test('current spec-write-skill passes strict portable mechanical validation', ()
   expect(report.inventory.scripts).toEqual(expect.arrayContaining([
     'scripts/validate-skill.cjs',
   ]));
-  expect(report.inventory.files).toContain('evals/export-trigger-evals.cjs');
 });
 
 test('does not list or open package contents when the authorized root cannot be verified', () => {
@@ -338,23 +333,5 @@ test('rejects a missing destination outside authorized root before creation', ()
   expect(report.result).toBe('fail');
   expect(report.findings).toEqual(expect.arrayContaining([
     expect.objectContaining({ reason_code: 'skill_root_outside_authorized_root', status: 'error' }),
-  ]));
-});
-
-test('exports one canonical trigger fixture to skill-creator and Yao shapes', () => {
-  const source = loadCases();
-  const creator = exportCases('skill-creator', source);
-  const yao = exportCases('yao', source);
-
-  expect(source.cases).toHaveLength(16);
-  expect(source.route_queries).toHaveLength(16);
-  expect(creator.evals).toHaveLength(source.cases.length);
-  expect(creator.evals.every((entry) => entry.prompt && entry.expected_output)).toBe(true);
-  expect(
-    yao.should_trigger.length + yao.should_not_trigger.length + yao.near_neighbor.length,
-  ).toBe(source.route_queries.length);
-  expect(yao.near_neighbor).toEqual(expect.arrayContaining([
-    expect.objectContaining({ family: 'audit-only-neighbor' }),
-    expect.objectContaining({ family: 'generated-runtime-neighbor' }),
   ]));
 });

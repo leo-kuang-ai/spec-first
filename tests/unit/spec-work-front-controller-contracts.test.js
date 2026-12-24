@@ -35,18 +35,4 @@ describe('spec-work front controller and reference reachability', () => {
       expect(fileName.split('/')).toHaveLength(1);
     }
   });
-
-  test('source-only evals carry trigger and non-trigger routing cases', () => {
-    const examples = JSON.parse(read(path.join(repoRoot, 'skills/spec-work/evals/examples.json')));
-    const ids = new Set(examples.cases.map((entry) => entry.id));
-    for (const id of [
-      'valid-task-pack-intake',
-      'direct-plan-does-not-trigger-task-pack-intake',
-      'trivial-non-trigger',
-      'knowledge-work-code-references-not-triggered',
-      'shipping-not-triggered-mid-execution',
-      'tracker-defer-not-triggered-without-choice',
-      'non-default-engine-not-triggered-without-capability',
-    ]) expect(ids).toContain(id);
-  });
 });

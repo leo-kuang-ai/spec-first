@@ -193,12 +193,12 @@ Run `node skills/spec-harden/scripts/task-eval.cjs --orig <original-entry> --can
 
 The runner owns fresh-session isolation, reference loading, and independent artifact grading. Receipts explicitly record `execution_isolation: runner_owned` and `oracle_source: runner_reported`. A split label records the declared protocol. Holdout custody, single-use evaluation, and candidate freezing require experiment-level review. Task receipts supplement the existing bench/verify protocol and are retained separately.
 
-### 收据与自动候选选择的一致性
+### Receipt and Automatic Candidate Selection Consistency
 
-模型 profile 的摘要按规范化内容重新计算，并校验基线、收据顶层和 verified_receipt。缺少派生摘要的记录保持兼容，内容与摘要不一致或仅有摘要的记录会被拒绝。
+Model profile digests are recomputed from normalized content and cross-checked across the baseline, receipt top level, and `verified_receipt`. Legacy records missing derived digests remain compatible; records whose content and digest disagree or that carry only a digest without profile content are rejected.
 
-A/A 校准必须匹配当前评测的模型配置、优化目标、基线、探针命令列表、A 臂文件和标尺。未绑定基线、跨模型或跨任务复用会在运行探针前拒绝。
+A/A calibration must match the active run's model profile, optimization goal, baseline, probe command list, Arm A files, and rulers. Unbound baselines or cross-model / cross-task reuse are rejected before any probe runs.
 
-自动候选比较同时使用缺陷修复数、热字节和逐探针实测的 input/output/reasoning tokens、turns、cost_usd、tool_calls。样本数和用例身份不一致时标为 incomparable_metric_coverage。运行指标沿用 Pareto 容差，input_tokens 与 turns 另取匹配 A/A 噪声下限。静态维度精确比较。
+Automatic candidate comparison evaluates defect fixes verified, hot bytes, and per-probe measured `input_tokens`, `output_tokens`, `reasoning_tokens`, `turns`, `cost_usd`, and `tool_calls`. Sample-count or case-identity mismatches are flagged as `incomparable_metric_coverage`. Runtime metrics apply the Pareto tolerance, with `input_tokens` and `turns` also respecting matched A/A noise floors; static dimensions compare strictly.
 
-task-eval 的 metrics 可省略，显式提供时须包含可识别的有效指标。null、false、0、空字符串、数组、空对象及非法数值均返回 metrics_invalid。
+`task-eval` `metrics` may be omitted, but when explicitly provided must contain valid recognized numeric metrics; `null`, `false`, `0`, empty string, arrays, empty objects, and non-finite or negative numbers return `metrics_invalid`.

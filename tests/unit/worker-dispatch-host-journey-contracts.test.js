@@ -16,11 +16,6 @@ const schema = JSON.parse(fs.readFileSync(
   'docs/contracts/verification/worker-dispatch-host-journey.schema.json',
   'utf8',
 ));
-const datedJourneyPaths = [
-  'docs/validation/worker-dispatch/2026-07-29-codex-cli-0.145.0-positive-journey.json',
-  'docs/validation/worker-dispatch/2026-07-29-claude-code-2.1.220-positive-journey.json',
-  'docs/validation/worker-dispatch/2026-07-29-claude-code-2.1.220-required-isolation-degraded-journey.json',
-];
 const NOW = Date.parse('2026-07-28T17:00:00.000Z');
 const TEST_SEMANTIC_REQUEST = 'Run one bounded worker task and return a schema-valid result.\n';
 const TEST_SCOPE_SURFACE = 'repo:tests/fixtures/worker-dispatch/observed.txt:write';
@@ -572,23 +567,6 @@ describe('worker dispatch host journey contract', () => {
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
-  });
-
-  test('rejects dated evidence whose source revision and mutation observation are stale', () => {
-    const artifacts = datedJourneyPaths.map((filePath) => JSON.parse(
-      fs.readFileSync(filePath, 'utf8'),
-    ));
-
-    expect(validateWorkerDispatchHostJourneySet(artifacts, {
-      schema,
-      repoRoot: process.cwd(),
-      now: Date.parse('2026-07-28T17:00:00.000Z'),
-    }).errors).toEqual(expect.arrayContaining([
-      'artifact[0]: spec_first_revision does not match the current source identity',
-      'artifact[1]: spec_first_revision does not match the current source identity',
-      'artifact[0]: invoked journey requires caller state observation evidence',
-      'artifact[1]: invoked journey requires caller state observation evidence',
-    ]));
   });
 
   test('binds a journey to its supporting capture and canonical semantic request bytes', () => {

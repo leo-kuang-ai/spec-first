@@ -4,17 +4,17 @@
   "skills": {
     "autoresearch": { "skill_md_max_lines": 111, "skill_md_max_bytes": 11498 },
     "spec-brainstorm": { "skill_md_max_lines": 76, "skill_md_max_bytes": 8398 },
-    "spec-code-review": { "skill_md_max_lines": 76, "skill_md_max_bytes": 9209 },
+    "spec-code-review": { "skill_md_max_lines": 68, "skill_md_max_bytes": 5999 },
     "spec-commit": { "skill_md_max_lines": 128, "skill_md_max_bytes": 12332 },
     "spec-commit-push-pr": { "skill_md_max_lines": 130, "skill_md_max_bytes": 9580 },
     "spec-compound": { "skill_md_max_lines": 61, "skill_md_max_bytes": 6887 },
     "spec-compound-refresh": { "skill_md_max_lines": 160, "skill_md_max_bytes": 14920 },
     "spec-debug": { "skill_md_max_lines": 225, "skill_md_max_bytes": 21466 },
-    "spec-doc-review": { "skill_md_max_lines": 73, "skill_md_max_bytes": 5343 },
+    "spec-doc-review": { "skill_md_max_lines": 73, "skill_md_max_bytes": 5262 },
     "spec-dogfood": { "skill_md_max_lines": 99, "skill_md_max_bytes": 9278 },
     "spec-explain": { "skill_md_max_lines": 92, "skill_md_max_bytes": 10340 },
     "spec-handoff": { "skill_md_max_lines": 99, "skill_md_max_bytes": 9759 },
-    "spec-harden": { "skill_md_max_lines": 61, "skill_md_max_bytes": 7214 },
+    "spec-harden": { "skill_md_max_lines": 60, "skill_md_max_bytes": 7139 },
     "spec-ideate": { "skill_md_max_lines": 101, "skill_md_max_bytes": 9671 },
     "spec-lfg": { "skill_md_max_lines": 81, "skill_md_max_bytes": 9458 },
     "spec-optimize": { "skill_md_max_lines": 172, "skill_md_max_bytes": 15972 },
@@ -100,8 +100,8 @@
           "references/subagent-template.md",
           "references/validator-template.md"
         ],
-        "max_lines": 741,
-        "max_bytes": 98318
+        "max_lines": 416,
+        "max_bytes": 43050
       }
     },
     "spec-compound": {
@@ -174,8 +174,8 @@
           "references/task-pack-review-lens.md",
           "references/walkthrough.md"
         ],
-        "max_lines": 657,
-        "max_bytes": 64527
+        "max_lines": 634,
+        "max_bytes": 63263
       }
     },
     "spec-ideate": {
@@ -452,8 +452,8 @@
           "references/quality-diagnosis.md",
           "references/full-package-optimization.md"
         ],
-        "max_lines": 61,
-        "max_bytes": 7214
+        "max_lines": 60,
+        "max_bytes": 7139
       }
     },
     "using-spec-first": {

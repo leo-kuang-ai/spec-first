@@ -612,7 +612,10 @@ describe('plugin module facade and governance', () => {
       },
       {
         suffix: '/using-spec-first/references/conditional-routing-boundaries.md',
-        marker: 'Managed assets under `.claude/`, `.codex/`, `.agents/skills/`, `.cursor/`, `.kiro/`, and `.qoder/`',
+        markers: [
+          'Managed host assets across all supported platforms',
+          '`.agents/spec-first/agy/`',
+        ],
       },
       {
         suffix: '/using-spec-first/references/public-route-map.md',

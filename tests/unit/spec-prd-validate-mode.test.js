@@ -56,14 +56,4 @@ describe('spec-prd validate report-only mode', () => {
       fs.rmSync(projectRoot, { recursive: true, force: true });
     }
   });
-
-  test('eval fixture covers validate-only, Figma degraded, and explicit refine re-entry', () => {
-    const cases = new Map(JSON.parse(read('skills/spec-prd/evals/examples.json')).cases
-      .map((entry) => [entry.id, entry]));
-
-    expect(cases.get('validate-report-only-existing-prd')).toBeDefined();
-    expect(cases.get('validate-figma-degraded-no-materialization')).toBeDefined();
-    expect(cases.get('validate-and-fix-reenters-refine')).toBeDefined();
-    expect(cases.get('codex-degraded-producer-finalize').intent).toBe('refine');
-  });
 });

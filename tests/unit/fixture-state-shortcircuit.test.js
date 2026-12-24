@@ -83,7 +83,6 @@ describe('短路检测集成验证 — SUP-19', () => {
     // - 完整的 transcript 包含 record producer 调用
     // - 符合 workflow 路径规范的文件结构
     //
-    // 这些在现有的 spec-work-outcome-judges.test.js 中已有覆盖。
     // SUP-19 修复后，包含 && 或 || 的登记命令会被拒绝。
 
     expect(true).toBe(true);

@@ -38,10 +38,15 @@ function skillFacts(skillDir) {
     .filter((file) => file.endsWith('.md'))
     .map((file) => measure(file));
   const skillMd = measure(path.join(skillDir, 'SKILL.md'));
+  const allMd = listFiles(skillDir)
+    .filter((file) => file.endsWith('.md') && !path.relative(skillDir, file).split(path.sep).includes('evals'))
+    .map((file) => measure(file));
   return {
     skill_md: skillMd,
     reference_pool: references.reduce((total, item) => ({ lines: total.lines + item.lines, bytes: total.bytes + item.bytes }), { lines: 0, bytes: 0 }),
     reference_files: references.length,
+    total_md: allMd.reduce((total, item) => ({ lines: total.lines + item.lines, bytes: total.bytes + item.bytes }), { lines: 0, bytes: 0 }),
+    total_md_files: allMd.length,
   };
 }
 
@@ -73,7 +78,7 @@ function checkRoute(skillDir, skill, name, route, failures) {
       failures.push(`${label}: 路径越出技能目录 ${relative}`);
       continue;
     }
-    if (!fs.existsSync(file)) {
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
       failures.push(`${label}: 必读文件不存在 ${relative}`);
       continue;
     }
@@ -81,6 +86,16 @@ function checkRoute(skillDir, skill, name, route, failures) {
     total = { lines: total.lines + size.lines, bytes: total.bytes + size.bytes };
     for (const mention of mentionsIn(file)) {
       if (!classified.has(mention)) failures.push(`${label}: ${relative} 提到的 ${mention} 没有归类为必读或按需`);
+    }
+  }
+  for (const relative of route.on_demand || []) {
+    const file = containedFile(skillDir, relative);
+    if (!file) {
+      failures.push(`${label}: 路径越出技能目录 ${relative}`);
+      continue;
+    }
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
+      failures.push(`${label}: 按需文件不存在 ${relative}`);
     }
   }
   if (total.lines > route.max_lines) failures.push(`${label}: 必读合计 ${total.lines} 行，超过预算 ${route.max_lines}`);
@@ -101,6 +116,13 @@ function lint(contract, skills = listSkills()) {
     } else {
       if (facts.skill_md.lines > budget.skill_md_max_lines) failures.push(`${skill}: SKILL.md ${facts.skill_md.lines} 行，超过基线 ${budget.skill_md_max_lines}`);
       if (facts.skill_md.bytes > budget.skill_md_max_bytes) failures.push(`${skill}: SKILL.md ${facts.skill_md.bytes} 字节，超过基线 ${budget.skill_md_max_bytes}`);
+      if (budget.total_md_max_bytes !== undefined) {
+        if (!Number.isInteger(budget.total_md_max_bytes) || budget.total_md_max_bytes < 0) {
+          failures.push(`${skill}: total_md_max_bytes 配置非法 ${String(budget.total_md_max_bytes)}`);
+        } else if (facts.total_md.bytes > budget.total_md_max_bytes) {
+          failures.push(`${skill}: 全包 Markdown ${facts.total_md.bytes} 字节，超过上限 ${budget.total_md_max_bytes}`);
+        }
+      }
     }
     const routes = (contract.routes && contract.routes[skill]) || {};
     const routeTotals = {};
