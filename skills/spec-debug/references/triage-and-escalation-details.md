@@ -1,46 +1,33 @@
-# Triage, Environment Sanity, Brainstorm Signals, And Escalation Details (On-Demand)
+# Triage, Environment Sanity, Escalation & Parallel Probe Details (On-Demand)
 
-Load this reference from `skills/spec-debug/SKILL.md` when fetching external issue trackers, running the environment sanity checklist, deciding whether a bug requires `spec-brainstorm`, or applying Smart Escalation after 2–3 exhausted hypotheses.
+Load when fetching external issue trackers, running environment/observability checks, evaluating `spec-brainstorm` redesign criteria, applying Smart Escalation (after 2–3 exhausted hypotheses), or dispatching parallel read-only probes.
 
-## Issue Tracker Fetch Details (Phase 0)
+## Issue Tracker Fetch (Phase 0)
 
-- **GitHub (`#123`, `org/repo#123`, github.com URL):** Parse the issue reference from `<bug_description>` and fetch with `gh issue view <number> --json title,body,comments,labels`, adding `--repo <org/repo>` whenever the reference or URL names a different repository (a bare `<number>` resolves against the current repo). For URLs, pass the URL directly to `gh`.
-- **Other trackers (Linear URL/ID, Jira URL/key, any tracker URL):** Fetch using available MCP tools or URL content. If fetch fails (auth, missing tool, non-public page), ask the user to paste the relevant issue content. Always include the full comment thread — comments frequently contain updated reproduction steps, narrowed scope, prior failed attempts, stack traces, or a pivot to a different suspected root cause. Extract reported symptoms, expected behavior, reproduction steps, and environment details from the combined thread.
+- **GitHub (`#123`, `org/repo#123`, URL):** Fetch via `gh issue view <number-or-url> --json title,body,comments,labels` (add `--repo <org/repo>` for cross-repo refs).
+- **Other trackers (Linear, Jira, URLs):** Fetch via available MCP/API/URL tools; if unavailable (auth/missing tool/private page), ask the user to paste relevant content. Always read the full comment thread — comments frequently supersede the opening report with updated repros, narrowed scope, stack traces, or failed attempts.
 
-## Environment Sanity Checklist (Phase 1.2)
+## Environment Sanity & Observability (Phase 1)
 
-Before deep code tracing, confirm the environment is sane:
-- Correct branch checked out; no unintended uncommitted changes.
-- Dependencies installed and up to date (`bun install`, `npm install`, `bundle install`, etc.) — stale `node_modules`/`vendor` is a frequent false lead.
-- Expected interpreter or runtime version (`.tool-versions`, `.nvmrc`, `Gemfile`, etc. vs active runtime).
-- Required env vars present and non-empty.
-- No stale build artifacts (`dist/`, `.next/`, compiled binaries from an earlier branch).
-- Dependent local services (database, cache, queue) running at expected versions when plausibly involved.
+- **Environment:** Confirm branch, clean/expected dependencies (`npm`/`bun`/`bundle` lockfile sync), active runtime version (`.nvmrc`/`.tool-versions`), required non-empty env vars, no stale build outputs (`dist/`, `.next/`), and dependent local services (DB/cache/queue).
+- **History & observability:** Inspect `git log --oneline -10 -- <file>`, bisect regressions via `references/investigation-techniques.md`, and check available error trackers, app logs, browser console, and DB state.
 
-## Observability And History Signals (Phase 1.3)
+## Redesign Criteria & Smart Escalation (Phase 2)
 
-- Check recent changes in touched files: `git log --oneline -10 -- [file]`.
-- For regressions ("it worked before"), use `git bisect` (see `references/investigation-techniques.md`).
-- Check project observability tools when available: error trackers (Sentry, AppSignal, Datadog, BetterStack, Bugsnag), application logs, browser console output, database state.
+Suggest `spec-brainstorm` only when the bug cannot be fixed cleanly within current design: wrong module responsibility/interface, wrong or incomplete spec, or every candidate fix is a workaround (never for bug size alone).
 
-## When To Suggest `spec-brainstorm` (Phase 2)
-
-Suggest redesign only when the bug cannot be properly fixed within the current design:
-- **Wrong responsibility or interface:** the fix requires moving responsibility between modules, not correcting logic within one.
-- **Requirements are wrong or incomplete:** the code does exactly what it was written to do — the spec is the problem.
-- **Every fix is a workaround:** you keep wanting to add special cases or flags because surrounding code rests on an assumption that no longer holds.
-
-Do not suggest brainstorm merely because a bug is large when the fix itself is clear.
-
-## Smart Escalation Table (Phase 2)
-
-If 2–3 hypotheses are exhausted without confirmation, diagnose why:
-
-| Pattern | Diagnosis | Next move |
+| Pattern (after 2–3 exhausted hypotheses) | Diagnosis | Next Move |
 | --- | --- | --- |
-| Hypotheses point to different subsystems | Architecture/design problem, not a localized bug | Present findings, suggest `spec-brainstorm` |
-| Evidence contradicts itself | Wrong mental model of the code | Step back, re-read the code path without assumptions |
-| Works locally, fails in CI/prod | Environment problem | Focus on env differences, config, dependencies, timing |
-| Fix works but prediction was wrong | Symptom fix, not root cause | The real cause is still active — keep investigating |
+| Hypotheses scatter across subsystems | Architecture/interface design problem | Present findings; suggest `spec-brainstorm` |
+| Evidence contradicts itself | Wrong mental model of code path | Step back; re-read from entry without assumptions |
+| Works locally, fails in CI/prod | Environment/config/dep/timing delta | Compare environments systematically |
+| Fix works but prediction was wrong | Coincidental symptom fix | Keep investigating; root cause remains active |
 
-For an authorized probe dispatch, correct a pre-launch argument rejection once without changing the hypothesis, read-only scope, or required capabilities. Capacity-limited work stays queued until a slot frees; repeated zero capacity uses the bounded sequential path. Other launch failures run the same probes sequentially. Once a probe launches, collect its outcome before retrying; inline probes do not provide independent context evidence.
+## Parallel Read-Only Investigation Dispatch (Phase 2)
+
+Use only when hypotheses are evidence-bottlenecked across independent subsystems (skip if hypotheses depend on each other; probe workers never edit code).
+
+- Record `worker_dispatch_authorization`, `capability_probe`, `worker_dispatch_capability`, `worker_context_isolation`, `worker_model_override`, and `worker_bounded_parallelism`, then normalize as `worker_dispatch_outcome`. Permission settings govern tool execution and are **not** dispatch authorization.
+- **Missing authorization:** Forbid discovery, fix `not_applicable + unknown`, record `dispatch_authorization_missing`, and run probes sequentially inline by ranked likelihood.
+- **With explicit authorization:** Inspect current-session registry/schema as `provider_untrusted` evidence — confirmed absence records `subagent_capability_missing`; unavailable/incomplete/ambiguous discovery records `worker_capability_unproven`. Only `available` + live bounded-parallelism facts permits parallel read-only probes (each with explicit hypothesis + structured evidence return); otherwise serialize. Unknown isolation is irrelevant for read-only probes and never licenses mutation.
+- **Launch & retry hygiene:** Correct a pre-launch argument rejection once without changing hypothesis, read-only scope, or required capabilities. Queue capacity-limited probes until a slot frees (fall back to bounded sequential on repeated zero capacity); run other launch failures sequentially. Collect any launched probe's outcome before retrying; inline probes never supply independent context evidence.

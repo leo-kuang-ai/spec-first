@@ -1,48 +1,55 @@
-# Post-Fix Quality Tail, Structured Verification Closeout, And Learning Capture (On-Demand)
+# Post-Fix Tail, Verification Closeout & Handoff (On-Demand)
 
-Load this reference from `skills/spec-debug/SKILL.md` only after **Phase 3 actually modified files** and execution enters Phase 4's post-fix quality tail, structured verification closeout, or learning-capture checkpoint. Diagnosis-only runs do not need to load this file.
+Load only when Phase 3 edited files and execution enters Phase 4. Diagnosis-only runs skip this file.
 
-## Post-Fix Polish / Review Tail Details
+## 1. Post-Fix Polish & Review Tail
 
-Run after Phase 3 and before commit/PR handoff so the fix is PR-ready, not merely locally green:
+- **Overrides & mechanical skip:** Honor user/project directives ("minimal hotfix only", "do not run review", "smallest diff") and state skips. Skip dedicated simplify/review only for mechanical fixes (typo/import, lint/format, dep/version, generated, docs-only, or `<10` lines on non-sensitive surfaces), keeping Phase 3 checks and stating why.
+- **Simplify (`spec-simplify-code`):** Run before review when non-mechanical and (`>=30` lines, multi-file impl, new helper/abstraction, or auth/contracts/persistence/concurrency/jobs/external services). Scope to fix-owned files; skip files with overlapping pre-existing edits (`Simplify: skipped for overlapping pre-existing edits`). Pass reproducer and regression paths as `proof-test:<path>` with seams, logs, and current byte identity.
+- **Review:** Run `spec-code-review mode:agent base:<pre-fix-HEAD>` only on a fix-only diff (report-only; debug caller chooses fixes). On dirty branches with unrelated/overlapping work, run a file-scoped reviewer or targeted manual review (`Code review: targeted manual due to unrelated branch work`). Never claim unrun coverage.
+- **Residuals & re-verification:** Fix in-scope Actionable Findings under existing auth and rerun affected checks; ask only on new product/design, scope, permission, or material decisions. Never commit/PR with unresolved P0/P1 or a red tree. Pass risk-accepted low-severity residuals as "Known Residuals" to `spec-commit-push-pr` (if PR authorized) or write `docs/residual-review-findings/<branch-or-head-sha>.md`.
 
-- **Contextual overrides first:** Honor explicit user/project instructions such as "minimal hotfix only", "do not run review", "always ask before cleanup", or "ship the smallest possible diff", and state what was skipped.
-- **Skip the tail only with a reason:** Skip dedicated simplify/review for purely mechanical/trivial fixes (typo/import-only, formatting/lint-only, dependency/version-only, generated artifacts, docs-only, or `<10` changed lines with no sensitive surface), keeping Phase 3 tests and self-review and recording the skip reason.
-- **Simplify before review when useful:** Invoke `spec-simplify-code` when the diff is non-mechanical and `>=30` changed lines, touches multiple implementation files, introduces a new helper/abstraction, or affects shared/risky surfaces (auth/authz, public contracts, persistence, concurrency, background jobs, external services). Scope strictly to fix-owned files; if a fix-owned file had pre-existing user edits, skip `spec-simplify-code` for that file and record `Simplify: skipped for overlapping pre-existing edits`. Pass the original reproducer and regression/characterization test paths as `proof-test:<path>` with seams, command/log refs, and current byte identity.
-- **Review the final fix scope:** Review every non-mechanical fix unless review tooling is unavailable. Use `spec-code-review mode:agent base:<pre-fix-HEAD>` only when the resolved diff is fix-only; it stays report-only and this debug caller decides which eligible fixes to apply. On a dirty branch with unrelated work or overlapping pre-existing edits, use a file-scoped native reviewer or targeted manual review and record `Code review: targeted manual due to unrelated branch work`. Never claim independent coverage that did not run.
-- **Handle residual findings before shipping:** Continue in-scope repairs under existing authorization, then rerun affected checks. Ask only about new decisions that change product/design, acceptance, scope, permissions, or material consequences. Do not auto-open a PR with unresolved P0/P1 findings or accept failed required verification. For explicitly risk-accepted lower-severity residuals, pass "Known Residuals" to `spec-commit-push-pr` (if PR authorized) or write `docs/residual-review-findings/<branch-or-head-sha>.md`.
-- **Re-verify after tail edits:** If simplify or review changed code, rerun the regression test and targeted checks; never proceed to commit or PR with a red tree.
+## 2. Structured Verification Closeout
 
-## Structured Verification Closeout Commands
-
-After every fix-owned mutation stops, create one fresh safe `run-id` under `.spec-first/workflows/spec-debug/<workspace-slug>/<run-id>/`, distinguishing original reproducer, regression test, and broader checks. Write each executed command's bounded secret-stripped output under `logs/` with repo-relative `log_path`:
-- Dry-run or schedulable -> `not-run` + `reason_code: schedulable`.
-- Missing tools -> `not-run` + `reason_code: missing_dependency` + `missing_tools`.
-- Failed original reproducer or regression/broader check -> remains `failed`.
+After fix-owned mutations stop, create one fresh safe `run-id` under `.spec-first/workflows/spec-debug/<workspace-slug>/<run-id>/` separating original reproducer, regression test, and broader checks with secret-stripped logs under `logs/` (repo-relative `log_path`). Map dry-run -> `not-run` (`reason_code: schedulable`); missing tools -> `not-run` (`reason_code: missing_dependency` + `missing_tools`); failed -> `failed`.
 
 ```bash
-spec-first internal verification-run-summary record \
-  --workflow spec-debug \
-  --input <verification-run-summary-input.json> \
-  --run-id <run-id> \
-  --target-repo <repo-root> \
-  --json
+spec-first internal verification-run-summary record --workflow spec-debug --input <input.json> --run-id <run-id> --target-repo <repo-root> --json
+spec-first internal honest-closeout validate --input <claims.json> --target-repo <repo-root> --json
 ```
 
-```bash
-spec-first internal honest-closeout validate \
-  --input <honest-closeout-claims.json> \
-  --target-repo <repo-root> \
-  --json
+Failed or not-run required reproducer/regression evidence blocks a verified fix claim. `spec-debug` owns diagnosis/fix evidence only and never creates a `spec-work` run artifact.
+
+## 3. Output Blocks (Assemble After Tail & Closeout)
+
+```
+## Debug Summary
+**Problem**: [What was broken]
+**Root Cause**: [Confirmed causal chain with file:line refs, or unknown with competing explanations and next check]
+**Target Repo / Scenario**: [selected repo/surface and any bounded/degraded capability]
+**Recommended Tests**: [Tests to add/modify with file and assertion guidance]
+**Fix**: [What changed]
+**Prevention**: [Coverage added; defense-in-depth if applicable]
+**verification_run_summary_ref**: [repo-relative `spec-debug` summary ref, or null with reason]
+**honest_closeout_verdict**: [verified/degraded/unsupported + overall_reason_code]
+**claim_limitations**: [not-run, missing evidence, bounded coverage, or none]
+**Confidence**: [High/Medium/Low]
+
+## Post-Fix Quality
+**Scope**: [fix-only branch / base:<pre-fix-HEAD> / fix-owned files only / targeted manual due to unrelated branch work]
+**Simplify**: [ran/skipped + reason]
+**Review**: [ran/skipped/manual + outcome]
+**Residuals**: [none / Known Residuals for PR / docs/residual-review-findings/<branch-or-head-sha>.md / blocked pending user decision]
+**Re-verification**: [checks rerun after tail edits]
+**verification_run_summary_ref**: [repo-relative `spec-debug` summary ref]
+**honest_closeout_verdict**: [verified/degraded/unsupported + overall_reason_code]
+**claim_limitations**: [structured list or none]
+**Commit / Landing**: [authorization and actual uncommitted/committed/pushed/PR state]
 ```
 
-Carry `run_summary_ref`, `overall`, `overall_reason_code`, and unsupported/degraded reasons into both `Debug Summary` and `Post-Fix Quality`. Failed or not-run required reproducer/regression evidence blocks a verified fix claim. `spec-debug` owns diagnosis/fix evidence only and does not create a `spec-work` durable run artifact.
+## 4. Commit, Landing & Learning Capture
 
-## Learning Capture Checkpoint
-
-Offer at unit completion (not at PR creation) only when verified reusable insight with applicability and an invalidation condition would otherwise be lost:
-- **Skip silently** for localized mechanical fixes (typo, missed null check, missing import). Default to skipping when in doubt.
-- **Offer neutrally** when the lesson can be stated in one sentence (e.g., non-obvious API contract or diagnostic path).
-- **Lean into the offer** when the pattern appears in 3+ locations or exposes a wrong assumption about a shared dependency/framework/convention.
-
-When accepted, run `spec-compound`, and commit/push only the artifacts it actually wrote under existing commit/landing authorization (otherwise leave as a verified local follow-up).
+Resolve independently (`Fix it now`, skill branch, clean tree, issue ref, or landing tools grant neither):
+- `commit_authorization: authorized` -> explicit local commit request only (commit verified fix-owned files only; never stage unrelated dirty paths; no push/PR). Otherwise return verified uncommitted fix + commit candidate.
+- `landing_authorization: authorized` -> explicit push/PR/outward handoff request only (after quality/re-verification gates close); run only the requested landing action.
+- **Learning capture (unit completion, not PR creation):** Skip silently for mechanical fixes (default skip if unsure); offer `spec-compound` neutrally for a one-sentence reusable insight with invalidation condition, or lean in for `>= 3` sites / broken shared assumption. Commit/push only written artifacts under existing auth.

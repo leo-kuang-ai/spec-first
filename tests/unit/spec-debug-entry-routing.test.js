@@ -8,20 +8,22 @@ const skillDir = path.join(repoRoot, 'skills/spec-debug');
 const skillMdPath = path.join(skillDir, 'SKILL.md');
 const triageRefPath = path.join(skillDir, 'references/triage-and-escalation-details.md');
 const closeoutRefPath = path.join(skillDir, 'references/post-fix-closeout.md');
+const techniquesRefPath = path.join(skillDir, 'references/investigation-techniques.md');
 
 describe('spec-debug entry slimming and one-hop reference routing', () => {
   const skillMd = fs.readFileSync(skillMdPath, 'utf8');
+  const closeoutRef = fs.readFileSync(closeoutRefPath, 'utf8');
+  const techniquesRef = fs.readFileSync(techniquesRefPath, 'utf8');
 
-  test('SKILL.md stays within the 21,466-byte entry budget', () => {
+  test('SKILL.md stays within the tightened 5,053-byte entry budget', () => {
     const byteLength = Buffer.byteLength(skillMd, 'utf8');
-    expect(byteLength).toBeLessThanOrEqual(21466);
+    expect(byteLength).toBeLessThanOrEqual(5053);
   });
 
   test('SKILL.md routes triage/escalation and post-fix closeout details in one hop', () => {
     expect(skillMd).toContain('references/triage-and-escalation-details.md');
     expect(skillMd).toContain('references/post-fix-closeout.md');
   });
-
 
   test('诊断、已授权修复和流水线返回各自保留授权边界', () => {
     expect(skillMd).toContain('For diagnosis or explanation only, deliver the diagnosis and finish');
@@ -30,9 +32,50 @@ describe('spec-debug entry slimming and one-hop reference routing', () => {
     expect(skillMd).toContain('Without a red-capable loop');
   });
 
-  test('extracted on_demand references exist on disk', () => {
+  test('SKILL.md excludes all 9 supported host runtime mirrors from source ownership', () => {
+    for (const mirror of [
+      '.claude/',
+      '.codex/',
+      '.agents/skills/',
+      '.agents/spec-first/agy/',
+      '.cursor/',
+      '.kiro/',
+      '.qoder/',
+      '.opencode/',
+      '.zcode/',
+      '.pi/',
+    ]) {
+      expect(skillMd).toContain(mirror);
+    }
+  });
+
+  test('SKILL.md keeps browser delegation and missing-origin fail-closed guards inline', () => {
+    expect(skillMd).toContain('spec-test-browser current target-origin:<exact-loopback-origin>');
+    expect(skillMd).toContain('agent-browser');
+    expect(skillMd).toContain('.env');
+    expect(skillMd).toContain('3000');
+    expect(skillMd).toContain('not-run`/`not-supported');
+  });
+
+  test('extracted on_demand references exist with clean heading and output-block contracts', () => {
     expect(fs.existsSync(triageRefPath)).toBe(true);
     expect(fs.existsSync(closeoutRefPath)).toBe(true);
-
+    expect(techniquesRef).toMatch(/^# Investigation Techniques\n/);
+    for (const field of [
+      '**Problem**:',
+      '**Root Cause**:',
+      '**Target Repo / Scenario**:',
+      '**Recommended Tests**:',
+      '**Fix**:',
+      '**Prevention**:',
+      '**Scope**:',
+      '**Simplify**:',
+      '**Review**:',
+      '**Residuals**:',
+      '**Re-verification**:',
+      '**Commit / Landing**:',
+    ]) {
+      expect(closeoutRef).toContain(field);
+    }
   });
 });
