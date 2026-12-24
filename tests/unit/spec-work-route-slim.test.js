@@ -19,11 +19,11 @@ const mustReadFiles = [
 ];
 
 describe('spec-work default-implement route slimming and on-demand reference split', () => {
-  test('default-implement must_read route stays within the tightened 124,993-byte ceiling', () => {
+  test('default-implement must_read route stays within the tightened 48,442-byte ceiling', () => {
     const totalBytes = mustReadFiles.reduce((sum, rel) => (
       sum + Buffer.byteLength(fs.readFileSync(path.join(skillDir, rel), 'utf8'), 'utf8')
     ), 0);
-    expect(totalBytes).toBeLessThanOrEqual(124993);
+    expect(totalBytes).toBeLessThanOrEqual(48442);
   });
 
   test('must_read files route conditional details to one-hop on_demand references', () => {
@@ -44,5 +44,33 @@ describe('spec-work default-implement route slimming and on-demand reference spl
     ]) {
       expect(fs.statSync(path.join(skillDir, ref)).isFile()).toBe(true);
     }
+  });
+
+  test('locks Wave 2b 9-host exclusions, Cursor argument mirror, and headless/cross-ref guards', () => {
+    const skill = fs.readFileSync(path.join(skillDir, 'SKILL.md'), 'utf8');
+    const body = skill.replace(/^---[\s\S]*?---/, '');
+    const descMatch = skill.match(/^description:\s*"([^"]+)"/m);
+    const strategy = fs.readFileSync(path.join(skillDir, 'references/execution-strategy.md'), 'utf8');
+    const loop = fs.readFileSync(path.join(skillDir, 'references/implementation-loop.md'), 'utf8');
+    const shipping = fs.readFileSync(path.join(skillDir, 'references/shipping-workflow.md'), 'utf8');
+    const returnToCaller = fs.readFileSync(path.join(skillDir, 'references/return-to-caller.md'), 'utf8');
+    const testCatalog = fs.readFileSync(path.join(skillDir, 'references/test-design-and-proof-catalog.md'), 'utf8');
+
+    expect(descMatch).not.toBeNull();
+    expect(descMatch[1].length).toBeLessThanOrEqual(280);
+    expect(body).toContain('[mode:return-to-caller]');
+    expect(body).toMatch(/blank auto-selects/i);
+    expect(skill).not.toContain('** spec-work');
+
+    for (const mirror of ['.claude/', '.codex/', '.agents/skills/', '.agents/spec-first/agy/', '.cursor/', '.kiro/', '.qoder/', '.opencode/', '.zcode/', '.pi/']) {
+      expect(strategy).toContain(mirror);
+    }
+    expect(shipping).not.toMatch(/five-host/i);
+    expect(shipping).toContain('9 supported host');
+    expect(shipping).toContain('never label as independent review');
+    expect(shipping).toContain('default to headless whenever an interactive input channel is unconfirmed or uncertain');
+    expect(loop).toContain('references/execution-strategy.md` § 4');
+    expect(testCatalog).toContain('### Preserve Proof Through Cleanup');
+    expect(returnToCaller).not.toContain('check-return-to-caller.sh');
   });
 });

@@ -1,37 +1,27 @@
 # Parallel Wave Contract And Append-Only Recovery Details (On-Demand)
 
-Load this reference from `references/execution-strategy.md` when dispatching bounded parallel worker waves in a shared workspace, resolving launch/capacity failures, or resuming/appending `state/<generation>.json` snapshots after `run.json` exists.
+Loaded from `references/execution-strategy.md` for bounded parallel worker waves, launch/capacity failures, or `state/<generation>.json` recovery once `run.json` exists.
 
-## Bounded Parallel Dispatch And Contention Mapping
+## Bounded Parallel Dispatch & Contention
 
-For an authorized native dispatch, correct a pre-launch argument rejection once without changing the unit packet, isolation, or required capabilities. Capacity-limited work stays queued until a slot frees; repeated zero capacity uses the bounded inline fallback. Other launch failures execute the unit inline under the same packet and verification contract only after confirming no worker launched. Once a worker launches, reconcile its terminal outcome and actual tree before retrying or falling back.
+- Retry pre-launch argument rejections once without altering packet/isolation/capabilities. Queue capacity-limited work (repeated zero capacity -> inline fallback). On other launch failures, run inline only after confirming no worker launched; if launched, reconcile terminal state + actual tree first.
+- **Contention:** Same-file edits, shared types/APIs, migrations, generated clients, lockfiles, snapshots, shared config/schema, env singletons (dev server/port, DB, browser, package install, rate-limited provider).
+- **Policy:** Missing auth/capability -> inline. Shared-directory/unknown isolation -> serialize contending units; disjoint write sets may run a bounded shared-workspace wave meeting the contract below. Proven isolation -> parallelize independent units per layer (inspect actual files/contracts). Abort parallelism on broad unplanned edits, out-of-scope deltas, repeated conflicts, or shared-env interference. Batch tiny units or run inline to avoid cold-start waste.
 
-Map real dependencies and contention before a batch:
-- Same-file edits, shared types/APIs, migrations, generated clients, lockfiles, snapshots, shared config/schema, and environment singletons (dev server/port, DB, browser session, package install, rate-limited provider) are contention.
-- Without dispatch authorization or capability, run inline.
-- With authorization and capability but shared-directory/unknown isolation, contending tasks run serially; disjoint write sets may use bounded parallel only as a shared-workspace wave meeting the contract below.
-- With proven isolation, parallel dispatch of each dependency layer's independent units is the default; resolve contention uncertainty by inspecting actual files/contracts rather than defaulting to serial. Decline parallelism only for genuinely contending units.
-- Abort parallelism after broad unplanned edits, out-of-scope deltas, repeated conflicts, or shared-environment interference.
-- Price the cold-start tax before decomposing: batch tiny units with related work or run inline rather than paying ramp-up alone.
+### Shared-Workspace Wave Contract (ALL Must Hold)
 
-### Shared-Workspace Wave Contract
-
-Permitted only while ALL hold (otherwise serialize or isolate):
-- **Clean committed baseline** so each worker's output is attributable and revertible.
-- **Exclusive ownership, including hidden write surfaces** (lockfiles, generated artifacts, snapshots, formatter sweeps, package manifests).
-- **No worker Git operations**: workers must never `git add`, commit, or write the shared Git index (including in a linked worktree sharing the Git common dir); the orchestrator stages and commits after the batch.
-- **Orchestrator-owned verification**: workers run no mutating verification (only a single focused stateless unit test if safe); authoritative verification runs on the integrated tree.
-- **Abort on unowned writes**: a write outside every worker's exclusive set aborts the wave and disables further shared-workspace waves for the run; restore only worker-attributable changes and preserve unaccounted user changes.
-
-Dispatch all independent units of a cleared layer in a single response (same for independent read-only calls). Bound concurrency to the host's real accepted capacity.
+- **Clean committed baseline** for attributable, revertible diffs.
+- **Exclusive ownership including hidden write surfaces** (lockfiles, generated artifacts, snapshots, formatters, manifests).
+- **Zero worker Git writes** (no `git add`, commit, or Git-index writes, including linked worktrees sharing Git common dir); orchestrator stages/commits post-batch.
+- **Orchestrator-owned verification** (workers run no mutating checks; at most one focused stateless unit test if safe).
+- **Abort on unowned writes:** Any write outside exclusive sets aborts the wave, disables shared waves for the run, reverts only worker-attributable changes, and preserves user edits. Dispatch cleared-layer units in one response within real capacity.
 
 ## Append-Only Recovery State (`state/<generation>.json`)
 
-Keep `run.json` immutable (run identity, source/task refs, initial authorization only). For resumable runs, read and append complete snapshots under `state/<generation>.json` via `spec-work-run-artifact state-read|state-write`:
-- Legacy runs without `state/` are generation 0 (digest = exact `run.json` bytes).
-- Every snapshot passes `expected_generation` and `expected_sha256`; on `run-state-conflict`, re-read and reconcile semantically instead of overwriting.
-- Carry requested/actual engine, authorization, collision, recovery, verification transaction, current worktree identity, and limitations per unit (no mutable latest pointer).
-- Ignore temp files, non-contiguous generations, malformed snapshots, or broken `previous_sha256` chains; resume from the highest complete valid prefix.
-- `verification.status: started` or interrupted outcomes stay unknown until confirmed with evidence refs.
-- `run-source-drifted` is a semantic stop: inspect the new tree before deciding whether a unit is complete, needs re-verification, or needs user direction; never auto-rerun a unit that may have already produced side effects.
-- One orchestrator owns the writer lane; workers return facts and never append state directly.
+`run.json` stays immutable (identity, source/task refs, initial auth). Append complete snapshots under `state/<generation>.json` via `spec-work-run-artifact state-read|state-write` (single orchestrator writer lane; workers never append):
+- Legacy runs without `state/` = generation 0 (digest = exact `run.json` bytes).
+- Pass `expected_generation` + `expected_sha256`; on `run-state-conflict`, re-read and reconcile semantically instead of overwriting.
+- Record requested/actual engine, auth, collision, recovery, verification transaction, worktree identity, and limitations per unit (no mutable latest pointer).
+- Ignore temp files, gaps, malformed snapshots, or broken `previous_sha256` chains; resume from highest valid prefix.
+- `verification.status: started`/interrupted checks stay unknown until confirmed with evidence refs.
+- `run-source-drifted` = semantic stop: inspect new tree before deciding complete / re-verify / user input (never auto-rerun side-effecting units).
