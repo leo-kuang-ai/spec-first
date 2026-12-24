@@ -77,4 +77,33 @@ describe('spec-plan default-plan route slimming and on-demand reference split', 
     expect(fs.readFileSync(path.join(skillDir, 'references/final-review.md'), 'utf8'))
       .toContain('Do not preload ' + String.fromCharCode(96) + 'references/deepening-workflow.md' + String.fromCharCode(96) + ' or ' + String.fromCharCode(96) + 'references/plan-handoff.md' + String.fromCharCode(96) + ' before the initial plan write.');
   });
+
+  test('Wave 2a regressions: 9-host exclusions, Cursor arg mirror, Phase 0.3 conflict guard, and direct plan-handoff routing', () => {
+    const skill = fs.readFileSync(path.join(skillDir, 'SKILL.md'), 'utf8');
+    const skillBody = skill.replace(/^---[\s\S]*?---/, '');
+    const evidence = fs.readFileSync(path.join(skillDir, 'references/planning-evidence-boundaries.md'), 'utf8');
+    const intake = fs.readFileSync(path.join(skillDir, 'references/intake.md'), 'utf8');
+    const finalReview = fs.readFileSync(path.join(skillDir, 'references/final-review.md'), 'utf8');
+    const deepening = fs.readFileSync(path.join(skillDir, 'references/deepening-workflow.md'), 'utf8');
+
+    expect(skillBody).toContain('[output:html]');
+    for (const mirror of [
+      '.claude/**',
+      '.codex/**',
+      '.agents/skills/**',
+      '.agents/spec-first/agy/**',
+      '.cursor/**',
+      '.kiro/**',
+      '.qoder/**',
+      '.opencode/**',
+      '.zcode/**',
+      '.pi/**',
+    ]) {
+      expect(evidence).toContain(mirror);
+    }
+    expect(intake).toContain('never transfer Product Contract ownership to `spec-plan`');
+    expect(finalReview).not.toContain('return to SKILL.md for 5.3.8');
+    expect(deepening).not.toContain('returns to `SKILL.md` for 5.3.8');
+    expect(deepening).toContain('load `references/plan-handoff.md`');
+  });
 });

@@ -1,243 +1,27 @@
 # Markdown Rendering
 
-This is a format-rendering reference — it describes how to render any
-artifact in markdown, independent of which skill is producing it.
+Format-rendering rules for Markdown artifacts across skills; paired with each skill's section contract (`plan-sections.md`, `brainstorm-sections.md`, etc.).
 
-It is paired with a section contract (`plan-sections.md`,
-`brainstorm-sections.md`, etc.) that describes *what* the artifact contains.
-This reference describes *how* markdown specifically presents it. The same
-content rendered by different skills shares the same markdown principles.
+## Hard Invariants
 
-## Hard invariants
+- **YAML frontmatter:** Standard `---` block at top with lowercase `snake_case` per-skill fields (stable across revisions; `status` is section-contract-owned — never invented or suppressed by the renderer).
+- **ASCII heading anchors & repo-relative paths:** Keep headings ASCII for predictable anchors (`#implementation-units`) and all file references strictly repo-relative (never absolute paths).
+- **Pure Markdown, no hard line wrapping:** No raw HTML (`<div>`, `<details>`, `<style>`). Let paragraphs flow without fixed-column wrapping.
+- **Unified plan stable headings:** Use exact ASCII H2s for consumer wayfinding: `## Goal Capsule` (top-loaded before Product Contract and appendices), `## Product Contract` (with `### Requirements`), `## Planning Contract`, `## Implementation Units`, `## Verification Contract`, `## Definition of Done`, and optional `## Appendix`. Requirements-only artifacts omit plan-only sections rather than emitting empty placeholders.
 
-These hold regardless of which skill produced the artifact.
+## Format Principles & Section Anatomy
 
-- **YAML frontmatter at the top of the file.** Standard `---` delimited block
-  containing the artifact's stable metadata (title, date, type, etc.
-  — exact fields are per-skill, defined in the section contract).
-- **ASCII identifiers in anchors.** Markdown headings auto-generate anchors
-  from the heading text. Keep headings ASCII so anchors are predictable
-  (`#implementation-units`, not `#implementación-units`).
-- **Repo-relative paths for file references.** Always. Never absolute paths
-  — they break portability across machines, worktrees, teammates.
-- **No HTML mixed in.** Keep the markdown pure. No `<div>`, no `<details>`,
-  no inline `<style>`. If a layout idea only works as HTML, defer it to the
-  HTML rendering. Markdown stays markdown.
-- **No fixed-width line wrapping.** Do not hard-wrap prose to a column (e.g.
-  80 chars). Write one sentence per line, or let each paragraph flow as a
-  single line. The artifact is read rendered and shared, where fixed wraps add
-  nothing and only produce noisy mid-sentence diffs; markdown joins soft line
-  breaks within a paragraph, so wrapping never changes the rendered output.
-- **Unified plan sections use stable headings.** For unified plan artifacts,
-  render the required sections with exact ASCII headings so agents can find
-  them by heading scan: `## Goal Capsule`, `## Product Contract`,
-  `## Planning Contract`, `## Implementation Units`, `## Verification Contract`,
-  `## Definition of Done`, and optional `## Appendix`. Requirements-only
-  artifacts omit the plan-only sections rather than emitting empty placeholders.
-  These stable headings are the wayfinding contract: consumers scan them
-  (markdown headings, or `<h1>`–`<h3>` / anchor ids in HTML) instead of reading
-  the whole document.
-- **Goal Capsule is top-loaded.** In a unified plan it appears before Product
-  Contract and long appendices for fast orientation, not as a hidden machine copy.
+- **Plain ID prefixes (never bold):** `- R1. ...` and `### U1. ...` (not `- **R1.**`).
+- **Content shape:** Use prose for narrative rationale; bullets for 3–5 multi-line parallel items; tables only when 5+ items share uniform columns (status, traceability, severity). Use bold leader labels in nested bullets (`- **Trigger:** ...`) instead of H4/H5 headings. Separate top-level H2s with `---` in substantial docs.
+- **Section shapes:**
+  - *Goal Capsule:* Lead with who sees what change and what stays unchanged (implementation-ready: approach rationale, review decision, observable acceptance check, producer required fields; requirements-only: outcome, product authority, open blockers; ideation uses its under-title candidate lead). No second summary.
+  - *Requirements:* Plain `R<N>.` bullets grouped under bold inline capability headers when spanning multiple concerns (table when 5+ uniform rows need extra columns).
+  - *Implementation Units:* `### U<N>.` with bold-leader bullets (Goal, Files, Patterns, Test Scenarios, Verification).
+  - *Verification Contract / Definition of Done:* Tables naming concrete repo commands (e.g., `npm test`) rather than generic "run tests".
+  - *KTDs / Key Flows / Acceptance Examples / Scope Boundaries:* Bold-titled bullets or numbered `KTD-N`; split Scope Boundaries into "Deferred" / "Outside identity" when helpful.
+- **Diagrams & code:** Render diagrams as fenced `mermaid` blocks (`flowchart TB` default). Never draw ASCII/box-drawing wireframes (HTML-only; use mermaid layout flowchart or prose; use tables for quantitative data). Always tag fenced code blocks with language; use inline code for identifiers/paths/flags.
+- **No process exhaust:** Exclude "Phase X" notes, `## Next Steps` pointers, italic completion timestamps, and agent-flow shepherding.
 
-## Format principles
+## Post-Write Audit
 
-These shape what "good" markdown looks like; the agent applies them per
-artifact based on content shape.
-
-### ID prefix format
-
-Stable IDs (R, U, A, F, AE, KTD) appear as plain prefixes at the start of
-the bullet or heading — do NOT bold the prefix. The prefix is visually
-distinctive on its own; bolding it inflates visual noise.
-
-```markdown
-- R1. The plan returns paginated sessions.   ← right
-- **R1.** The plan returns paginated sessions.   ← wrong (bolded prefix)
-```
-
-Same applies to unit headings: `### U1. Cloak detection in preflight contract`.
-
-### Content shape: prose vs bullets vs tables
-
-The same content can be rendered three ways; the agent picks per content
-shape, not by template default.
-
-- **Prose** when the content has narrative flow (motivation, decision
-  rationale, problem framing). Bullets fragment narrative into
-  disconnected pieces.
-- **Bullets** when items share a parallel shape but each carries enough
-  prose to not fit a table cell.
-- **Tables** when 5+ items share uniform structure (`ID + body`,
-  `name + value`, `decision + rationale`, `risk + mitigation`). Tables
-  scan faster at that scale and unlock additional columns (status,
-  traceability, severity) that bullets can't accommodate cleanly.
-
-The test: which shape would a reader scan fastest for this content? If
-items have parallel structure and 5+ instances, table. If items are 3-5
-and each has a few lines of prose, bullets. If the content is a single
-narrative thought, prose.
-
-### Bold leader labels within bullets
-
-When a bullet has substructure that benefits from named fields (Key Flows
-with Trigger / Actors / Steps / Outcome, Acceptance Examples with Covers
-/ Given / When / Then), use bold leader labels at the start of nested
-bullets — not deeper heading levels.
-
-```markdown
-- F1. Anonymous capture
-  - **Trigger:** Agent enters Step 2a with no session.
-  - **Actors:** A1, A2
-  - **Steps:** Preflight detects cloak; agent launches; capture proceeds.
-  - **Covered by:** R1, R2, R5
-```
-
-This gives the bullet structure without needing H4/H5 headings that would
-clutter the doc and break TOC generation.
-
-### Section separators
-
-For substantial artifacts, use horizontal rules (`---`) between top-level
-H2 sections. Omit for short docs where separators would dominate.
-
-### Tables for genuinely comparative info only
-
-Use tables for the uniform-shape case in "Content shape" above. Don't use
-tables to render content lists that are really bullets — markdown tables
-are noisier in raw form and worse for diffs.
-
-## Section anatomy
-
-How section types commonly render in markdown. These are patterns, not
-contracts — the agent picks the shape that fits the content.
-
-- **Goal Capsule (unified plans)** — start with who sees what change and
-  what stays the same. For an implementation-ready plan, give the reason for
-  the approach, the decision to review and the observable acceptance check
-  before execution details; keep the producer's required fields. For
-  requirements-only output, give the intended outcome, product authority and
-  open blockers, not implementation steps. Ideation opens with the producer's
-  under-title candidate lead instead. Do not add a second summary.
-- **Product Contract** — H2 section containing Summary, Problem Frame,
-  Requirements, and product-scope subsections. Put Requirements under
-  `### Requirements` so review tools can distinguish Product Requirements
-  from implementation detail.
-- **Planning Contract** — H2 section for KTDs, high-level technical design,
-  assumptions, and sequencing.
-- **Summary / Problem Frame** — prose paragraphs.
-- **Requirements** — bullets with `R<N>.` prefix. When requirements span
-  more than one concern, grouping under bold inline headers is the default
-  shape, not optional polish (group by capability, not by discussion order);
-  render a flat list only when every requirement is about the same thing.
-  When requirements have status, traceability, or severity that warrant
-  additional columns, escalate to a table.
-- **Implementation Units** — H3 heading per unit with `U<N>.` prefix.
-  Fields (Goal, Files, Patterns, Test Scenarios, Verification) render as
-  bullets with bold leader labels, or as sub-headings if the field has
-  multi-paragraph content.
-- **Verification Contract / Definition of Done** — use tables when commands,
-  applicability, unit IDs, and done signals share a uniform shape. Name
-  concrete repo commands such as `bun test` rather than generic "run tests"
-  when the repo has known commands.
-- **Key Technical Decisions** — bullets with bold decision name + prose
-  rationale, or numbered KTD-N pattern when traceability matters.
-- **Key Flows / Acceptance Examples** — bullets with bold leader labels
-  (Trigger / Actors / Steps / Outcome / Covers / Given-When-Then).
-- **Scope Boundaries** — bullets, optionally split into "Deferred for
-  later" / "Outside this product's identity" sub-headings when the
-  positioning distinction matters.
-
-The agent picks more elaborate or simpler shapes based on what each
-specific artifact's content needs.
-
-## Diagrams
-
-When the section contract calls for a diagram (architecture, sequence,
-flowchart, state machine, swim lane, data-flow), markdown renders it as
-a fenced mermaid block:
-
-```markdown
-` ``mermaid
-flowchart TB
-  A[Start] --> B{Decision}
-  B -->|yes| C[Action]
-  B -->|no| D[Other action]
-` ``
-```
-
-(`TB` direction default — keeps diagrams narrow in source view and in
-narrow rendered viewports.)
-
-Markdown's diagram affordances are limited compared to HTML. For
-quantitative comparisons (bar charts, scatter plots) markdown has no
-native equivalent — use a table with the data and let prose or caption
-carry the interpretation. The richer visualization happens in the HTML
-rendering.
-
-For a **UI/layout shape** that would be a wireframe in HTML, markdown has
-no inline-SVG wireframe affordance. Render the region composition as a
-mermaid layout `flowchart` (or describe it in prose) — never hand-draw a
-box-drawing/ASCII wireframe; it violates the no-box-drawing-characters rule
-and reads poorly. The wireframe proper is an HTML-only affordance.
-
-## Inline code and code blocks
-
-- **Inline code** for identifiers (variable names, function names,
-  flag names, file paths, IDs that aren't section anchors).
-- **Fenced code blocks** with language tag for code, shell commands,
-  API request/response samples. Always specify the language for syntax
-  highlighting and accessibility.
-
-```markdown
-The flag `--cdp-url` accepts a URL.
-
-` ``bash
-browser-use --cdp-url http://localhost:9222
-` ``
-```
-
-## No process exhaust
-
-Engineering process metadata stays out of the artifact:
-
-- No "captured at Phase X" notes
-- No `## Next Steps` pointing to the next skill
-- No italic provenance lines ("*Brainstorm completed 2026-05-13*")
-- No engineering-flow shepherding ("Now read this file:", "Next, run that
-  command:")
-
-This information belongs in commit messages, tool output, and agent
-transcripts — not in the artifact a reader returns to weeks later.
-
-## Frontmatter shape
-
-Per-skill frontmatter fields are defined in each skill's section contract
-(`plan-sections.md` lists plan frontmatter; `brainstorm-sections.md` lists
-brainstorm frontmatter). Common rules:
-
-- YAML at the top of the file, delimited by `---` on its own line above
-  and below.
-- Field names in lowercase snake_case (`created_at`, `topic`, not
-  `CreatedAt`, `Topic`).
-- **Lifecycle fields are section-contract-owned.** The per-skill section
-  contract decides whether `status` is present. Do not invent or suppress
-  `status` in the renderer; point-in-time artifact contracts omit it.
-- Stable across artifact revisions — never rename or repurpose a field.
-
-## Post-write audit
-
-Before declaring the markdown file written, scan it for these common
-slips:
-
-- Read the first visible prose without the YAML or later sections: can its
-  reader identify the change to check, the open product question or the
-  candidate and its tradeoff, as appropriate to the artifact?
-- All stable IDs are plain-prefix format, not bolded.
-- No HTML elements mixed in.
-- All file paths are repo-relative.
-- Horizontal rule separators between H2s (for Standard / Deep artifacts).
-- No process exhaust (Phase X notes, Next Steps pointers, provenance
-  lines).
-- Tables only where 5+ uniform-shape items justify them.
-- Frontmatter has all the per-skill required fields with reasonable values.
+Verify: first visible prose states the core change/question/tradeoff standalone; plain unbolded IDs; zero HTML; repo-relative paths; H2 `---` separators on Standard/Deep docs; zero process exhaust; tables only for 5+ uniform items; complete required frontmatter.
