@@ -4,7 +4,7 @@
   "skills": {
     "autoresearch": { "skill_md_max_lines": 111, "skill_md_max_bytes": 11498 },
     "spec-brainstorm": { "skill_md_max_lines": 76, "skill_md_max_bytes": 8398 },
-    "spec-code-review": { "skill_md_max_lines": 68, "skill_md_max_bytes": 5999 },
+    "spec-code-review": { "skill_md_max_lines": 49, "skill_md_max_bytes": 4987, "total_md_max_bytes": 129535 },
     "spec-commit": { "skill_md_max_lines": 128, "skill_md_max_bytes": 12332 },
     "spec-commit-push-pr": { "skill_md_max_lines": 130, "skill_md_max_bytes": 9580 },
     "spec-compound": { "skill_md_max_lines": 61, "skill_md_max_bytes": 6887 },
@@ -100,8 +100,8 @@
           "references/subagent-template.md",
           "references/validator-template.md"
         ],
-        "max_lines": 416,
-        "max_bytes": 43050
+        "max_lines": 237,
+        "max_bytes": 28976
       }
     },
     "spec-compound": {

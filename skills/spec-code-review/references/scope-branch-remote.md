@@ -1,8 +1,8 @@
-# Named branch scope
+# Named Branch Scope
 
-1. If the requested name matches the current branch, follow the standalone path in `references/scope.md`. Include staged and unstaged work. Never switch branches.
-2. For another branch, check `gh pr view <branch> --json state,url,headRefName`. Use `references/scope-pr-remote.md` for a matching open PR. Verify the repository and branch identity before relying on a name match.
-3. Otherwise resolve the named branch from its verified remote-tracking ref or local branch. Respect an explicitly qualified ref. Fetch the requested branch without tags or checkout only when needed and authorized. Record the selected ref, repository and freshness. If the target is ambiguous or unavailable, stop with the unresolved target and a recovery path.
-4. Freeze its commit OID as `BRANCH_HEAD_OID`. Resolve the repository default base and unique merge base `BASE` as in `scope.md`, using that head in place of local HEAD. Read `git diff --no-ext-diff --no-textconv -U10 "$BASE" "$BRANCH_HEAD_OID" --` and use the remote pair in Stage 1b. A failed diff stops review. No local untracked paths belong to this scope.
-5. Pass `<pr-scope-mode>branch-remote</pr-scope-mode>` and `<branch-head-ref>` with the immutable OID to reviewers and validators. Read source, callers, plans, standards and learnings only from that commit or the supplied patch. Keep uncovered areas explicit.
-6. Recheck both selected refs before delivery. If either moved, obtain a fresh snapshot before a current-branch conclusion. If freshness cannot be established, limit the report to the frozen OIDs with degraded coverage. This path is report-only.
+1. If the requested name matches the current branch, follow standalone review in `references/scope.md` (staged + unstaged; never switch branches).
+2. Otherwise check `gh pr view <branch> --json state,url,headRefName`; if an open PR matches (verify repo + branch identity), route to `references/scope-pr-remote.md`.
+3. Else resolve from verified remote-tracking ref or local branch (respect explicit qualified ref; fetch without tags/checkout only when needed and authorized; record ref, repo, freshness; stop with recovery path if ambiguous/unavailable).
+4. Freeze commit OID as `BRANCH_HEAD_OID`, resolve default base + unique merge base `BASE` (using `BRANCH_HEAD_OID` in place of HEAD), read `git diff --no-ext-diff --no-textconv -U10 "$BASE" "$BRANCH_HEAD_OID" --`, and pass remote pair to Stage 1b (failed diff stops review; no local untracked paths).
+5. Pass `<pr-scope-mode>branch-remote</pr-scope-mode>` and immutable `<branch-head-ref>` to reviewers/validators; read source/callers/plans/standards/learnings only from that commit or patch, keeping uncovered areas explicit.
+6. Recheck both refs before delivery (if moved, capture fresh snapshot; if freshness cannot be verified, limit report to frozen OIDs with degraded coverage). Report-only.
