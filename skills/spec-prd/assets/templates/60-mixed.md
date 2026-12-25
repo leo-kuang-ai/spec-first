@@ -1,63 +1,20 @@
-# Mixed / Cross-end Surface Template
+# Mixed / Cross-Surface Template
 
-> Used in combination with `00-generic.md`. Load only when there are real cross-surface, producer/consumer, or source-of-truth changes; do not use Mixed due to a possible association.
->
-> All human-related questions are only directed to the currently executing conversation user. Industry overlay loads independently based on explicit signals.
+Compose with `00-generic.md` (machine contract in `references/prd-output-template.md`). Load **only** for real cross-surface, producer/consumer, or source-of-truth changes. Direct human questions to the current user only; load industry overlays independently on explicit signal.
 
-## Mixed property confirmation
+## Cross-Surface Profile & Source-Of-Truth
 
-| Dimension | content |
-| --- | --- |
-| involves surface | App / H5-PC / Admin / Backend / CLI / Third-party |
-| Main business outcomes | |
-| Current source of truth | |
-| Target source-of-truth | |
-| producer | |
-| consumers | |
-| Synchronization method / Timeliness (product semantics) | |
+- **Profile:** Involved surfaces (`App/H5-PC/Admin/Backend/CLI/Third-party`), business outcomes, current vs target source-of-truth, producer, consumers, sync timeliness (product semantics).
+- **Source-Of-Truth Resolution:** `Item | Current source | Target source | Non-authoritative mirrors | Conflict rule | Evidence`.
+- **Producer / Consumer Map:** `Producer | Artifact/State/Config | Consumers | Expected freshness | Change effect | Failure visibility`.
 
-## Source-Of-Truth Resolution
+## Consistency, Async Degradation, And Rollout
 
-| item | current source | target source | non-authoritative mirrors | conflict rule | evidence |
-| --- | --- | --- | --- | --- | --- |
-| | | | | | |
+- **Cross-surface consistency matrix:** `Capability/State | App | H5-PC | Admin | Backend/CLI | Allowed differences & priority | Source` (explicitly justify every allowed difference and update order).
+- **Async sync & degradation:** Define producer/consumer status, user-visible result, recovery/compensation, and eventual-consistency condition for delay, loss/failure, duplicate, out-of-order, and partial surface unavailability.
+- **Rollout / backout (product semantics, not task sequence):** Surface release order, compatibility window, feature flags, legacy-version behavior, allowed temporary inconsistency, post-rollback source-of-truth.
 
-## Producer / Consumer Map
+## End-To-End Acceptance & Open Candidates
 
-| producer | artifact / state / config | consumers | expected freshness | change effect | failure visibility |
-| --- | --- | --- | --- | --- | --- |
-| | | | | | |
-
-## Cross-end Consistency Matrix
-
-| Ability / State | App | H5-PC | Admin | Backend / CLI | Allow differences | source |
-| --- | --- | --- | --- | --- | --- | --- |
-| | | | | | | |
-
-Each entry must consistently define the content, reasons for allowed variations, update order, and resolution priority in case of conflicts.
-
-## Asynchronous Synchronization and Degradation
-
-| Scenario | producer status | consumer status | User-visible results | Restore / Compensate | Eventually consistent condition |
-| --- | --- | --- | --- | --- | --- |
-| delay | | | | | |
-| lost / failed | | | | | |
-| Repeat | | | | | |
-| Out of order | | | | | |
-| Some surfaces are unavailable | | | | | |
-
-## Rollout / Backout
-
-Clarify the release order, compatibility window, feature flag, behavior of previous versions, allowed temporary inconsistencies, and the source-of-truth after rollback for each surface. Do not list the technical deployment order as a task implementation sequence.
-
-## End-to-end acceptance and regression protection
-
-- The observable result for each consumer after the producer is updated.
-- Delay, repetition, failure, partial success, and recovery.
-- Compatibility with old clients / old callers / old data.
-- Source-of-truth conflicts and negative acceptance.
-- No double-write, erroneous overwrite, or user-unexplainable states occur after rollback.
-
-## Mixed pending issues candidate
-
-Here it only prompts candidate gaps and does not generate a second set of OQ schema. Will move issues related to source-of-truth, surface coverage, allowed differences, sync latency, fallback, or end-to-end acceptance into the output contract's canonical `Outstanding Questions`; protocols, messaging systems, databases, and deployment orchestration are moved into `spec-plan`.
+- Verify each consumer's observable outcome after producer updates; delay/duplicate/failure/partial-success/recovery; legacy client/caller/data compatibility; source-of-truth conflicts and negative acceptance; zero double-write, bad overwrite, or unexplainable state after rollback.
+- Promote only source-of-truth, surface coverage, allowed-difference, sync-latency, fallback, or E2E acceptance gaps to canonical `Outstanding Questions` (protocols/MQ/DB/deployment HOW -> `spec-plan`).
