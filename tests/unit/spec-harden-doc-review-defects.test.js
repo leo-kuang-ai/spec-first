@@ -165,4 +165,19 @@ describe('spec-doc-review preserved execution invariants', () => {
     expect(outTpl).toContain('| # | Question | Source |');
     expect(outTpl).toContain('not activated | --');
   });
+
+  test('generational slimming fixes stay locked (desc <= 280c, zero Chinese punctuation, host-agnostic edit tool, valid walkthrough claim, provisional withdrawal invariant)', () => {
+    const description = frontmatterField(entry, 'description');
+    expect(description.length).toBeLessThanOrEqual(280);
+    expect(Buffer.byteLength(entry, 'utf8')).toBeLessThanOrEqual(5000);
+    for (const rel of ['references/subagent-template.md', 'references/document-classification-signals.md']) {
+      expect(fs.readFileSync(path.join(skillRoot, rel), 'utf8')).not.toMatch(/[\u3002\uff08\uff09]/);
+    }
+    expect(fs.readFileSync(path.join(skillRoot, 'references/open-questions-defer.md'), 'utf8'))
+      .not.toContain('Edit in Claude Code');
+    expect(fs.readFileSync(path.join(skillRoot, 'references/walkthrough.md'), 'utf8'))
+      .not.toMatch(/Mirrors .*spec-code-review.*walk-through/);
+    const dispatchDoc = fs.readFileSync(path.join(skillRoot, 'references/dispatch.md'), 'utf8');
+    expect(dispatchDoc).toMatch(/provisional Apply-triggered withdrawals NEVER enter rejected-class \(only verified successful Apply/i);
+  });
 });
