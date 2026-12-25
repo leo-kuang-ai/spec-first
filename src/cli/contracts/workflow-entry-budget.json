@@ -25,8 +25,9 @@
       "skill_md_max_bytes": 9580
     },
     "spec-compound": {
-      "skill_md_max_lines": 61,
-      "skill_md_max_bytes": 6887
+      "skill_md_max_lines": 34,
+      "skill_md_max_bytes": 4035,
+      "total_md_max_bytes": 63876
     },
     "spec-compound-refresh": {
       "skill_md_max_lines": 160,
@@ -239,8 +240,8 @@
           "references/refresh-and-discoverability.md",
           "references/session-history.md"
         ],
-        "max_lines": 609,
-        "max_bytes": 61904
+        "max_lines": 282,
+        "max_bytes": 29940
       }
     },
     "spec-debug": {

@@ -1,95 +1,44 @@
 # Grounding Validation (Phase 2.45)
 
-Read this when Phase 2.45 runs. The doc just written becomes permanent, trusted knowledge — future agents will act on its claims without re-verifying them. This phase checks the claims against reality before they compound: a deterministic mechanical pass (bundled script) plus a semantic pass (one read-only validator subagent). Neither pass is a hard gate — every flag is adjudicated, because solution docs legitimately cite deleted paths and pre-fix states.
+Validates candidate claims before they become permanent knowledge: a deterministic mechanical pass (`scripts/validate-doc-claims.py`) plus a semantic pass (Full & headless). Every flag is **adjudicated** (fix, annotate historical, or confirm intentional)—never auto-rewritten or auto-passed.
 
-## Which tree is the ground truth
+## Ground-Truth Trees
 
-Two claim categories verify against different trees:
+- **Code-behavior claims** (enums, statuses, limits, defaults) verify against the **bound source tree** (full commit ID or working-tree paths + SHA-256 digests).
+- **Merge-state claims** ("fixed in #N", "landed", "shipped") verify against **remote truth**: `gh pr view` primary, local git reachability fallback. Run `git fetch --quiet` ONLY when separately authorized (`references/assembly.md`); otherwise use local refs, keep unconfirmable claims only with an as-of qualifier (`"as of this writing"`), and record degraded verification.
 
-- **Code-behavior claims** (enum values, status semantics, limits, defaults) verify against the **bound source tree**. Pass its full commit ID or the agreed working-tree paths and their content digests to the semantic validator.
-- **Merge-state claims** ("fixed in #1608", "landed", "shipped") verify against **remote truth** — the checkout may predate a merge, so `gh pr view` (or the tracker equivalent) is primary and local git reachability is only the fallback. The script's `INFO: worktree is N commits behind …` line tells you how much to distrust the local tree for this category.
+## Step 1: Mechanical Flags Adjudication
 
-Before running the script, follow `references/assembly.md` for network and remote-ref mutation authorization. Run `git fetch --quiet` only when that scope is already authorized; otherwise use existing local refs and record remote merge-state claims as degraded. A failed authorized fetch is not evidence of current remote state. When remote state cannot be checked, keep the claim only with an as-of qualifier ("as of this writing") and record degraded verification in the run report.
+Invoke with `--repo-root <target-repo> --target-path <final-learning-path>` (plus `--source-ref <commit-id>` when bound to a commit). Exit 0 means zero mechanical flags (never semantic approval). Without usable Git context, filesystem/link/scaffold checks still run while Git path/SHA checks report degraded/unverified. Review advisory `NOTE` hex IDs too (including in Lightweight mode)—explicit commit cues make unresolved hashes `FLAG`s, while other hex IDs stay `NOTE`s.
 
-## Step 1: Adjudicate the mechanical flags
+| Flag | Resolution |
+| --- | --- |
+| Path not found anywhere | Fix typo/citation or remove claim |
+| Path missing locally, exists upstream | Verify upstream; annotate if local presence implied |
+| Path removed/renamed by this fix | Ensure surrounding prose marks it historical (`"removed by this fix"`, `"pre-fix state"`) |
+| `FLAG` unresolved SHA / `NOTE` hex | Verify if used as commit claim; fix, soften, or drop |
+| SHA reachable from `HEAD` only or rebased-away | Replace with PR number |
+| SHA reachable from upstream only | Keep with temporal qualifier; verify landed claim via `gh` |
+| Scaffold (`Learning N`, `{{…}}`) or broken relative link | Always fix |
 
-The script reports flags and advisory NOTE hex identifiers; you decide each one. A NOTE does not change the exit code and is not proof of a false citation. Verify any identifier actually used as a commit claim before promotion. Three resolutions — **fix**, **annotate**, or **confirm intentional** — never an automatic rewrite and never an automatic pass:
+If the script is unresolvable, run the same checks manually and disclose in output. Re-run after any body edit until clean or all remaining flags are confirmed intentional.
 
-For a private candidate, pass `--repo-root <target-repo> --target-path <final-learning-path>`: read content from scratch, check Git facts against the selected repository, and resolve relative links from the intended final location. A zero exit only means no mechanical flags; it does not approve semantic claims.
+## Step 2: Semantic Validator Prompt (Full & Headless; Skipped in Lightweight)
 
-An invalid or unreadable explicit directory is a usage error. A valid project directory without usable Git context retains filesystem, relative-link, and scaffold checks; report Git path/SHA classification as unavailable and commit claims as unverified. Never treat that degraded zero exit as proof of Git or merge state.
+Dispatch one read-only generic subagent (mid-tier model when supported) or run inline (non-independent) covering the learning candidate + any `CONCEPTS.md` candidate edits:
 
-Explicit commit/revision cues, landing phrases, and repository pins make unresolved hashes FLAGs. Other hex identifiers remain NOTEs. This bounded cue detector only prioritizes evidence for adjudication; it does not classify every natural-language citation. Review NOTE items too, including in Lightweight mode.
-
-| Flag | Likely meaning | Resolution |
-|------|----------------|------------|
-| path not found anywhere | Typo, or drafted from memory | Fix the citation or remove the claim |
-| path missing here, exists at upstream | Stale checkout | Verify the claim against upstream; annotate if the doc implies the file is present locally |
-| path deliberately gone (doc says removed/renamed) | Historical citation | Confirm the surrounding prose marks it as historical ("removed by this fix", "pre-fix state"); add that marker if absent |
-| FLAG sha does not resolve with an explicit commit cue | Commit reference unsupported by this checkout | Verify the citation; correct, soften, or drop unsupported claims |
-| NOTE hex does not resolve | May be a session ID, digest, or unverified commit | Determine its actual use; verify commit claims or soften/drop them |
-| SHA reachable from HEAD only | Local-only commit; SHA will change on rebase/squash merge | Replace with the PR number |
-| SHA reachable from upstream only | Checkout predates the merge | Keep, with a temporal qualifier; verify the landed claim via `gh` |
-| SHA exists but unreachable | Rebased-away commit | Replace with the PR number |
-| scaffold ("Learning 3", `{{…}}`) | Drafting-context leak | Always fix — rewrite as a real path or link |
-| relative link unresolved | Wrong target | Fix the path |
-
-If the script cannot be resolved on this platform, apply its checks manually at the same scope — scan the body for cited paths that don't exist, hex SHAs, `Learning(s) N` / `{{…}}` scaffold, and broken relative links — and note in the run output that the check was manual. Do not silently skip.
-
-After any body edit from this step or Step 2, re-run the script until it reports clean or every remaining flag is confirmed intentional.
-
-## Step 2: Semantic validator subagent (Full and headless; skipped in lightweight)
-
-Dispatch **one generic read-only subagent** covering the written solution doc plus any `CONCEPTS.md` entries added or edited this run (Phase 2.4's entries are claims too — a glossary entry written from a session-level summary is exactly how wrong semantics enter the vocabulary). Use the same mid-tier model class as other reviewer subagents when the platform exposes one. Build its prompt from this template:
-
-```
-Before reviewing, read the full commit ID or working-tree digests recorded during research. Cite the defining symbol and file path for each behavior claim from the selected version. Preserve the tree associated with historical line numbers. If a working-tree digest changes or a Git object is missing, record the affected claims and evidence gaps. Check links relative to the candidate’s final location. Verify merge and publication claims with independent evidence.
-
-You are a grounding validator for documentation about to enter a permanent
-knowledge store. You are read-only: never edit files. Inspect with Read,
-Grep, Glob, git (non-mutating), and gh when available.
-
-Inputs: the bound source version or worktree digests, the doc content below, the CONCEPTS.md entries below (if any), and
-this staleness context: <INFO line from the mechanical script, or "none">.
-
-Check every factual claim in three categories:
-
-1. CODE-BEHAVIOR CLAIMS — assertions about how code behaves: enum values,
-   status semantics, limits, defaults, ordering, state transitions. For
-   each, locate the defining source at the supplied commit or matching worktree digest and quote the
-   defining line(s) with file:line. Verdict: verified (with quote),
-   contradicted (with the quote showing otherwise), or unverifiable
-   (defining source not found).
-
-2. MERGE-STATE CLAIMS — assertions that a change landed ("fixed in",
-   "merged", "shipped in", "resolved by #N"). Primary check: gh pr view
-   <n> --json state,mergedAt,baseRefName (remote truth). Fallback: git
-   reachability from the upstream default branch. Verdict: verified,
-   contradicted (e.g. PR open, not merged), or unverifiable (offline / no
-   gh) — mark unverifiable as "degraded", do not guess.
-
-3. INTERNAL COMPLETENESS — countable assertions ("six PRs", "three root
-   causes", "all N consumers"). Count the substantiating items in the doc
-   itself. Verdict: complete, or short (found M of N).
-
-Ignore session narrative ("we first tried X") — that describes the
-conversation, not the tree. Ignore style.
-
-Return a structured list, one entry per claim checked:
-  claim (verbatim) | category | verdict | evidence (quote + file:line, or
-  command output) | suggested edit (only for non-verified claims)
+```text
+You are a read-only grounding validator for permanent documentation. Never edit files.
+Inputs: bound source commit ID or working-tree SHA-256 digests, candidate doc, CONCEPTS.md candidate entries (if any), and mechanical staleness context (<INFO line or "none">).
+Check three categories (ignore session narrative and style):
+1. CODE-BEHAVIOR CLAIMS — locate defining source at the bound commit/digest (flag missing objects or drifted digests) and quote file:line. Verdict: verified | contradicted | unverifiable.
+2. MERGE-STATE CLAIMS — primary: `gh pr view <n> --json state,mergedAt,baseRefName`; fallback: git reachability from upstream default branch. Verdict: verified | contradicted | degraded (offline/no gh).
+3. INTERNAL COMPLETENESS — verify countable assertions ("three root causes", "all N consumers") against substantiating items. Verdict: complete | short (M of N).
+Return one entry per claim: claim (verbatim) | category | verdict | evidence (quote + file:line or command output) | suggested edit (non-verified only).
 ```
 
-**Orchestrator handling of verdicts:**
-
-- **contradicted** → fix the doc using the quoted evidence (the quote, not the conversation, is authoritative)
-- **unverifiable** (behavior) → soften or attribute: "per this session's conclusion…" — or drop the claim
-- **unverifiable/degraded** (merge-state) → keep with an as-of qualifier; record degraded verification in the report
-- **short** (completeness) → complete the enumeration or restate the count to match what the doc substantiates
-- **verified** → no change
+**Apply verdicts:** `contradicted` → fix using quoted source; `unverifiable` (behavior) → soften/attribute (`"per this session's conclusion…"`) or drop; `degraded` (merge-state) → keep with as-of qualifier + report degraded; `short` → complete or correct count.
 
 ## Reporting
 
-When external failure dependencies exist, concurrently verify that the candidate `invalidation_condition` provides observable changes and a method to validate without modifying the repository; if the source is unreachable, record that the condition has not been verified and must not treat remote merges, releases, or local adoption as equivalent facts. Need to keep the pre-removal verification steps for the repository in the main text, not as investigation authorization. Only the script result checking field non-emptiness does not prove the sufficiency of conditional semantics.
-
-Summarize the phase in one line of the run output (headless report's `Grounding:` line; interactive success output): flags adjudicated (fixed / annotated / confirmed), claims checked, claims softened or corrected, and `degraded — merge-state claims unverified offline` when applicable.
+When external invalidation dependencies exist, also verify `invalidation_condition` names observable changes and a read-only check (if unreachable, report unverified; never equate issue closure/merge with release/local adoption; keep repo-mutating steps in body). Emit a one-line `Grounding:` summary (flags adjudicated, claims verified/softened/corrected, degraded status if any).

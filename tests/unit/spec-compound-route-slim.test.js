@@ -36,4 +36,25 @@ describe('spec-compound default-capture route slimming', () => {
     expect(promotion).toContain('Invalidation condition carries over from `invalidation_condition`');
     expect(promotion).toContain('Do not present conditional checks as automatic authorization changes');
   });
+
+  test('generational slimming defect pins: Cursor arg mirror, desc <= 280c, host-neutral tools, no upstream leaks', () => {
+    const skillMd = read('SKILL.md');
+    const body = skillMd.replace(/^---[\s\S]*?---/, '');
+    const descMatch = skillMd.match(/^description:\s*"?([^\n"]+)/m);
+    expect(descMatch).not.toBeNull();
+    expect(descMatch[1].length).toBeLessThanOrEqual(280);
+    expect(body).toContain('[mode:headless]');
+    expect(Buffer.byteLength(skillMd, 'utf8')).toBeLessThanOrEqual(4035);
+
+    for (const rel of ['references/research.md', 'references/agents/session-historian.md']) {
+      expect(read(rel)).not.toMatch(/in Claude Code/i);
+    }
+    for (const rel of [
+      'references/agents/best-practices-researcher.md',
+      'references/agents/framework-docs-researcher.md',
+    ]) {
+      expect(read(rel)).not.toMatch(/WebFetch|WebSearch/);
+    }
+    expect(read('references/report.md')).not.toMatch(/BriefSystem|EmailQueue/);
+  });
 });
