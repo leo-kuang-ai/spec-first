@@ -47,4 +47,21 @@ describe('spec-ideate default-ideate route slimming', () => {
       expect(fs.statSync(path.join(SKILL_ROOT, ref)).isFile()).toBe(true);
     }
   });
+
+  test('generational slimming defect pins: Cursor arg mirror, host-neutral tools, and no upstream leaks', () => {
+    const skillMd = read('SKILL.md');
+    const body = skillMd.replace(/^---[\s\S]*?---/, '');
+    expect(body).toContain('[output:md]');
+    expect(Buffer.byteLength(skillMd, 'utf8')).toBeLessThanOrEqual(4587);
+
+    for (const rel of [
+      'references/grounding.md',
+      'references/agents/issue-intelligence-analyst.md',
+      'references/agents/learnings-researcher.md',
+      'references/agents/slack-researcher.md',
+    ]) {
+      expect(read(rel)).not.toMatch(/in Claude Code/i);
+    }
+    expect(read('references/agents/learnings-researcher.md')).not.toMatch(/BriefSystem|EmailProcessing/);
+  });
 });

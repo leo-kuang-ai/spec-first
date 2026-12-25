@@ -1,142 +1,34 @@
-# Post-Ideation Workflow
+# Post-Ideation Workflow (Phases 3–5)
 
-Read this file after Phase 2 ideation roles return and the orchestrator has merged and deduped their outputs into a master candidate list. Every dispatch instruction in this reference inherits the main Skill's Dispatch Authorization Boundary; inline/serial execution must keep the matching reason code and must not claim fresh-context or independent coverage. Do not load before Phase 2 completes.
+Read after Phase 2 merge/dedupe and before critique, persistence, or handoff. Inherits `SKILL.md` Dispatch Authorization Boundary (inline fallback keeps its reason code and never claims independent/fresh-context coverage).
 
 ## Phase 3: Adversarial Filtering
 
-Review every candidate idea critically. Critique has two roles — basis verification, then orchestrator arbitration. Only authorized, capable dispatch makes the first role a fresh-context verifier; inline fallback is an orchestrator self-check with the explicit coverage limitation from the main Skill.
+Two roles — **basis verification** (generation tier), then **orchestrator arbitration**:
+1. **Basis verification:** when authorized & capable, dispatch a fresh-context verifier receiving ONLY the consolidated grounding summary (gists + dossier paths) and merged candidate list (zero generation history) to return `sound`/`weak`/`refuted` verdicts checking `direct:` quotes, `external:` prior art, `reasoned:` logic, and `meeting_test` (explicitly state when tactical scope waives `meeting_test` — suppressed by `go deep` grants no waiver). Without dispatch authority/capability, run the same refutation rubric inline/serially with matching reason code (`dispatch_authorization_missing`/`subagent_capability_missing`/`worker_capability_unproven`). Under `go deep`, a second ceiling-tier critic follows the same gate. If verifier dispatch fails, fall back to orchestrator-only filtering and note degradation in Rejection Summary.
+2. **Orchestrator arbitration:** weigh verdicts without being bound (state reasons when overruling). Retain actually read source/quote + verification status for every surviving load-bearing basis — never label an unverified citation `direct:` (narrow or mark hypothesis if read budget exhausts). Write a one-line rejection reason per cut candidate: too vague, not actionable, duplicate, ungrounded, low value/cost, already covered, better as brainstorm variant, **unjustified basis**, **basis refuted**, **below ambition floor** (unless tactical waived), **subject-replacement**, or **scope overrun**.
+3. **Score & cut:** weigh groundedness, **basis strength** (`direct:` > `external:` > `reasoned:`), value, novelty, pragmatism, leverage, burden, overlap, and **axis spread** (list-level tie-breaker; note any zero-survivor axis in Rejection Summary). Target resolved explicit survivor count (default **5–7**; stricter second pass if too many, honest shortfall if fewer — never pad).
 
-1. **Basis verification (generation-tier role — see SKILL.md Model Tiers).** When `worker_dispatch_authorization: authorized` and `worker_dispatch_capability: available`, dispatch a verifier whose payload is only the consolidated grounding summary (including evidence gists and dossier file paths) plus the merged candidate list, with none of the generation history. Otherwise run the same refutation rubric inline or serially, record `dispatch_authorization_missing`, `subagent_capability_missing`, or `worker_capability_unproven` according to the main Skill's boundary, and do not describe the result as independent or fresh-context. Check that each stated basis supports the move, that `direct:` quotes exist where cited, that `external:` prior art is real and relevantly analogous, that `reasoned:` arguments hold, and that the idea passes the meeting-test. A dispatched verifier returns sound/weak/refuted verdicts; only that fresh-context verdict may supersede generator self-attestation. Under `go deep`, a second ceiling-tier critic is eligible only through the same gate; inline fallback applies the second rubric serially without upgrading coverage.
+## Phase 4: Automatic Persistence & Summary
 
-2. **Orchestrator arbitration.** The orchestrator makes the final cut, weighing verifier verdicts without being bound by them — overrule a verdict when evidence in context contradicts it, and say so in the rejection reason.
+Write **Checkpoint B (V17, best-effort)** to `<scratch-dir>/survivors.md` before writing the deliverable.
 
-**Carry the resolved floor into both payloads.** When tactical scope is active, explicitly tell generators and the basis verifier that the meeting-test floor is waived; verify basis integrity anyway. A detected tactical signal suppressed by `go deep` grants no waiver. Do not expect a verifier without generation history to infer the active floor.
+### 4.1 Write Deliverable (Automatic)
+1. **Directory & extension:** follow `OUTPUT_FORMAT` (`.html` default, `.md` override). Repo mode -> ensure `docs/ideation/`; elsewhere with existing `docs/ideation/` -> use it; otherwise return complete deliverable inline and offer a user-chosen durable path (NEVER use scratch or arbitrary CWD as sole deliverable or create `docs/ideation/` for unrelated subjects).
+2. **Path:** `<dir>/YYYY-MM-DD-<topic>-ideation.<ext>` (or `open-ideation`; fresh runs add unique suffix rather than overwriting same-day files; explicit resume updates existing file in place).
+3. **Load contracts at write time:** read `references/ideation-sections.md` and the format-rendering reference matching `OUTPUT_FORMAT` — `references/markdown-rendering.md` for `md`, `references/html-rendering.md` for `html`.
+4. **Write & verify:** on write failure announce error, return complete deliverable inline, offer durable path; read back successful writes before reporting path.
 
-If an authorized verifier dispatch fails, fall back to orchestrator-only filtering, record the capability/failure reason, and note the degradation in the rejection summary.
-
-For every surviving load-bearing basis, retain the actually read source/quote and verification status. A gist or generator assertion alone is insufficient. Spend remaining reads on material gaps; if the budget is exhausted, narrow the claim or mark the idea as a hypothesis with the gap visible. Do not label an unverified citation `direct:`.
-
-Do not generate replacement ideas in this phase unless explicitly refining.
-
-For each rejected idea, write a one-line reason.
-
-Rejection criteria:
-- too vague
-- not actionable
-- duplicates a stronger idea
-- not grounded in the stated context
-- too expensive relative to likely value
-- already covered by existing workflows or docs
-- interesting but better handled as a brainstorm variant, not a product improvement
-- **unjustified — no articulated basis** (sub-agent failed to provide `direct:`, `external:`, or `reasoned:` justification, or the stated basis does not actually support the claimed move)
-- **basis refuted by verification** (the verifier found a cited quote absent, prior art mischaracterized, or a reasoned argument unsound — and the orchestrator concurs)
-- **below ambition floor** (fails the meeting-test: would not warrant team discussion — except when Phase 0.5 resolved tactical scope as active, in which case this criterion is waived)
-- **subject-replacement** (abandons or replaces the subject of ideation rather than operating on it — e.g., "pivot to an unrelated domain," "become a different organization")
-- **scope overrun** (expands beyond the asked scope rather than ideating within it — e.g., proposes changes to the whole product when the user asked about one flow, stage, or section). Allowed only when the basis explicitly justifies the expansion; default is reject or downgrade.
-
-Score survivors using a consistent rubric weighing: groundedness in stated context, **basis strength** (`direct:` > `external:` > `reasoned:`; none excluded, but direct-evidence ideas score higher all else equal), expected value, novelty, pragmatism, leverage on future work, implementation burden, overlap with stronger ideas, and **axis spread** (when Phase 1.5 produced an axis list) — survivor sets that cover the topic's surface outscore sets that cluster on one axis, all else equal.
-
-**Axis coverage as a list-level concern.** When axes were defined, axis spread is evaluated across the survivor set, not per-idea. After per-idea filtering, check the survivor set: if axis coverage is uneven and stronger candidates exist on under-represented axes, prefer the spread when promoting borderline candidates. Phase 2's recovery dispatch should already have surfaced candidates for empty axes; this is a polish step on the survivor selection. If an axis ends up with zero survivors despite recovery (or because recovery hit the 2-axis cap), note it in the rejection summary as a deliberate gap rather than an oversight.
-
-Target output:
-- use the resolved explicit survivor count; otherwise keep 5-7 by default
-- if too many survive, run a second stricter pass against that target
-- if fewer meet the bar, report the shortfall honestly rather than padding
-
-## Phase 4: Write and Present the Deliverable
-
-The ideation artifact is produced **automatically** — persistence is not opt-in. After filtering, write the deliverable, show a concise summary, and open it. The full content lives in the file; the session shows only an orienting summary, so the rich format is what the reader actually engages with.
-
-**Checkpoint B (V17).** Before writing the deliverable, write `<scratch-dir>/survivors.md` (absolute path from Phase 1) containing the survivor list plus key context (focus hint, grounding summary, rejection summary). Best-effort: if the write fails, log a warning and proceed; the checkpoint is not load-bearing. Reuses the same `<run-id>` / `<scratch-dir>` generated in Phase 1.
-
-### 4.1 Write the Deliverable (automatic, both modes)
-
-`OUTPUT_FORMAT` (resolved in `references/output-mode.md` Phase 0.0; default `html`) sets the extension. Write the file every run — do not wait for the user to ask.
-
-1. **Resolve the target directory and extension.**
-   - Extension follows `OUTPUT_FORMAT` (`.html` default, `.md` on override).
-   - **Repo mode:** ensure `docs/ideation/` exists (create if absent).
-   - **Elsewhere mode with `docs/ideation/` already present:** use it.
-   - **Otherwise (no repo, or elsewhere with no `docs/ideation/`):** return the complete deliverable inline and offer to write it only after the user selects a durable destination. Do **not** use run-local scratch as the only deliverable, write into an arbitrary current working directory, or create a `docs/ideation/` tree for a subject unrelated to the repo.
-2. **Choose the file path:** `<dir>/YYYY-MM-DD-<topic>-ideation.<ext>` (or `<dir>/YYYY-MM-DD-open-ideation.<ext>` when no focus exists). A fresh run checks existence and chooses a unique suffix rather than overwriting a same-day artifact. Only an explicit resume updates the resolved existing document.
-3. **Load the section contract and rendering reference** (deferred from Phase 0.0): read `references/ideation-sections.md` and the format-rendering reference matching `OUTPUT_FORMAT` — `references/markdown-rendering.md` for `md`, `references/html-rendering.md` for `html`.
-4. **Write the document** per those references. `ideation-sections.md` defines the section contract (metadata, Grounding Context, Topic Axes, Ranked Ideas with per-idea fields, Rejection Summary); the rendering reference defines how the resolved format presents it. Content is identical across formats; only presentation differs.
-   - **On write failure** (no writable path, permissions): announce the failure and return the complete deliverable inline; offer a custom durable path. Never lose the survivors or claim a saved artifact. Read back a successful write before reporting its path.
-
-**Resume:** update the existing file in place, in its existing format (per `references/output-mode.md` Phase 0.1 format precedence); carry the prior ideas and rejection summary forward, adding to them rather than overwriting.
-
-### 4.2 Present a Concise Summary (not the full deliverable)
-
-When a durable file exists, the full cards, rationale, downsides, diagrams, and rejection table live there. The inline-only fallback instead returns all of them; the summary-only rule below applies to confirmed files. Do **not** reproduce them in the session — reprinting the whole deliverable as chat text defeats the rich format and leads the reader through plain text before they ever see it. Show a tight orientation instead:
-
-- One line with counts and the path: e.g. `Wrote 7 ranked ideas (36 raw, 13 cut) across 5 axes → <absolute path>`.
-- A ranked list, **one line per survivor**: `1. <Title> · <axis> · Conf <High/Med/Low> · Cx <S/M/L>`.
-- The top pick called out in a sentence.
-- Any axis with zero survivors noted in one line (the deliberate gap).
-
-This ranked list doubles as the index the user references when choosing an idea in Phase 5. Terminal-only readers still get a usable view; depth is one open away.
-
-### 4.3 Open It
-
-- **HTML:** in an interactive session, best-effort open the file in the browser via the platform's open primitive (`open` on macOS, `xdg-open` on Linux, `start` on Windows); always print the absolute path so it can be reopened or shared. Skip auto-open in headless / pipeline runs (no interactive surface).
-- **Markdown:** print the path. There is no browser-open step for Markdown; the Phase 5 menu offers only the next-step options below.
+### 4.2–4.3 Summary & Open
+When a durable file was confirmed, present a concise orientation (do NOT reprint full deliverable): counts + path (`Wrote 7 ranked ideas (36 raw, 13 cut) across 5 axes -> <abs-path>`), one-line ranked index (`1. <Title> · <axis> · Conf <H/M/L> · Cx <S/M/L>`), top pick sentence, and any zero-survivor axis. For HTML in interactive sessions, best-effort open via host open primitive (`open`/`xdg-open`/`start`; skip in headless/pipeline) and print absolute path.
 
 ## Phase 5: Next Steps
 
-Ask what to do next using the platform's blocking question tool: the host's blocking question tool already in the current tool list, matched by capability (if a matching tool is listed but unloaded, load it through the host's tool-discovery primitive). Fall back to numbered options in chat only when no such tool is in the list or a real question call errors. Never silently skip the question. Free-text answers are accepted.
+Ask via blocking question tool (numbered fallback ONLY if unavailable/errored; accept free text). For inline-only deliverables omit open/commit/delete and offer a durable path; never say "saved" without readback.
 
-When a file was confirmed in Phase 4, the menu is only what next. For an inline-only deliverable, say it was returned inline, offer an optional durable destination, and omit open-file, commit and delete actions. Never say "saved" without a successful write/readback.
+**Stem:** `"Your ideation is saved to <path>. What next?"` (Renumber visible options contiguously; prose nudge: `"Don't want it kept? Say 'discard' and the agent deletes the file."` — create-only, never deletes resumed/pre-existing docs.)
+1. *(HTML only)* **Open in browser** -> re-open and return to menu.
+2. **Brainstorm one idea with `spec-brainstorm`** -> identify idea (skip if already named), build a focused feature-shaped seed (NOT the whole file, NOT a bare pointer): `<title> — <description>. Basis: <basis/evidence>. Source snapshot: <commit/version or dirty/unknown; mark stale if HEAD/cited source moved>. Why it matters: <rationale>. Known tradeoffs: <downsides>. Evidence limitations: <limits>. Unverified assumptions: <assumptions|none>. Relevant rejected alternative: <one adjacent reject + why>. (Seeded from spec-ideate: <path>, idea "<title>")`. If user explicitly chose that tradeoff, append one transient settled-decision entry (`user-directed`/`user-approved`, never for agent-ranked ideas; `spec-brainstorm` becomes durable owner); omit implementation HOW and browser helpers. Load `spec-brainstorm` with that seed (repo mode never skips straight to `spec-plan`).
+3. **Discuss or refine the ideas first** (§5.3), **Done — keep the file and stop** (§5.4), or free-text **Discard** (§5.5) -> load `references/post-ideation-refine-and-finish.md`.
 
-**Stem:** "Your ideation is saved to `<path>`. What next?"
-
-Offer the applicable options with self-contained labels and the distinguishing word front-loaded so they stay distinct when truncated. Renumber the visible options contiguously after applying the format gate:
-
-1. *(when `OUTPUT_FORMAT=html`)* **Open in browser** — open the saved HTML deliverable (re-open if it was already opened).
-2. **Brainstorm one idea with `spec-brainstorm`** — commit a chosen idea to a requirements-only unified plan under `docs/plans/`; leaves spec-ideate. Asks which idea first.
-3. **Discuss or refine the ideas first** — stay here to think across the set before committing: adjust or interrogate one idea, compare several, or combine/merge them. Asks what you want to work on.
-4. **Done — keep the file and stop.**
-
-**Adjacent nudge (prose, not a slot):** "Don't want it kept? Say 'discard' and the agent deletes the file." Handled via free text (see §5.5); it is create-only and never deletes a resumed or pre-existing doc.
-
-If the user already named what they want to work on inline (e.g. "brainstorm the table tool", "tighten the highlighter idea", "merge the table and highlighter ideas"), skip the follow-up that asks what to work on for §5.2 / §5.3.
-
-### 5.1 Open in Browser (html)
-
-- **HTML — Open in browser.** (Re)open the saved file via the platform primitive where available; otherwise print the absolute path. Return to the Phase 5 menu. The HTML file is the canonical record.
-
-### 5.2 Brainstorm One Idea
-
-1. **Identify the idea** by number or name (skip if the user already named it). Match against the ranked list from Phase 4.2.
-2. **Build a focused seed** from the idea's substance already in the orchestrator's context. Do **not** pass the whole file — wasteful and noisy (the other survivors, grounding, and rejection table are irrelevant to defining this one idea, and an HTML file carries CSS/SVG chrome). Do **not** pass only a file pointer — that forces `spec-brainstorm` to re-open and re-extract the idea the orchestrator already holds. The seed is feature-description-shaped:
-
-   > `<title> — <description>. Basis: <basis/evidence>. Source snapshot: <commit/version/observed state, including dirty/unknown status>. Why it matters: <rationale>. Known tradeoffs: <downsides>. Evidence limitations: <stale/partial/unknown constraints>. Unverified assumptions: <assumptions or none>. Relevant rejected alternative: <one directly adjacent rejected alternative and why it lost>.`
-
-   The basis/evidence directly feeds `spec-brainstorm`'s product-pressure-test, so it won't re-derive what we already know. Snapshot the load-bearing basis from the evidence already held by the orchestrator; if the worktree is dirty or the revision is unknown, say `dirty/unknown` rather than inventing a clean revision. When HEAD or a cited source changed after the idea was evaluated, mark that basis `stale` and keep it as a limitation — `spec-brainstorm` decides whether and how to re-ground it. Carry only one directly adjacent rejected alternative, chosen because it would change the selected idea's Product Contract; omit unrelated rejects and the complete rejection table. Preserve reasoned claims as unverified assumptions when no direct evidence supports them. If the user examined that exact tradeoff and selected the idea, append one transient settled-decision brief entry containing the decision, `user-directed` or `user-approved` class, rejected alternative, and one-line reason. Do not label an agent-ranked idea as settled. `spec-brainstorm` becomes the single durable owner by writing the accepted decision once in the Product Contract; the ideation artifact and handoff seed remain provenance inputs, not competing decision registries. Append a one-line provenance pointer: `(Seeded from spec-ideate: <path>, idea "<title>")` — it records origin and lets brainstorm pull adjacent detail if it wants, without being forced to read anything. Do not include implementation HOW or start any browser helper from the seed.
-3. **Load the `spec-brainstorm` skill** with that seed. The saved file is already the record — no extra write step.
-
-**Repo mode only:** do **not** skip brainstorming and go straight to `spec-plan` — `spec-plan` wants a brainstorm-grounded Product Contract. In elsewhere modes, ideation is a legitimate terminal state; brainstorming is optional deeper development of one idea, not a required next rung on an implementation ladder that does not exist in these modes.
-
-### 5.3–5.5 Discuss/Refine, Done, And Discard (On-Demand)
-
-When the user chooses **Discuss or refine the ideas first** (§5.3), **Done** (§5.4), or **Discard** (§5.5 — create-only, never on a resumed doc), load `references/post-ideation-refine-and-finish.md` for the full single/cross-idea refinement routing, file rewrite rules, commit offer, and discard rules.
-
-After durable outputs and any repo-backed checkpoint are confirmed, reap `<scratch-dir>` best-effort and record cleanup failure as a limitation. Its web research material and evidence dossiers are run-local only; no later invocation may depend on them, and outside a repo the complete deliverable must already have been returned inline or written to a user-selected durable destination.
-
-## Quality Bar
-
-Before finishing, check:
-
-- the idea set is grounded in the stated context (codebase in repo mode; user-supplied context in elsewhere mode)
-- **every surviving idea has an articulated basis** (`direct:`, `external:`, or `reasoned:`) that actually supports the claimed move — speculation dressed as ambition was rejected, with reasons
-- load-bearing `direct:` bases were verified against the repo (or the supplied context) — by the generating agent's verification reads or the Phase 3 verifier — not taken on faith
-- **every surviving idea passes the meeting-test** unless Phase 0.5 resolved tactical scope as active that waived the floor
-- **no surviving idea replaces the subject** rather than operating on it
-- when Phase 1.5 produced an axis list, the survivor set spreads across axes rather than clustering on one — and any axis with zero survivors is noted as a deliberate gap in the rejection summary, not silently absent
-- the candidate list was generated before filtering
-- the original many-ideas -> critique -> survivors mechanism was preserved
-- if sub-agents were used, they improved diversity without replacing the core workflow
-- every rejected idea has a reason
-- survivors are materially better than a naive "give me ideas" list
-- the deliverable was written automatically in both modes (Phase 4) — to a repo-owned ideation directory or user-selected durable destination, otherwise returned completely inline
-- the session showed a concise summary, not a reproduction of the full deliverable
-- acting on an idea routes to `spec-brainstorm` (with a substance seed, not the whole file), not directly to implementation
+After durable output is confirmed, reap `<scratch-dir>` best-effort (log cleanup failure as limitation). Verify quality bar: grounded bases verified, meeting-test honored (unless tactical waived), no subject-replacement, axis spread checked, every cut has a reason, deliverable recoverable, brainstorm handoff seeded cleanly.

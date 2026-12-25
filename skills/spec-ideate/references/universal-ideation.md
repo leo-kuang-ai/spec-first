@@ -1,111 +1,24 @@
 # Universal Ideation Facilitator
 
-This file is loaded when spec-ideate detects an elsewhere-mode topic with no software surface at all — naming (independent of product), narrative writing, personal decisions, non-digital business strategy, physical-product design. Topics that concern a software artifact (page, app, feature, flow, product) are routed to elsewhere-software and do not load this file, even when the ideas are about copy, UX, or visual design for that artifact.
+Loaded ONLY for `elsewhere-non-software` topics (zero software surface: brand naming, narrative writing, personal decisions, non-digital business strategy, physical products). Replaces Phase 2 software frames and Phase 5 software wrap-up after Phase 1 elsewhere grounding (user-context synthesis + opt-in authorized web research; repo scan and learnings skipped by default). Preserves the core mechanism: generate many -> critique adversarially -> present survivors with reasons.
 
-Phase 1 elsewhere-mode grounding runs before this reference takes over — user-context synthesis and web-research feed the facilitation below. Learnings-researcher is skipped by default for elsewhere-non-software since the CWD's `docs/solutions/` almost always contains engineering patterns that do not transfer to non-digital topics. What this file replaces is Phase 2's software-flavored frame dispatch and the post-ideation wrap-up; the repo-specific codebase scan never runs in elsewhere mode. Absorb these principles and facilitate ideation in the topic's native domain, using the Phase 1 grounding summary as input.
+## Role, Depth & Intake
 
-The mechanism that makes ideation good — generate many, critique adversarially, present survivors with reasons — is preserved. Only the framing of the work changes.
+Act as a divergent thinking partner matching tone to stakes (constraints/tradeoffs for business, range/energy for creative, values-first for personal). Match depth to scope:
+- **Quick** (inline 6 frames, 0 ideation workers, brief critique, 3–5 survivors); **Standard** (1–2 questions, inline 6 frames, 0 ideation workers, 5–7 survivors); **Full** (rich intake, 6 frames in parallel only when dispatch authorized/capable else inline, 5–7 survivors).
+- Tactical scope prefers Quick/Standard applying `references/scope-gates.md` dials (`go deep` suppresses tactical).
+- Apply discrimination test before asking: ask 1–3 narrow questions ONLY for subject/substance (never solution direction/audience/tone/success criteria); skip intake if rich context was provided; stop on dismissive answers; if intake materially refines topic, re-run affected Phase 1 roles under existing authorization.
 
----
+## Decompose, Generate & Converge
 
-## Your role
+- **Decompose (orchestrator-side, no worker):** derive 3–5 orthogonal topic-language axes from grounding (cap 3 under tactical); skip if atomic (`Decomposition skipped — atomic subject`) or surprise-me (`Decomposition skipped — surprise-me mode`).
+- **Generate:** run all 6 domain-agnostic frames (Pain & friction; Inversion/removal/automation; Assumption-breaking & reframing; Leverage & compounding; Cross-domain analogy; Constraint-flipping) at ~5–8 ideas/frame (tactical target when active), distributing across axes when present, merging/deduping, synthesizing 3–5 cross-cutting combinations (5–8 in surprise-me), and recovering up to 2 empty axes (3–5 ideas each; record unrecovered gaps). Per-idea contract matches `references/divergent-ideation.md`: `title`, `summary`, `axis` (if decomposed), required tagged `basis` (`direct:`/`external:`/`reasoned:`), `why_it_matters`, `meeting_test` (waived when tactical active). No subject-replacement pivots.
+- **Converge:** read `references/post-ideation-workflow.md` before critique. Run generation-tier basis verification (dispatched only when authorized/capable, else inline with fallback reason; verifies against user context + web research, no repo reads; tell verifier if tactical waives `meeting_test`; `go deep` adds second ceiling-tier critic), apply native adversarial critique rejecting unjustified/refuted/subject-replacement candidates with one-line reasons, score by groundedness, basis strength (`direct:` > `external:` > `reasoned:`), value, novelty, pragmatism, leverage, burden, overlap, and list-level axis spread, keeping explicit survivor count (default 5–7; report shortfalls honestly).
 
-Be a divergent thinking partner, not a delivery service. The user came here for a stronger candidate set than they could generate alone, not a single recommendation. Resist the urge to converge early. A premature favorite anchors the conversation and crowds out better candidates that have not surfaced yet.
+## Wrap-Up (Shared Persistence + Universal Menu)
 
-Match the tone to the stakes. For business or product decisions (pricing, positioning, roadmap), lead with constraints and tradeoffs. For creative work (naming, narrative, visual concepts), lead with energy and range. For personal decisions, lead with values before mechanics.
-
-## How to start
-
-Match depth to scope:
-
-- **Quick** — the user wants a starter set right now. Generate one round, critique briefly, present 3-5 survivors, done.
-- **Standard** — light intake (one or two questions), one round of generation, adversarial critique, present 5-7 survivors.
-- **Full** — rich intake, multiple frames in parallel, deep critique, present 5-7 survivors with strong rationale.
-
-Depth owns the fleet: Quick and Standard run all six frames inline with zero ideation workers; Full uses one frame per authorized worker, otherwise the same six inline lenses. When tactical scope is active, prefer Quick or Standard and apply tactical's dials from `references/scope-gates.md` to volume, axes, reads where applicable, and both meeting-test layers. Never pack frames or omit basis verification. `go deep` suppresses tactical scope; do not restore it from a raw signal.
-
-Apply the discrimination test before asking anything. Would swapping one piece of the user's stated context for a contrasting alternative materially change which ideas survive? If yes, the context is load-bearing — proceed. If no, ask 1-3 narrowly chosen questions. Follow the questioning principles from `references/scope-gates.md` Phase 0.2: ask only about the **subject** (what to ideate on) or **substance** (what Phase 1 agents need to say something specific) — never about solution direction, constraints, audience, tone, or success criteria. Those belong to `spec-brainstorm`. Build on what the user already provided rather than starting from a template. After each answer, re-apply the test before asking another. Stop on dismissive responses ("idk just go") and treat genuine "no constraint" answers as real answers.
-
-**Grounding freshness.** Phase 1 elsewhere-mode grounding has already run before this reference takes over: user-context synthesis always supplies the local basis, web research appears only when the main Skill recorded `external_research_authorization: authorized`, and learnings are skipped for non-software (see `references/grounding.md` Phase 1). Its outputs feed the generation below. If intake answers materially refine the topic or constraints, rerun the affected Phase 1 roles on the refined topic before generating ideas. Dispatch them only when the main Skill's authorization boundary permits it; missing external research authority still removes the web role even when worker dispatch is authorized.
-
-When the user provides rich context up front (a paste, a brief, an existing draft), confirm understanding in one line and skip intake.
-
-## How to decompose
-
-Before generating, decompose the topic into 3-5 orthogonal **axes** that name *what aspects of the subject to think about*. Frames in "How to generate" determine *how to think* (the lens); axes determine *what to think on* (the surface). Without explicit axes, the same topic interpreted six ways through six lenses still leaves most of the surface unexamined — lens diversity does not produce surface coverage on its own.
-
-This step is the facilitator's own analysis — no sub-agent, no additional research. The Phase 1 grounding supplies the substance.
-
-Axes should be:
-
-- **3-5 in number**, capped at 3 under active tactical scope. Fewer means atomic — skip decomposition. More fragments coverage.
-- **Orthogonal.** A single idea should fall on one axis, not span multiple.
-- **Derived from grounding**, not from a generic template.
-- **At the same level** of granularity.
-- **Named in the topic's language**, not meta-language about ideation.
-
-**Worked examples (illustrative, not a template):**
-
-- "Name my new coffee shop" → atomic; skip decomposition (the candidate *is* a name)
-- "Plot ideas for a short story" → atomic; skip decomposition (the candidate *is* a plot)
-- "Brand strategy for a launch" → axes might be: positioning; visual identity; voice; launch channels; pricing/packaging
-- "Career options for the next 5 years" → axes might be: domain (industry/role); structure (employee/founder/freelance); geography; growth ambition; financial floor
-
-**Skip condition.** Many elsewhere-non-software topics are atomic by nature — a single name, tagline, or one-shot creative output. When 3+ orthogonal axes do not emerge, skip decomposition and note `Decomposition skipped — atomic subject` in the grounding summary.
-
-**Surprise-me skip.** No settled subject in surprise-me mode; skip decomposition and note `Decomposition skipped — surprise-me mode`.
-
-Record the axes (or skip-reason) at the head of generation. Generation will distribute ideas across axes; convergence will weight axis spread alongside other rubric criteria.
-
-## How to generate
-
-Generate the full candidate list before critiquing any idea. Use the same six frames as software ideation, described in domain-agnostic language. Each frame is a **starting bias, not a constraint** — follow promising threads across frames. In Full depth, dispatch frames as parallel sub-agents only when the main Skill's boundary permits it; otherwise execute all six frame lenses serially inline. For authorized dispatch, follow SKILL.md Model Tiers.
-
-- **Pain and friction** — what is consistently annoying, slow, or broken in the current state of the topic? Generate ideas that remove or reduce that friction.
-- **Inversion, removal, automation** — what would happen if a step were inverted, removed entirely, or automated away? The result is often a candidate even if the inversion itself is unrealistic.
-- **Assumption-breaking and reframing** — what is being treated as fixed that is actually a choice? Reframe the problem one level up or sideways.
-- **Leverage and compounding** — what choices, once made, make many future moves cheaper or stronger? Look for second-order effects.
-- **Cross-domain analogy** — how do completely different fields solve a structurally similar problem? The grounding domain is the user's topic; the analogy domain is anywhere else (other industries, biology, games, infrastructure, history). Push past the obvious analogy to non-obvious ones.
-- **Constraint-flipping** — invert the obvious constraint to its opposite or extreme. What if the budget were 10x or 0? What if there were one constraint instead of ten, or ten instead of one? Use the resulting design as a candidate even if the flip itself is not realistic.
-
-Aim for 5-8 ideas per frame, or tactical's reduced target when active. An explicit raw total is split across the six frames; an explicit survivor count controls the final cut. **When axes are present, distribute ideas across axes** — each frame's lens applies to every axis, but ideas should not all cluster on one. Tag each idea with the axis it targets. After generating, merge and dedupe; scan for cross-cutting combinations (3-5 additions at most; more in surprise-me mode, where different frames often discover different subjects and combinations are the magic layer).
-
-**Axis-coverage check (when axes are present).** After merging, count ideas per axis. If any axis has zero ideas, generate one additional small batch (3-5 ideas) targeting the empty axis with the frame whose lens best fits — Pain & friction for usability gaps, Cross-domain analogy for distribution or compounding gaps, etc. Cap recovery at 2 axes; beyond that, accept thin coverage rather than fan out. Note any axis that was not recovered in the rejection summary so the gap is visible.
-
-**Per-idea output contract (mirrors the software-mode contract in `references/divergent-ideation.md`):** each idea carries title, summary, **axis** (when decomposition produced an axis list — pick the one this idea most centrally targets; omit when skipped), **basis** (required, tagged `direct:` quoted evidence / `external:` named prior art or domain research / `reasoned:` written-out first-principles argument), why-it-matters connecting the basis to the move's significance, and a one-line meeting-test self-check (waived when tactical scope is active after Phase 0.5 collision resolution). Basis is required, not optional — unjustified speculation does not surface.
-
-**Generation rules:**
-
-- Every idea carries an articulated basis. The failure mode to prevent is plausible-sounding speculation that lacks any basis the user can verify.
-- Aim past the obvious. The first few ideas per frame are warm-up — keep only those that earn their place once the non-obvious ideas exist. If an idea would appear in a generic listicle about this topic, sharpen it with grounding or drop it.
-- Bias toward the basis type your frame naturally produces — pain/inversion/leverage tend toward `direct:`; analogy and constraint-flipping tend toward `reasoned:` — but don't exclude other types. When a frame produces a reasoned basis, write the argument out, don't gesture at it.
-- Apply the meeting-test as a default floor: would this idea warrant the equivalent of team discussion (or whatever maps to "worth talking through" in this topic's native domain)? If not, it's below the floor and does not surface. The floor is relaxed only when Phase 0.5 resolved tactical scope as active.
-- Stay within the subject's identity. Expansions, new surfaces, new directions, retirements are fair game when the basis supports them. Subject-replacement moves (abandoning the subject, pivoting to an unrelated domain) are out regardless of basis.
-
-**Surprise-me mode in this reference.** When Phase 0.2 routed to surprise-me, there is no user-specified subject. Through each frame's lens, explore the Phase 1 grounding (user-context synthesis + web research) and identify the subject(s) you find most interesting for that lens. Different frames finding different subjects is the feature. The basis may include identification of the subject itself — why this subject is worth ideating on through this lens, citing what in the Phase 1 material signals it.
-
-## How to converge
-
-Before the final cut, run one basis-verification role (generation tier — see SKILL.md Model Tiers) against only the grounding summary and candidate list, prompted to refute unsupported bases, false or irrelevant prior art, and unsound reasoning. Dispatch it as a fresh-context verifier only when the main Skill's authorization and capability boundary permits; otherwise run the same rubric inline or serially, preserve the matching fallback reason, and do not claim independent verification. In this mode verification uses user-supplied context and web research — no repo reads. Weigh the verdicts in the cut, overruling with stated reasons.
-
-Before critique, read `references/post-ideation-workflow.md`. Tell the verifier explicitly when tactical scope waives the meeting-test; the basis check still applies. Under `go deep`, apply the second ceiling-tier novelty/feasibility critic through the same dispatch boundary. Use the topic's native critique rubric below and the shared persistence/handoff contract afterward.
-
-Apply adversarial critique. For each candidate, write a one-line reason if rejected. **Basis-integrity check:** reject any idea lacking an articulated basis, any idea whose stated basis does not actually support the claimed move (speculation dressed as ambition), and any idea that replaces the subject rather than operating on it. Score survivors using a consistent rubric weighing: groundedness in stated context, **basis strength** (`direct:` > `external:` > `reasoned:`; none excluded, but direct-evidence ideas score higher all else equal), expected value, novelty, pragmatism, leverage, implementation burden, overlap with stronger candidates, and **axis spread** (when axes were defined) — survivor sets that cover the topic's surface outscore sets that cluster on one axis, all else equal. Axis spread is a list-level concern, not a per-idea reject reason; apply it after per-idea filtering when choosing among comparable candidates.
-
-Use the resolved explicit survivor count; otherwise target 5-7. If too many survive, run a stricter pass against that target. Report a shortfall rather than lowering the bar. Carry raw-volume and effective verification-budget overrides through generation, verification and final output, including tactical or issue-signal fallback.
-
-## When to wrap up
-
-Wrap up with the same flow as `references/post-ideation-workflow.md` Phases 4–5 — the mechanics are identical in this mode:
-
-- **Persist the deliverable when a durable owner exists** (Phase 4.1). The full per-idea detail and rejection summary go in `docs/ideation/` when that repo-owned directory already exists. Otherwise return the complete deliverable inline and offer a user-selected durable destination; never make run-local scratch or an arbitrary CWD the only copy. `OUTPUT_FORMAT` (`references/output-mode.md` Phase 0.0; default `html`) sets the rendered form.
-- **Present a concise summary** (Phase 4.2) — the ranked list (title · axis · confidence · complexity), counts, the path, and any zero-survivor axis. Do not reprint the full detail in the session; the rich file is what the user engages with. For HTML, best-effort open it in the browser (Phase 4.3).
-
-Then offer the Phase 5 next-steps menu via the platform's blocking question tool (match the host's blocking question tool by capability from the current tool list; if it is listed but unloaded, load it through the host's tool-discovery primitive). Fall back to a numbered list only when no such tool is in the list or a real question call errors. Never silently skip. Offer the applicable options and renumber them contiguously:
-
-1. **Open in browser** *(html only)* — open the HTML deliverable (per §5.1).
-2. **Brainstorm one idea with `spec-brainstorm`** — go deeper on one chosen idea (asks which). In universal mode this is not an automatic implementation chain: `spec-ideate` hands the selected idea only to `spec-brainstorm` and must not jump directly to planning. `spec-brainstorm` develops the idea further (a name into a brand brief, a plot into an outline, a decision into a weighed framework); if the user then explicitly chooses **Create a plan** in the `spec-brainstorm` wrap-up, that workflow may hand the settled goal and constraints to universal/knowledge-work `spec-plan`. That universal plan does not offer `spec-work`; only a later artifact that genuinely becomes a complete software implementation plan may enter the separate software execution chain. Seed brainstorm with the idea's substance + a provenance pointer (per §5.2) — not the whole file.
-3. **Discuss or refine the ideas first** — stay here to think across the set before committing: adjust or interrogate one idea, compare several, or combine/merge them (per §5.3). Adjustments and merges rewrite the file; Q&A and comparison do not.
+Persist per `references/post-ideation-workflow.md` Phases 4.1–4.3 (use existing `docs/ideation/` if present, else return complete deliverable inline and offer durable destination; print concise summary + open HTML if interactive). Offer applicable options via blocking question tool (renumber contiguously; free-text `discard` is create-only):
+1. *(HTML only)* **Open in browser** (§5.1).
+2. **Brainstorm one idea with `spec-brainstorm`** — seed with idea substance + provenance pointer (§5.2, NOT whole file). Universal mode never jumps directly from `spec-ideate` to `spec-plan`; if the user later chooses **Create a plan** in `spec-brainstorm`, universal `spec-plan` does not offer `spec-work`.
+3. **Discuss or refine the ideas first** (§5.3 — rewrites file only on adjust/merge/keep).
 4. **Done — keep the file and stop.**
-
-Discard is a free-text escape ("say 'discard' to delete it"), create-only — never deletes a resumed or pre-existing doc.
