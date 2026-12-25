@@ -7,8 +7,9 @@
       "skill_md_max_bytes": 11498
     },
     "spec-brainstorm": {
-      "skill_md_max_lines": 76,
-      "skill_md_max_bytes": 8398
+      "skill_md_max_lines": 46,
+      "skill_md_max_bytes": 4661,
+      "total_md_max_bytes": 85198
     },
     "spec-code-review": {
       "skill_md_max_lines": 49,
@@ -182,8 +183,8 @@
           "references/universal-brainstorming.md",
           "references/verdict-routing.md"
         ],
-        "max_lines": 492,
-        "max_bytes": 65775
+        "max_lines": 266,
+        "max_bytes": 33892
       }
     },
     "spec-code-review": {

@@ -43,4 +43,16 @@ describe('spec-brainstorm default-brainstorm route slimming', () => {
       expect(fs.statSync(path.join(SKILL_ROOT, ref)).isFile()).toBe(true);
     }
   });
+
+  test('generational slimming defect pins: Cursor arg mirror, description <= 280c, host-neutral tools', () => {
+    const skillMd = read('SKILL.md');
+    const body = skillMd.replace(/^---[\s\S]*?---/, '');
+    const descMatch = skillMd.match(/^description:\s*"([^"]+)"/m);
+    expect(descMatch).not.toBeNull();
+    expect(descMatch[1].length).toBeLessThanOrEqual(280);
+    expect(body).toContain('[output:html]');
+    expect(Buffer.byteLength(skillMd, 'utf8')).toBeLessThanOrEqual(4661);
+    expect(read('references/synthesis-summary.md')).not.toMatch(/AskUserQuestion/);
+    expect(read('references/agents/slack-researcher.md')).not.toMatch(/in Claude Code/i);
+  });
 });
