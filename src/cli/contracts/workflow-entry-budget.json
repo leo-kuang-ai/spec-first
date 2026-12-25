@@ -65,8 +65,9 @@
       "total_md_max_bytes": 84495
     },
     "spec-lfg": {
-      "skill_md_max_lines": 81,
-      "skill_md_max_bytes": 9458
+      "skill_md_max_lines": 38,
+      "skill_md_max_bytes": 5597,
+      "total_md_max_bytes": 35033
     },
     "spec-optimize": {
       "skill_md_max_lines": 172,
@@ -103,8 +104,9 @@
       "skill_md_max_bytes": 5139
     },
     "spec-resolve-pr-feedback": {
-      "skill_md_max_lines": 126,
-      "skill_md_max_bytes": 10083
+      "skill_md_max_lines": 45,
+      "skill_md_max_bytes": 4604,
+      "total_md_max_bytes": 27350
     },
     "spec-riffrec-feedback-analysis": {
       "skill_md_max_lines": 48,
@@ -148,8 +150,9 @@
       "skill_md_max_bytes": 9901
     },
     "spec-write-tasks": {
-      "skill_md_max_lines": 143,
-      "skill_md_max_bytes": 11295
+      "skill_md_max_lines": 38,
+      "skill_md_max_bytes": 5061,
+      "total_md_max_bytes": 23609
     },
     "using-spec-first": {
       "skill_md_max_lines": 40,
@@ -521,8 +524,8 @@
           "references/task-pack-schema.md",
           "references/task-quality-guide.md"
         ],
-        "max_lines": 143,
-        "max_bytes": 11295
+        "max_lines": 38,
+        "max_bytes": 5061
       }
     },
     "spec-lfg": {
@@ -539,8 +542,8 @@
           "references/task-visibility.md",
           "references/work-return.md"
         ],
-        "max_lines": 81,
-        "max_bytes": 9458
+        "max_lines": 38,
+        "max_bytes": 5597
       }
     },
     "spec-resolve-pr-feedback": {
@@ -555,8 +558,8 @@
           "references/pipeline-return.md",
           "references/targeted-mode.md"
         ],
-        "max_lines": 126,
-        "max_bytes": 10083
+        "max_lines": 45,
+        "max_bytes": 4604
       }
     },
     "spec-harden": {
