@@ -8,8 +8,8 @@
     },
     "spec-brainstorm": {
       "skill_md_max_lines": 46,
-      "skill_md_max_bytes": 4661,
-      "total_md_max_bytes": 85198
+      "skill_md_max_bytes": 4665,
+      "total_md_max_bytes": 85202
     },
     "spec-code-review": {
       "skill_md_max_lines": 49,
@@ -188,7 +188,7 @@
           "references/verdict-routing.md"
         ],
         "max_lines": 266,
-        "max_bytes": 33892
+        "max_bytes": 33896
       }
     },
     "spec-code-review": {

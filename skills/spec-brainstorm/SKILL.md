@@ -15,7 +15,7 @@ Use active host date when weighting sources and dating artifacts. Brainstorming 
 ## Workflow Contract & Authority
 
 - **Outputs & consumers:** concise chat decisions or a requirements-only unified plan (`docs/plans/YYYY-MM-DD-NNN-<type>-<topic>-plan.<md|html>`) with `Goal Capsule` + `Product Contract`, scope, success criteria, blockers, and evidence limitations for `spec-plan`, `spec-doc-review`, and product owners.
-- **Hard exits & authority:** unresolved product decisions, repo/doc ownership, unsupported claims, or work owned by planning/implementation/debugging/review. The current user is the sole human product confirmer (specialist evidence is never approval); scripts/providers supply advisory facts. No implementation, commit, or landing authority.
+- **Hard exits & authority:** unresolved product decisions, repo/doc ownership, unsupported claims, or work owned by planning/implementation/debugging/review. The current user is the sole human product confirmer (specialist evidence is never approval); scripts and providers supply advisory facts. No implementation, commit, or landing authority.
 
 ## Dispatch Authorization & Model Tiers
 
