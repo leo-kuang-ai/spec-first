@@ -1,211 +1,28 @@
-# Sweep First-Run Interview
-
-Loaded by `SKILL.md` when `spec-sweep` runs with no `feedback_sources` configured. Captures the setup that will be merged into `<repo-root>/.spec-first/config.local.yaml` (the unified spec-first local config, gitignored, machine-local) and re-read on every subsequent run.
-
-This interview is **interactive only**. The caller refuses first-run setup in headless mode — a scheduled or piped run with no config aborts and tells the user to run `spec-sweep` interactively once. Do not attempt to infer sources, actions, or approvals without asking.
-
-## Interaction Method
-
-Ask **one question at a time** using the platform's blocking question tool: the host's blocking question tool already in the current tool list, matched by capability (if a matching tool is listed but unloaded, load it through the host's tool-discovery primitive). Fall back to numbered options in chat only when no blocking tool exists in the harness or the call errors — never silently skip a question or assume a default without surfacing it.
-
-## Overall Rules
-
-1. **One source at a time, fully.** Sections 1-3 form a per-source loop: for each source, capture its identity, its acknowledgment actions plus standing approval, and its sensitivity flag before moving to the next source. Do not batch these across sources — a user answering "approve writes" needs to know *which* source they are approving.
-2. **Standing approval is consent, captured verbatim.** Section 2's approval question authorizes source-side writes (Slack reactions, GitHub labels) on every future run with no per-run confirmation. Record the literal yes/no. A "no" is not a failure — it leaves that source read-only.
-3. **Defaults are shown, not silently applied.** Every question with a default states the default in the question. The user accepts or overrides; you never pick for them.
-4. **Capture in the user's own terms.** Configuration is machine-local. The connectors use its ids, emoji names and label names verbatim; confirm the exact values.
-
----
-
-## 1. Sources (repeatable loop)
-
-**Opening framing:** "Let's wire up the feedback sources this sweep will watch. We'll add them one at a time — you can add as many as you want."
-
-For each source, ask two things:
-
-1. **Source type** — one of:
-   - `slack` — a Slack channel
-   - `github-issues` — a GitHub repository's issues
-   - `email-experimental` — an email account/folder (experimental; stored in config as `type: email`)
-2. **Identity** — depends on the type:
-   - Slack: the **channel ID** (e.g. `C0XXXXXXX`, not the `#name`). Stored as `target`.
-   - GitHub: the repo as `owner/repo`. Stored as `target`.
-   - Email: the account plus a folder/label hint (e.g. `feedback@acme.com / Inbox`). Stored as `target`.
-
-Then assign the source a **short config id** — a stable, lowercase, hyphenated handle the state file and reports use to name this source (e.g. `slack-alpha`, `gh-issues`). Suggest one derived from the type, let the user override. Ids must be unique within `feedback_sources`.
-
-After each source's actions and sensitivity are captured (sections 2-3), ask: **"Add another source?"** Loop until the user is done. At least one source is required to proceed.
-
-**Capture per source:** `type` (`slack` | `github-issues` | `email`), `id` (short handle), `target` (channel ID / `owner/repo` / mailbox hint).
-
----
-
-## 2. Acknowledgment actions + standing approval (per source)
-
-Every source carries two source-side actions the sweep can perform, plus a standing approval that governs whether it may perform them unattended.
-
-**Ask the acknowledgment action** — what the sweep does to mark an item *seen* on its source:
-
-- Slack: an **emoji reaction** name. Default `eyes`.
-- GitHub: a **label** to apply. Default `feedback:ack`.
-- Email: none. Email items are tracked only in state; there is no source-side ack. Skip this question for email sources and note that.
-
-**Ask the close-out action** — what the sweep does to mark an item *resolved* on its source:
-
-- Slack: an emoji reaction. Default `white_check_mark`.
-- GitHub: a label. Default `feedback:resolved`.
-- Email: none — email items stay state-tracked only; explain there is no source-side close-out.
-
-**Then ask the standing-approval question, verbatim:**
-
-> "Do you approve the sweep performing these actions — applying the acknowledgment and close-out `{{action names}}` on `{{source id}}` — on **every future run, without asking you again each time**? Yes authorizes source-side writes for this source going forward. No keeps this source read-only: the sweep ingests and triages items but never touches the source, and items land as `ack_deferred` for you to action manually."
-
-Record the literal answer:
-
-- **Yes** -> `approved: true`. The sweep may apply the ack and close-out actions on this source unattended.
-- **No** -> `approved: false`. The source is read-only; its items are tracked as `ack_deferred` and no reaction/label is ever written.
-
-For email sources there are no source-side actions, so approval is moot — record `approved: false` and note the source is inherently read-only.
-
-**Capture per source:** `ack_action` (emoji/label name, or omit for email), `closeout_action` (emoji/label name, or omit for email), `approved` (`true` | `false`).
-
----
-
-## 3. Sensitive flag (per source)
-
-**Ask:** "Should item content from `{{source id}}` be withheld from committed state and from plan text? Say yes when the source can carry screen recordings, PII, customer data, or anything you don't want written to a file that may be committed or shared. When yes, the sweep drops item body and quote before writing state — only titles, urls, ids, and status persist. Default is no."
-
-- **No** (default) -> `sensitive: false`. Full item content is retained in state and available to plans.
-- **Yes** -> `sensitive: true`. The state engine drops `body` and `quote` at write time for this source's items, and plans reference items by id/title/url only.
-
-**Capture per source:** `sensitive` (`true` | `false`).
-
----
-
-## 4. State location
-
-Ask where the sweep's state file lives:
-
-- **Committed to the repo** (explicit opt-in when multiple agents or machines share branches). Sets `sweep_state_path` to the committed path `docs/feedback-sweep/state.yml`; this topology is never selected merely because the repo is writable or the run is scheduled.
-- **Repo-local durable state** (default): `.spec-first/workflows/spec-sweep/<repo-slug>/state.yml`, where `<repo-slug>` is derived from the resolved repo identity rather than basename alone. This path is recoverable across invocations and follows the state schema's single-writer/atomic-write rules. A non-repo run must receive an explicit durable path or remain one-shot; temporary scratch is not a state owner.
-- **Machine-local durable state:** a user-selected durable path outside the repo. It is visible only on this machine and is never staged or committed; a transient `/tmp` file is not a durable state owner.
-
-Let the user override the path if they want a different location. If they pick machine-local, note that a fresh checkout or a teammate's machine will not see this state — it is per-machine by design.
-
-**Capture:** `sweep_state_path` (string).
-
----
-
-## 5. Acknowledgment cap
-
-**Ask:** "What's the most acknowledgments the sweep may perform on a single source in one run before it pauses? This is a circuit breaker against a runaway sweep spamming a channel or issue tracker. When the cap is hit, an interactive run pauses and asks you; a headless run stops acknowledging and defers the rest. Default is 25."
-
-**Capture:** `sweep_ack_cap` (integer, default 25).
-
----
-
-## 6. Shared branch (only if committed state)
-
-**Skip this section entirely if the user chose repo-local durable or machine-local state in section 4** — the shared-branch topology applies only to explicitly committed state.
-
-**Ask:** "Is this a multi-agent setup where several checkouts push the sweep state to a shared docs branch? Answer yes only if more than one machine or agent commits and pushes to the same branch. Default is no — a single checkout committing locally."
-
-- **No** (default) -> `sweep_shared_branch: false`. The single-writer lease serializes overlapping sweeps within one checkout.
-- **Yes** -> `sweep_shared_branch: true`. Explain: the lease becomes **push-gated** — before any source-side write, the sweep commits and pushes the lease acquisition on the shared branch and confirms its writer won, making the lease a repo-wide mutex across machines.
-
-**Capture:** `sweep_shared_branch` (`true` | `false`).
-
----
-
-## 6a. Git side-effect authorization
-
-For committed state, disclose the exact tracked write set: `docs/plans/feedback-sweep-plan.md` plus the configured repo-internal state path. Ask whether every future sweep may stage and commit only those paths. Record the literal answer as `sweep_commit_approved: true | false`; a committed state location or scheduled run is not approval.
-
-When `sweep_shared_branch: true`, separately ask whether every future sweep may (1) fetch and non-rewriting rebase the configured shared branch and (2) push the lease/final commits to that branch. Record the literal answers as `sweep_branch_mutation_approved` and `sweep_landing_approved`. Explain that either `false` makes shared mode fail closed before any state, plan, acknowledgment, or close-out write because the repo-wide lease cannot be established. Do not combine these questions with source acknowledgment approval.
-
-For repo-local durable or machine-local state, record all three keys as `false`; there is no state commit or shared-branch protocol. A later one-run commit authorization may cover the generated plan, but it never adds either state path to the stage set. Changing that rule requires setup to switch explicitly to committed topology first.
-
-**Capture:** `sweep_commit_approved`, `sweep_branch_mutation_approved`, `sweep_landing_approved` (`true` | `false`, all default `false`).
-
----
-
-## 7. Legacy import (optional)
-
-Offer to seed state from an existing legacy feedback-tracking file so prior work is not re-ingested and already-acknowledged items are not acknowledged again.
-
-**Ask:** "Do you have an existing feedback state file to import — for example a prior dogfood tracker like `docs/dogfood-reports/cora-v2-alpha-feedback-state.yml`? Importing carries over its cursors and items so the first sweep skips what's already been processed. Skip if this is a clean start."
-
-- **No / skip** -> proceed to section 8.
-- **Yes** -> ask for the file path. Then build a `--source-map`: for each legacy channel/source id in the file, pair it with the configured source id from section 1 (the short name the live connector reads by), as a JSON object like `{"C0AQLMQBGBD":"slack-alpha"}`. This is load-bearing — without it, an imported `C0AQLMQBGBD` cursor lands under `C0AQLMQBGBD` while the connector reads under `slack-alpha`, orphaning the cursor and re-ingesting everything on the first sweep. Run the import from **this skill's directory**; set `SKILL_DIR` inline to the absolute path of the directory containing the `SKILL.md` you loaded:
-
-  ```bash
-  SKILL_DIR="<absolute path of this skill's directory>"
-  bash "$SKILL_DIR/scripts/run-python.sh" "$SKILL_DIR/scripts/sweep-state.py" import-legacy --state <sweep_state_path> --file <legacy-path> --source-map '{"<legacy-id>":"<config-source-id>"}'
-  ```
-
-  where `<sweep_state_path>` is the value captured in section 4 and `<legacy-path>` is the file the user named. Omit `--source-map` only when the legacy ids already equal the configured source ids. Report the `cursors_imported` and `items_imported` counts the command returns. The import is additive and best-effort: it maps what matches known shapes and skips the rest. It does **not** re-ingest source content and does **not** re-acknowledge imported items — mapped cursors carry forward so already-processed items stay processed.
-
----
-
-## 8. Write config
-
-Merge the captured settings into `<repo-root>/.spec-first/config.local.yaml`. Resolve the repo root with `git rev-parse --show-toplevel`.
-
-- If the directory or file does not exist, create `.spec-first/` and write the file.
-- If the file exists, merge the sweep keys into the existing YAML, **preserving every unrelated key untouched** (e.g. `work_delegate_*`, `pulse_*`, `plan_*`). Only add or update the sweep keys.
-- If `.spec-first/config.local.yaml` is not already covered by the repo's `.gitignore`, offer to add the entry before writing.
-
-Write these keys (see "Config File Shape" below for the exact form):
-
-- `feedback_sources` — the list of source maps assembled across sections 1-3.
-- `sweep_state_path` — from section 4.
-- `sweep_ack_cap` — from section 5.
-- `sweep_lease_ttl_minutes` — write the default `60`; it is not asked interactively and remains user-tunable.
-- `sweep_shared_branch` — from section 6 (default `false`; only meaningful with committed state).
-- `sweep_commit_approved` — from section 6a (default `false`).
-- `sweep_branch_mutation_approved` — from section 6a (default `false`; shared branch only).
-- `sweep_landing_approved` — from section 6a (default `false`; shared branch only).
-
-Then surface the resulting Sweep section to the user in chat and offer **one round of edits**.
-
----
-
-## 9. Schedule offer
-
-**Ask:** "Want the sweep to run on a recurring schedule so feedback gets triaged automatically, or run it on demand? On-demand works fully without a schedule."
-
-- **On demand** -> nothing to register. Note that `spec-sweep` is ready to run any time.
-- **Recurring** -> hand off to whichever scheduling primitive the harness exposes — the installed `schedule` helper if it is available, otherwise name the platform-native mechanism (cron, GitHub Actions, the host's own automation) and emit a brief hint of what would need to run. **The registered invocation must include `mode:headless`** — e.g. `spec-sweep mode:headless` — so the scheduled run knows it is unattended and defers instead of prompting. Never schedule inline; always hand off to the scheduling primitive.
-
-Declining a schedule leaves on-demand use fully working.
-
-**End the interview:** tell the user setup is complete and the first sweep can run now with `spec-sweep`.
-
----
-
-## Config File Shape
-
-After the interview completes, merge these flat keys into `<repo-root>/.spec-first/config.local.yaml`, preserving any unrelated keys already present.
-
-~~~yaml
-# --- Sweep (spec-sweep) ---
-
-feedback_sources:
-  - { type: slack, id: slack-alpha, target: C0XXXXXXX, ack_action: eyes, closeout_action: white_check_mark, sensitive: false, approved: true }
-  - { type: github-issues, id: gh-issues, target: owner/repo, ack_action: "feedback:ack", closeout_action: "feedback:resolved", sensitive: false, approved: true }
-
-sweep_state_path: .spec-first/workflows/spec-sweep/<repo-slug>/state.yml  # repo-local durable default; never staged
-sweep_ack_cap: 25                                 # max acks per source per run before the circuit breaker
-sweep_lease_ttl_minutes: 60                       # single-writer lease staleness threshold; not asked interactively, tunable here
-sweep_shared_branch: false                        # true: push-gated lease for shared-docs-branch topology
-sweep_commit_approved: false                      # standing exact plan/state commit authority
-sweep_branch_mutation_approved: false             # standing shared-branch fetch/rebase authority
-sweep_landing_approved: false                     # standing shared-branch push authority
-~~~
-
-Notes:
-
-- Each `feedback_sources` entry carries: `type` (`slack` | `github-issues` | `email`), `id` (short handle), `target` (channel ID / `owner/repo` / mailbox hint), `ack_action` and `closeout_action` (emoji/label names; omit both for email), `sensitive` (`true` withholds body/quote from committed state and plan text), and `approved` (standing approval for source-side writes; `false` keeps the source read-only with `ack_deferred` items).
-- `feedback_sources` is a generic key — other skills may read this list.
-- `sweep_lease_ttl_minutes` is not asked in the interview; it is written with its default of `60` and left as a tunable the user can edit.
-- Email sources are read-only: omit `ack_action`/`closeout_action`, and record `approved: false`.
+# Sweep First-Run Interview (Interactive Only)
+
+Loaded when `feedback_sources` is unconfigured or on `setup`/`reconfigure` (headless aborts with `first run requires interactive setup`). Ask **one question at a time** via the host's blocking question tool (numbered chat fallback only if unavailable/errored); always show defaults explicitly and capture exact user values.
+
+## Steps
+
+1. **Sources loop (complete Steps 1–3 per source before asking "Add another source?"):**
+   - `type`: `slack` (channel ID `C0...`), `github-issues` (`owner/repo`), `email` (`email-experimental`, mailbox/folder hint).
+   - `id`: unique short lowercase hyphenated handle (`slack-alpha`, `gh-issues`), `target`. At least one source required.
+2. **Acknowledgment, close-out & standing approval (per source):**
+   - `ack_action`: Slack emoji (default `eyes`), GitHub label (default `feedback:ack`), email none (skip).
+   - `closeout_action`: Slack emoji (default `white_check_mark`), GitHub label (default `feedback:resolved`), email none (skip).
+   - Standing approval (skip for email → `approved: false`): ask verbatim whether the sweep may apply `{{action names}}` on `{{source id}}` on **every future run without asking again** (`Yes` → `approved: true`; `No` → `approved: false`, read-only `ack_deferred`).
+3. **Sensitive flag (per source):** default `sensitive: false`; `true` drops `body`/`quote` at state write time and withholds content from plan text.
+4. **State location (`sweep_state_path`):** default repo-local durable `.spec-first/workflows/spec-sweep/<repo-slug>/state.yml` (never staged); optional machine-local durable path outside repo (never `/tmp`); explicit opt-in committed path `docs/feedback-sweep/state.yml`.
+5. **Acknowledgment cap (`sweep_ack_cap`):** integer circuit breaker per source per run (default `25`).
+6. **Shared branch & Git side-effect approvals (committed state only; repo-local/machine-local record all three approvals as `false`):**
+   - Ask `sweep_shared_branch` (default `false`; `true` = push-gated repo-wide lease).
+   - Disclose exact write set (`docs/plans/feedback-sweep-plan.md` + state path) and capture `sweep_commit_approved`.
+   - If `sweep_shared_branch: true`, separately capture `sweep_branch_mutation_approved` (fetch/non-rewriting rebase) and `sweep_landing_approved` (push lease/final commits), noting either `false` fails closed before any write.
+7. **Optional legacy import:** if user provides a legacy file, build `--source-map '{"<legacy-id>":"<config-source-id>"}'` and run:
+   ```bash
+   SKILL_DIR="<absolute path of this skill's directory>"
+   bash "$SKILL_DIR/scripts/run-python.sh" "$SKILL_DIR/scripts/sweep-state.py" import-legacy --state <sweep_state_path> --file <legacy-path> --source-map '<json>'
+   ```
+   Report `cursors_imported` and `items_imported`.
+8. **Write config:** merge `feedback_sources`, `sweep_state_path`, `sweep_ack_cap`, `sweep_lease_ttl_minutes: 60`, `sweep_shared_branch`, `sweep_commit_approved`, `sweep_branch_mutation_approved`, `sweep_landing_approved` into `<repo-root>/.spec-first/config.local.yaml` preserving all unrelated keys (offer `.gitignore` entry if missing); show resulting section and offer one round of edits.
+9. **Schedule offer:** on-demand vs. recurring (hand off to host `schedule` helper or platform cron/CI; registered command MUST include `mode:headless`). End interview and proceed to Phase 2.

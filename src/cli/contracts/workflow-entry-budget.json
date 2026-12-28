@@ -113,8 +113,9 @@
       "skill_md_max_bytes": 6478
     },
     "spec-runtime-setup": {
-      "skill_md_max_lines": 151,
-      "skill_md_max_bytes": 20563
+      "skill_md_max_lines": 52,
+      "skill_md_max_bytes": 6787,
+      "total_md_max_bytes": 24294
     },
     "spec-simplify-code": {
       "skill_md_max_lines": 110,
@@ -125,8 +126,9 @@
       "skill_md_max_bytes": 7402
     },
     "spec-sweep": {
-      "skill_md_max_lines": 127,
-      "skill_md_max_bytes": 14247
+      "skill_md_max_lines": 53,
+      "skill_md_max_bytes": 6047,
+      "total_md_max_bytes": 28152
     },
     "spec-test-browser": {
       "skill_md_max_lines": 90,
@@ -146,8 +148,9 @@
       "skill_md_max_bytes": 14897
     },
     "spec-write-skill": {
-      "skill_md_max_lines": 62,
-      "skill_md_max_bytes": 9901
+      "skill_md_max_lines": 47,
+      "skill_md_max_bytes": 6939,
+      "total_md_max_bytes": 27802
     },
     "spec-write-tasks": {
       "skill_md_max_lines": 38,
@@ -455,8 +458,8 @@
           "references/supported-mcp-tools.md",
           "references/workspace-graph-multi-repo.md"
         ],
-        "max_lines": 151,
-        "max_bytes": 20563
+        "max_lines": 52,
+        "max_bytes": 6787
       }
     },
     "spec-optimize": {
@@ -510,8 +513,8 @@
           "references/run.md",
           "references/state-schema.md"
         ],
-        "max_lines": 127,
-        "max_bytes": 14247
+        "max_lines": 53,
+        "max_bytes": 6047
       }
     },
     "spec-write-tasks": {
@@ -587,6 +590,25 @@
         ],
         "max_lines": 40,
         "max_bytes": 4530
+      }
+    },
+    "spec-write-skill": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/authoring-method.md",
+          "references/authoring-workbench.md",
+          "references/behavior-contract-design.md",
+          "references/delivery-gates.md",
+          "references/evaluation-design.md",
+          "references/optimization-and-lifecycle.md",
+          "references/project-profiles.md",
+          "references/target-profiles.md"
+        ],
+        "max_lines": 47,
+        "max_bytes": 6939
       }
     }
   }
