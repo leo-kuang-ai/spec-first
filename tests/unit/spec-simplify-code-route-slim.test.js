@@ -7,8 +7,8 @@ const repoRoot = path.resolve(__dirname, '../..');
 const skill = fs.readFileSync(path.join(repoRoot, 'skills/spec-simplify-code/SKILL.md'), 'utf8');
 
 describe('spec-simplify-code entry slimming', () => {
-  test('SKILL.md stays within the tightened 14,223-byte ceiling', () => {
-    expect(Buffer.byteLength(skill, 'utf8')).toBeLessThanOrEqual(14223);
+  test('SKILL.md stays within the tightened 5,533-byte ceiling', () => {
+    expect(Buffer.byteLength(skill, 'utf8')).toBeLessThanOrEqual(5533);
   });
 
   test('dispatch live-fact and fallback obligations survive the dedupe', () => {

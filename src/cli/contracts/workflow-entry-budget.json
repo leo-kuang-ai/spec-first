@@ -18,8 +18,9 @@
       "total_md_max_bytes": 129535
     },
     "spec-commit": {
-      "skill_md_max_lines": 128,
-      "skill_md_max_bytes": 12332
+      "skill_md_max_lines": 39,
+      "skill_md_max_bytes": 3604,
+      "total_md_max_bytes": 3604
     },
     "spec-commit-push-pr": {
       "skill_md_max_lines": 130,
@@ -50,12 +51,14 @@
       "skill_md_max_bytes": 9278
     },
     "spec-explain": {
-      "skill_md_max_lines": 92,
-      "skill_md_max_bytes": 10340
+      "skill_md_max_lines": 35,
+      "skill_md_max_bytes": 4266,
+      "total_md_max_bytes": 12100
     },
     "spec-handoff": {
-      "skill_md_max_lines": 99,
-      "skill_md_max_bytes": 9759
+      "skill_md_max_lines": 30,
+      "skill_md_max_bytes": 3570,
+      "total_md_max_bytes": 6901
     },
     "spec-harden": {
       "skill_md_max_lines": 60,
@@ -99,8 +102,9 @@
       "skill_md_max_bytes": 8479
     },
     "spec-promote": {
-      "skill_md_max_lines": 135,
-      "skill_md_max_bytes": 11841
+      "skill_md_max_lines": 32,
+      "skill_md_max_bytes": 3554,
+      "total_md_max_bytes": 6083
     },
     "spec-prototype": {
       "skill_md_max_lines": 44,
@@ -121,8 +125,9 @@
       "total_md_max_bytes": 24294
     },
     "spec-simplify-code": {
-      "skill_md_max_lines": 110,
-      "skill_md_max_bytes": 14223
+      "skill_md_max_lines": 43,
+      "skill_md_max_bytes": 5533,
+      "total_md_max_bytes": 10240
     },
     "spec-strategy": {
       "skill_md_max_lines": 94,
@@ -134,8 +139,9 @@
       "total_md_max_bytes": 28152
     },
     "spec-test-browser": {
-      "skill_md_max_lines": 90,
-      "skill_md_max_bytes": 9896
+      "skill_md_max_lines": 29,
+      "skill_md_max_bytes": 3466,
+      "total_md_max_bytes": 7534
     },
     "spec-test-xcode": {
       "skill_md_max_lines": 31,
@@ -147,8 +153,91 @@
       "total_md_max_bytes": 83573
     },
     "spec-worktree": {
-      "skill_md_max_lines": 157,
-      "skill_md_max_bytes": 14897
+      "skill_md_max_lines": 45,
+      "skill_md_max_bytes": 5934,
+      "total_md_max_bytes": 5934
+    },
+    "spec-worktree": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [],
+        "max_lines": 45,
+        "max_bytes": 5934
+      }
+    },
+    "spec-simplify-code": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/personas/code-quality-reviewer.md",
+          "references/personas/code-reuse-reviewer.md",
+          "references/personas/efficiency-reviewer.md",
+          "references/test-value-lens.md"
+        ],
+        "max_lines": 43,
+        "max_bytes": 5533
+      }
+    },
+    "spec-promote": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/spiral-cli.md"
+        ],
+        "max_lines": 32,
+        "max_bytes": 3554
+      }
+    },
+    "spec-explain": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/agents/work-recap-scout.md",
+          "references/check-in.md",
+          "references/destinations.md",
+          "references/explainer-html.md",
+          "references/explainer-markdown.md",
+          "references/intake.md",
+          "references/orchestration.md"
+        ],
+        "max_lines": 35,
+        "max_bytes": 4266
+      }
+    },
+    "spec-test-browser": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/pipeline-orchestration.md",
+          "references/route-and-report.md"
+        ],
+        "max_lines": 29,
+        "max_bytes": 3466
+      }
+    },
+    "spec-handoff": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/artifact-contract.md",
+          "references/create.md",
+          "references/resume.md"
+        ],
+        "max_lines": 30,
+        "max_bytes": 3570
+      }
     },
     "spec-write-skill": {
       "skill_md_max_lines": 47,
@@ -622,6 +711,88 @@
         ],
         "max_lines": 40,
         "max_bytes": 4530
+      }
+    },
+    "spec-worktree": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [],
+        "max_lines": 45,
+        "max_bytes": 5934
+      }
+    },
+    "spec-simplify-code": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/personas/code-quality-reviewer.md",
+          "references/personas/code-reuse-reviewer.md",
+          "references/personas/efficiency-reviewer.md",
+          "references/test-value-lens.md"
+        ],
+        "max_lines": 43,
+        "max_bytes": 5533
+      }
+    },
+    "spec-promote": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/spiral-cli.md"
+        ],
+        "max_lines": 32,
+        "max_bytes": 3554
+      }
+    },
+    "spec-explain": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/agents/work-recap-scout.md",
+          "references/check-in.md",
+          "references/destinations.md",
+          "references/explainer-html.md",
+          "references/explainer-markdown.md",
+          "references/intake.md",
+          "references/orchestration.md"
+        ],
+        "max_lines": 35,
+        "max_bytes": 4266
+      }
+    },
+    "spec-test-browser": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/pipeline-orchestration.md",
+          "references/route-and-report.md"
+        ],
+        "max_lines": 29,
+        "max_bytes": 3466
+      }
+    },
+    "spec-handoff": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/artifact-contract.md",
+          "references/create.md",
+          "references/resume.md"
+        ],
+        "max_lines": 30,
+        "max_bytes": 3570
       }
     },
     "spec-write-skill": {

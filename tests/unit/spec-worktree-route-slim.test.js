@@ -7,8 +7,8 @@ const repoRoot = path.resolve(__dirname, '../..');
 const skill = fs.readFileSync(path.join(repoRoot, 'skills/spec-worktree/SKILL.md'), 'utf8');
 
 describe('spec-worktree entry slimming', () => {
-  test('SKILL.md stays within the tightened 14,897-byte ceiling', () => {
-    expect(Buffer.byteLength(skill, 'utf8')).toBeLessThanOrEqual(14897);
+  test('SKILL.md stays within the tightened 5,934-byte ceiling', () => {
+    expect(Buffer.byteLength(skill, 'utf8')).toBeLessThanOrEqual(5934);
   });
 
   test('detection and refusal contracts survive the explanation dedupe', () => {
