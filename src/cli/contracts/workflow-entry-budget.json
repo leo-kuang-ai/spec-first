@@ -3,8 +3,9 @@
   "description": "工作流入口体量合同。skills 记录每个技能入口文件 SKILL.md 的基线，数值取自登记时的实际体量，只允许下降：入口文件再变长必须有意识地调高基线。routes 记录某条路线开始干活前必须读完的文件及其预算，on_demand 列出同一路线按需才读的引用；必读文件里提到的每个引用都必须出现在两者之一，防止清单与实际脱节。哪些引用算必读、预算定多少由维护者判断，脚本只核对事实。检查命令：npm run lint:workflow-entry-budget",
   "skills": {
     "autoresearch": {
-      "skill_md_max_lines": 111,
-      "skill_md_max_bytes": 11498
+      "skill_md_max_lines": 31,
+      "skill_md_max_bytes": 3787,
+      "total_md_max_bytes": 41337
     },
     "spec-brainstorm": {
       "skill_md_max_lines": 46,
@@ -30,8 +31,9 @@
       "total_md_max_bytes": 63876
     },
     "spec-compound-refresh": {
-      "skill_md_max_lines": 160,
-      "skill_md_max_bytes": 14920
+      "skill_md_max_lines": 28,
+      "skill_md_max_bytes": 3144,
+      "total_md_max_bytes": 39764
     },
     "spec-debug": {
       "skill_md_max_lines": 37,
@@ -70,8 +72,9 @@
       "total_md_max_bytes": 35033
     },
     "spec-optimize": {
-      "skill_md_max_lines": 172,
-      "skill_md_max_bytes": 15972
+      "skill_md_max_lines": 30,
+      "skill_md_max_bytes": 5359,
+      "total_md_max_bytes": 31612
     },
     "spec-plan": {
       "skill_md_max_lines": 38,
@@ -476,8 +479,37 @@
           "references/usage-guide.md",
           "references/wrap-up.md"
         ],
-        "max_lines": 172,
-        "max_bytes": 15972
+        "max_lines": 30,
+        "max_bytes": 5359
+      }
+    },
+    "autoresearch": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "autoresearch.md",
+          "debug.md",
+          "evals.md",
+          "fix.md",
+          "improve.md",
+          "learn.md",
+          "plan.md",
+          "predict.md",
+          "probe.md",
+          "reason.md",
+          "regression.md",
+          "scenario.md",
+          "security.md",
+          "ship.md",
+          "references/orchestrator-routing.md",
+          "references/predict-personas.md",
+          "references/reason-judge-protocol.md",
+          "references/security-checklist.md"
+        ],
+        "max_lines": 31,
+        "max_bytes": 3787
       }
     },
     "spec-compound-refresh": {
@@ -499,8 +531,8 @@
           "references/vocabulary-refresh.md",
           "references/worth-audit.md"
         ],
-        "max_lines": 160,
-        "max_bytes": 14920
+        "max_lines": 28,
+        "max_bytes": 3144
       }
     },
     "spec-sweep": {

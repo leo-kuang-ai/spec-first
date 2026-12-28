@@ -4,109 +4,31 @@ description: "Layered regression stability gate: capture baseline behavior on th
 argument-hint: "[Base: <ref>] [Scope: <glob>] [--select auto|full|affected] [--samples N] [--noise-band %] [--matrix] [--max-runs N] [--baseline-cache] [Baseline: <prebuilt-ref>] [--probe|--no-probe|--probe deep] [--predict --reason --debug --fix --fix-cycles N --evals --evals-interval N --chain]"
 ---
 
-EXECUTE IMMEDIATELY.
+# Autoresearch Regression Protocol
 
-A regression is a **green→red transition ONLY**. The gate orchestrates the project's OWN test/bench/snapshot/migrate commands (it is a protocol, not a bundled framework), captures baseline behavior in an isolated git worktree, re-runs the candidate, and reports a tiered ship/no-ship verdict.
+**Args (`$ARGUMENTS`):** `Base:`/`--base` (default `git merge-base HEAD main` else `main`/`master`), `Scope:`/`--scope`, `--select auto|full|affected` (def `auto`), `--samples N` (def `7`), `--noise-band %` (def `5%`), `--matrix` (off), `--max-runs N` (def `200`), `--baseline-cache` (on), `Baseline: <prebuilt-ref>`, `--probe` (def) | `--probe deep` | `--no-probe`, `--predict`, `--reason`, `--debug`, `--fix`, `--fix-cycles N`, `--evals`, `--evals-interval N`, `--chain <targets>`, `Iterations:`. Set `SKILL_DIR` inline to the loaded `autoresearch` skill directory when calling bundled scripts.
 
-## Parse Arguments
+A regression is a **green->red transition ONLY**. Never gate on `red->red`, `absent->red`, or `flake->red`.
 
-Extract from $ARGUMENTS:
-- `Base:` or `--base` — base ref to diff against. Default: `git merge-base HEAD main` (else `main`/`master`).
-- `Scope:` or `--scope` — file globs limiting the change surface.
-- `--select auto|full|affected` — test selection (default `auto`). `auto` = use the detected affected-test mapper if available, else FULL suite. Never a silent subset.
-- `--samples N` — SCORE samples/side (default 7). `--noise-band %` — perf tolerance (default 5%).
-- `--matrix` — opt-in matrix axis (OFF by default). `--max-runs N` — ceiling (default 200).
-- `--baseline-cache` (default on) — reuse `baseline/<full-sha>/` by SHA. `Baseline: <prebuilt-ref>` — bypass capture.
-- `--probe` (default) / `--probe deep` / `--no-probe`.
-- `--predict --reason --debug --fix --fix-cycles N --evals --evals-interval N --chain <targets>` and `--<sub>` shorthand.
-- `Iterations:` — repeat-axis count for `--select`/repeat sweeps.
+## Setup & Baseline Capture
 
-## Setup / Probe-on-launch
+1. Auto-detect verify commands (`package.json`, `Makefile`, `nx`, migrations, bench/snapshot/size scripts). Confirm via one batched call to the host's blocking question tool; auto-skip in CI / no-TTY / `--mode autonomous` / complete config / chained handoff.
+2. Unless `Baseline: <prebuilt-ref>` is given, run `git worktree add --detach <full-sha>` into `baseline/<full-sha>/` (reuse via `--baseline-cache`), init submodules + lockfile deps, and match per-dim setup tiers (`api-contract`: file-diff; `functional`/`integration-e2e`/`data-migration`: full env). Clean up worktrees (`remove` + `prune`) on exit or crash; warn on index locks.
 
-1. Auto-detect per-dimension verify commands: `package.json` scripts, `Makefile`, `nx`, migrate config, bench/snapshot/size scripts.
-2. AskUserQuestion (single batch) to confirm detected commands + base ref + which dimensions to run.
-3. **Auto-skip probe** when CI / no-TTY / `--mode autonomous` / complete-config / chained-handoff — log the inferred config instead of asking.
+## Classification & 8-Dimension Registry
 
-## Classification Phase (first-class, before any differential)
+Match baseline vs candidate units by **test-id first, then path** (`regression-eligible` = gated; `pre-existing`, `new-coverage`, `flaky`, `baseline-unavailable` = excluded from HARD failure; print detection prob `1 - (1 - p)^n`).
+- **HARD:** `functional` (green-set diff), `api-contract` (schema/export breaking diff), `data-migration` (opt-in; allowlist DB URL strictly by anchored host `localhost`/`127.0.0.1`/service name or DB `_test`/`_ci` suffix — never bare substring — plus explicit confirm; missing down-migration is forward-only advisory), `integration-e2e`.
+- **SCORE (weights):** `flakiness` (`0.30`), `performance` (`0.30`; independent process launches per sample, warmups discarded, Mann-Whitney U + `max(noise-band%, k*stdev)` with `k=2`), `resource` (`0.20`), `visual-ui` (`0.20`; legacy `visual`).
 
-Establish the baseline green-set per dimension, then tag each unit. Match by **test-id first, then path**.
+`--select auto` (`jest --findRelatedTests` / `nx affected`) is static-import best-effort; name the mapper/blind-spot caveat (`--select full` for high stakes). Warn/confirm if projected `dims * axes * samples * matrix_cells > --max-runs`.
 
-| State | Meaning | Gated? |
-|---|---|---|
-| `regression-eligible` | green on baseline | YES — only green→red counts |
-| `pre-existing` | red→red (already failing) | no — excluded |
-| `new-coverage` | absent→red (brand-new test) | no — new coverage, ungated |
-| `flaky` | nondeterministic on baseline | no — routed to flakiness SCORE |
-| `baseline-unavailable` | dimension never green | no — advisory only |
+## Differential Loop, Verdict, Hunter & Fix
 
-**Core invariant: red→red, absent→red, and flake→red are NOT regressions.** Run flakiness N× on **both** baseline and candidate; a candidate failure inside the baseline flake-envelope routes to flakiness SCORE, never to a regression. `5/5 green ≠ non-flaky` — detection probability is `1−(1−p)^n` (≈23% at p=5%, n=5); print it.
+Run per `(dim, axis, run)` (`diff` default, `repeat N×`, `full`, `matrix`), logging rows to `autoresearch/regression-{YYMMDD}-{HHMM}/regression-results.tsv` (`-r2/` suffix on collision) with exact header:
+`# metric_direction: higher_is_better`
+`iteration\ttimestamp\tdimension\taxis\ttier\tclassification\tbaseline\tcandidate\tdelta\tregressed\tsubscore\tseverity\tstatus\tfile_line\tdescription`
 
-## Baseline Capture
-
-`git worktree add --detach <full-sha>` (detached SHA — avoids "branch already checked out" when Base==HEAD) → `baseline/<full-sha>/`; `--baseline-cache` reuses by SHA. Then per worktree: `git submodule update --init` + dependency install (lockfile is SHA-pinned so the cache stays sound). Per-dimension **setup tiers**: api-contract = file-diff, no build; functional / integration-e2e / data-migration = full env. On completion or crash: `git worktree remove` + `git worktree prune`. Warn on concurrent index-lock contention. `Baseline: <prebuilt-ref>` bypasses capture.
-
-## Dimension Registry (8)
-
-| Dim | Tier | Compare | Key params |
-|---|---|---|---|
-| functional | HARD | baseline green-set vs candidate; new fail = regression | test cmd, globs |
-| api-contract | HARD | schema/exports diff → breaking? | schema cmd, breaking ruleset |
-| data-migration | HARD | default: up applies clean + idempotent re-apply + app boots/schema valid; schema/rowcount roundtrip opt-in | migrate cmds, fixture, allowlisted DB |
-| integration-e2e | HARD | e2e green-set diff | e2e cmd |
-| flakiness | SCORE | run N× on baseline + candidate, count nondeterministic | runs (def 5), flake-threshold |
-| performance | SCORE | K **independent-process** samples/side, Mann-Whitney U AND effect beyond `max(noise-band%, k·stdev)`, report median delta | bench cmd, samples=7, noise-band=5%, k=2 |
-| resource | SCORE | mem/bundle/size delta vs budget | size cmd, budget |
-| visual-ui | SCORE | containerize render; default `maxDiffPixelRatio` + AA-detection; SSIM = per-page escalation | snapshot cmd, diff-threshold, mask regions |
-
-`--select auto` mapper (`jest --findRelatedTests` fed the changed-file list; `nx affected` project-graph) is **best-effort static-import** — blind to dynamic/runtime/global-setup couplings. The report names the mapper + its blind-spot caveat; a HARD STABLE earned on an affected subset prints "run `--select full` for high-stakes". FULL suite is the correctness default.
-
-- **performance independence:** each sample = an independent process launch (warmups discarded), never an in-process iteration — autocorrelation/GC/thermal otherwise violate Mann-Whitney's independence assumption. At n=7 the test detects only ≳1σ regressions; raise `--samples` for tight gates.
-- **data-migration guard:** opt-in. Before any migration the DB URL MUST pass an **anchored** allowlist — host is exactly `localhost` / `127.0.0.1` / a container or service hostname, OR the database name carries a `_test` / `_ci` suffix. A bare substring (e.g. `test` inside `latest`, `ci` inside `precision`) does **not** qualify. Anything else is refused — ephemeral only, never dev/prod — and even an allowlisted URL requires explicit user confirm before applying. Missing/absent down-migration = forward-only advisory, **never a finding**.
-
-## Differential Loop (per dim × axis × run)
-
-Run candidate verify vs baseline metric → compute `regressed` bool + 0-100 `subscore`. Axes: `diff` (default), `repeat N×`, `full`, `matrix` (opt-in). Log one TSV row per cell.
-
-**--max-runs ceiling:** projected = dims × axes × samples × matrix-cells; if > `--max-runs` (default 200) → warn + require confirm (CI default = abort with message).
-
-## Verdict
-
-- Any HARD `regressed=true` with `classification=regression-eligible` → **UNSTABLE** (green→red hard-blocks). The scorer accepts legacy `eligible` as the same classification.
-- Else `stability_score = Σ(weight × dim_subscore)` over eligible SCORE dims that ran (flakiness .30 / performance .30 / resource .20 / visual-ui .20, renormalized over present dims). Legacy `visual` means `visual-ui`. `flaky` contributes only to flakiness SCORE; `pre-existing`, `new-coverage` and `baseline-unavailable` never contribute. **STABLE iff ≥ 95** (`REG_THRESHOLD` may override the threshold within 0..100; weights are fixed).
-- Print the per-dimension score contributions and unavailable dimensions. List HARD dimensions separately: only a regression-eligible baseline/candidate comparison assesses a HARD dimension. A missing baseline or a new-coverage row is not a passing comparison.
-
-Backed by `scripts/score-regression.sh verdict <results.tsv>`: exit 0 means STABLE, exit 1 means UNSTABLE or unavailable evidence, and exit 2 means INVALID_INPUT with no safety verdict. Require exactly the documented TSV columns (the header row is optional), known dimension/classification names, the registry's tier, and a boolean `regressed` (`true`/`false`, legacy `1`/`0` or `yes`/`no`). Eligible SCORE values must be finite numbers in 0..100. A malformed row cannot be discarded to make another row pass. `status`, descriptions and baseline/candidate display values remain descriptive; they do not authenticate a test run.
-
-STABLE covers only the listed, scored evidence. It does not waive a required but unavailable dimension or authorize a commit, push or deployment. Invalid input produces an ERROR handoff with no STABLE verdict; repair or rerun the producer before shipping.
-
-## Hunter (root cause)
-
-On a confirmed HARD regression, auto-engage. Bisect (reuse `debug`) ONLY when the failing case passes a **3/3 reproducibility gate**. SCORE / non-deterministic regressions → differential root-cause + optional `--reason` / `--predict`, no bisect. Non-reproducible → "manual triage" finding.
-
-## --fix Re-gate
-
-`--fix` repairs blocking regressions, max **3 cycles** (`--fix-cycles N`). Each cycle MUST strictly shrink the blocking-set else STOP "fix not converging". Intermediate re-gate scopes to failing+touched dims; the final cycle runs the full battery. No HARD-gate bypass.
-
-## Output
-
-`autoresearch/regression-{YYMMDD}-{HHMM}/` → `regression-results.tsv`, `stability-report.md`, `dimensions/<dim>.md`, `baseline/`, `evals-summary.md` (if `--evals`), `handoff.json`.
-
-TSV header: `# metric_direction: higher_is_better` then
-`iteration\ttimestamp\tdimension\taxis\ttier\tclassification\tbaseline\tcandidate\tdelta\tregressed\tsubscore\tseverity\tstatus\tfile_line\tdescription`.
-
-## Eval Checkpoint (--evals flag)
-
-Interval = floor(max_runs / 3), min 1 (fixed 10 if unbounded); override `--evals-interval N`. Every interval, analyze the results TSV; print trend (up/flat/down) + one-line recommendation. Plateau 3+ checkpoints → recommend early stop. At end → full summary to `evals-summary.md`.
-
-## Chain Handoff
-
-Write `handoff.json` to the output directory: version "2.1.0", source "regression", timestamp,
-`status` ∈ family enum {COMPLETE, CONVERGED, SATURATED, BOUNDED, USER_INTERRUPT, ERROR} (backward-compat with evals/ship consumers),
-`verdict` ∈ {STABLE, UNSTABLE, BASELINE_UNAVAILABLE} + `regression_state` ∈ {REGRESSION_FOUND, REGRESSION_FIXED, none} — `ship` reads `verdict` for the deploy-gate,
-`results_tsv` path, `findings` = blocking regressions (dim, severity, file_line, classification), `config`{base, scope, dims, axes, verdict-math}.
-
-If `--fix` → chain to fix automatically. Invoke next `--chain` target in order; propagate `--evals`. Canonical combo: `--predict --evals --fix --ship` = predict → gate → (hunter on HARD) → fix(≤3) → re-gate → ship iff STABLE (deploy still needs explicit approval).
-
-## Safety
-
-Verify-command screen (no `rm -rf` / `curl|sh`); worktree cleanup + prune on crash; data-migration refuses any non-allowlisted DB URL; probe auto-skips non-interactively; chained `ship` never auto-deploys.
+- **Verdict (`bash "<loaded-skill-dir>/scripts/score-regression.sh" verdict <results.tsv>`):** Any eligible HARD regression -> `UNSTABLE` (`exit 1`); missing baseline -> `BASELINE_UNAVAILABLE` (`exit 1`); malformed TSV/bounds -> `INVALID_INPUT` (`exit 2`, no verdict); else `STABLE` (`exit 0`) iff `stability_score >= 95` (or `REG_THRESHOLD` in `0..100`, renormalized weights). List unassessed HARD dims separately.
+- **Hunter & `--fix`:** Bisect HARD regressions via `debug` ONLY on **3/3 reproduction**. `--fix` allows up to 3 cycles (`--fix-cycles N`), stopping if blocking set fails to strictly shrink; final re-gate runs full battery.
+- **Outputs & Handoff:** Write `stability-report.md`, `dimensions/<dim>.md`, `evals-summary.md` (`--evals`), and `handoff.json` (`version: "2.1.0"`, `source: "regression"`, family `status`, `verdict: STABLE|UNSTABLE|BASELINE_UNAVAILABLE`, `regression_state: REGRESSION_FOUND|REGRESSION_FIXED|none`, `results_tsv`, `findings`, `config`). `STABLE` never authorizes deploy without explicit approval.

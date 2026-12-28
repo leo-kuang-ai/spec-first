@@ -9,9 +9,9 @@ const route = require(path.join(repoRoot, 'src/cli/contracts/workflow-entry-budg
   .routes['spec-compound-refresh']['default-entry'];
 
 describe('spec-compound-refresh entry slimming', () => {
-  test('SKILL.md stays within the tightened 14,920-byte ceiling', () => {
-    expect(Buffer.byteLength(skill, 'utf8')).toBeLessThanOrEqual(14920);
-    expect(route.max_bytes).toBe(14920);
+  test('SKILL.md stays within the tightened 3,144-byte ceiling', () => {
+    expect(Buffer.byteLength(skill, 'utf8')).toBeLessThanOrEqual(3144);
+    expect(route.max_bytes).toBe(3144);
   });
 
   test('core maintenance gates survive prose dedupe', () => {

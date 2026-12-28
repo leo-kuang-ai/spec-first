@@ -4,94 +4,25 @@ description: "Hunt bugs with scientific method: hypothesize, test, falsify, repe
 argument-hint: "[Scope: <glob>] [Symptom: <text>] [Iterations: N] [--fix] [--evals]"
 ---
 
-EXECUTE IMMEDIATELY.
+# Autoresearch Debug Protocol
 
-## Parse Arguments
+**Args (`$ARGUMENTS`):** `Scope:`/`--scope`, `Symptom:`/`--symptom`, `Iterations:`/`--iterations` (default `15` or `unlimited`), `--fix` (`--chain fix`), `--severity`, `--technique`, `--evals`, `--evals-interval N`, `--chain`.
 
-Extract from $ARGUMENTS:
-- `Scope:` or `--scope` — file globs to investigate
-- `Symptom:` or `--symptom` — error message or behavior description
-- `Iterations:` or `--iterations` — default 15. "unlimited" for unbounded.
-- `--fix` — shorthand for `--chain fix`
-- `--severity` — filter: critical, high, medium, low
-- `--technique` — force specific technique
-- `--evals`, `--evals-interval N`, `--chain`
+If both `Scope` and `Symptom` are missing, run a read-only test/lint/typecheck auto-scan, then collect issue, scope, depth (`5/15/30+/unlimited`), and post-find action via one batched `request_user_input`.
 
-## Setup (if required context missing)
+## Techniques & Baseline
 
-If Scope and Symptom both missing:
-1. Auto-scan: run tests, lint, typecheck to detect existing failures
-2. request_user_input (single batch):
-   Q1 (Issue): "What's the problem?" — hunt all bugs, specific error, failing tests, CI failure, performance
-   Q2 (Scope): "Which files?" — suggested globs + entire codebase
-   Q3 (Depth): "How deep?" — quick (5), standard (15), deep (30+), unlimited
-   Q4 (After): "When bugs found?" — report only, find and fix (--chain fix), chain to other, ask each time
-If all provided → skip.
+Choose the best falsification lens (`Binary search`, `Differential`, `Minimal reproduction`, `Trace`, `Pattern search`, `Working backwards`), create `autoresearch/debug-{YYMMDD}-{HHMM}/`, and write TSV:
+`# metric_direction: higher_is_better\niteration\ttimestamp\thypothesis\tstatus\ttechnique\tevidence\tfile_line` (metric = confirmed findings).
 
-## Investigation Techniques
+## Scientific Loop & Checkpoints
 
-| Technique | When to Use |
-|---|---|
-| Binary search | Know when it worked, find when it broke |
-| Differential | Compare working vs broken state |
-| Minimal reproduction | Simplify to smallest failing case |
-| Trace | Follow execution path through code |
-| Pattern search | Grep for known anti-patterns |
-| Working backwards | Start from error, trace to root cause |
+1. Review prior TSV vectors; stop early if no untested hypotheses remain.
+2. Form ONE distinct falsifiable hypothesis (`"I hypothesize that {X} because {evidence}. Test by {Y}."`).
+3. Inspect code, logs, or targeted tests with `file:line` citations.
+4. Classify `confirmed`, `disproven`, or `inconclusive` and log to TSV.
+5. With `--evals`, print checkpoint every `floor(max_iterations / 3)` (def `10` if unbounded) and recommend stop after 3 flat checkpoints (`evals-summary.md` at exit).
 
-## Establish Baseline (before loop)
+## Summary & Handoff
 
-1. Auto-scan for failures if no symptom provided
-2. Create output directory: `autoresearch/debug-{YYMMDD}-{HHMM}/`
-3. TSV header: `# metric_direction: higher_is_better\niteration\ttimestamp\thypothesis\tstatus\ttechnique\tevidence\tfile_line`
-4. Metric = cumulative confirmed findings count
-
-## Iteration Loop
-
-### Phase 1: Review Context
-- Read results TSV (past findings)
-- Assess: what's been tested, what vectors remain
-- If no hypotheses left → early stop
-
-### Phase 2: Hypothesize
-- Form ONE specific, falsifiable hypothesis
-- Format: "I hypothesize that {X} because {evidence}. Test by {Y}."
-- Hypothesis must be testable and different from all previous
-
-### Phase 3: Investigate
-- Apply appropriate technique for this hypothesis
-- Read relevant code, run targeted tests, check logs
-- Collect evidence (file:line references required)
-
-### Phase 4: Classify
-- **confirmed** — hypothesis correct, bug found with evidence
-- **disproven** — hypothesis wrong, evidence against it
-- **inconclusive** — can't prove or disprove, needs different approach
-
-### Phase 5: Log
-Append to TSV: iteration, timestamp, hypothesis, status, technique, evidence, file_line
-
-### Eval Checkpoint
-If --evals: check if current_iteration % interval == 0 → run checkpoint analysis.
-
-### Bounded Check
-If bounded: current_iteration >= max_iterations → exit loop, print summary.
-
-## Summary
-
-Print: total hypotheses tested, confirmed/disproven/inconclusive counts, all confirmed bugs with severity and file:line.
-
-## Eval Checkpoint (--evals flag)
-
-If --evals present:
-- Compute interval: floor(max_iterations / 3), min 1. Fixed 10 if unbounded. Override: --evals-interval N.
-- Every {interval} iterations, pause and analyze current results TSV.
-- Print: `--- Eval Checkpoint (iterations {X}-{Y}) ---\nFindings: {confirmed} confirmed | Trend: {up/flat/down}\n{one-line recommendation}\n---`
-- If plateau 3+ checkpoints (no new confirmed) → recommend early stop.
-- At loop end → full evals summary to evals-summary.md in output directory.
-
-## Chain Handoff
-
-After completion, write handoff.json to output directory: version "2.1.0", source "debug", timestamp, status (COMPLETE|USER_INTERRUPT|BOUNDED|ERROR), results_tsv path, findings = confirmed bugs with severity + file:line, config{scope, symptom}. Two fields are the orchestrator's normalized routing signals and must keep their strict shapes: `unresolved_count` (integer — confirmed bugs still unfixed; 0 when none outstanding) and `untested_gaps` (array of strings — suspected areas that could not be tested with available capability; empty array when none). Malformed shapes block the orchestrator's completion claims instead of being read optimistically.
-If --fix flag → chain to fix automatically.
-Invoke next target in --chain order. Propagate --evals flag.
+Print tested/confirmed/disproven/inconclusive counts plus all confirmed bugs (`severity` + `file:line`). Write `handoff.json` (`version: "2.1.0"`, `source: "debug"`, `status`, `results_tsv`, `findings`, `config`) with strict routing shapes: `unresolved_count` (integer; `0` when none unfixed) and `untested_gaps` (array of strings; `[]` when none). Chain `--fix` or `--chain` targets (propagating `--evals`).

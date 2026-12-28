@@ -9,9 +9,9 @@ const route = require(path.join(repoRoot, 'src/cli/contracts/workflow-entry-budg
   .routes['spec-optimize']['default-entry'];
 
 describe('spec-optimize entry slimming', () => {
-  test('SKILL.md stays within the tightened 15,972-byte ceiling', () => {
-    expect(Buffer.byteLength(skill, 'utf8')).toBeLessThanOrEqual(15972);
-    expect(route.max_bytes).toBe(15972);
+  test('SKILL.md stays within the tightened 5,359-byte ceiling', () => {
+    expect(Buffer.byteLength(skill, 'utf8')).toBeLessThanOrEqual(5359);
+    expect(route.max_bytes).toBe(5359);
   });
 
   test('phase references stay reachable from the merged workflow sequence', () => {
