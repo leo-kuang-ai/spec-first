@@ -1,27 +1,5 @@
-# The Optional Full Write-Up
+# Optional Full Write-Up (`spec-pov`)
 
-Load this only when the user asks for the full write-up (SKILL.md Phase 4). The default deliverable is the compact chat TL;DR; this is the opt-in expanded artifact — for reading, sharing, or handing to the next skill.
-
-## What it contains
-
-The verdict, expanded — lead with the decision, then the evidence the TL;DR omitted:
-
-- **Position** — adoption grade, holistic document judgment, or preferred approach/tradeoff, with the conditions up top.
-- **Question framed** — subject, intent, the incumbent, and the reversibility tier.
-- **Evidence** — the **project leg** and the **external leg** as cited bullets (`file:line`, issue/PR number, url) drawn from source-checked dossiers or fresh inline reads; an external leg may be inapplicable for project-local document/approach judgments. This is where the depth lives.
-- **Alternatives considered** — including "keep the incumbent" and "do nothing."
-- **Reversal trigger** (Tier 2/3) — what would flip this verdict.
-- **Provenance** — what was verified vs. any unconfirmed conversation hypothesis (warm only).
-
-## Format and economy
-
-- **HTML by default** — a single self-contained file (a verdict is a thing people share). Use markdown when the user asks, or when the write-up will feed `spec-brainstorm`/`spec-plan`.
-- Write to a temp path, or under `docs/` when the user wants it kept; announce the absolute path. Do **not** introduce a new mandated `docs/` location — that store is deferred.
-- Lead with the verdict, and **cite** evidence rather than pasting dossiers wholesale — the report is a tighter case for a human, not a research dump.
-
-## Sharing
-
-Publish only with explicit destination and publication authority; a requested write-up alone authorizes the local artifact. When authorized, use an available destination:
-
-- An available HTML publishing tool the user has connected.
-- If none is reachable, the local file is the deliverable — announce its path.
+Load ONLY when user asks for full write-up (default output is compact chat verdict). Self-contained single-file HTML by default (Markdown when requested or feeding `spec-brainstorm`/`spec-plan`), saved to temp path or user-selected `docs/` path (do NOT invent a mandatory `docs/` directory). Cite dossier evidence concisely rather than dumping raw text:
+- `Position`, `Question framed` (subject, intent, incumbent, tier), `Evidence` (project leg + external leg bullets with `file:line`/issue/URL), `Alternatives considered`, `Reversal trigger (Tier 2/3)`, and `Provenance` (verified vs warm conversation hypotheses).
+- Publish externally ONLY with explicit destination + publication authority (otherwise return local file path).
