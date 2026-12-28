@@ -1,6 +1,6 @@
 # Supported MCP Tools & Provider Integrity Evidence
 
-Machine source of truth: `skills/spec-runtime-setup/setup-registry.json` (`setup-registry.v11`).
+Machine source of truth: `skills/spec-runtime-setup/setup-registry.json`, schema version `setup-registry.v11`.
 
 ## Required Baseline Tools & Host Targets
 

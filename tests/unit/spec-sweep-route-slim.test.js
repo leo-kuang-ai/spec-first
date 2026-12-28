@@ -9,9 +9,9 @@ const route = require(path.join(repoRoot, 'src/cli/contracts/workflow-entry-budg
   .routes['spec-sweep']['default-entry'];
 
 describe('spec-sweep entry slimming', () => {
-  test('SKILL.md stays within the tightened 14,247-byte ceiling', () => {
-    expect(Buffer.byteLength(skill, 'utf8')).toBeLessThanOrEqual(14247);
-    expect(route.max_bytes).toBe(14247);
+  test('SKILL.md stays within the tightened 6,025-byte ceiling', () => {
+    expect(Buffer.byteLength(skill, 'utf8')).toBeLessThanOrEqual(6025);
+    expect(route.max_bytes).toBe(6025);
   });
 
   test('authorization and untrusted-input boundaries survive dedupe', () => {

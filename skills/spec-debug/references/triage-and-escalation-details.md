@@ -9,7 +9,7 @@ Load when fetching external issue trackers, running environment/observability ch
 
 ## Environment Sanity & Observability (Phase 1)
 
-- **Environment:** Confirm branch, clean/expected dependencies (`npm`/`bun`/`bundle` lockfile sync), active runtime version (`.nvmrc`/`.tool-versions`), required non-empty env vars, no stale build outputs (`dist/`, `.next/`), and dependent local services (DB/cache/queue).
+- **Environment:** Confirm branch, clean/expected dependencies (`npm`/`bun`/`bundle` lockfile sync), active runtime version (`.nvmrc`/`.tool-versions`), required non-empty env vars, no stale build outputs (`dist/`, `.next/`), and dependent local services (DB/cache/queue). Exclude generated host runtime mirrors across all 9 supported platforms from source edits: `.claude/`, `.codex/`, `.agents/skills/`, `.agents/spec-first/agy/`, `.cursor/`, `.kiro/`, `.qoder/`, `.opencode/`, `opencode.json`/`opencode.jsonc`, `.zcode/`, `.pi/`.
 - **History & observability:** Inspect `git log --oneline -10 -- <file>`, bisect regressions via `references/investigation-techniques.md`, and check available error trackers, app logs, browser console, and DB state.
 
 ## Redesign Criteria & Smart Escalation (Phase 2)

@@ -21,7 +21,7 @@ Optional derived layer between `spec-plan` (single source of truth) and `spec-wo
 2. Compile executable tasks ONLY from `status: active` formal plans (`completed`/`partially-shipped`/`superseded` return `source_plan_non_active` to `spec-plan` Phase 0.1 without touching old pins; legacy plans without managed status emit `source-plan-lifecycle-unmanaged`; `type: design-review` drafts are never executable sources).
 3. `--repo <artifact-root>` selects artifact/source resolution root only—never downstream mutation `target_repo`. In parent workspaces, plan or task pack must name `target_repo` (missing → `return-to-plan`).
 4. `context_refs` are bounded reading pointers (not scope authority); source orientation is advisory and bounded. Scripts validate identity, freshness, structure, hashes, concrete paths, and same-wave overlap; LLM/reviewers judge semantic quality.
-5. Never assign or hand-edit generated host runtime mirrors (`.claude/`, `.codex/`, `.agents/skills/`, `.agents/spec-first/agy/`, `.cursor/`, `.kiro/`, `.qoder/`, `.opencode/`, `opencode.json`/`opencode.jsonc`, `.zcode/`, `.pi/`) as source fixes. Never list maintainer-only `evals/` or repo-local validation reports as runtime dependencies.
+5. Never assign or hand-edit generated host runtime mirrors across all 9 supported platforms (`references/task-quality-guide.md`) as source fixes. Never list maintainer-only `evals/` or repo-local validation reports as runtime dependencies.
 
 ## Execution & References
 

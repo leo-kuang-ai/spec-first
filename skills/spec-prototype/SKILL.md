@@ -1,44 +1,31 @@
 ---
 name: spec-prototype
-description: Build a throwaway prototype to answer an unresolved product behavior or visual question before implementation. Use when the question needs a runnable artifact and a human must experience it; do not use for product discovery (route those to spec-ideate or spec-brainstorm), routine polish, production implementation, or unattended runs.
+description: "Build a throwaway runnable prototype to resolve a behavior or visual question requiring human experience. Not for product discovery (spec-ideate/spec-brainstorm), routine polish, production code, or unattended runs."
 argument-hint: "[question, brainstorm path, or plan path]"
 ---
 
 # Prototype
 
-Build a runnable artifact sized to the uncertainty that can honestly answer the named question, then hand the decision to the person who will use it.
+Build a throwaway runnable artifact sized to settle a named behavior (driveable) or visual (rendered) question — never production code. Web is default. Require `blocked-human-experience-required` when no human can inspect, the question is undefined, or in `unattended/pipeline mode`. Direction discovery ("what should we build next?") routes out to `spec-ideate` or `spec-brainstorm`.
 
-Do not fake the dimension being tested. Modality, fidelity, and medium follow from that rule. A behavior question is settled by driving the artifact; a visual question is settled by seeing the rendered result. For visual questions, read `references/craft-floor.md`; a behavior question does not load that floor.
+- **Reads:** `references/scoping.md` before scoping/repo reads; `references/build.md` + `references/preview.md` before writing artifacts (load `references/craft-floor.md` only for visual questions; `references/write-back.md` only when writing back decisions to an existing plan/contract).
 
-This is a throwaway exploration, never the production implementation. The web is the default substrate regardless of the product stack. Do not start when there is no human available to experience the result, when the question is undefined, or in unattended/pipeline mode; return `blocked-human-experience-required`. A direction-exploration request ("explore directions", "what should we build next") is product discovery, not an undefined prototype question: name `spec-ideate` or `spec-brainstorm` as the destination and route out instead of interviewing for a testable question.
+## Run-Local Phases (Invocation Labels Only)
 
-## Run-Local Phases
-
-Read `references/scoping.md` before asking scoping questions or inspecting the repo, and read both `references/build.md` and `references/preview.md` before writing the throwaway artifact. The preview reference claims the run root once; do not create a second directory for the screens or decision capsule.
-
-These labels describe the current invocation and its allowed exit; they are not a persisted workflow state machine.
-
-| Phase | Allowed action and user-visible output | Exit condition |
+| Phase | Allowed output & scope | Exit |
 | --- | --- | --- |
-| `entry` | Resolve the named question and current owner. | Question is bounded enough to scope, otherwise `unresolved`. |
-| `scoping` | Choose behavior/visual modality, throwaway root, options and limitations. | Present the exact prototype question and requested side effects. |
-| `awaiting-go-ahead` | Check existing authority for the scoped artifact and preview; ask only for missing or expanded effects. | Existing or newly granted explicit go-ahead, or `abandoned`. |
-| `building` | Create only the throwaway artifact; do not write production source. | Runnable focused artifact exists, or `unresolved`. |
-| `preview-running` | Serve only on explicit loopback and return the local URL. | Human can inspect it, then stop or move to decision. |
-| `awaiting-human-decision` | Report options and observed limitations without inferring a winner. | Human selects a direction, leaves it unresolved, or abandons it. |
-| `decided` | Write `decisions.md` and hand the decision to `spec-brainstorm` or `spec-plan`. | Decision artifact is written from the human choice. |
-| `unresolved` | Preserve the question, artifact path and limitation; do not write `decisions.md`. | Return to the current product owner. |
-| `abandoned` | Stop owned preview resources and report that no decision was recorded. | End without production write-back. |
+| `entry` | Resolve question and owner | Bounded question, else `unresolved` |
+| `scoping` | Modality, throwaway root, options, limits | Question + proposed side effects shown |
+| `awaiting-go-ahead` | Verify/request missing or expanded effect authority | Explicit go-ahead or `abandoned` |
+| `building` | Throwaway artifact only (zero production source edits) | Runnable artifact or `unresolved` |
+| `preview-running` | Explicit loopback URL (`127.0.0.1` or `::1`) | Human inspects |
+| `awaiting-human-decision` | Options + limitations (no inferred winner) | Human chooses, defers, or abandons |
+| `decided` | Record `decisions.md` + hand off to `spec-brainstorm`/`spec-plan` | Decision written |
+| `unresolved` / `abandoned` | Stop owned server; return question/paths/limits | No production write-back or `decisions.md` |
 
-## Boundaries
+## Boundaries & Output
 
-- Use an isolated directory under `.context/compound-engineering/ce-prototype/<date>-<slug>/` only when `git check-ignore` and ownership/symlink checks pass; otherwise use a private OS temporary root. Never delete a kept prototype.
-- Honor an existing explicit request to build the scoped prototype; disclose its local side effects and ask only for missing authority or materially expanded effects. A discussion-only request does not authorize file creation or serving. Keep credentials out of files, arguments, logs, and handoff artifacts.
-- Preview may bind only to `127.0.0.1` or `::1`. CSP blocks external loads/connects; stop uses the token-bound loopback endpoint to ask the identified server to close itself, never a direct signal to a PID. An unverified instance identity returns a blocked reason.
-- After the user experiences the artifact, write `decisions.md` only when a choice is actually made. Include the question, prototype path, winner, rejected options, adjustments, and open questions.
-- On apply, hand off to the existing `spec-brainstorm` or `spec-plan` owner. Do not create `spec-proof`, upload an external document, or write production code.
-- Read `decisions.md` before the next related question and reassess what remains unresolved. Stay with this run while related questions need an artifact; stop when the user applies or changes the product goal. A directly related supplied plan remains the owning source; load `references/write-back.md` for the handoff. Without one, return a recap and artifact paths rather than choosing an unrelated plan or creating a third note.
-
-## Output
-
-Return the artifact path, the human decision state, the next owner, and limitations. A passing local check is not a user decision or a production outcome.
+- Claim ONE private root under `.context/compound-engineering/ce-prototype/<date>-<slug>/` only after passing `git check-ignore` and ownership/symlink checks (else private OS temp via `references/preview.md`); never delete kept prototypes or create duplicate directories. Keep secrets out of artifacts, args, logs, and handoffs.
+- Honor existing explicit scoped build authority; ask only for missing or expanded local effects (discussion-only grants no file/server side effects).
+- Preview binds strictly to `127.0.0.1` or `::1` with strict same-origin CSP; stop via the token-bound loopback endpoint only (never signal a PID directly; unverified server identity stops blocked).
+- Write `decisions.md` ONLY after an actual human choice (never from passing checks). Never create `spec-proof` or upload external docs; return artifact path, human decision state, next owner, and limitations.

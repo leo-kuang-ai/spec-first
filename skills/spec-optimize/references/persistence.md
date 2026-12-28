@@ -1,6 +1,6 @@
 # Persistence, Checkpoints (CP-0..CP-5), and Resume
 
-Durable workflow state lives strictly under `.spec-first/workflows/spec-optimize/<spec-name>/` (`references/experiment-log-schema.yaml`), NOT in chat memory.
+Durable workflow state lives strictly under `.spec-first/workflows/spec-optimize/<spec-name>/` (`references/experiment-log-schema.yaml`), NOT in chat memory. Ignore generated host mirrors across all 9 supported platforms (`.claude/`, `.codex/`, `.cursor/`, `.kiro/`, `.qoder/`, `.opencode/`, `opencode.json`/`opencode.jsonc`, `.zcode/`, `.pi/`, `.agents/skills/`, `.agents/spec-first/agy/`).
 
 ## Run Files & Checkpoints (Write-Then-Read Verified)
 

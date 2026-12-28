@@ -8,10 +8,10 @@ const skill = fs.readFileSync(path.join(repoRoot, 'skills/spec-runtime-setup/SKI
 const budget = require(path.join(repoRoot, 'src/cli/contracts/workflow-entry-budget.json'));
 
 describe('spec-runtime-setup entry slimming', () => {
-  test('SKILL.md stays within the tightened 20,563-byte ceiling', () => {
-    expect(Buffer.byteLength(skill, 'utf8')).toBeLessThanOrEqual(20563);
-    expect(budget.skills['spec-runtime-setup'].skill_md_max_bytes).toBe(20563);
-    expect(budget.routes['spec-runtime-setup']['default-entry'].max_bytes).toBe(20563);
+  test('SKILL.md stays within the tightened 7,565-byte ceiling', () => {
+    expect(Buffer.byteLength(skill, 'utf8')).toBeLessThanOrEqual(7565);
+    expect(budget.skills['spec-runtime-setup'].skill_md_max_bytes).toBe(7565);
+    expect(budget.routes['spec-runtime-setup']['default-entry'].max_bytes).toBe(7565);
   });
 
   test('all six references remain one-hop routed', () => {

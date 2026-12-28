@@ -1,7 +1,7 @@
 ---
 title: "spec-first 面向新一代强模型的代际瘦身重构总方案（v2）"
 type: refactor
-status: active
+status: completed
 date: 2026-12-24
 revision: 2
 scope: skills/, skills/_shared/, src/cli/contracts/workflow-entry-budget.json, src/cli/plugin-sync.js, scripts/lint-workflow-entry-budget.js, scripts/sync-shared-references.js, templates/claude/commands/spec/, tests/
@@ -270,3 +270,20 @@ Wave 1（`spec-debug`）与 Wave 2a（`spec-plan`）两个里程碑试点必须�
 本方案（v2）经你最终确认后，立即将 frontmatter `status` 更新为 `active`，并按以下顺序启动：
 1. **Wave 0（基线与工具链准备）**：盘点并处置 32 个 `ENOENT` 失效单测、收紧 `workflow-entry-budget.json` 陈旧松弛、扩展 `lint-workflow-entry-budget.js`（`total_md_max_bytes` + `on_demand` 存在性）、接入 `check:shared-references`、清理 `spec-harden` 6 处旧模型代际硬编码。
 2. **Wave 1（`spec-debug` 标杆试点）**：审计 `skills/spec-debug/` 9 份 MD 与其单测/消费者，执行 Stage A → Stage B（40.7 KB 热区 → ≤ 12.0 KB）+ 独立子 Agent 审查 + `task-eval.cjs` 对照复核，作为进入 Wave 2 的正式阀门。
+
+---
+
+## 9. Phase 1 实际收口盘点（2026-12-28，实测指标与诚实残留）
+
+| 指标 | 基线（2026-12-24） | Phase 1 目标 | 收口实测（2026-12-28） | 达标与说明 |
+| --- | --- | --- | --- | --- |
+| `skills/` 全量非 `evals/` MD | 431 文件 / 3,615.0 KB | ≤ 1,450.0 KB（−60%） | **431 文件 / 1,360.0 KB（1,359,979 B）** | **达标（−62.4%）** |
+| 36 Skill 包 MD（不含 `_shared`） | 3,524.0 KB | ≤ 1,400.0 KB | **1,323.1 KB（1,323,050 B）** | **达标（−62.5%）** |
+| `skills/_shared/` MD | 91.0 KB | ≤ 50.0 KB | **36.9 KB（36,929 B）** | **达标（−59.4%）** |
+| 36 个入口 `SKILL.md` 合计 | 385.5 KB（均值 10.7 KB） | ≤ 170.0 KB（均值 ≤ 4.7 KB） | **158.5 KB（158,526 B，均值 4.40 KB）** | **达标（−58.9%）** |
+| `routes` 与 `total_md_max_bytes` | 18 / 36 | **36 / 36** | **36 / 36（0 failures）** | **达标** |
+| `cross_skill_boilerplate_clusters` | 多处重复 | 0 | **0 簇 / 0 冗余字节** | **达标** |
+| Tier 1（9 个核心）`must_read` 合计 | 653.2 KB | ≤ 123.0 KB | **267.3 KB（267,286 B，−59.1%）** | **未追平激进目标**：严格执行「严禁把无条件必执行阶段搬入 `on_demand` 刷假压缩」，全部必读阶段文档保留在 `must_read` 内原地瘦身（仅 `spec-debug` 降至 `11,966 B`）。 |
+| 发现层 `catalog-audit` est_tokens | 2,777 est_tokens | ≤ 1,800 est_tokens | **2,215 est_tokens（8,791 B）** | **超 1,800 理想线（2,500 门槛通过）**：因保留 `spec-plan`/`using-spec-first`/`spec-harden` 等核心技能完整触发词与显式排他边界；`high_confusion_pairs_count=1`（`spec-commit` vs `spec-commit-push-pr` 内部双 helper，已加显式互斥说明）。 |
+| `task-eval.cjs` 真实强模型对照 | 未执行 | Wave 1 / 2a 对照 | **`unmeasured / not_run`** | 未运行外部真实强模型闭环实测，各波次仅以 `spec-harden bench` 确定性测试+缺陷探针与多轮独立只读子 Agent `fresh-source eval` 验证。 |
+| 宿主 runtime 镜像刷新 | — | 经确认后刷新 | **未自动运行 `spec-first init`** | 源码与 9 宿主投射引擎单测/集成测试全绿；待用户按需手动执行 `spec-first init`。 |

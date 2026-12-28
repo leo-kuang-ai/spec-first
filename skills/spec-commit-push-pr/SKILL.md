@@ -1,6 +1,6 @@
 ---
 name: spec-commit-push-pr
-description: "Internal landing helper for public workflows with explicit commit and landing authorization; commits scoped changes, pushes, and creates or updates PRs with value-first descriptions."
+description: "Internal landing helper for public workflows with explicit commit and landing authorization; commits, pushes, and opens/updates PRs. Not for commit-only steps (use spec-commit)."
 user-invocable: false
 argument-hint: "[PR ref] [mode:pipeline] [archive:on|off]"
 ---

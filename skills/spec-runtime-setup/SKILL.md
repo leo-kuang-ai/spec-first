@@ -48,5 +48,12 @@ For `provider_readiness[]` (`provider-readiness.v2`), decision health is driven 
 - **Targets:** `--repo <path>` requires exact Git root; `--folder <path>` selects exact logical directory without Git. Never pass `--workspace-graph --all-repos`.
 - **Local config:** Missing local config is not a blocker (`defaults-active`). Active `.spec-first/config.local.yaml` rendering keys (`plan_output`, `brainstorm_output`, `ideate_output`, non-commented `md`/`html` only) default to `spec-plan=md`, `spec-brainstorm=md`, `spec-ideate=html` (each consumer decides pipeline override independently).
 - **Hooks & `--refresh`:** Never append or run `--refresh` solely because the status is unknown. Project hooks resolve via `git rev-parse --git-path hooks` (contained, no-follow; optional install failure → `manual-only`). External hooks: inspect only `post-commit`/`post-checkout` (`<=1 MiB`); never run `graphify hook status` or edit/chain external hooks (`GRAPHIFY_OUT=.graphify` → `graphify-external-hook-legacy-artifact-override`).
-- **Readiness handoff:** render <=3-line localized copy-ready first-task prompt ONLY when setup, all required dependencies, and `generated_runtime_manifest.status` are ready (never on degraded/action-required; direct source fallback never upgrades setup to ready).
 - **Verification:** `node "$SKILL_DIR/scripts/setup.cjs" --check`, `--plan`, `npm run test:runtime-setup`, `node --check "$SKILL_DIR/scripts/setup.cjs"`.
+
+## Per-Requirement Workspace Graph (Multi-Repo)
+
+For non-Git multi-repo parent directories using `--workspace-graph`, `--workspace-graph-status`, `--workspace-graph-clean`, or `.spec-first/workspace.yaml`, load `references/workspace-graph-multi-repo.md` (never pass `--workspace-graph --all-repos`; skipped in single Git repos). From child repos, treat parent workspace membership as unverified unless both workspace graph state and target scope are confirmed, and treat provider outputs as advisory navigation only.
+
+### Readiness Handoff
+
+Render the first-task handoff ONLY when setup, every required dependency, and `generated_runtime_manifest.status` are ready (never on degraded/action-required states, and direct source fallback never marks setup ready). Use at most three nonblank lines in the user's language, giving a localized copy-ready equivalent of `Please handle this task based on the current project: <describe your requirement or problem>.` without extra `spec-first doctor` or `--verify-only` checks on a normal ready path.

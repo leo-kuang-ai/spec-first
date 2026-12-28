@@ -27,4 +27,4 @@ Run bounded iterative optimization against a repeatable metric or LLM judge; rou
 
 ## Runtime Context Exclusion
 
-Ignore `.spec-first/audits/**`, `.spec-first/governance/**`, and generated host mirrors across all supported platforms: `.claude/`, `.codex/`, `.cursor/`, `.kiro/`, `.qoder/`, `.opencode/` (`opencode.json`/`opencode.jsonc`), `.zcode/`, `.pi/`, `.agents/skills/`, and `.agents/spec-first/agy/`. Treat `.spec-first/workflows/spec-optimize/**` as local scratch only.
+Ignore `.spec-first/audits/**`, `.spec-first/governance/**`, and generated mirrors (`references/persistence.md`). Treat `.spec-first/workflows/spec-optimize/**` as local scratch only.

@@ -12,12 +12,13 @@ const techniquesRefPath = path.join(skillDir, 'references/investigation-techniqu
 
 describe('spec-debug entry slimming and one-hop reference routing', () => {
   const skillMd = fs.readFileSync(skillMdPath, 'utf8');
+  const triageRef = fs.readFileSync(triageRefPath, 'utf8');
   const closeoutRef = fs.readFileSync(closeoutRefPath, 'utf8');
   const techniquesRef = fs.readFileSync(techniquesRefPath, 'utf8');
 
-  test('SKILL.md stays within the tightened 5,053-byte entry budget', () => {
+  test('SKILL.md stays within the tightened 4,969-byte entry budget', () => {
     const byteLength = Buffer.byteLength(skillMd, 'utf8');
-    expect(byteLength).toBeLessThanOrEqual(5053);
+    expect(byteLength).toBeLessThanOrEqual(4969);
   });
 
   test('SKILL.md routes triage/escalation and post-fix closeout details in one hop', () => {
@@ -32,7 +33,8 @@ describe('spec-debug entry slimming and one-hop reference routing', () => {
     expect(skillMd).toContain('Without a red-capable loop');
   });
 
-  test('SKILL.md excludes all 9 supported host runtime mirrors from source ownership', () => {
+  test('SKILL.md routes 9-host mirror exclusions cleanly without leaving non-target runtime paths in SKILL.md', () => {
+    expect(skillMd).toContain('generated host mirrors across all 9 supported platforms (`references/triage-and-escalation-details.md`) are never source');
     for (const mirror of [
       '.claude/',
       '.codex/',
@@ -45,7 +47,7 @@ describe('spec-debug entry slimming and one-hop reference routing', () => {
       '.zcode/',
       '.pi/',
     ]) {
-      expect(skillMd).toContain(mirror);
+      expect(triageRef).toContain(mirror);
     }
   });
 

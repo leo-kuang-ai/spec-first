@@ -12,6 +12,7 @@ Explains how to author high-quality task packs (`task-pack-schema.md` owns requi
 - A plan is task-ready when scope boundaries, source anchors (`U-ID`/R/AE), file/unit boundaries, and verifiable test scenarios exist with no unresolved product/architecture decisions (record true implementation-time unknowns in `risk_note`/`stop_if`; return unresolved planning decisions to `spec-plan`).
 - Prefer the plan's own structure over helper hints: `task-governance-signals.v1` is advisory only (when degraded or `planning-context-unreadable`, record in limitations, ignore `candidate_level`, never treat as confirmed low risk or a gate).
 - **Intake order:** plan/task metadata → deterministic inventory/validation facts → current phase refs → focused source sections → deeper refs. Reuse loaded host instructions; read local contract docs only by precise path when materially helpful.
+- Expect only source fixes, never edits to generated host runtime mirrors across the 9 supported platforms (`.claude/`, `.codex/`, `.agents/skills/`, `.agents/spec-first/agy/`, `.cursor/`, `.kiro/`, `.qoder/`, `.opencode/`, `opencode.json`/`opencode.jsonc`, `.zcode/`, `.pi/`).
 - **Provider order:** targeted direct repo reads first; optional LSP only for bounded symbol/reference lookup (advisory only—never expands scope). Consume plan `## Direct Evidence` (`key_findings`, `impact_on_plan`, `source_reads_required`, limitations) as advisory ordering/`context_refs`/`risk_note` inputs confirmed against source.
 
 ## Granularity, Fan-Out, Vertical Slices & Waves

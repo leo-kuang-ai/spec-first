@@ -19,13 +19,13 @@
     },
     "spec-commit": {
       "skill_md_max_lines": 39,
-      "skill_md_max_bytes": 3604,
-      "total_md_max_bytes": 3604
+      "skill_md_max_bytes": 3630,
+      "total_md_max_bytes": 3630
     },
     "spec-commit-push-pr": {
       "skill_md_max_lines": 30,
-      "skill_md_max_bytes": 3585,
-      "total_md_max_bytes": 16239
+      "skill_md_max_bytes": 3580,
+      "total_md_max_bytes": 16234
     },
     "spec-compound": {
       "skill_md_max_lines": 34,
@@ -39,8 +39,8 @@
     },
     "spec-debug": {
       "skill_md_max_lines": 37,
-      "skill_md_max_bytes": 5053,
-      "total_md_max_bytes": 32332
+      "skill_md_max_bytes": 4969,
+      "total_md_max_bytes": 32508
     },
     "spec-doc-review": {
       "skill_md_max_lines": 24,
@@ -64,7 +64,8 @@
     },
     "spec-harden": {
       "skill_md_max_lines": 60,
-      "skill_md_max_bytes": 7139
+      "skill_md_max_bytes": 7139,
+      "total_md_max_bytes": 51577
     },
     "spec-ideate": {
       "skill_md_max_lines": 34,
@@ -78,8 +79,8 @@
     },
     "spec-optimize": {
       "skill_md_max_lines": 30,
-      "skill_md_max_bytes": 5359,
-      "total_md_max_bytes": 31612
+      "skill_md_max_bytes": 5179,
+      "total_md_max_bytes": 31666
     },
     "spec-plan": {
       "skill_md_max_lines": 38,
@@ -112,8 +113,9 @@
       "total_md_max_bytes": 6083
     },
     "spec-prototype": {
-      "skill_md_max_lines": 44,
-      "skill_md_max_bytes": 5139
+      "skill_md_max_lines": 31,
+      "skill_md_max_bytes": 2857,
+      "total_md_max_bytes": 8476
     },
     "spec-resolve-pr-feedback": {
       "skill_md_max_lines": 45,
@@ -126,9 +128,9 @@
       "total_md_max_bytes": 9056
     },
     "spec-runtime-setup": {
-      "skill_md_max_lines": 52,
-      "skill_md_max_bytes": 6787,
-      "total_md_max_bytes": 24294
+      "skill_md_max_lines": 59,
+      "skill_md_max_bytes": 7565,
+      "total_md_max_bytes": 25086
     },
     "spec-simplify-code": {
       "skill_md_max_lines": 43,
@@ -142,8 +144,8 @@
     },
     "spec-sweep": {
       "skill_md_max_lines": 53,
-      "skill_md_max_bytes": 6047,
-      "total_md_max_bytes": 28152
+      "skill_md_max_bytes": 6025,
+      "total_md_max_bytes": 28130
     },
     "spec-test-browser": {
       "skill_md_max_lines": 29,
@@ -151,8 +153,9 @@
       "total_md_max_bytes": 7534
     },
     "spec-test-xcode": {
-      "skill_md_max_lines": 31,
-      "skill_md_max_bytes": 3570
+      "skill_md_max_lines": 21,
+      "skill_md_max_bytes": 2489,
+      "total_md_max_bytes": 5854
     },
     "spec-work": {
       "skill_md_max_lines": 51,
@@ -166,20 +169,50 @@
     },
     "spec-write-skill": {
       "skill_md_max_lines": 47,
-      "skill_md_max_bytes": 6939,
-      "total_md_max_bytes": 27802
+      "skill_md_max_bytes": 6860,
+      "total_md_max_bytes": 27723
     },
     "spec-write-tasks": {
       "skill_md_max_lines": 38,
-      "skill_md_max_bytes": 5061,
-      "total_md_max_bytes": 23609
+      "skill_md_max_bytes": 4961,
+      "total_md_max_bytes": 23787
     },
     "using-spec-first": {
       "skill_md_max_lines": 40,
-      "skill_md_max_bytes": 4530
+      "skill_md_max_bytes": 4530,
+      "total_md_max_bytes": 17539
     }
   },
   "routes": {
+    "autoresearch": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "autoresearch.md",
+          "debug.md",
+          "evals.md",
+          "fix.md",
+          "improve.md",
+          "learn.md",
+          "plan.md",
+          "predict.md",
+          "probe.md",
+          "reason.md",
+          "regression.md",
+          "scenario.md",
+          "security.md",
+          "ship.md",
+          "references/orchestrator-routing.md",
+          "references/predict-personas.md",
+          "references/reason-judge-protocol.md",
+          "references/security-checklist.md"
+        ],
+        "max_lines": 31,
+        "max_bytes": 3787
+      }
+    },
     "spec-brainstorm": {
       "default-brainstorm": {
         "must_read": [
@@ -244,6 +277,33 @@
         "max_bytes": 28976
       }
     },
+    "spec-commit": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [],
+        "max_lines": 39,
+        "max_bytes": 3630
+      }
+    },
+    "spec-commit-push-pr": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/apply-and-handoff.md",
+          "references/branch-creation.md",
+          "references/commit-and-push.md",
+          "references/compose.md",
+          "references/context.md",
+          "references/pr-description-writing.md"
+        ],
+        "max_lines": 30,
+        "max_bytes": 3580
+      }
+    },
     "spec-compound": {
       "default-capture": {
         "must_read": [
@@ -267,6 +327,29 @@
         "max_bytes": 29940
       }
     },
+    "spec-compound-refresh": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/classify.md",
+          "references/commit.md",
+          "references/concepts-vocabulary.md",
+          "references/discoverability.md",
+          "references/investigate.md",
+          "references/modes.md",
+          "references/per-action-flows.md",
+          "references/publication.md",
+          "references/report.md",
+          "references/scope.md",
+          "references/vocabulary-refresh.md",
+          "references/worth-audit.md"
+        ],
+        "max_lines": 28,
+        "max_bytes": 3144
+      }
+    },
     "spec-debug": {
       "local-diagnose-and-repair": {
         "must_read": [
@@ -283,7 +366,7 @@
           "references/triage-and-escalation-details.md"
         ],
         "max_lines": 93,
-        "max_bytes": 12050
+        "max_bytes": 11966
       }
     },
     "spec-doc-review": {
@@ -318,6 +401,66 @@
         "max_bytes": 29868
       }
     },
+    "spec-dogfood": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/dogfood-report-template.md",
+          "references/phases.md",
+          "references/test-matrix-taxonomy.md"
+        ],
+        "max_lines": 36,
+        "max_bytes": 3663
+      }
+    },
+    "spec-explain": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/agents/work-recap-scout.md",
+          "references/check-in.md",
+          "references/destinations.md",
+          "references/explainer-html.md",
+          "references/explainer-markdown.md",
+          "references/intake.md",
+          "references/orchestration.md"
+        ],
+        "max_lines": 35,
+        "max_bytes": 4266
+      }
+    },
+    "spec-handoff": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/artifact-contract.md",
+          "references/create.md",
+          "references/resume.md"
+        ],
+        "max_lines": 30,
+        "max_bytes": 3570
+      }
+    },
+    "spec-harden": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/verification-and-sealing.md",
+          "references/quality-diagnosis.md",
+          "references/full-package-optimization.md"
+        ],
+        "max_lines": 60,
+        "max_bytes": 7139
+      }
+    },
     "spec-ideate": {
       "default-ideate": {
         "must_read": [
@@ -350,35 +493,40 @@
         "max_bytes": 26683
       }
     },
-    "spec-prd": {
+    "spec-lfg": {
       "default-entry": {
         "must_read": [
           "SKILL.md"
         ],
         "on_demand": [
-          "assets/overlays/securities.md",
-          "assets/templates/00-generic.md",
-          "assets/templates/10-app.md",
-          "assets/templates/20-admin.md",
-          "assets/templates/30-backend.md",
-          "assets/templates/40-h5-pc.md",
-          "assets/templates/50-cli-devtool.md",
-          "assets/templates/60-mixed.md",
-          "assets/templates/70-large-requirement-index.md",
-          "references/design-source-evidence.md",
-          "references/domain-language-and-decision-ledger.md",
-          "references/evidence-and-topology.md",
-          "references/execution-protocols.md",
-          "references/grill-with-docs-integration.md",
-          "references/large-input-checkpoint.md",
-          "references/phase1-analysis-and-closure.md",
-          "references/prd-output-template.md",
-          "references/prd-readiness-lens.md",
-          "references/product-analysis-lite.md",
-          "references/product-expert-lens.md"
+          "references/plan-brief.md",
+          "references/pr-watch-loop.md",
+          "references/review-followup.md",
+          "references/shipping-tail.md",
+          "references/stage-routing.md",
+          "references/task-visibility.md",
+          "references/work-return.md"
         ],
-        "max_lines": 40,
-        "max_bytes": 5533
+        "max_lines": 38,
+        "max_bytes": 5597
+      }
+    },
+    "spec-optimize": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/loop.md",
+          "references/measurement-only-calibration.md",
+          "references/measurement.md",
+          "references/persistence.md",
+          "references/spec.md",
+          "references/usage-guide.md",
+          "references/wrap-up.md"
+        ],
+        "max_lines": 30,
+        "max_bytes": 5179
       }
     },
     "spec-plan": {
@@ -433,343 +581,6 @@
         "max_bytes": 51982
       }
     },
-    "spec-work": {
-      "default-implement": {
-        "must_read": [
-          "SKILL.md",
-          "references/input-triage.md",
-          "references/workspace-setup.md",
-          "references/work-intake.md",
-          "references/execution-strategy.md",
-          "references/implementation-loop.md",
-          "references/feedback-and-tests.md",
-          "references/shipping-workflow.md",
-          "references/return-to-caller.md"
-        ],
-        "on_demand": [
-          "references/agents/figma-design-sync.md",
-          "references/execution-engines.md",
-          "references/implementation-quality.md",
-          "references/non-code-execution.md",
-          "references/parallel-and-recovery-details.md",
-          "references/pr-checklist-and-ops-validation.md",
-          "references/review-findings-followup.md",
-          "references/test-design-and-proof-catalog.md",
-          "references/tracker-defer.md",
-          "references/work-intake-and-task-pack.md"
-        ],
-        "max_lines": 283,
-        "max_bytes": 48442
-      }
-    },
-    "spec-runtime-setup": {
-      "default-entry": {
-        "must_read": [
-          "SKILL.md"
-        ],
-        "on_demand": [
-          "references/output-and-boundaries.md",
-          "references/project-config.md",
-          "references/provider-and-host-modes.md",
-          "references/provider-readiness.md",
-          "references/supported-mcp-tools.md",
-          "references/workspace-graph-multi-repo.md"
-        ],
-        "max_lines": 52,
-        "max_bytes": 6787
-      }
-    },
-    "spec-optimize": {
-      "default-entry": {
-        "must_read": [
-          "SKILL.md"
-        ],
-        "on_demand": [
-          "references/loop.md",
-          "references/measurement-only-calibration.md",
-          "references/measurement.md",
-          "references/persistence.md",
-          "references/spec.md",
-          "references/usage-guide.md",
-          "references/wrap-up.md"
-        ],
-        "max_lines": 30,
-        "max_bytes": 5359
-      }
-    },
-    "autoresearch": {
-      "default-entry": {
-        "must_read": [
-          "SKILL.md"
-        ],
-        "on_demand": [
-          "autoresearch.md",
-          "debug.md",
-          "evals.md",
-          "fix.md",
-          "improve.md",
-          "learn.md",
-          "plan.md",
-          "predict.md",
-          "probe.md",
-          "reason.md",
-          "regression.md",
-          "scenario.md",
-          "security.md",
-          "ship.md",
-          "references/orchestrator-routing.md",
-          "references/predict-personas.md",
-          "references/reason-judge-protocol.md",
-          "references/security-checklist.md"
-        ],
-        "max_lines": 31,
-        "max_bytes": 3787
-      }
-    },
-    "spec-compound-refresh": {
-      "default-entry": {
-        "must_read": [
-          "SKILL.md"
-        ],
-        "on_demand": [
-          "references/classify.md",
-          "references/commit.md",
-          "references/concepts-vocabulary.md",
-          "references/discoverability.md",
-          "references/investigate.md",
-          "references/modes.md",
-          "references/per-action-flows.md",
-          "references/publication.md",
-          "references/report.md",
-          "references/scope.md",
-          "references/vocabulary-refresh.md",
-          "references/worth-audit.md"
-        ],
-        "max_lines": 28,
-        "max_bytes": 3144
-      }
-    },
-    "spec-sweep": {
-      "default-entry": {
-        "must_read": [
-          "SKILL.md"
-        ],
-        "on_demand": [
-          "references/interview.md",
-          "references/run.md",
-          "references/state-schema.md"
-        ],
-        "max_lines": 53,
-        "max_bytes": 6047
-      }
-    },
-    "spec-write-tasks": {
-      "default-entry": {
-        "must_read": [
-          "SKILL.md"
-        ],
-        "on_demand": [
-          "references/execution-handoff-contract.md",
-          "references/task-pack-schema.md",
-          "references/task-quality-guide.md"
-        ],
-        "max_lines": 38,
-        "max_bytes": 5061
-      }
-    },
-    "spec-lfg": {
-      "default-entry": {
-        "must_read": [
-          "SKILL.md"
-        ],
-        "on_demand": [
-          "references/plan-brief.md",
-          "references/pr-watch-loop.md",
-          "references/review-followup.md",
-          "references/shipping-tail.md",
-          "references/stage-routing.md",
-          "references/task-visibility.md",
-          "references/work-return.md"
-        ],
-        "max_lines": 38,
-        "max_bytes": 5597
-      }
-    },
-    "spec-resolve-pr-feedback": {
-      "default-entry": {
-        "must_read": [
-          "SKILL.md"
-        ],
-        "on_demand": [
-          "references/evaluation-rubric.md",
-          "references/full-mode.md",
-          "references/pipeline-mode.md",
-          "references/pipeline-return.md",
-          "references/targeted-mode.md"
-        ],
-        "max_lines": 45,
-        "max_bytes": 4604
-      }
-    },
-    "spec-harden": {
-      "default-entry": {
-        "must_read": [
-          "SKILL.md"
-        ],
-        "on_demand": [
-          "references/verification-and-sealing.md",
-          "references/quality-diagnosis.md",
-          "references/full-package-optimization.md"
-        ],
-        "max_lines": 60,
-        "max_bytes": 7139
-      }
-    },
-    "using-spec-first": {
-      "default-entry": {
-        "must_read": [
-          "SKILL.md"
-        ],
-        "on_demand": [
-          "references/public-route-map.md",
-          "references/conditional-routing-boundaries.md"
-        ],
-        "max_lines": 40,
-        "max_bytes": 4530
-      }
-    },
-    "spec-worktree": {
-      "default-entry": {
-        "must_read": [
-          "SKILL.md"
-        ],
-        "on_demand": [],
-        "max_lines": 45,
-        "max_bytes": 5934
-      }
-    },
-    "spec-simplify-code": {
-      "default-entry": {
-        "must_read": [
-          "SKILL.md"
-        ],
-        "on_demand": [
-          "references/personas/code-quality-reviewer.md",
-          "references/personas/code-reuse-reviewer.md",
-          "references/personas/efficiency-reviewer.md",
-          "references/test-value-lens.md"
-        ],
-        "max_lines": 43,
-        "max_bytes": 5533
-      }
-    },
-    "spec-promote": {
-      "default-entry": {
-        "must_read": [
-          "SKILL.md"
-        ],
-        "on_demand": [
-          "references/spiral-cli.md"
-        ],
-        "max_lines": 32,
-        "max_bytes": 3554
-      }
-    },
-    "spec-explain": {
-      "default-entry": {
-        "must_read": [
-          "SKILL.md"
-        ],
-        "on_demand": [
-          "references/agents/work-recap-scout.md",
-          "references/check-in.md",
-          "references/destinations.md",
-          "references/explainer-html.md",
-          "references/explainer-markdown.md",
-          "references/intake.md",
-          "references/orchestration.md"
-        ],
-        "max_lines": 35,
-        "max_bytes": 4266
-      }
-    },
-    "spec-test-browser": {
-      "default-entry": {
-        "must_read": [
-          "SKILL.md"
-        ],
-        "on_demand": [
-          "references/pipeline-orchestration.md",
-          "references/route-and-report.md"
-        ],
-        "max_lines": 29,
-        "max_bytes": 3466
-      }
-    },
-    "spec-handoff": {
-      "default-entry": {
-        "must_read": [
-          "SKILL.md"
-        ],
-        "on_demand": [
-          "references/artifact-contract.md",
-          "references/create.md",
-          "references/resume.md"
-        ],
-        "max_lines": 30,
-        "max_bytes": 3570
-      }
-    },
-    "spec-write-skill": {
-      "default-entry": {
-        "must_read": [
-          "SKILL.md"
-        ],
-        "on_demand": [
-          "references/authoring-method.md",
-          "references/authoring-workbench.md",
-          "references/behavior-contract-design.md",
-          "references/delivery-gates.md",
-          "references/evaluation-design.md",
-          "references/optimization-and-lifecycle.md",
-          "references/project-profiles.md",
-          "references/target-profiles.md"
-        ],
-        "max_lines": 47,
-        "max_bytes": 6939
-      }
-    },
-    "spec-commit-push-pr": {
-      "default-entry": {
-        "must_read": [
-          "SKILL.md"
-        ],
-        "on_demand": [
-          "references/apply-and-handoff.md",
-          "references/branch-creation.md",
-          "references/commit-and-push.md",
-          "references/compose.md",
-          "references/context.md",
-          "references/pr-description-writing.md"
-        ],
-        "max_lines": 30,
-        "max_bytes": 3585
-      }
-    },
-    "spec-dogfood": {
-      "default-entry": {
-        "must_read": [
-          "SKILL.md"
-        ],
-        "on_demand": [
-          "references/dogfood-report-template.md",
-          "references/phases.md",
-          "references/test-matrix-taxonomy.md"
-        ],
-        "max_lines": 36,
-        "max_bytes": 3663
-      }
-    },
     "spec-polish": {
       "default-entry": {
         "must_read": [
@@ -815,6 +626,37 @@
         "max_bytes": 3050
       }
     },
+    "spec-prd": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "assets/overlays/securities.md",
+          "assets/templates/00-generic.md",
+          "assets/templates/10-app.md",
+          "assets/templates/20-admin.md",
+          "assets/templates/30-backend.md",
+          "assets/templates/40-h5-pc.md",
+          "assets/templates/50-cli-devtool.md",
+          "assets/templates/60-mixed.md",
+          "assets/templates/70-large-requirement-index.md",
+          "references/design-source-evidence.md",
+          "references/domain-language-and-decision-ledger.md",
+          "references/evidence-and-topology.md",
+          "references/execution-protocols.md",
+          "references/grill-with-docs-integration.md",
+          "references/large-input-checkpoint.md",
+          "references/phase1-analysis-and-closure.md",
+          "references/prd-output-template.md",
+          "references/prd-readiness-lens.md",
+          "references/product-analysis-lite.md",
+          "references/product-expert-lens.md"
+        ],
+        "max_lines": 40,
+        "max_bytes": 5533
+      }
+    },
     "spec-product-pulse": {
       "default-entry": {
         "must_read": [
@@ -830,6 +672,50 @@
         ],
         "max_lines": 28,
         "max_bytes": 3057
+      }
+    },
+    "spec-promote": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/spiral-cli.md"
+        ],
+        "max_lines": 32,
+        "max_bytes": 3554
+      }
+    },
+    "spec-prototype": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/build.md",
+          "references/craft-floor.md",
+          "references/preview.md",
+          "references/scoping.md",
+          "references/write-back.md"
+        ],
+        "max_lines": 31,
+        "max_bytes": 2857
+      }
+    },
+    "spec-resolve-pr-feedback": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/evaluation-rubric.md",
+          "references/full-mode.md",
+          "references/pipeline-mode.md",
+          "references/pipeline-return.md",
+          "references/targeted-mode.md"
+        ],
+        "max_lines": 45,
+        "max_bytes": 4604
       }
     },
     "spec-riffrec-feedback-analysis": {
@@ -848,6 +734,38 @@
         "max_bytes": 2733
       }
     },
+    "spec-runtime-setup": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/output-and-boundaries.md",
+          "references/project-config.md",
+          "references/provider-and-host-modes.md",
+          "references/provider-readiness.md",
+          "references/supported-mcp-tools.md",
+          "references/workspace-graph-multi-repo.md"
+        ],
+        "max_lines": 59,
+        "max_bytes": 7565
+      }
+    },
+    "spec-simplify-code": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/personas/code-quality-reviewer.md",
+          "references/personas/code-reuse-reviewer.md",
+          "references/personas/efficiency-reviewer.md",
+          "references/test-value-lens.md"
+        ],
+        "max_lines": 43,
+        "max_bytes": 5533
+      }
+    },
     "spec-strategy": {
       "default-entry": {
         "must_read": [
@@ -861,6 +779,131 @@
         ],
         "max_lines": 17,
         "max_bytes": 2162
+      }
+    },
+    "spec-sweep": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/interview.md",
+          "references/run.md",
+          "references/state-schema.md"
+        ],
+        "max_lines": 53,
+        "max_bytes": 6025
+      }
+    },
+    "spec-test-browser": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/pipeline-orchestration.md",
+          "references/route-and-report.md"
+        ],
+        "max_lines": 29,
+        "max_bytes": 3466
+      }
+    },
+    "spec-test-xcode": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/setup-and-build.md",
+          "references/test-and-report.md"
+        ],
+        "max_lines": 21,
+        "max_bytes": 2489
+      }
+    },
+    "spec-work": {
+      "default-implement": {
+        "must_read": [
+          "SKILL.md",
+          "references/input-triage.md",
+          "references/workspace-setup.md",
+          "references/work-intake.md",
+          "references/execution-strategy.md",
+          "references/implementation-loop.md",
+          "references/feedback-and-tests.md",
+          "references/shipping-workflow.md",
+          "references/return-to-caller.md"
+        ],
+        "on_demand": [
+          "references/agents/figma-design-sync.md",
+          "references/execution-engines.md",
+          "references/implementation-quality.md",
+          "references/non-code-execution.md",
+          "references/parallel-and-recovery-details.md",
+          "references/pr-checklist-and-ops-validation.md",
+          "references/review-findings-followup.md",
+          "references/test-design-and-proof-catalog.md",
+          "references/tracker-defer.md",
+          "references/work-intake-and-task-pack.md"
+        ],
+        "max_lines": 283,
+        "max_bytes": 48442
+      }
+    },
+    "spec-worktree": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [],
+        "max_lines": 45,
+        "max_bytes": 5934
+      }
+    },
+    "spec-write-skill": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/authoring-method.md",
+          "references/authoring-workbench.md",
+          "references/behavior-contract-design.md",
+          "references/delivery-gates.md",
+          "references/evaluation-design.md",
+          "references/optimization-and-lifecycle.md",
+          "references/project-profiles.md",
+          "references/target-profiles.md"
+        ],
+        "max_lines": 47,
+        "max_bytes": 6860
+      }
+    },
+    "spec-write-tasks": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/execution-handoff-contract.md",
+          "references/task-pack-schema.md",
+          "references/task-quality-guide.md"
+        ],
+        "max_lines": 38,
+        "max_bytes": 4961
+      }
+    },
+    "using-spec-first": {
+      "default-entry": {
+        "must_read": [
+          "SKILL.md"
+        ],
+        "on_demand": [
+          "references/public-route-map.md",
+          "references/conditional-routing-boundaries.md"
+        ],
+        "max_lines": 40,
+        "max_bytes": 4530
       }
     }
   }

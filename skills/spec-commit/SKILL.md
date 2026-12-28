@@ -1,12 +1,12 @@
 ---
 name: spec-commit
-description: "Internal commit helper for public workflows that already hold explicit commit authorization; creates scoped, value-communicating commits without owning push or PR landing."
+description: "Internal commit-only helper for public workflows holding explicit commit authorization; stages caller-owned files and commits locally. Never pushes or creates/updates PRs (use spec-commit-push-pr)."
 user-invocable: false
 ---
 
 # Git Commit
 
-Create scoped logical commit(s) ONLY for caller-owned paths under explicit authorization. This internal helper NEVER pushes, opens/updates PRs, or stages unrelated/excluded (`exclude:<paths>`) changes. Consume precommit and hunk/index recovery boundaries from `references/commit-and-push.md` inside the installed `spec-commit-push-pr` directory (excluding its default-branch pipeline flow; branch handling here follows Step 3).
+Create scoped logical commit(s) ONLY for caller-owned paths under explicit authorization. This internal helper NEVER pushes, opens/updates PRs, or stages unrelated/excluded (`exclude:<paths>`) changes. Consume precommit and hunk/index recovery boundaries from `commit-and-push.md` inside the installed `spec-commit-push-pr` references directory (excluding its default-branch pipeline flow; branch handling here follows Step 3).
 
 ## Authorization & Branch Lock Before Staging
 
