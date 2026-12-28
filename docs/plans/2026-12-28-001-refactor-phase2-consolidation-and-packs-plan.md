@@ -1,0 +1,50 @@
+---
+title: "Phase 2 Plan: SemVer v2.0 Skill Consolidation, Optional Packs, and 9-Host Migration"
+type: refactor
+status: proposed
+date: 2026-12-28
+semver: 2.0.0-major
+charter_ref: docs/methodology/结构化项目角色契约.md
+brainstorm_ref: docs/brainstorms/2026-12-28-phase2-consolidation-and-optional-packs-brainstorm.md
+validation_ref: docs/validation/2026-12-28-phase1-task-eval-frontier-comparison.md
+---
+
+# Phase 2 Plan: v2.0 Consolidation, Optional Packs & 9-Host Migration
+
+> **Status: `proposed` (awaiting Product Owner decision on breaking v2.0 boundaries before execution).**
+> Do not start breaking consolidations or retiring 1.x command surfaces without explicit owner sign-off on §1 Decisions.
+
+## 1. Goals, Non-Goals & Decisions Required
+
+- **Goals:**
+  1. Consolidate 4 overlapping skill pairs (`spec-compound-refresh → spec-compound`, `spec-write-tasks → spec-plan`, `spec-simplify-code → spec-code-review`, `spec-commit` + `spec-commit-push-pr → spec-git-landing`), reducing total bundled skills from `36` to `32` (`high_confusion_pairs = 0`).
+  2. Partition runtime delivery via `src/cli/plugin-governance.js` into **Core (~14 skills)** + **5 Optional Packs** (`web-ui`, `mobile-ios`, `feedback-ops`, `product-ops`, `experimentation`), bringing default installed discovery tokens from **2,215 est_tokens** down to **< 1,000 est_tokens**.
+  3. Ship automatic digest-verified 9-host retirement & pack-pruning via `src/cli/retired-skills.js`, `src/cli/contracts/retired-skill-projections.json`, and `src/cli/state.js` without clobbering team-owned files.
+- **Non-Goals:**
+  - Zero deletion of underlying deterministic `.cjs` / `.py` / `.sh` verification scripts or CLI subcommands (`spec-first tasks validate/hash` remains canonical).
+  - No silent removal of previously installed 1.x packs/skills without dry-run preview & SHA-256/ownership check (`G1`, `G3`).
+- **Owner Decisions Needed Before Wave P2-0:**
+  1. Confirm pack taxonomy (`spec-explain`, `spec-harden`, `spec-optimize`, `autoresearch`: Core vs Optional Pack).
+  2. Choose upgrade default for existing 1.x repos during `spec-first init`: preserve detected 1.x skills automatically vs Core-only default with explicit `--packs`.
+
+## 2. Target Architecture & Source-of-Truth Surfaces
+
+| Surface | Path | Planned Change |
+| --- | --- | --- |
+| Governance Contract | `src/cli/contracts/dual-host-governance/skills-governance.json` & `schema` | Add optional `pack` (`core` vs `web-ui \| mobile-ios \| feedback-ops \| product-ops \| experimentation`) and `consolidated_into` deprecation metadata. |
+| Pack Filter Engine | `src/cli/plugin-governance.js`, `src/cli/commands/init.js` | Extend `buildFilteredAssetSet(adapter, { packs })`, add `--packs <csv>` / `--core-only`, and persist enabled packs in managed state + `.spec-first/config.local.yaml`. |
+| 9-Host Retirement | `src/cli/retired-skills.js`, `src/cli/contracts/retired-skill-projections.json`, `src/cli/state.js` | Record Phase 1 finalized SHA-256 projection digests for retired 1.x skills (`spec-compound-refresh`, `spec-write-tasks`, `spec-simplify-code`, `spec-commit`, `spec-commit-push-pr`) + retired Claude/Qoder/OpenCode command files (`compound-refresh.md`, `write-tasks.md`) for digest-verified pruning. |
+| Skill Consolidations | `skills/spec-compound/`, `skills/spec-plan/`, `skills/spec-code-review/`, `skills/spec-git-landing/` | Absorb on-demand references & authorization contracts with zero `G1–G5` regression; update `using-spec-first/references/public-route-map.md`. |
+| Budget & Catalog | `src/cli/contracts/workflow-entry-budget.json`, `docs/catalog/runtime-capabilities.md` | Enforce `<= 1,000` default core discovery tokens and pack-aware `lint:workflow-entry-budget`. |
+
+## 3. Sequenced Execution Waves
+
+- **Wave P2-0 · Digest Snapshot & Pack Schema:** Record exact 1.x (`08ab75fc5` / release tag) SHA-256 digests of the 5 soon-to-be-retired/merged skills across all 9 hosts into `retired-skill-projections.json`; extend `skills-governance.schema.json` + unit tests for `pack` filtering (`L0–L2` first per `A2`).
+- **Wave P2-1 · 4 Consolidations (1-by-1 via `spec-harden` + `task-eval.cjs`):**
+  1. `spec-commit` + `spec-commit-push-pr` → `spec-git-landing` (`mode:commit-only | full-pr`) — update all callers (`spec-lfg`, `spec-work`, `spec-debug`, etc.).
+  2. `spec-compound-refresh` → `spec-compound` (`mode:refresh`).
+  3. `spec-write-tasks` → `spec-plan` (`mode:tasks`, preserving `spec-first tasks` CLI & schema contracts).
+  4. `spec-simplify-code` → `spec-code-review` (`mode:simplify`).
+  - **Exit Gate per Consolidation:** `spec-harden` A/B `bench`, `task-eval.cjs` regression check on `ai-qianxing2/gpt-6.3-astra`, fresh read-only `research` subagent review, and full 9-host retirement integration test (`retired-skill-migration.integration.test.js`).
+- **Wave P2-2 · CLI Pack Selection & v2.0 Migration Preview:** Implement `--packs` / `core` default in `spec-first init` + `spec-first doctor`, dry-run migration diff preview across 9 hosts, and SemVer v2.0 release notes + `CHANGELOG.md`.
+- **Wave P2-3 · Global Closeout:** Verify `catalog-audit --max-catalog-tokens 1000` (for Core default), full `npm test` (`unit`, `smoke`, `integration`), `npm run build`, and package-tarball upgrade lifecycle test from `1.16.x → 2.0.0`.

@@ -285,5 +285,5 @@ Wave 1（`spec-debug`）与 Wave 2a（`spec-plan`）两个里程碑试点必须�
 | `cross_skill_boilerplate_clusters` | 多处重复 | 0 | **0 簇 / 0 冗余字节** | **达标** |
 | Tier 1（9 个核心）`must_read` 合计 | 653.2 KB | ≤ 123.0 KB | **267.3 KB（267,286 B，−59.1%）** | **未追平激进目标**：严格执行「严禁把无条件必执行阶段搬入 `on_demand` 刷假压缩」，全部必读阶段文档保留在 `must_read` 内原地瘦身（仅 `spec-debug` 降至 `11,966 B`）。 |
 | 发现层 `catalog-audit` est_tokens | 2,777 est_tokens | ≤ 1,800 est_tokens | **2,215 est_tokens（8,791 B）** | **超 1,800 理想线（2,500 门槛通过）**：因保留 `spec-plan`/`using-spec-first`/`spec-harden` 等核心技能完整触发词与显式排他边界；`high_confusion_pairs_count=1`（`spec-commit` vs `spec-commit-push-pr` 内部双 helper，已加显式互斥说明）。 |
-| `task-eval.cjs` 真实强模型对照 | 未执行 | Wave 1 / 2a 对照 | **`unmeasured / not_run`** | 未运行外部真实强模型闭环实测，各波次仅以 `spec-harden bench` 确定性测试+缺陷探针与多轮独立只读子 Agent `fresh-source eval` 验证。 |
+| `task-eval.cjs` 真实强模型对照 | 未执行 | Wave 1 / 2a 对照 | **Wave 1 (`spec-debug`) 与 Wave 2a (`spec-plan`) 已实测通过（`3/3` 全对等）** | 见 [`2026-12-28-phase1-task-eval-frontier-comparison.md`](../validation/2026-12-28-phase1-task-eval-frontier-comparison.md)：基于 `ai-qianxing2/gpt-6.3-astra`（Codex 0.180.0、`medium`），`spec-debug` 总输入 token `−49.37%`（耗时 `−32.39%`），`spec-plan` 总输入 token `−24.33%`（耗时 `−20.31%`）；Wave 2b–4 仍仅经确定性单测与多轮独立只读子 Agent `fresh-source eval` 验证。 |
 | 宿主 runtime 镜像刷新 | — | 经确认后刷新 | **未自动运行 `spec-first init`** | 源码与 9 宿主投射引擎单测/集成测试全绿；待用户按需手动执行 `spec-first init`。 |
