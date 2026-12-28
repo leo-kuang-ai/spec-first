@@ -28,6 +28,7 @@ const BUNDLED_AGENT_SOURCE_DIRECTORY = 'agents';
 const ENTRY_SURFACES = new Set(['workflow_command', 'standalone_skill', 'internal_only']);
 const HOST_SCOPES = new Set(['dual_host', 'host_exclusive', 'target_host_maintenance']);
 const HOST_DELIVERIES = new Set(['command', 'skill', 'internal', 'none']);
+const SKILL_PACKS = new Set(['core', 'web-ui', 'mobile-ios', 'feedback-ops', 'product-ops', 'experimentation']);
 
 function loadPluginManifest() {
   const manifest = buildPluginManifestFromSources();
@@ -177,6 +178,8 @@ function loadSkillsGovernance() {
     skills: governance.skills
       .map((record) => ({
         skill_name: record.skill_name,
+        pack: record.pack || 'core',
+        ...(record.consolidated_into ? { consolidated_into: record.consolidated_into } : {}),
         entry_surface: record.entry_surface,
         command_name: record.command_name,
         host_scope: record.host_scope,
@@ -247,6 +250,10 @@ function validateSkillsGovernance(governance) {
 
     if (!HOST_SCOPES.has(record.host_scope)) {
       throw new Error(`${prefix} has invalid host_scope "${record.host_scope}".`);
+    }
+
+    if (!SKILL_PACKS.has(record.pack)) {
+      throw new Error(`${prefix} has invalid pack "${record.pack}".`);
     }
 
     if (!record.host_delivery || typeof record.host_delivery !== 'object' || Array.isArray(record.host_delivery)) {

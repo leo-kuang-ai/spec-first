@@ -1,7 +1,7 @@
 ---
 title: "Phase 2 Plan: SemVer v2.0 Skill Consolidation, Optional Packs, and 9-Host Migration"
 type: refactor
-status: proposed
+status: active
 date: 2026-12-28
 semver: 2.0.0-major
 charter_ref: docs/methodology/结构化项目角色契约.md
@@ -11,8 +11,10 @@ validation_ref: docs/validation/2026-12-28-phase1-task-eval-frontier-comparison.
 
 # Phase 2 Plan: v2.0 Consolidation, Optional Packs & 9-Host Migration
 
-> **Status: `proposed` (awaiting Product Owner decision on breaking v2.0 boundaries before execution).**
-> Do not start breaking consolidations or retiring 1.x command surfaces without explicit owner sign-off on §1 Decisions.
+> **Status: `active` — Settled Owner Decisions (2026-12-28):**
+> - **Boundary (A1):** `spec-explain` stays in `core`; `spec-harden`, `spec-optimize`, and `autoresearch` move to optional pack `experimentation`.
+> - **Upgrade Compatibility (A2):** Fresh `spec-first init` installs `core` only; 1.x repo upgrades auto-detect installed domain packs in preview and retain them while digest-pruning the 4 consolidated 1.x skill groups via `src/cli/retired-skills.js`.
+> - **Execution (A3):** Execute Wave `P2-0 → P2-1 → P2-2 → P2-3` sequentially on local branch `leo-2026-12-07-pstack` without auto-push.
 
 ## 1. Goals, Non-Goals & Decisions Required
 

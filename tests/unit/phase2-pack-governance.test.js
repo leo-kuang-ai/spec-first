@@ -1,0 +1,75 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const { getSupportedPlatforms } = require('../../src/cli/adapters');
+const {
+  PACK_NAMES,
+  OPTIONAL_PACK_NAMES,
+  buildFilteredAssetSet,
+  listPackSkillNames,
+  normalizePackSelection,
+} = require('../../src/cli/plugin-governance');
+const { loadSkillsGovernance } = require('../../src/cli/plugin-manifest');
+
+const repoRoot = path.resolve(__dirname, '../..');
+
+describe('Phase 2 pack governance and pre-consolidation digest snapshot', () => {
+  test('every governed skill declares a valid pack matching settled A1 classification', () => {
+    const gov = loadSkillsGovernance();
+    const byName = new Map(gov.skills.map((r) => [r.skill_name, r.pack]));
+
+    expect(PACK_NAMES).toEqual(['core', ...OPTIONAL_PACK_NAMES]);
+    expect(byName.get('spec-explain')).toBe('core');
+    for (const expSkill of ['spec-harden', 'spec-optimize', 'autoresearch']) {
+      expect(byName.get(expSkill)).toBe('experimentation');
+    }
+    for (const webSkill of ['spec-dogfood', 'spec-polish', 'spec-prototype']) {
+      expect(byName.get(webSkill)).toBe('web-ui');
+    }
+    expect(byName.get('spec-test-xcode')).toBe('mobile-ios');
+    for (const ops of ['spec-sweep', 'spec-riffrec-feedback-analysis']) {
+      expect(byName.get(ops)).toBe('feedback-ops');
+    }
+    for (const prod of ['spec-strategy', 'spec-product-pulse', 'spec-promote']) {
+      expect(byName.get(prod)).toBe('product-ops');
+    }
+  });
+
+  test('buildFilteredAssetSet supports optional pack filtering while keeping default parity', () => {
+    for (const platform of getSupportedPlatforms()) {
+      const full = buildFilteredAssetSet(platform);
+      const coreOnly = buildFilteredAssetSet(platform, { packs: ['core'] });
+      expect(coreOnly.selectedPacks).toEqual(['core']);
+      expect(coreOnly.skills).not.toContain('spec-test-xcode');
+      expect(coreOnly.skills).not.toContain('spec-harden');
+      expect(coreOnly.skills).toContain('spec-explain');
+      expect(full.skills.length).toBeGreaterThan(coreOnly.skills.length);
+    }
+    expect(() => normalizePackSelection(['unknown-pack'])).toThrow('Unknown skill pack');
+    expect(listPackSkillNames(['core', 'mobile-ios'])).toContain('spec-test-xcode');
+  });
+
+  test('captures exact 9-host pre-consolidation 1.x digests for Phase 2 retirement targets', () => {
+    const snap = JSON.parse(
+      fs.readFileSync(path.join(repoRoot, 'src/cli/contracts/v1-consolidation-digests.json'), 'utf8'),
+    );
+    expect(Object.keys(snap.skills).sort()).toEqual([
+      'spec-commit',
+      'spec-commit-push-pr',
+      'spec-compound-refresh',
+      'spec-simplify-code',
+      'spec-write-tasks',
+    ]);
+    expect(Object.keys(snap.paths).length).toBeGreaterThanOrEqual(36);
+    expect(snap.paths['.claude/commands/spec-compound-refresh.md']).toBeDefined();
+    expect(snap.paths['.agents/skills/spec-write-tasks']).toBeDefined();
+    expect(snap.paths['.cursor/skills/spec-simplify-code']).toBeDefined();
+    expect(snap.paths['.qoder/commands/spec-write-tasks.md']).toBeDefined();
+    expect(snap.paths['.opencode/skills/spec-commit-push-pr']).toBeDefined();
+    for (const digests of Object.values(snap.paths)) {
+      expect(Array.isArray(digests)).toBe(true);
+      expect(digests[0]).toMatch(/^[a-f0-9]{64}$/);
+    }
+  });
+});

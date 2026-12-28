@@ -1,4 +1,3 @@
-
 'use strict';
 
 const {
@@ -8,8 +7,57 @@ const {
   loadSkillsGovernance,
 } = require('./plugin-manifest');
 
-function buildFilteredAssetSet(platformOrAdapter) {
+const OPTIONAL_PACK_NAMES = Object.freeze([
+  'web-ui',
+  'mobile-ios',
+  'feedback-ops',
+  'product-ops',
+  'experimentation',
+]);
+const PACK_NAMES = Object.freeze(['core', ...OPTIONAL_PACK_NAMES]);
+const PACK_SET = new Set(PACK_NAMES);
+
+function resolveSkillPack(record) {
+  return (record && typeof record.pack === 'string' && PACK_SET.has(record.pack))
+    ? record.pack
+    : 'core';
+}
+
+function normalizePackSelection(packsInput) {
+  if (packsInput === undefined || packsInput === null) {
+    return null;
+  }
+  const rawList = Array.isArray(packsInput)
+    ? packsInput
+    : String(packsInput)
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean);
+  const selected = new Set(['core']);
+  for (const name of rawList) {
+    if (name === 'all') {
+      return new Set(PACK_NAMES);
+    }
+    if (!PACK_SET.has(name)) {
+      throw new Error(`Unknown skill pack "${name}". Expected one of: ${PACK_NAMES.join(', ')}`);
+    }
+    selected.add(name);
+  }
+  return selected;
+}
+
+function listPackSkillNames(packsInput) {
+  const selected = normalizePackSelection(packsInput);
+  const governance = loadSkillsGovernance();
+  return governance.skills
+    .filter((record) => !selected || selected.has(resolveSkillPack(record)))
+    .map((record) => record.skill_name)
+    .sort((a, b) => a.localeCompare(b));
+}
+
+function buildFilteredAssetSet(platformOrAdapter, options = {}) {
   const platform = resolvePlatformId(platformOrAdapter);
+  const selectedPacks = normalizePackSelection(options.packs);
   const governance = loadSkillsGovernance();
   const allCommands = listBundledCommands().map((command) => ({ ...command }));
   const commandBySkill = new Map(allCommands.map((command) => [command.skill, { ...command }]));
@@ -20,6 +68,16 @@ function buildFilteredAssetSet(platformOrAdapter) {
   const skipped = [];
 
   for (const record of governance.skills) {
+    const recordPack = resolveSkillPack(record);
+    if (selectedPacks && !selectedPacks.has(recordPack)) {
+      skipped.push({
+        skillName: record.skill_name,
+        platform,
+        reason: `pack "${recordPack}" excluded by selected packs`,
+      });
+      continue;
+    }
+
     const delivery = record.host_delivery[platform];
     const reason = `${record.entry_surface} excluded on ${platform} because host_delivery.${platform}=${delivery}`;
     const legacySkillNames = Array.isArray(record.legacy_aliases && record.legacy_aliases.skill_names)
@@ -46,8 +104,6 @@ function buildFilteredAssetSet(platformOrAdapter) {
       }
 
       if (delivery === 'skill') {
-        // Skill-delivery hosts project the primary skill and any legacy skill aliases
-        // so old discovery names continue to resolve.
         workflowSkills.push(record.skill_name, ...legacySkillNames);
         continue;
       }
@@ -90,6 +146,7 @@ function buildFilteredAssetSet(platformOrAdapter) {
 
   return {
     platform,
+    selectedPacks: selectedPacks ? [...selectedPacks] : [...PACK_NAMES],
     commands: uniqueCommands,
     workflowSkills: [...new Set(workflowSkills)].sort((a, b) => a.localeCompare(b)),
     skills: skills.sort((a, b) => a.localeCompare(b)),
@@ -128,7 +185,12 @@ function getSupportedPlatformIds() {
 }
 
 module.exports = {
+  OPTIONAL_PACK_NAMES,
+  PACK_NAMES,
   buildFilteredAssetSet,
+  listPackSkillNames,
+  normalizePackSelection,
   platformSupportsAgents,
   resolvePlatformId,
+  resolveSkillPack,
 };
