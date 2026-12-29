@@ -138,6 +138,33 @@
     ],
     ".qoder/skills/spec-commit-push-pr": [
       "c7e03624553dee4fba45929b3b194d08ed32edc8c845ddaa5db04f4238bb7926"
+    ],
+    ".agents/skills/spec-compound-refresh": [
+      "9ff8950ed72b4e70473fc66d10d917d58204c3731d7719f07743436c246ee130"
+    ],
+    ".claude/commands/spec-compound-refresh.md": [
+      "c479d90f2a8151fd1c0f0238a3b64e7f68b93beb36a2c339fc8d8817d05fe864"
+    ],
+    ".claude/spec-first/workflows/spec-compound-refresh": [
+      "9ff8950ed72b4e70473fc66d10d917d58204c3731d7719f07743436c246ee130"
+    ],
+    ".cursor/skills/spec-compound-refresh": [
+      "efc3821284488ea1f40cc2b8bc4f9cb820ed3b36c304c2a941a3c89547a651b1"
+    ],
+    ".kiro/skills/spec-compound-refresh": [
+      "9ff8950ed72b4e70473fc66d10d917d58204c3731d7719f07743436c246ee130"
+    ],
+    ".opencode/commands/spec-compound-refresh.md": [
+      "1cb88b2ba67293239eb55d36ea2153dd93beffd72577b2783f7d4ffddb82f3dd"
+    ],
+    ".opencode/skills/spec-compound-refresh": [
+      "9ff8950ed72b4e70473fc66d10d917d58204c3731d7719f07743436c246ee130"
+    ],
+    ".qoder/commands/spec-compound-refresh.md": [
+      "0ef122648fafdb36f2abdb6cd072eae2aa723bb3a9098d75e166eae4034a0056"
+    ],
+    ".qoder/skills/spec-compound-refresh": [
+      "9ff8950ed72b4e70473fc66d10d917d58204c3731d7719f07743436c246ee130"
     ]
   }
 }

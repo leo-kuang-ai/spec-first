@@ -7,10 +7,10 @@ Edit shared wording in `skills/_shared/references/`. Each listed package ships a
 | `html-rendering.md` | `spec-plan`, `spec-ideate`, `spec-brainstorm` | Present the selected artifact as a single HTML document; its producer's section contract supplies the content. |
 | `html-rendering-visuals-and-style.md` | `spec-plan`, `spec-ideate`, `spec-brainstorm` | On-demand companion for custom style precedence (`DESIGN.md`), inline SVG diagrams, requirements wireframes, and HTML affordance idioms. |
 | `markdown-rendering.md` | `spec-plan`, `spec-ideate`, `spec-brainstorm` | Present the selected artifact in Markdown, preserving producer-owned headings, metadata and IDs. |
-| `concepts-vocabulary.md` | `spec-compound`, `spec-compound-refresh` | Capture or maintain project terms in `CONCEPTS.md`; lightweight capture can update but not seed a glossary. |
+| `concepts-vocabulary.md` | `spec-compound` | Capture or maintain project terms in `CONCEPTS.md`; lightweight capture can update but not seed a glossary. |
 | `settled-decisions.md` | `spec-plan`, `spec-brainstorm` | Carry examined user choices into their owning technical or product decision without asking again or inventing assent. |
 | `tracker-defer.md` | `spec-work`, `spec-lfg` | File explicitly deferred findings at an authorized destination. `spec-work` owns the policy; `spec-lfg` uses the non-interactive mode. |
-| `yaml-schema.md` | `spec-compound`, `spec-compound-refresh` | Consult the frontmatter guide alongside the package's `schema.yaml` when classifying or materially rewriting a learning. |
+| `yaml-schema.md` | `spec-compound` | Consult the frontmatter guide alongside the package's `schema.yaml` when classifying or materially rewriting a learning. |
 
 After editing a source, run `npm run sync:shared-references`, then `npm run check:shared-references`. The check is read-only: it reports each registered package path and detects missing or divergent copies. It does not discover new consumers or validate artifact quality. When adding a shared source, add its intended targets to `SYNC_MAP` and update the table before syncing.
 

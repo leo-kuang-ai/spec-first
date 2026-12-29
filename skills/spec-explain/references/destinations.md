@@ -17,4 +17,4 @@ Skip if interaction is unavailable or consent is open; never auto-trigger:
 - New capabilities -> `spec-ideate` (if accepted)
 - Code clarity -> `spec-simplify-code` (if accepted)
 - UI/UX polish -> user-run only: render ONE form (`/spec-polish`, `$spec-polish` on Codex, or `/skill:spec-polish` on oh-my-pi)
-- Contradicted repo docs -> `spec-compound-refresh` (never edit repo memory here)
+- Contradicted repo docs -> `spec-compound mode:refresh` (never edit repo memory here)

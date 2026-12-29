@@ -22,7 +22,6 @@ const CLASSIFICATION = {
     'autoresearch',
     'spec-code-review',
     'spec-compound',
-    'spec-compound-refresh',
     'spec-debug',
     'spec-plan',
     'spec-prd',
@@ -68,8 +67,8 @@ describe('project intelligence consumption contract', () => {
     const classified = Object.values(CLASSIFICATION).flat();
     expect(new Set(classified).size).toBe(classified.length);
     expect(classified.slice().sort()).toEqual(roster);
-    expect(classified).toHaveLength(35);
-    expect(CLASSIFICATION.H).toHaveLength(8);
+    expect(classified).toHaveLength(34);
+    expect(CLASSIFICATION.H).toHaveLength(7);
     expect(CLASSIFICATION.I).toHaveLength(10);
     expect(CLASSIFICATION.O).toHaveLength(5);
     expect(CLASSIFICATION.N).toHaveLength(12);

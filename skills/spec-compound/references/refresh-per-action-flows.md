@@ -1,6 +1,6 @@
 # Phase 4: Per-Action Candidate Flows
 
-Assemble all edits in owner-private scratch first and validate/publish strictly through `references/publication.md`. Never delete prior content until its replacement and citations verify at their final paths.
+Assemble all edits in owner-private scratch first and validate/publish strictly through `references/refresh-publication.md`. Never delete prior content until its replacement and citations verify at their final paths.
 
 ## Keep Flow
 
@@ -9,7 +9,7 @@ Assemble all edits in owner-private scratch first and validate/publish strictly 
 
 ## Update Flow
 
-Prepare a private candidate for reference/path/link/metadata repairs only (`worth-audit.md` owns worth-based shortening). For confirmed relocations, reconcile category frontmatter, update inbound citations + catalog `README.md` rows, rebase relative links to the destination, publish and verify destination/citations, then unlink the old source.
+Prepare a private candidate for reference/path/link/metadata repairs only (`refresh-worth-audit.md` owns worth-based shortening). For confirmed relocations, reconcile category frontmatter, update inbound citations + catalog `README.md` rows, rebase relative links to the destination, publish and verify destination/citations, then unlink the old source.
 
 ## Consolidate Flow
 
@@ -30,4 +30,4 @@ Draft sequentially (inline or one authorized replacement worker returning privat
 
 ## Delete Flow
 
-Verify the full `references/classify.md` evidence gate (never mislabel worth-based cuts as accuracy auto-Delete), check inbound markdown citations, prepare decorative link/catalog removals, recheck target digests before unlink, and confirm Git or private recovery backup before removing.
+Verify the full `references/refresh-classify.md` evidence gate (never mislabel worth-based cuts as accuracy auto-Delete), check inbound markdown citations, prepare decorative link/catalog removals, recheck target digests before unlink, and confirm Git or private recovery backup before removing.

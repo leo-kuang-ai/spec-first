@@ -2,13 +2,13 @@
 
 ### Phase 2.5: Selective Refresh Check
 
-`spec-compound-refresh` is **selective**, not a default follow-up. Recommend it only when:
+`spec-compound mode:refresh` is **selective**, not a default follow-up. Recommend it only when:
 - A related learning/pattern doc is contradicted or superseded by the new fix;
 - A refactor/migration/rename/upgrade likely invalidated older doc references;
 - Related Docs Finder surfaced high-confidence refresh candidates or **moderate overlap** warranting consolidation.
 Skip when no related docs exist, related docs remain consistent, overlap is superficial, or refresh would be a weak-evidence broad sweep.
 
-**Authority & scope:** capture does not authorize editing other learning docs. Always specify the **narrowest scope argument** (specific file, module/component, category, or pattern topic—never bare `spec-compound-refresh` unless user asked for a broad sweep). If the active caller already authorized that exact maintenance scope, return the recommendation + evidence to its owner without re-asking or auto-launching; otherwise leave it as a recommendation (Lightweight & headless always recommend only).
+**Authority & scope:** capture does not authorize editing other learning docs. Always specify the **narrowest scope argument** (specific file, module/component, category, or pattern topic—never bare `spec-compound mode:refresh` unless user asked for a broad sweep). If the active caller already authorized that exact maintenance scope, return the recommendation + evidence to its owner without re-asking or auto-launching; otherwise leave it as a recommendation (Lightweight & headless always recommend only).
 
 ### Discoverability Check
 

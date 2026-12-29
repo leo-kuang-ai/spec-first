@@ -18,7 +18,7 @@ beforeEach(() => {
 afterEach(() => fs.rmSync(workspace, { recursive: true, force: true }));
 
 test('两包兼容旧标记，写入新标记时校验字段组和日历日期', () => {
-  for (const skill of ['spec-compound', 'spec-compound-refresh']) {
+  for (const skill of ['spec-compound']) {
     const validator = path.resolve(`skills/${skill}/scripts/validate-frontmatter.py`);
     function validate(metadata, ...args) {
       fs.writeFileSync(solution, doc.replace('---\n', '---\n' + metadata));

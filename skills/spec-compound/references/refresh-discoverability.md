@@ -15,4 +15,4 @@ Confirm semantically whether a reader learns:
 - **If missing (`CONCEPTS.md` missing on disk -> skip step silently):** Draft the smallest natural single-line directory note or compact headed section matching repo tone. If the target is a generated managed block, recommend its owning source/generator instead of hand-editing generated output.
 - **Interactive:** Explain why it helps, show the exact proposed diff, and ask consent via the host's blocking question tool (fallback to numbered text only if unavailable/errors) before editing.
 - **Headless (`mode:non-interactive`):** Do not edit project instruction files; emit under `Discoverability recommendation`.
-- **Commit alignment:** Keep any consented discoverability edit under the same `commit.md` authority facts (never push without `landing_authorization: authorized`).
+- **Commit alignment:** Keep any consented discoverability edit under the same `refresh-commit.md` authority facts (never push without `landing_authorization: authorized`).

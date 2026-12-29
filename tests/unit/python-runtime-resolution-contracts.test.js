@@ -9,7 +9,6 @@ const repoRoot = path.resolve(__dirname, '../..');
 const wrapperPaths = [
   'skills/spec-code-review/scripts/run-python.sh',
   'skills/spec-compound/scripts/run-python.sh',
-  'skills/spec-compound-refresh/scripts/run-python.sh',
   'skills/spec-riffrec-feedback-analysis/scripts/run-python.sh',
   'skills/spec-sweep/scripts/run-python.sh',
 ];

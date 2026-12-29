@@ -11,6 +11,7 @@ const retiredSkills = new Set([
   'spec-rule-miner',
   'spec-commit',
   'spec-commit-push-pr',
+  'spec-compound-refresh',
 ]);
 
 function projectionDigest(target) {
@@ -28,7 +29,12 @@ function projectionDigest(target) {
 }
 
 function isRetiredAsset(name) {
-  return retiredSkills.has(name) || ['spec-app-consistency-audit.md', 'app-consistency-audit.md'].includes(name);
+  return retiredSkills.has(name) || [
+    'spec-app-consistency-audit.md',
+    'app-consistency-audit.md',
+    'spec-compound-refresh.md',
+    'compound-refresh.md',
+  ].includes(name);
 }
 
 function matchesRetiredProjection(root, relative) {

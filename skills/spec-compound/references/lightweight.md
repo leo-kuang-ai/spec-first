@@ -25,4 +25,4 @@ File created or updated:
 
 Note: Created in lightweight mode. Re-run spec-compound in a fresh session for overlap research, specialized reviews, and semantic grounding validation.
 ```
-Suggest `spec-compound-refresh` only for an obvious narrow target.
+Suggest `spec-compound mode:refresh` only for an obvious narrow target.

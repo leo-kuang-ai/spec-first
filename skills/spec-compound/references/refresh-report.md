@@ -1,6 +1,6 @@
 # Refresh Summary Report Contract
 
-Run `references/discoverability.md` first, then emit the complete Markdown report (or explicit JSON if requested) grounded strictly in verified filesystem outcomes. Never report scratch candidates as `Applied`.
+Run `references/refresh-discoverability.md` first, then emit the complete Markdown report (or explicit JSON if requested) grounded strictly in verified filesystem outcomes. Never report scratch candidates as `Applied`.
 
 ## Summary Header
 

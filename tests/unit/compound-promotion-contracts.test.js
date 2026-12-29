@@ -8,7 +8,6 @@ const yaml = require('js-yaml');
 
 const PACKAGE_ROOTS = [
   'skills/spec-compound',
-  'skills/spec-compound-refresh',
 ];
 
 const SHARED_PROMOTION_FILES = [
@@ -82,9 +81,10 @@ describe('compound knowledge-promotion contract', () => {
     expect(template.match(/^invalidation_condition:/gm)).toHaveLength(2);
   });
 
-  test.each(SHARED_PROMOTION_FILES)('compound and refresh %s stay byte-identical', (relativePath) => {
-    expect(read(`skills/spec-compound/${relativePath}`))
-      .toBe(read(`skills/spec-compound-refresh/${relativePath}`));
+  test.each(PACKAGE_ROOTS)('%s shared promotion assets exist', (packageRoot) => {
+    for (const relativePath of SHARED_PROMOTION_FILES) {
+      expect(fs.existsSync(path.join(packageRoot, relativePath))).toBe(true);
+    }
   });
 
   test.each(PACKAGE_ROOTS)('%s promotion validator accepts complete provenance and invalidation', (packageRoot) => {

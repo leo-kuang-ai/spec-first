@@ -28,7 +28,6 @@ function extractKnowledgeTemplateTypes(template) {
 describe('compound Knowledge Track template categories', () => {
   test.each([
     ['spec-compound', 'skills/spec-compound'],
-    ['spec-compound-refresh', 'skills/spec-compound-refresh'],
   ])('%s template stays aligned with the canonical knowledge problem types', (_name, skillDir) => {
     const schemaTypes = extractKnowledgeProblemTypes(read(`${skillDir}/references/schema.yaml`));
     const templateTypes = extractKnowledgeTemplateTypes(read(`${skillDir}/assets/resolution-template.md`));

@@ -40,7 +40,6 @@ const SYNC_MAP = {
   ],
   'concepts-vocabulary.md': [
     'skills/spec-compound/references/concepts-vocabulary.md',
-    'skills/spec-compound-refresh/references/concepts-vocabulary.md',
   ],
   'settled-decisions.md': [
     'skills/spec-plan/references/settled-decisions.md',
@@ -52,7 +51,6 @@ const SYNC_MAP = {
   ],
   'yaml-schema.md': [
     'skills/spec-compound/references/yaml-schema.md',
-    'skills/spec-compound-refresh/references/yaml-schema.md',
   ],
 };
 

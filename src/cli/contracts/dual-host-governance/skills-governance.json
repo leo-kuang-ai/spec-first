@@ -155,25 +155,6 @@
       "pack": "core"
     },
     {
-      "skill_name": "spec-compound-refresh",
-      "entry_surface": "workflow_command",
-      "command_name": "compound-refresh",
-      "host_scope": "dual_host",
-      "owner_host": null,
-      "host_delivery": {
-        "claude": "command",
-        "codex": "skill",
-        "cursor": "skill",
-        "kiro": "skill",
-        "qoder": "command",
-        "opencode": "command",
-        "zcode": "skill",
-        "pi": "skill",
-        "agy": "skill"
-      },
-      "pack": "core"
-    },
-    {
       "skill_name": "spec-debug",
       "entry_surface": "workflow_command",
       "command_name": "debug",

@@ -1064,7 +1064,7 @@ const OWNER_BY_SURFACE = Object.freeze({
   'ce-commit': 'skills/spec-git-landing/SKILL.md',
   'ce-commit-push-pr': 'skills/spec-git-landing/SKILL.md',
   'ce-compound': 'skills/spec-compound/SKILL.md',
-  'ce-compound-refresh': 'skills/spec-compound-refresh/SKILL.md',
+  'ce-compound-refresh': 'skills/spec-compound/SKILL.md',
   'ce-debug': 'skills/spec-debug/SKILL.md',
   'ce-doc-review': 'skills/spec-doc-review/SKILL.md',
   'ce-dogfood': 'skills/spec-dogfood/SKILL.md',

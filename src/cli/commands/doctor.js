@@ -401,7 +401,7 @@ function checkGit() {
   };
 }
 
-// 技能自带脚本依赖的可选运行时。spec-code-review、spec-compound、spec-compound-refresh、spec-sweep、
+// 技能自带脚本依赖的可选运行时。spec-code-review、spec-compound、spec-sweep、
 // spec-riffrec-feedback-analysis 的 Python 脚本统一经 skills/<name>/scripts/run-python.sh 启动，
 // 所以同时需要 bash 和 Python >= 3.10。缺失时这些 skill 走各自的降级路径，因此只报 WARNING。
 // 候选顺序与最低版本必须和 run-python.sh 是同一份规则，由 doctor-skill-script-runtime 测试对账。

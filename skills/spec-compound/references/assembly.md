@@ -7,7 +7,7 @@ Read `references/schema.yaml`, `references/yaml-schema.md`, and `assets/resoluti
 **Wait for all Phase 1 inputs** (`context.json`, `solution.md`, `related.json`, and `session-history.md` if run; authorization skip is terminal). Fall back to inline worker return only if its scratch artifact is absent/empty. Inspect cited existing docs before deciding overlap.
 
 1. **Overlap action:**
-   - **High** (same problem, root cause, solution): prepare an in-place update to the existing doc (same path/structure, preserve unrelated metadata & supported guidance, re-evaluate Classification Contract v2 fields, add `source_refs`/`invalidation_condition` if absent, add `last_updated: YYYY-MM-DD`, keep title unless framing shifted). If existing corpus already covers the lesson with no verified addition, write nothing and report the covering source. If consolidation spans multiple docs or removes distinct knowledge, recommend scoped `spec-compound-refresh`.
+   - **High** (same problem, root cause, solution): prepare an in-place update to the existing doc (same path/structure, preserve unrelated metadata & supported guidance, re-evaluate Classification Contract v2 fields, add `source_refs`/`invalidation_condition` if absent, add `last_updated: YYYY-MM-DD`, keep title unless framing shifted). If existing corpus already covers the lesson with no verified addition, write nothing and report the covering source. If consolidation spans multiple docs or removes distinct knowledge, recommend scoped `spec-compound mode:refresh`.
    - **Moderate:** create new doc + flag for Phase 2.5 consolidation review.
    - **Low/none:** create new doc normally.
    - If adding/editing a stale marker, pass `--stale-write` to validate all three fields + date; when guidance applies again, remove all three fields together.
@@ -29,8 +29,8 @@ Read `references/schema.yaml`, `references/yaml-schema.md`, and `assets/resoluti
 **Unconditionally read `references/concepts-vocabulary.md` first.** Scan the learning candidate AND surrounding conversation for qualifying domain terms, preparing any `CONCEPTS.md` change privately as `<private-scratch-dir>/concepts-candidate.md` (record existing `CONCEPTS.md` SHA-256; do not edit durable file before Phase 2.47).
 
 - Verify behavior assertions against defining source in the bound tree before writing.
-- **When creating `CONCEPTS.md` (Full mode only):** seed the learning's investigated area conservatively (clear core nouns only; defer borderline/class-name terms; repo-wide bootstrap belongs to `spec-compound-refresh`) under `# Concepts` with this preamble:
-  > Shared domain vocabulary for this project — entities, named processes, and status concepts with project-specific meaning. Seeded with core domain vocabulary, then accretes as spec-compound and spec-compound-refresh process learnings; direct edits are fine. Glossary only, not a spec or catch-all.
+- **When creating `CONCEPTS.md` (Full mode only):** seed the learning's investigated area conservatively (clear core nouns only; defer borderline/class-name terms; repo-wide bootstrap belongs to `spec-compound mode:refresh`) under `# Concepts` with this preamble:
+  > Shared domain vocabulary for this project — entities, named processes, and status concepts with project-specific meaning. Seeded with core domain vocabulary, then accretes as spec-compound processes learnings; direct edits are fine. Glossary only, not a spec or catch-all.
 - Apply the Mutation & Evidence Contract in `references/concepts-vocabulary.md` to the investigated coherence neighborhood (additions, refinements, synonym folds, scrubs) even when no new term qualifies; report every change (emit `"Vocabulary capture: scanned, no qualifying terms"` ONLY if unchanged). Prepare silently without prompting.
 
 ### Phase 2.45: Grounding Validation

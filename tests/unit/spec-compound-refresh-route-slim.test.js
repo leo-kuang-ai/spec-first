@@ -4,34 +4,51 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const repoRoot = path.resolve(__dirname, '../..');
-const skill = fs.readFileSync(path.join(repoRoot, 'skills/spec-compound-refresh/SKILL.md'), 'utf8');
+const skillDir = path.join(repoRoot, 'skills/spec-compound');
+const skill = fs.readFileSync(path.join(skillDir, 'SKILL.md'), 'utf8');
 const route = require(path.join(repoRoot, 'src/cli/contracts/workflow-entry-budget.json'))
-  .routes['spec-compound-refresh']['default-entry'];
+  .routes['spec-compound']['default-capture'];
 
-describe('spec-compound-refresh entry slimming', () => {
-  test('SKILL.md stays within the tightened 3,144-byte ceiling', () => {
-    expect(Buffer.byteLength(skill, 'utf8')).toBeLessThanOrEqual(3144);
-    expect(route.max_bytes).toBe(3144);
+describe('spec-compound mode:refresh consolidation', () => {
+  test('SKILL.md stays within consolidated ceiling and preserves mode:refresh route', () => {
+    expect(Buffer.byteLength(skill, 'utf8')).toBeLessThanOrEqual(4629);
+    expect(route.max_bytes).toBeLessThanOrEqual(30534);
   });
 
-  test('core maintenance gates survive prose dedupe', () => {
+  test('core maintenance gates survive consolidation into spec-compound mode:refresh', () => {
     for (const token of [
       'Keep/Update/Consolidate/Replace/Delete/Stale',
       'Deletion requires the complete evidence gate',
       "Delete, don't archive",
-      'worker_dispatch_authorization',
       'commit_authorization: authorized | missing',
       'landing_authorization: authorized | missing',
       'A candidate is never an Applied result',
     ]) {
       expect(skill).toContain(token);
     }
+    expect(fs.readFileSync(path.join(skillDir, 'references/refresh-modes.md'), 'utf8'))
+      .toContain('CONCEPTS.md');
+    expect(fs.readFileSync(path.join(skillDir, 'references/refresh-investigate.md'), 'utf8'))
+      .toContain('worker_dispatch_authorization');
   });
 
-  test('refresh order rationale stays explicit and references stay reachable', () => {
-    expect(skill).toContain('Learning docs are the primary evidence and pattern docs derive from them');
-    for (const ref of ['modes.md', 'worth-audit.md', 'scope.md', 'investigate.md', 'classify.md', 'per-action-flows.md', 'publication.md', 'concepts-vocabulary.md', 'vocabulary-refresh.md', 'discoverability.md', 'report.md', 'commit.md']) {
+  test('refresh references stay reachable inside spec-compound', () => {
+    for (const ref of [
+      'refresh-modes.md',
+      'refresh-worth-audit.md',
+      'refresh-scope.md',
+      'refresh-investigate.md',
+      'refresh-classify.md',
+      'refresh-per-action-flows.md',
+      'refresh-publication.md',
+      'concepts-vocabulary.md',
+      'refresh-vocabulary.md',
+      'refresh-discoverability.md',
+      'refresh-report.md',
+      'refresh-commit.md',
+    ]) {
       expect(skill).toContain(`references/${ref}`);
+      expect(fs.existsSync(path.join(skillDir, 'references', ref))).toBe(true);
     }
   });
 });

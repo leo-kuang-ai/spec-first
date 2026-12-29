@@ -22,7 +22,7 @@ Overlap: <none | low | moderate — see <path> | high — existing doc updated>
 Grounding: <clean | N flags adjudicated (X fixed, Y annotated, Z confirmed) | N claims softened or corrected | degraded — merge-state claims unverified offline>
 Instruction-file edit: <none needed | gap noted, not applied>
 CONCEPTS.md: <scanned, no qualifying terms | created with N entries (M seeded from the learning's area) | updated — N added, N refined>
-Refresh recommendation: <none | scope hint for spec-compound-refresh>
+Refresh recommendation: <none | scope hint for spec-compound mode:refresh>
 
 Documentation complete
 ```
@@ -59,7 +59,7 @@ Files written:
 - docs/solutions/<category>/<filename>.md (created | updated)
 - CONCEPTS.md (<scanned, no qualifying terms | created with N entries: ... | updated — ...>)
 
-Refresh recommendation: <none | narrow scope hint for spec-compound-refresh>
+Refresh recommendation: <none | narrow scope hint for spec-compound mode:refresh>
 ```
 
-When updating an existing doc due to high overlap in interactive mode, report `✓ Documentation updated (existing doc refreshed with current context)` with the matched overlap path, updated dimensions, and `last_updated: YYYY-MM-DD`. Return to active caller or end the turn without a "What's next?" menu (cross-doc maintenance routes to `spec-compound-refresh` via `Refresh recommendation`; the report grants no new maintenance or landing authority).
+When updating an existing doc due to high overlap in interactive mode, report `✓ Documentation updated (existing doc refreshed with current context)` with the matched overlap path, updated dimensions, and `last_updated: YYYY-MM-DD`. Return to active caller or end the turn without a "What's next?" menu (cross-doc maintenance routes to `spec-compound mode:refresh` via `Refresh recommendation`; the report grants no new maintenance or landing authority).

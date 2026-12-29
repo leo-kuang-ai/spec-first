@@ -1,6 +1,6 @@
 # YAML Frontmatter Schema
 
-Canonical frontmatter contract: `references/schema.yaml` in the active `spec-compound` / `spec-compound-refresh` package. Package `assets/resolution-template.md` owns the body (open with what readers will observe, applicable fix/practice, and a material limit; no summary metadata).
+Canonical frontmatter contract: `references/schema.yaml` in the active `spec-compound` package. Package `assets/resolution-template.md` owns the body (open with what readers will observe, applicable fix/practice, and a material limit; no summary metadata).
 
 ## Classification Contract v2
 

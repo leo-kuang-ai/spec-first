@@ -1,6 +1,6 @@
 # Post-Refresh Commit and Landing Rules
 
-Verify publication (`references/publication.md`) and discoverability (`references/discoverability.md`) first (skip Phase 5 when nothing changed). Detect checked-out branch, unrelated dirty files, overlapping hunks, and recent commit style before recording split authorizations:
+Verify publication (`references/refresh-publication.md`) and discoverability (`references/refresh-discoverability.md`) first (skip Phase 5 when nothing changed). Detect checked-out branch, unrelated dirty files, overlapping hunks, and recent commit style before recording split authorizations:
 
 ```yaml
 commit_authorization: authorized | missing

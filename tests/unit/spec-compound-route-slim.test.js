@@ -44,7 +44,7 @@ describe('spec-compound default-capture route slimming', () => {
     expect(descMatch).not.toBeNull();
     expect(descMatch[1].length).toBeLessThanOrEqual(280);
     expect(body).toContain('[mode:headless]');
-    expect(Buffer.byteLength(skillMd, 'utf8')).toBeLessThanOrEqual(4035);
+    expect(Buffer.byteLength(skillMd, 'utf8')).toBeLessThanOrEqual(4629);
 
     for (const rel of ['references/research.md', 'references/agents/session-historian.md']) {
       expect(read(rel)).not.toMatch(/in Claude Code/i);
