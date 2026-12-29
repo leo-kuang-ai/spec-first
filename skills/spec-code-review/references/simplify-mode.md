@@ -1,12 +1,6 @@
----
-name: spec-simplify-code
-description: "Simplify recently changed code for clarity, reuse, quality, and efficiency while preserving behavior. Use for tidy/refactor passes; use spec-debug for bugs. Not for new features or behavior changes."
-argument-hint: "[blank to simplify current branch changes, or describe what to simplify] [proof-test:<path>]"
----
+# Behavior-Preserving Code Simplification (`spec-code-review mode:simplify`)
 
-# Behavior-Preserving Code Simplification
-
-**Arguments:** `[blank to simplify current branch changes, or describe what to simplify] [proof-test:<path>]`
+**Arguments:** `mode:simplify [blank for current branch changes, or scope] [proof-test:<path>]`
 
 Improve clarity, reuse, structure, and efficiency while keeping exact observable behavior, outputs, errors, side effects, and safety checks intact. Prioritize explicit readability over line count.
 

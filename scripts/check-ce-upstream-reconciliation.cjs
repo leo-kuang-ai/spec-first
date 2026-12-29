@@ -1080,7 +1080,7 @@ const OWNER_BY_SURFACE = Object.freeze({
   'ce-resolve-pr-feedback': 'skills/spec-resolve-pr-feedback/SKILL.md',
   'ce-riffrec-feedback-analysis': 'skills/spec-riffrec-feedback-analysis/SKILL.md',
   'ce-setup': 'skills/spec-runtime-setup/SKILL.md',
-  'ce-simplify-code': 'skills/spec-simplify-code/SKILL.md',
+  'ce-simplify-code': 'skills/spec-code-review/SKILL.md',
   'ce-strategy': 'skills/spec-strategy/SKILL.md',
   'ce-sweep': 'skills/spec-sweep/SKILL.md',
   'ce-test-browser': 'skills/spec-test-browser/SKILL.md',

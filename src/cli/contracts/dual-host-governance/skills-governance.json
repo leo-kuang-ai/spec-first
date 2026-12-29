@@ -459,25 +459,6 @@
       "pack": "feedback-ops"
     },
     {
-      "skill_name": "spec-simplify-code",
-      "entry_surface": "standalone_skill",
-      "command_name": null,
-      "host_scope": "dual_host",
-      "owner_host": null,
-      "host_delivery": {
-        "claude": "skill",
-        "codex": "skill",
-        "cursor": "skill",
-        "kiro": "skill",
-        "qoder": "skill",
-        "opencode": "skill",
-        "zcode": "skill",
-        "pi": "skill",
-        "agy": "skill"
-      },
-      "pack": "core"
-    },
-    {
       "skill_name": "spec-sweep",
       "entry_surface": "standalone_skill",
       "command_name": null,

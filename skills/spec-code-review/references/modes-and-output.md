@@ -6,6 +6,7 @@ Read before any scope command. Owns arg conflicts, read-only/dispatch policy, qu
 
 Strip only recognized tokens while preserving quoted paths, Windows drive paths, URLs, and remainder order before interpreting remainder as PR number, GitHub URL, or branch name:
 - `mode:agent` (`mode:headless` deprecated alias, non-conflicting pair): bare JSON output, caller owns apply, same scope/selection/merge rules. `mode:report-only`/`mode:autofix` deprecated — ignored before conflict checks, never grants mutation authority.
+- `mode:simplify`: behavior-preserving cleanup (`references/simplify-mode.md`; consumes optional `proof-test:<path>`).
 - `target:index`: staged report vs HEAD/`base:`; rejects remote/task selectors; always read-only.
 - `base:<ref>` / `plan:<path>`: explicit local checkout base / explicit markdown or HTML plan.
 - `task-pack:<p> task:<id> task-context:<p>`: bounded task review (`spec-code-review-task-context/v1`); requires all three once + `mode:agent` + `base:`, no remote selectors.

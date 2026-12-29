@@ -18,19 +18,19 @@
 
 | 范围 | 当前值 |
 |---|---|
-| Bundled source skills | 36 |
+| Bundled source skills | 32 |
 | Bundled source agents | 0 |
 | Bundled agent support files | 0 |
-| Governance records by entry surface | internal_only: 4, standalone_skill: 16, workflow_command: 16 |
-| Claude Code runtime delivery | 16 commands, 16 workflow skills, 16 standalone skills, 4 agent-facing internal skills, 0 agents, 0 agent support files |
-| Codex runtime delivery | 0 commands, 16 workflow skills, 16 standalone skills, 4 agent-facing internal skills, 0 agents, 0 agent support files |
-| Cursor runtime delivery | 0 commands, 16 workflow skills, 16 standalone skills, 4 agent-facing internal skills, 0 agents, 0 agent support files |
-| Kiro runtime delivery | 0 commands, 16 workflow skills, 16 standalone skills, 4 agent-facing internal skills, 0 agents, 0 agent support files |
-| Qoder runtime delivery | 16 commands, 16 workflow skills, 16 standalone skills, 4 agent-facing internal skills, 0 agents, 0 agent support files |
-| OpenCode runtime delivery | 16 commands, 16 workflow skills, 16 standalone skills, 4 agent-facing internal skills, 0 agents, 0 agent support files |
-| ZCode runtime delivery | 0 commands, 16 workflow skills, 16 standalone skills, 4 agent-facing internal skills, 0 agents, 0 agent support files |
-| Pi runtime delivery | 0 commands, 16 workflow skills, 16 standalone skills, 4 agent-facing internal skills, 0 agents, 0 agent support files |
-| Google Antigravity CLI runtime delivery | 0 commands, 16 workflow skills, 16 standalone skills, 4 agent-facing internal skills, 0 agents, 0 agent support files |
+| Governance records by entry surface | internal_only: 3, standalone_skill: 15, workflow_command: 14 |
+| Claude Code runtime delivery | 14 commands, 14 workflow skills, 15 standalone skills, 3 agent-facing internal skills, 0 agents, 0 agent support files |
+| Codex runtime delivery | 0 commands, 14 workflow skills, 15 standalone skills, 3 agent-facing internal skills, 0 agents, 0 agent support files |
+| Cursor runtime delivery | 0 commands, 14 workflow skills, 15 standalone skills, 3 agent-facing internal skills, 0 agents, 0 agent support files |
+| Kiro runtime delivery | 0 commands, 14 workflow skills, 15 standalone skills, 3 agent-facing internal skills, 0 agents, 0 agent support files |
+| Qoder runtime delivery | 14 commands, 14 workflow skills, 15 standalone skills, 3 agent-facing internal skills, 0 agents, 0 agent support files |
+| OpenCode runtime delivery | 14 commands, 14 workflow skills, 15 standalone skills, 3 agent-facing internal skills, 0 agents, 0 agent support files |
+| ZCode runtime delivery | 0 commands, 14 workflow skills, 15 standalone skills, 3 agent-facing internal skills, 0 agents, 0 agent support files |
+| Pi runtime delivery | 0 commands, 14 workflow skills, 15 standalone skills, 3 agent-facing internal skills, 0 agents, 0 agent support files |
+| Google Antigravity CLI runtime delivery | 0 commands, 14 workflow skills, 15 standalone skills, 3 agent-facing internal skills, 0 agents, 0 agent support files |
 | Cursor support status | generated_runtime_preview |
 | Cursor loader evidence | degraded: local Cursor skill discovery/invocation is not verified on this machine; generated skills may not load |
 | OpenCode support status | preview |
@@ -68,21 +68,19 @@ OpenCode is opt-in generated-runtime preview. `spec-first init --opencode` can g
 | Workflow | Skill | Unified Entry | Beta | Description |
 |---|---|---|---|---|
 | brainstorm | spec-brainstorm | spec-brainstorm | no | Run the Spec-First brainstorm workflow |
-| code-review | spec-code-review | spec-code-review | no | Run the Spec-First code review workflow |
-| compound | spec-compound | spec-compound | no | Run the Spec-First knowledge capture workflow |
-| compound-refresh | spec-compound-refresh | spec-compound-refresh | no | Refresh stale Spec-First solution docs |
+| code-review | spec-code-review | spec-code-review | no | Run the Spec-First code review or simplification workflow |
+| compound | spec-compound | spec-compound | no | Run the Spec-First knowledge capture or refresh workflow |
 | debug | spec-debug | spec-debug | no | Run the Spec-First debug workflow |
 | doc-review | spec-doc-review | spec-doc-review | no | Run the Spec-First document review workflow |
 | dogfood | spec-dogfood | spec-dogfood | no | Run autonomous diff-scoped browser dogfood QA for a branch or PR |
 | ideate | spec-ideate | spec-ideate | no | Run the Spec-First ideation workflow |
 | optimize | spec-optimize | spec-optimize | no | Run metric-driven iterative optimization loops |
-| plan | spec-plan | spec-plan | no | Run the Spec-First planning workflow |
+| plan | spec-plan | spec-plan | no | Run the Spec-First planning or derived task-pack workflow |
 | polish | spec-polish | spec-polish | no | Start the dev server and iterate on browser-visible polish |
 | prd | spec-prd | spec-prd | no | Run the Spec-First PRD requirements workflow |
 | runtime-setup | spec-runtime-setup | spec-runtime-setup | no | Install, configure, verify, and refresh required harness runtime readiness facts for spec-first workflows |
 | work | spec-work | spec-work | no | Run the Spec-First execution workflow |
 | write-skill | spec-write-skill | spec-write-skill | no | Design and author project-owned Agent Skills, or validate packages read-only |
-| write-tasks | spec-write-tasks | spec-write-tasks | no | Compile or validate an optional derived Spec-First task pack |
 
 ## Standalone Skills
 
@@ -101,7 +99,6 @@ Standalone skills 会安装为宿主可发现的 skills，不是 command-backed 
 | spec-prototype | standalone skill: spec-prototype | standalone skill: spec-prototype | standalone skill: spec-prototype | standalone skill: spec-prototype | standalone skill: spec-prototype | standalone skill: spec-prototype | standalone skill: spec-prototype | standalone skill: spec-prototype | standalone skill: spec-prototype | Build a throwaway runnable prototype to resolve a behavior or visual question requiring human experience. Not for product discovery (spec-ideate/spec-brainstorm), routine polish, production code, or unattended runs. |
 | spec-resolve-pr-feedback | standalone skill: spec-resolve-pr-feedback | standalone skill: spec-resolve-pr-feedback | standalone skill: spec-resolve-pr-feedback | standalone skill: spec-resolve-pr-feedback | standalone skill: spec-resolve-pr-feedback | standalone skill: spec-resolve-pr-feedback | standalone skill: spec-resolve-pr-feedback | standalone skill: spec-resolve-pr-feedback | standalone skill: spec-resolve-pr-feedback | Evaluate and resolve feedback already left on a PR. Use when addressing PR review comments or threads. For a new code review or applying findings from that review, use spec-code-review. |
 | spec-riffrec-feedback-analysis | standalone skill: spec-riffrec-feedback-analysis | standalone skill: spec-riffrec-feedback-analysis | standalone skill: spec-riffrec-feedback-analysis | standalone skill: spec-riffrec-feedback-analysis | standalone skill: spec-riffrec-feedback-analysis | standalone skill: spec-riffrec-feedback-analysis | standalone skill: spec-riffrec-feedback-analysis | standalone skill: spec-riffrec-feedback-analysis | standalone skill: spec-riffrec-feedback-analysis | Analyze explicit Riffrec captures (`riffrec-*.zip`, bundle, or labeled media/notes) for setup, transcripts, quick bug reports, or extensive brainstorm material. Not for generic audio/video transcription or meetings. |
-| spec-simplify-code | standalone skill: spec-simplify-code | standalone skill: spec-simplify-code | standalone skill: spec-simplify-code | standalone skill: spec-simplify-code | standalone skill: spec-simplify-code | standalone skill: spec-simplify-code | standalone skill: spec-simplify-code | standalone skill: spec-simplify-code | standalone skill: spec-simplify-code | Simplify recently changed code for clarity, reuse, quality, and efficiency while preserving behavior. Use for tidy/refactor passes; use spec-debug for bugs. Not for new features or behavior changes. |
 | spec-strategy | standalone skill: spec-strategy | standalone skill: spec-strategy | standalone skill: spec-strategy | standalone skill: spec-strategy | standalone skill: spec-strategy | standalone skill: spec-strategy | standalone skill: spec-strategy | standalone skill: spec-strategy | standalone skill: spec-strategy | Create or update STRATEGY.md. Use when starting a product, changing direction or roadmap, or when spec-ideate, spec-brainstorm, or spec-plan need upstream product grounding. Not for PRDs or implementation plans. |
 | spec-sweep | standalone skill: spec-sweep | standalone skill: spec-sweep | standalone skill: spec-sweep | standalone skill: spec-sweep | standalone skill: spec-sweep | standalone skill: spec-sweep | standalone skill: spec-sweep | standalone skill: spec-sweep | standalone skill: spec-sweep | Sweep configured feedback sources (Slack, GitHub Issues; email experimental) for new items: acknowledge at source, analyze recordings, verify fixes merged to main, and emit a spec-lfg-ready plan. First run sets up sources; supports mode:headless for scheduled runs. |
 | spec-test-xcode | standalone skill: spec-test-xcode | standalone skill: spec-test-xcode | standalone skill: spec-test-xcode | standalone skill: spec-test-xcode | standalone skill: spec-test-xcode | standalone skill: spec-test-xcode | standalone skill: spec-test-xcode | standalone skill: spec-test-xcode | standalone skill: spec-test-xcode | Build and test iOS apps on simulator using XcodeBuildMCP. Use after iOS changes or to verify app behavior and crashes; return observed build, screen, log, and human-check evidence. |
@@ -113,7 +110,7 @@ Most `internal_only` governance records are source governance entries and are no
 
 | Category | Skills |
 |---|---|
-| Delivered agent-facing internal skills | spec-commit, spec-commit-push-pr, spec-test-browser, spec-worktree |
+| Delivered agent-facing internal skills | spec-git-landing, spec-test-browser, spec-worktree |
 | Governance-only internal records | none |
 
 ## Runtime Paths

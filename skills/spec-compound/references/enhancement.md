@@ -7,7 +7,7 @@ Full interactive runs may apply problem-specific read-only review prompts to the
 - `performance_issue` → `references/agents/performance-oracle.md`
 - `security_issue` → `references/agents/security-sentinel.md`
 - `database_issue` → `references/agents/data-integrity-guardian.md`
-- Code-heavy issues → read-only simplification check on code examples/claims (speculative abstractions, redundant wrappers, dead branches, just-in-case params; never invoke `spec-simplify-code` or mutate product code here).
+- Code-heavy issues → read-only simplification check on code examples/claims (speculative abstractions, redundant wrappers, dead branches, just-in-case params; never invoke `spec-code-review mode:simplify` or mutate product code here).
 - Additional optional local prompts: `references/agents/pattern-recognition-specialist.md` (anti-patterns/recurring classes), `references/agents/best-practices-researcher.md` (industry practices), `references/agents/framework-docs-researcher.md` (versioned framework docs).
 
 Apply accepted edits ONLY to `<private-scratch-dir>/learning-candidate.md` or `<private-scratch-dir>/concepts-candidate.md`, then rerun frontmatter/claims checks and semantic grounding on affected claims. No optional reviewer may edit durable targets or run post-publication toward promotion.

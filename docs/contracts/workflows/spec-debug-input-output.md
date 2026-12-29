@@ -55,7 +55,7 @@
 | Present findings | confirmed root cause、fix proposal、test recommendation | 用 blocking question 工具询问 next action | Fix it now / Diagnosis only / Rethink design |
 | Phase 3: Fix | 用户选择、workspace state、testing convention | workspace/branch check；记录 pre-fix scope；test-first；最小修复；验证；self-review | changed files、passing targeted checks、fix-owned files |
 | Phase 4: Handoff | diagnosis/fix/test evidence | 写 Debug Summary；若修复过则执行 post-fix tail | Debug Summary、Post-Fix Quality、shipping choice |
-| Post-fix tail | diff scope、fix-owned files、review output | scope-aware `spec-simplify-code`、`spec-code-review`、residual handling、re-verification | reviewed fix、Known Residuals 或 residual file |
+| Post-fix tail | diff scope、fix-owned files、review output | scope-aware `spec-code-review mode:simplify`、`spec-code-review`、residual handling、re-verification | reviewed fix、Known Residuals 或 residual file |
 | Shipping / learning | branch ownership、tracker input、lesson value | skill-owned branch 默认 `spec-git-landing` (`mode:full-pr`)；pre-existing branch 询问；必要时 `spec-compound` | PR URL、local commit、stop，或 learning doc |
 
 ## Mermaid 流程图
@@ -118,7 +118,7 @@ flowchart TD
   I1 --> I2{trivial/mechanical skip?}
   I2 -- yes --> I3[record skip reason]
   I2 -- no --> I4{simplify useful?}
-  I4 -- yes --> I5[run spec-simplify-code within fix scope]
+  I4 -- yes --> I5[run spec-code-review mode:simplify within fix scope]
   I4 -- no --> I6[skip simplify with reason]
   I5 --> I7[review final fix scope]
   I6 --> I7

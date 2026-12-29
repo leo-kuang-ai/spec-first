@@ -13,6 +13,7 @@ const retiredSkills = new Set([
   'spec-commit-push-pr',
   'spec-compound-refresh',
   'spec-write-tasks',
+  'spec-simplify-code',
 ]);
 
 function projectionDigest(target) {

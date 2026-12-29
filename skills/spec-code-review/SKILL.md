@@ -1,12 +1,12 @@
 ---
 name: spec-code-review
-description: "Review diffs, branches or PRs for bugs, regressions, tests and standards, or apply findings locally when explicitly requested. Report-only by default and always in mode:agent. Use spec-debug for known failures and spec-resolve-pr-feedback for PR comments."
-argument-hint: "[mode:agent] [target:index] [base:<ref>] [plan:<path>] [task-pack:<path> task:<id> task-context:<path>] [depth:auto|full] [grouping:auto|off|always] [branch or PR]"
+description: "Review diffs, branches or PRs for bugs, regressions, tests and standards, or simplify code cleanly (mode:simplify) and apply local findings when authorized. Report-only by default and in mode:agent. Use spec-debug for bugs."
+argument-hint: "[mode:agent|mode:simplify] [target:index] [base:<ref>] [plan:<path>] [task-pack:<path> task:<id> task-context:<path>] [depth:auto|full] [grouping:auto|off|always] [proof-test:<path>] [branch or PR]"
 ---
 
 # Code Review
 
-**Invocation syntax:** `[mode:agent] [target:index] [base:<ref>] [plan:<path>] [task-pack:<path> task:<id> task-context:<path>] [depth:auto|full] [grouping:auto|off|always] [branch or PR]`
+**Invocation syntax:** `[mode:agent|mode:simplify] [target:index] [base:<ref>] [plan:<path>] [task-pack:<path> task:<id> task-context:<path>] [depth:auto|full] [grouping:auto|off|always] [proof-test:<path>] [branch or PR]`
 
 ## Project Intelligence Evidence Boundary
 
@@ -27,7 +27,7 @@ Follows `docs/contracts/workflows/scenario-capability-matrix.md` (overrides: hig
 
 ## Execution Spine
 
-Read each applicable reference before its step; preserve one run ID and frozen scope through handoff.
+**Simplification Mode (`mode:simplify`):** Read `references/simplify-mode.md` only for behavior-preserving code cleanup (`proof-test:<path>`, reuse/quality/efficiency lenses + optional `references/test-value-lens.md`), skipping full review phases below. Otherwise read each applicable reference before its step; preserve one run ID and frozen scope through handoff.
 1. `references/modes-and-output.md` first: parse args; freeze mode, mutation, commit, and dispatch policy. Route PR comments -> `spec-resolve-pr-feedback`, known failure diagnosis/fixes -> `spec-debug`.
 2. `references/scope.md` for snapshot, empty-diff exit, and Stage 1c gate; load matching extension (`references/scope-task.md`, `references/scope-pr-remote.md`, or `references/scope-branch-remote.md`).
 3. `references/intent-and-plan.md` for requirements, invariants, and counterexamples, then Stage 1c:

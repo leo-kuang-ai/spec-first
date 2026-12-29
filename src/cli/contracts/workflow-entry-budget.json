@@ -14,18 +14,18 @@
     },
     "spec-code-review": {
       "skill_md_max_lines": 49,
-      "skill_md_max_bytes": 4987,
-      "total_md_max_bytes": 129535
+      "skill_md_max_bytes": 5287,
+      "total_md_max_bytes": 139857
     },
     "spec-compound": {
       "skill_md_max_lines": 36,
       "skill_md_max_bytes": 4629,
-      "total_md_max_bytes": 88413
+      "total_md_max_bytes": 88425
     },
     "spec-debug": {
       "skill_md_max_lines": 37,
       "skill_md_max_bytes": 4969,
-      "total_md_max_bytes": 32521
+      "total_md_max_bytes": 32538
     },
     "spec-doc-review": {
       "skill_md_max_lines": 24,
@@ -40,7 +40,7 @@
     "spec-explain": {
       "skill_md_max_lines": 35,
       "skill_md_max_bytes": 4266,
-      "total_md_max_bytes": 12105
+      "total_md_max_bytes": 12117
     },
     "spec-git-landing": {
       "skill_md_max_lines": 47,
@@ -64,8 +64,8 @@
     },
     "spec-lfg": {
       "skill_md_max_lines": 38,
-      "skill_md_max_bytes": 5607,
-      "total_md_max_bytes": 35064
+      "skill_md_max_bytes": 5619,
+      "total_md_max_bytes": 35076
     },
     "spec-optimize": {
       "skill_md_max_lines": 30,
@@ -75,7 +75,7 @@
     "spec-plan": {
       "skill_md_max_lines": 38,
       "skill_md_max_bytes": 5057,
-      "total_md_max_bytes": 167289
+      "total_md_max_bytes": 167324
     },
     "spec-polish": {
       "skill_md_max_lines": 30,
@@ -122,11 +122,6 @@
       "skill_md_max_bytes": 7565,
       "total_md_max_bytes": 25086
     },
-    "spec-simplify-code": {
-      "skill_md_max_lines": 43,
-      "skill_md_max_bytes": 5533,
-      "total_md_max_bytes": 10240
-    },
     "spec-strategy": {
       "skill_md_max_lines": 17,
       "skill_md_max_bytes": 2162,
@@ -150,7 +145,7 @@
     "spec-work": {
       "skill_md_max_lines": 51,
       "skill_md_max_bytes": 4952,
-      "total_md_max_bytes": 83610
+      "total_md_max_bytes": 83651
     },
     "spec-worktree": {
       "skill_md_max_lines": 45,
@@ -165,7 +160,7 @@
     "using-spec-first": {
       "skill_md_max_lines": 40,
       "skill_md_max_bytes": 4530,
-      "total_md_max_bytes": 17544
+      "total_md_max_bytes": 17553
     }
   },
   "routes": {
@@ -255,11 +250,13 @@
           "references/persona-catalog.md",
           "references/review-output-examples.md",
           "references/select-and-route.md",
+          "references/simplify-mode.md",
           "references/subagent-template.md",
+          "references/test-value-lens.md",
           "references/validator-template.md"
         ],
-        "max_lines": 237,
-        "max_bytes": 28976
+        "max_lines": 238,
+        "max_bytes": 29395
       }
     },
     "spec-git-landing": {
@@ -471,7 +468,7 @@
           "references/work-return.md"
         ],
         "max_lines": 38,
-        "max_bytes": 5607
+        "max_bytes": 5619
       }
     },
     "spec-optimize": {
@@ -718,21 +715,6 @@
         "max_bytes": 7565
       }
     },
-    "spec-simplify-code": {
-      "default-entry": {
-        "must_read": [
-          "SKILL.md"
-        ],
-        "on_demand": [
-          "references/personas/code-quality-reviewer.md",
-          "references/personas/code-reuse-reviewer.md",
-          "references/personas/efficiency-reviewer.md",
-          "references/test-value-lens.md"
-        ],
-        "max_lines": 43,
-        "max_bytes": 5533
-      }
-    },
     "spec-strategy": {
       "default-entry": {
         "must_read": [
@@ -814,7 +796,7 @@
           "references/work-intake-and-task-pack.md"
         ],
         "max_lines": 283,
-        "max_bytes": 48466
+        "max_bytes": 48490
       }
     },
     "spec-worktree": {

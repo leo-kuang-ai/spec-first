@@ -29,7 +29,7 @@ If empty, ask: *"What would you like to plan? Describe the task, goal, or projec
 
 Read each phase owner in full at entry (resolve from skill root; re-read terminal owners at use). On read failure, preserve artifacts and return `status: blocked` (`artifact_path`, `phase`, `blocker`, `recovery_path`). **For `mode:tasks`, execute `references/tasks-mode.md` only.**
 
-- **Pre-0:** Read `references/planning-evidence-boundaries.md` and `references/settled-decisions.md`.
+- **Pre-0:** Read `references/planning-evidence-boundaries.md` (`reuse / extend / compose / new`) and `references/settled-decisions.md`.
 - **0.0 Output Mode:** Read `references/output-mode.md` (re-read before renderer/path use; pipeline forces MD).
 - **0.1 Resume & Domain:** Read `references/resume.md` (non-software/answer-seeking route to `references/universal-planning.md` and skip software phases).
 - **0.2–0.7 Intake:** Read `references/intake.md` (origin discovery, byte-preserved Product Contract, bootstrap, blockers, depth/lenses, solo synthesis).

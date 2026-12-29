@@ -35,7 +35,6 @@ const CLASSIFICATION = {
     'spec-optimize',
     'spec-pov',
     'spec-resolve-pr-feedback',
-    'spec-simplify-code',
     'spec-sweep',
     'spec-write-skill',
   ],
@@ -66,9 +65,9 @@ describe('project intelligence consumption contract', () => {
     const classified = Object.values(CLASSIFICATION).flat();
     expect(new Set(classified).size).toBe(classified.length);
     expect(classified.slice().sort()).toEqual(roster);
-    expect(classified).toHaveLength(33);
+    expect(classified).toHaveLength(32);
     expect(CLASSIFICATION.H).toHaveLength(7);
-    expect(CLASSIFICATION.I).toHaveLength(10);
+    expect(CLASSIFICATION.I).toHaveLength(9);
     expect(CLASSIFICATION.O).toHaveLength(5);
     expect(CLASSIFICATION.N).toHaveLength(11);
   });

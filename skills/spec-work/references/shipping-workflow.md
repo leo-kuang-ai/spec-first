@@ -14,7 +14,7 @@ Fix `target_repo`, fresh safe `run-id`, and candidate checks pre-simplify/review
 
 ### 2. Simplify & 3. Code Review (Single Owner)
 
-- **Simplify:** Run `spec-simplify-code` pre-review for non-mechanical diffs `>=30` lines; preserve proof tests (`references/feedback-and-tests.md`) per `references/pr-checklist-and-ops-validation.md`.
+- **Simplify:** Run `spec-code-review mode:simplify` pre-review for non-mechanical diffs `>=30` lines; preserve proof tests (`references/feedback-and-tests.md`) per `references/pr-checklist-and-ops-validation.md`.
 - **Code review (risk-based, not LOC alone):**
   - `Code review: targeted manual (bounded low-risk change)`: strictly bounded, reversible, well-verified, zero auth/security/payments/persistence-migration/concurrency/external-side-effects/public-or-cross-module-contracts/source-runtime-governance, no required independent/full review (log paths/findings/checks; never label as independent review; escalate if uncertain).
   - `Code review: skipped (mechanical diff)`: purely mechanical only (runtime-affecting deps/generated files never exempt).

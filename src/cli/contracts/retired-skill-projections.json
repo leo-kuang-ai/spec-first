@@ -192,6 +192,24 @@
     ],
     ".qoder/skills/spec-write-tasks": [
       "fa11f18296ca34f55c55fa5361cc18d093a5d7d0a3549180b4988650632a7ae9"
+    ],
+    ".agents/skills/spec-simplify-code": [
+      "da6adfa9d5a5d40e044ce50f16bfcebdd132e7b368134ee1f9243761fdee13ce"
+    ],
+    ".claude/skills/spec-simplify-code": [
+      "da6adfa9d5a5d40e044ce50f16bfcebdd132e7b368134ee1f9243761fdee13ce"
+    ],
+    ".cursor/skills/spec-simplify-code": [
+      "4c32ac6cef8301d0f3fb5e7ba0bd20760d2f332d341cf525867c2eb54c8adf5c"
+    ],
+    ".kiro/skills/spec-simplify-code": [
+      "da6adfa9d5a5d40e044ce50f16bfcebdd132e7b368134ee1f9243761fdee13ce"
+    ],
+    ".opencode/skills/spec-simplify-code": [
+      "da6adfa9d5a5d40e044ce50f16bfcebdd132e7b368134ee1f9243761fdee13ce"
+    ],
+    ".qoder/skills/spec-simplify-code": [
+      "da6adfa9d5a5d40e044ce50f16bfcebdd132e7b368134ee1f9243761fdee13ce"
     ]
   }
 }

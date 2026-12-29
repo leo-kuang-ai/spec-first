@@ -19,11 +19,11 @@ const mustReadFiles = [
 ];
 
 describe('spec-work default-implement route slimming and on-demand reference split', () => {
-  test('default-implement must_read route stays within the tightened 48,466-byte ceiling', () => {
+  test('default-implement must_read route stays within the tightened 48,490-byte ceiling', () => {
     const totalBytes = mustReadFiles.reduce((sum, rel) => (
       sum + Buffer.byteLength(fs.readFileSync(path.join(skillDir, rel), 'utf8'), 'utf8')
     ), 0);
-    expect(totalBytes).toBeLessThanOrEqual(48466);
+    expect(totalBytes).toBeLessThanOrEqual(48490);
   });
 
   test('must_read files route conditional details to one-hop on_demand references', () => {

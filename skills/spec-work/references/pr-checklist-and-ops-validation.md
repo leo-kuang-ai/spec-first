@@ -4,7 +4,7 @@ Loaded from `references/shipping-workflow.md` for pre-review Simplify (`>=30` li
 
 ## Simplify Pass (Step 2)
 
-Invoke `spec-simplify-code` before code review for non-mechanical diffs `>=30` lines (skip pure formatting, dep bumps, lint-only, generated artifacts), passing `plan:<path>` or scope hint (if unavailable, do brief manual duplicate/dead-code scan). Apply `references/test-design-and-proof-catalog.md` § Preserve Proof Through Cleanup (`proof-test:<path>` with unit/task, seams, command/log refs, byte hash) and rerun original symptom + proof tests after edits.
+Invoke `spec-code-review mode:simplify` before full code review for non-mechanical diffs `>=30` lines (skip pure formatting, dep bumps, lint-only, generated artifacts), passing `plan:<path>` or scope hint (if unavailable, do brief manual duplicate/dead-code scan). Apply `references/test-design-and-proof-catalog.md` § Preserve Proof Through Cleanup (`proof-test:<path>` with unit/task, seams, command/log refs, byte hash) and rerun original symptom + proof tests after edits.
 
 ## Operational Validation Plan (Step 6 — REQUIRED)
 
