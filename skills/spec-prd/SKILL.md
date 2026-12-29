@@ -1,7 +1,7 @@
 ---
 name: spec-prd
 argument-hint: "[analysis_profile=contract-reset-lite] [Requirement description or existing requirements path]"
-description: "Create, refine, or validate brownfield PRD-grade requirements for existing systems before planning. Route 0-1 exploration to spec-brainstorm; HOW planning/tasks to spec-plan/spec-write-tasks; implementation to spec-work; bug fixes to spec-debug; consistency audits out."
+description: "Create, refine, or validate brownfield PRD-grade requirements for existing systems before planning. Route 0-1 exploration to spec-brainstorm; HOW planning/tasks to spec-plan; implementation to spec-work; bug fixes to spec-debug; consistency audits out."
 ---
 
 # Brownfield PRD Requirements
@@ -25,7 +25,7 @@ Codex degraded enforcement boundary: record `reason_code: codex_prd_guard: not_a
 
 ## Workflow & Gates
 
-- **Phase 0:** Route out 0-1 (`spec-brainstorm`), HOW plans/tasks (`spec-plan`/`spec-write-tasks`), bugs (`spec-debug`), code (`spec-work`), or PRD/design/code audits (exit without naming a dedicated workflow). Set `intent` (`create|refine|validate`), `analysis_profile`, `input_posture`. `validate` locks `report-only` (`--check-only`/`--verify-receipt` only; "validate and fix" previews first, reclassifies as `refine` after confirmation). List tasks before Phase 1+ writes.
+- **Phase 0:** Route out 0-1 (`spec-brainstorm`), HOW plans/tasks (`spec-plan` / `spec-plan mode:tasks`), bugs (`spec-debug`), code (`spec-work`), or PRD/design/code audits (exit without naming a dedicated workflow). Set `intent` (`create|refine|validate`), `analysis_profile`, `input_posture`. `validate` locks `report-only` (`--check-only`/`--verify-receipt` only; "validate and fix" previews first, reclassifies as `refine` after confirmation). List tasks before Phase 1+ writes.
 - **Phase 1–2:** Sanitize ratified decisions vs raw transcripts. Before first durable write, emit Decision Card (`write_mode`, `highest_risk_gap`, `next_action`, `why planning will not invent WHAT`; persist `decision_card_*` in `Readiness Self-Check`) and grill to **Canonical: Four Legal Stop Points** (`leaf`/`closed`, `source-resolved`, `owner-capped`, `how-pushdown`/`route-out`; no signal -> `checkpoint-prd` + `can_enter_spec_plan: no` + `checkpoint-blocked`). Obey `references/execution-protocols.md` blacklist. Confirm delta (`keep|extend|replace|remove|unknown`) and close domain terms locally.
 - **Phase 3–4:** Compose `references/prd-output-template.md` + templates below; persist locatable inputs in `source_inputs:`; resolve `SKILL_DIR` from loaded `spec-prd/SKILL.md` and run (`--inputs-from-frontmatter` when complete; `--check-only`/`--verify-receipt` only for `validate`):
   ```bash

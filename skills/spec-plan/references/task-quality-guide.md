@@ -5,7 +5,7 @@ Explains how to author high-quality task packs (`task-pack-schema.md` owns requi
 ## Input & Downstream `spec-work` Intake
 
 - Accept only local source plan paths, local task-pack paths, or unambiguous local plan-splitting requests (reject implementation prompts, unresolved scope, remote repos/packages, marketplace names, generic task lists).
-- `spec-work` executes ONLY validated `Task Pack Contract` JSON + `execution_waves` (human Task Cards are context compression), pinning the validation receipt, task-pack digest, and `source_plan_hash`, then replaying readiness and semantic-fit before creating tracker tasks. A validator-green but semantically incomplete pack returns to `spec-write-tasks` or `spec-plan`.
+- `spec-work` executes ONLY validated `Task Pack Contract` JSON + `execution_waves` (human Task Cards are context compression), pinning the validation receipt, task-pack digest, and `source_plan_hash`, then replaying readiness and semantic-fit before creating tracker tasks. A validator-green but semantically incomplete pack returns to `spec-plan mode:tasks` or `spec-plan`.
 
 ## Task-Ready Plan & Bounded Orientation
 

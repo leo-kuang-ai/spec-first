@@ -1,6 +1,6 @@
 ---
-description: "Run the Spec-First planning workflow"
-argument-hint: "[requirements doc path or topic]"
+description: "Run the Spec-First planning or derived task-pack workflow"
+argument-hint: "[requirements doc path, topic, or mode:tasks <plan|task-pack>]"
 ---
 
 # Spec-First Plan

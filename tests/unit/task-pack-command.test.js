@@ -449,6 +449,18 @@ describe('spec-first tasks command', () => {
       .toContain('task-pack-task-file-generated-runtime');
   });
 
+  test('accepts generated_by: spec-plan for v2.0 consolidated task packs while keeping 1.x spec-write-tasks compatibility', () => {
+    const taskPath = writeTaskPack(tempRoot, computeSourcePlanHash(planPath).hash);
+    const v2Content = fs.readFileSync(taskPath, 'utf8').replace('generated_by: spec-write-tasks', 'generated_by: spec-plan');
+    fs.writeFileSync(taskPath, v2Content, 'utf8');
+    const result = runCli(['tasks', 'validate', taskPath, '--repo', tempRoot, '--json'], tempRoot);
+    expect(result.status).toBe(0);
+    expect(JSON.parse(result.stdout)).toEqual(expect.objectContaining({
+      deterministic_handoff: true,
+      task_pack_validity: 'valid',
+    }));
+  });
+
   test('returns usage errors for missing paths and unknown options', () => {
     const rootFile = path.join(tempRoot, 'not-a-directory');
     fs.writeFileSync(rootFile, 'not a directory\n', 'utf8');

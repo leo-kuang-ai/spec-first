@@ -14,7 +14,7 @@ Review planning documents and derived task packs through reviewer personas (chec
 - **Outputs:** report-only findings by default, coverage, recommendations, and optional JSON; Markdown fixes require explicit `mutation:apply-fixes`.
 - **Hard exits:** unreadable documents, flag conflicts, task-pack/source-plan drift, ambiguous format/ownership, or missing mutation authority block writes.
 - **Dispatch boundary:** record `worker_dispatch_authorization`, `capability_probe`, `worker_dispatch_capability`, `worker_capability_unproven`, `provider_untrusted`, `dispatch_authorization_missing`, `subagent_capability_missing`, `worker_context_isolation`, `worker_model_override`, `worker_bounded_parallelism`, and `worker_dispatch_outcome` before dispatch; direct invocation never authorizes workers, and inline fallback never claims independent coverage.
-- **Mutation & authority:** `mode:headless`/`mode:non-interactive` change delivery only; `requested_mutation: default-report-only` stays default (without `mutation:apply-fixes`, writable Markdown resolves to `report-only`; commit/landing remain unauthorized). Producers own derived-artifact repair. Consumers: document owners, `spec-brainstorm`, `spec-plan`, `spec-write-tasks`, `spec-work`, humans.
+- **Mutation & authority:** `mode:headless`/`mode:non-interactive` change delivery only; `requested_mutation: default-report-only` stays default (without `mutation:apply-fixes`, writable Markdown resolves to `report-only`; commit/landing remain unauthorized). Producers own derived-artifact repair. Consumers: document owners, `spec-brainstorm`, `spec-plan` (including `mode:tasks`), `spec-work`, humans.
 
 ## Execution Spine
 

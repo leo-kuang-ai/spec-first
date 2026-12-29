@@ -29,7 +29,7 @@ const GOVERNANCE_SCHEMA_PATH = path.join(
   'dual-host-governance',
   'skills-governance.schema.json',
 );
-const REQUIRED_STANDALONE_SUMMARIES = ['using-spec-first', 'spec-write-tasks'];
+const REQUIRED_STANDALONE_SUMMARIES = ['using-spec-first'];
 
 function read(filePath) {
   return fs.readFileSync(filePath, 'utf8');

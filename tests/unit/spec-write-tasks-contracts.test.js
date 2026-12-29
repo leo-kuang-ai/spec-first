@@ -5,7 +5,7 @@ const path = require('node:path');
 
 const repoRoot = path.resolve(__dirname, '../..');
 const schema = fs.readFileSync(
-  path.join(repoRoot, 'skills/spec-write-tasks/references/task-pack-schema.md'),
+  path.join(repoRoot, 'skills/spec-plan/references/task-pack-schema.md'),
   'utf8',
 );
 

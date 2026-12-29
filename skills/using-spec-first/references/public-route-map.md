@@ -4,7 +4,7 @@ Read this reference only after the entry governor determines that the request is
 
 ## Main Flow: Intent -> Governed Change
 
-Use `spec-ideate` for new directions, `spec-brainstorm` for unsettled problem frames, users, or success criteria, `spec-prd` for brownfield WHAT and readiness, `spec-plan` for clear outcomes with unsettled HOW, optional `spec-write-tasks` for executable task packs, `spec-work` for ready implementation, `spec-code-review` for quality judgment, and `spec-compound` for verified reusable knowledge. Use `spec-doc-review` to critique existing documents and `spec-compound mode:refresh` to correct or retire durable knowledge. Do not automatically chain the flow; the active workflow owns handoff.
+Use `spec-ideate` for new directions, `spec-brainstorm` for unsettled problem frames, users, or success criteria, `spec-prd` for brownfield WHAT and readiness, `spec-plan` for clear outcomes with unsettled HOW (plus optional `mode:tasks` for derived task packs), `spec-work` for ready implementation, `spec-code-review` for quality judgment, and `spec-compound` for verified reusable knowledge. Use `spec-doc-review` to critique existing documents and `spec-compound mode:refresh` to correct or retire durable knowledge. Do not automatically chain the flow; the active workflow owns handoff.
 
 ## Choose by Input and Intended Outcome
 

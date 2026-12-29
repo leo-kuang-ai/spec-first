@@ -6,13 +6,13 @@ Loaded ONLY when Phase 1 classifies the document as `task-pack`. Reuses `spec-do
 
 - `spec-first tasks validate`: identity, freshness, structure, path containment, machine contract shape.
 - `spec-doc-review`: task quality, source-plan fidelity, dependency/wave truth, files/side effects, verification/review intent, terminal owner.
-- `spec-write-tasks`: task-pack regeneration owner. `source_plan`: sole authority for scope, acceptance, architecture, non-goals, verification.
+- `spec-plan mode:tasks`: task-pack regeneration owner. `source_plan`: sole authority for scope, acceptance, architecture, non-goals, verification.
 
 Resolve existing `artifact_root` containing both task pack and `source_plan` (`--repo` selects resolution root only, no mutation authority) and run:
 ```text
 spec-first tasks validate <task-pack-path> --repo <artifact-root> --json
 ```
-Confirm ALL before semantic review: exit 0, `schema_version: task-pack-validation/v1`, `identity_basis: source-plan-path+body-hash`, `task_pack_validity: valid`, `deterministic_handoff: true`, single concrete artifact-root-relative `source_plan.path`, and all facts read directly from receipt (never forge/infer task-pack digest or hand-hash). On any CLI/validation failure, STOP without dispatching personas and return `review_status: incomplete` with `task_pack_outcome: {review_result: incomplete, task_pack_validity: <value|unverifiable>, deterministic_handoff: false, source_plan: <path|null>, reason_code: <CLI reason>, next_action: spec-write-tasks}`.
+Confirm ALL before semantic review: exit 0, `schema_version: task-pack-validation/v1`, `identity_basis: source-plan-path+body-hash`, `task_pack_validity: valid`, `deterministic_handoff: true`, single concrete artifact-root-relative `source_plan.path`, and all facts read directly from receipt (never forge/infer task-pack digest or hand-hash). On any CLI/validation failure, STOP without dispatching personas and return `review_status: incomplete` with `task_pack_outcome: {review_result: incomplete, task_pack_validity: <value|unverifiable>, deterministic_handoff: false, source_plan: <path|null>, reason_code: <CLI reason>, next_action: spec-plan mode:tasks}`.
 
 ## Live Source-Plan Read & Semantic Lens
 
@@ -31,7 +31,7 @@ Set `slices=mixed` with `<task-pack-review-lens>`, `<deterministic-intake>`, `<t
 
 Return ONE `task_pack_outcome`:
 - Valid intake + complete coverage + zero unresolved P0/P1 or task-pack blockers -> `review_result: passed`, `reason_code: task-pack-review-passed`, `next_action: spec-work-task-pack` (P2/P3/FYI/residual do not block).
-- Unresolved P0/P1 in task-pack coverage/splitting/waves/files/verification/parity while source plan is sufficient -> `review_result: blocked`, `reason_code: task-pack-regeneration-required`, `next_action: spec-write-tasks`.
+- Unresolved P0/P1 in task-pack coverage/splitting/waves/files/verification/parity while source plan is sufficient -> `review_result: blocked`, `reason_code: task-pack-regeneration-required`, `next_action: spec-plan mode:tasks`.
 - Root cause is missing/conflicting decisions in `source_plan` -> `review_result: blocked`, `reason_code: source-plan-revision-required`, `next_action: spec-plan`.
 - Incomplete mandatory coverage -> `review_result: incomplete` (no execution-ready implication).
 

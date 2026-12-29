@@ -460,9 +460,9 @@ function validateTaskPack(taskPackPath, options = {}) {
     .filter((occurrence) => occurrence.key === 'source_plan');
   result.task_pack.metadata = metadata;
 
+  const ACCEPTED_TASK_PACK_GENERATORS = new Set(['spec-plan', 'spec-write-tasks']);
   const requiredMetadata = {
     type: 'task-pack',
-    generated_by: 'spec-write-tasks',
     status: 'derived',
     mode: 'derived',
   };
@@ -472,6 +472,11 @@ function validateTaskPack(taskPackPath, options = {}) {
         field,
       });
     }
+  }
+  if (!ACCEPTED_TASK_PACK_GENERATORS.has(metadata.generated_by)) {
+    addFinding(errors, 'task-pack-generated_by-invalid', "Task pack frontmatter field 'generated_by' must be 'spec-plan' or 'spec-write-tasks'.", {
+      field: 'generated_by',
+    });
   }
 
   if (sourcePlanOccurrences.length > 1) {

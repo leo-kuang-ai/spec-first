@@ -19,7 +19,7 @@
 ## Resolve Mutation Policy (Independent of `delivery_mode`)
 
 Set exactly one run-local `mutation_policy` + `mutation_reason`:
-- `task-pack` -> mandatory `report-only` (`task-pack-derived-artifact`; `spec-write-tasks` owns regeneration).
+- `task-pack` -> mandatory `report-only` (`task-pack-derived-artifact`; `spec-plan mode:tasks` owns regeneration).
 - HTML / `.html` -> mandatory `report-only` (`html-artifact`; full review, zero mutation; for ID-bearing HTML producer-fix candidates preserve nearest sibling's native structure/anchor/ID without inserting Markdown).
 - Extension/declared-format/content conflict or ambiguity -> fail closed `report-only` (`format-conflict-or-ambiguous`).
 - Confirmed Markdown but platform cannot write -> `report-only` (`write-unavailable`).

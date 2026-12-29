@@ -12,6 +12,7 @@ const retiredSkills = new Set([
   'spec-commit',
   'spec-commit-push-pr',
   'spec-compound-refresh',
+  'spec-write-tasks',
 ]);
 
 function projectionDigest(target) {
@@ -34,6 +35,8 @@ function isRetiredAsset(name) {
     'app-consistency-audit.md',
     'spec-compound-refresh.md',
     'compound-refresh.md',
+    'spec-write-tasks.md',
+    'write-tasks.md',
   ].includes(name);
 }
 

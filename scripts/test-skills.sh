@@ -27,11 +27,10 @@ check_skill_format "spec-plan"
 check_skill_format "spec-work"
 check_skill_format "spec-code-review"
 check_skill_format "spec-compound"
-check_skill_format "spec-write-tasks"
 
 echo ""
 echo "2. 检查 skill 名称..."
-for skill in spec-brainstorm spec-plan spec-work spec-code-review spec-compound spec-write-tasks; do
+for skill in spec-brainstorm spec-plan spec-work spec-code-review spec-compound; do
     name=$(grep "^name:" "skills/$skill/SKILL.md" | head -1)
     echo "  $skill: $name"
 done

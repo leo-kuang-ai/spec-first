@@ -1,6 +1,6 @@
 # Execution Handoff Contract
 
-Defines the final decision envelope, deterministic validation rules, hash rules, and high-risk review handoff for `spec-write-tasks` (`task-pack-schema.md` owns document/card schema).
+Defines the final decision envelope, deterministic validation rules, hash rules, and high-risk review handoff for `spec-plan mode:tasks` (`task-pack-schema.md` owns document/card schema).
 
 ## Final Decision Envelope (Run Summary, Not Persisted State)
 
@@ -60,6 +60,6 @@ spec-first tasks hash <plan-path> --repo <artifact-root> --json
 
 Select `next_action: review-task-pack` for packs with `review_gate: required`, shared contracts, public workflow prose, source/runtime boundaries, security/release/CI surfaces, or high task/dependency complexity. Emit one concrete reason + copy-ready `spec-doc-review mode:headless mutation:report-only output:json roster:full <task-pack-path>`.
 
-Auto-continue into `spec-doc-review` ONLY when ALL hold: (1) `deterministic_handoff: true` and high-risk criteria matched, (2) parent workflow or user explicitly authorized this single bounded continuation (invoking `spec-write-tasks` alone does not), (3) interactive host exposes its doc-review entrypoint, (4) targets ONLY this pack without further chaining or worker/persona dispatch.
+Auto-continue into `spec-doc-review` ONLY when ALL hold: (1) `deterministic_handoff: true` and high-risk criteria matched, (2) parent workflow or user explicitly authorized this single bounded continuation (invoking `spec-plan mode:tasks` alone does not), (3) interactive host exposes its doc-review entrypoint, (4) targets ONLY this pack without further chaining or worker/persona dispatch.
 
 Parse exactly one JSON object fail-closed: require `output_mode: json`, `mutation_policy: report-only`, `mutation_reason: task-pack-derived-artifact`, `review_status: complete`, `fixes_applied: 0`, `terminal_signal: Review complete`, and `task_pack_outcome.source_plan === source_plan.path` (any mismatch/missing field → `incomplete`, stop). Promote to `semantic_posture: reviewed-existing` + `spec-work-task-pack` ONLY when `task_pack_outcome` also has `review_result: passed`, `next_action: spec-work-task-pack`, `deterministic_handoff: true`, `task_pack_validity: valid`. `blocked` routes back per outcome; `incomplete` halts.

@@ -13,7 +13,7 @@ date: "2026-04-26"
 spec_id: "YYYY-MM-DD-NNN-<slug>" # optional compatibility trace
 source_plan: "docs/plans/YYYY-MM-DD-NNN-<type>-<slug>-plan.md" # artifact-root-relative POSIX path
 source_plan_hash: "sha256:<64-hex>" # canonical body hash from `spec-first tasks hash`
-generated_by: "spec-write-tasks"
+generated_by: "spec-plan" # legacy "spec-write-tasks" also accepted by validator
 mode: "derived" # transient slices are non-executable
 source_sections: ["Requirements", "Scope Boundaries", "Implementation Units"]
 target_repo: "<optional child repo for parent-workspace single-repo work>"
@@ -123,4 +123,4 @@ Records advisory bounded orientation used to refine boundaries: `provider` (`dir
 
 ## Organization, Validation Notes & Regeneration
 
-Combine **Foundation-first**, **Story-first**, and **Unit-first** views (foundation → vertical slices/units → integration/docs/polish; never mechanically 1-unit-to-1-task; see `references/task-quality-guide.md`). `Validation Notes` states source plan, hash verification, rejection trigger, and key task validations. Rebuild whenever plan, scope, units, files, verification, or edited semantics change (`source_plan_hash` mismatch or both-present `spec_id` mismatch rejects execution; triggering `stop_if` returns to `spec-plan` or reruns `spec-write-tasks`).
+Combine **Foundation-first**, **Story-first**, and **Unit-first** views (foundation → vertical slices/units → integration/docs/polish; never mechanically 1-unit-to-1-task; see `references/task-quality-guide.md`). `Validation Notes` states source plan, hash verification, rejection trigger, and key task validations. Rebuild whenever plan, scope, units, files, verification, or edited semantics change (`source_plan_hash` mismatch or both-present `spec_id` mismatch rejects execution; triggering `stop_if` returns to `spec-plan` or reruns `spec-plan mode:tasks`).

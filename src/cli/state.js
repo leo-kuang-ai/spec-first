@@ -66,6 +66,7 @@ const RETIRED_COMMAND_FILENAMES = [
   'work-beta.md',
   'work.md',
   'write-skill.md',
+  'write-tasks.md',
 ];
 const RETIRED_COMMAND_NAMESPACE_ROOTS = {
   claude: '.claude/commands/spec',

@@ -554,25 +554,6 @@
       "pack": "core"
     },
     {
-      "skill_name": "spec-write-tasks",
-      "entry_surface": "workflow_command",
-      "command_name": "write-tasks",
-      "host_scope": "dual_host",
-      "owner_host": null,
-      "host_delivery": {
-        "claude": "command",
-        "codex": "skill",
-        "cursor": "skill",
-        "kiro": "skill",
-        "qoder": "command",
-        "opencode": "command",
-        "zcode": "skill",
-        "pi": "skill",
-        "agy": "skill"
-      },
-      "pack": "core"
-    },
-    {
       "skill_name": "spec-harden",
       "entry_surface": "standalone_skill",
       "command_name": null,

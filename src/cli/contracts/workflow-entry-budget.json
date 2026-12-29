@@ -29,8 +29,8 @@
     },
     "spec-doc-review": {
       "skill_md_max_lines": 24,
-      "skill_md_max_bytes": 3762,
-      "total_md_max_bytes": 87253
+      "skill_md_max_bytes": 3767,
+      "total_md_max_bytes": 87274
     },
     "spec-dogfood": {
       "skill_md_max_lines": 36,
@@ -75,7 +75,7 @@
     "spec-plan": {
       "skill_md_max_lines": 38,
       "skill_md_max_bytes": 5057,
-      "total_md_max_bytes": 143990
+      "total_md_max_bytes": 167289
     },
     "spec-polish": {
       "skill_md_max_lines": 30,
@@ -150,7 +150,7 @@
     "spec-work": {
       "skill_md_max_lines": 51,
       "skill_md_max_bytes": 4952,
-      "total_md_max_bytes": 83597
+      "total_md_max_bytes": 83610
     },
     "spec-worktree": {
       "skill_md_max_lines": 45,
@@ -161,11 +161,6 @@
       "skill_md_max_lines": 47,
       "skill_md_max_bytes": 6860,
       "total_md_max_bytes": 27723
-    },
-    "spec-write-tasks": {
-      "skill_md_max_lines": 38,
-      "skill_md_max_bytes": 4961,
-      "total_md_max_bytes": 23787
     },
     "using-spec-first": {
       "skill_md_max_lines": 40,
@@ -366,7 +361,7 @@
           "references/walkthrough.md"
         ],
         "max_lines": 231,
-        "max_bytes": 29868
+        "max_bytes": 29877
       }
     },
     "spec-dogfood": {
@@ -543,7 +538,11 @@
           "references/synthesis-summary.md",
           "references/technical-design-review.md",
           "references/universal-planning.md",
-          "references/plan-handoff.md"
+          "references/plan-handoff.md",
+          "references/tasks-mode.md",
+          "references/task-quality-guide.md",
+          "references/task-pack-schema.md",
+          "references/execution-handoff-contract.md"
         ],
         "max_lines": 355,
         "max_bytes": 51982
@@ -845,20 +844,6 @@
         ],
         "max_lines": 47,
         "max_bytes": 6860
-      }
-    },
-    "spec-write-tasks": {
-      "default-entry": {
-        "must_read": [
-          "SKILL.md"
-        ],
-        "on_demand": [
-          "references/execution-handoff-contract.md",
-          "references/task-pack-schema.md",
-          "references/task-quality-guide.md"
-        ],
-        "max_lines": 38,
-        "max_bytes": 4961
       }
     },
     "using-spec-first": {
