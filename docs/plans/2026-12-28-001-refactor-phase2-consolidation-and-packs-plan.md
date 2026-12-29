@@ -1,7 +1,7 @@
 ---
 title: "Phase 2 Plan: SemVer v2.0 Skill Consolidation, Optional Packs, and 9-Host Migration"
 type: refactor
-status: active
+status: completed
 date: 2026-12-28
 semver: 2.0.0-major
 charter_ref: docs/methodology/结构化项目角色契约.md
@@ -11,7 +11,7 @@ validation_ref: docs/validation/2026-12-28-phase1-task-eval-frontier-comparison.
 
 # Phase 2 Plan: v2.0 Consolidation, Optional Packs & 9-Host Migration
 
-> **Status: `active` — Settled Owner Decisions (2026-12-28):**
+> **Status: `completed` — Wave P2-0..P2-3 Executed & Verified (2026-12-29):**
 > - **Boundary (A1):** `spec-explain` stays in `core`; `spec-harden`, `spec-optimize`, and `autoresearch` move to optional pack `experimentation`.
 > - **Upgrade Compatibility (A2):** Fresh `spec-first init` installs `core` only; 1.x repo upgrades auto-detect installed domain packs in preview and retain them while digest-pruning the 4 consolidated 1.x skill groups via `src/cli/retired-skills.js`.
 > - **Execution (A3):** Execute Wave `P2-0 → P2-1 → P2-2 → P2-3` sequentially on local branch `leo-2026-12-07-pstack` without auto-push.
@@ -50,3 +50,13 @@ validation_ref: docs/validation/2026-12-28-phase1-task-eval-frontier-comparison.
   - **Exit Gate per Consolidation:** `spec-harden` A/B `bench`, `task-eval.cjs` regression check on `ai-qianxing2/gpt-6.3-astra`, fresh read-only `research` subagent review, and full 9-host retirement integration test (`retired-skill-migration.integration.test.js`).
 - **Wave P2-2 · CLI Pack Selection & v2.0 Migration Preview:** Implement `--packs` / `core` default in `spec-first init` + `spec-first doctor`, dry-run migration diff preview across 9 hosts, and SemVer v2.0 release notes + `CHANGELOG.md`.
 - **Wave P2-3 · Global Closeout:** Verify `catalog-audit --max-catalog-tokens 1000` (for Core default), full `npm test` (`unit`, `smoke`, `integration`), `npm run build`, and package-tarball upgrade lifecycle test from `1.16.x → 2.0.0`.
+
+## 4. Closeout Verification & Measured Gaps (`2026-12-29`)
+
+- **Executed Waves:** `P2-0` (`c95c982cb`), `P2-1a` (`417a5ee4c`), `P2-1b` (`125c500be`), `P2-1c` (`385cf31ab`), `P2-1d` (`caefca843`), `P2-2` (`6f3d4bd21`), `P2-3` (post-review P1–P3 fixes + global verification).
+- **Skill & Discovery Footprint:**
+  - Bundled skills consolidated from `36` → `32` (`high_confusion_pairs_count = 0`, `cross_skill_boilerplate_clusters = 0`, full-bundle `total_description_est_tokens = 1,924`).
+  - Default `core` pack comprises `20` skills (`4,762` description bytes, `1,198` sum of per-skill `est_tokens`, `~1,190` total chars/4) vs Phase 1 `2,777` `est_tokens`; `5` optional packs (`web-ui`: `3`, `product-ops`: `3`, `experimentation`: `3`, `feedback-ops`: `2`, `mobile-ios`: `1`) cover the remaining `12` domain skills.
+- **Explicit Gaps / Deferred Items Recorded Honestly:**
+  1. **Core `<= 1,000` token target:** Observed `core` sum (`1,198` `est_tokens` across `20` skills) exceeds the pre-Wave-P2-0 `1,000` target (`~14` core skills in draft vs `20` settled core skills after keeping `spec-explain` and core workflows), so `catalog-audit --max-catalog-tokens 1000` remains aspirational for Core unless further description trimming or pack re-partitioning is authorized.
+  2. **SemVer `2.0.0` bump & maintainer eval helpers:** `package.json` stays at `1.16.3` pending explicit release authorization (`release-skills`); legacy maintainer helper scripts under `scripts/evals/` / `scripts/spec-write-tasks/` still contain pre-consolidation references (`P3` non-shipping scope).

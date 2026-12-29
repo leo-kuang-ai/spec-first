@@ -495,8 +495,28 @@ function printBoundedMutationPreview(preview, messages, options = {}) {
 function printPreviewPackSelection(plans, messages) {
   const seen = new Set();
   for (const plan of plans) {
-    const targetPlan = plan && plan.mode === 'all-repos' ? plan.parentPlan : plan;
-    const selection = targetPlan && targetPlan.packSelection;
+    if (!plan) continue;
+    if (plan.mode === 'all-repos') {
+      const parentSelection = plan.parentPlan && plan.parentPlan.packSelection;
+      if (parentSelection && Array.isArray(parentSelection.packs) && parentSelection.packs.length > 0) {
+        const key = `${parentSelection.packs.join(',')}|${parentSelection.source || ''}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          console.log(messages.previewPacks(parentSelection.packs, parentSelection.source));
+        }
+      }
+      for (const entry of Array.isArray(plan.childPlans) ? plan.childPlans : []) {
+        const childSelection = entry && entry.plan && entry.plan.packSelection;
+        if (!childSelection || !Array.isArray(childSelection.packs) || childSelection.packs.length === 0) continue;
+        const key = `${childSelection.packs.join(',')}|${childSelection.source || ''}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          console.log(messages.previewPacks(childSelection.packs, childSelection.source));
+        }
+      }
+      continue;
+    }
+    const selection = plan.packSelection;
     if (!selection || !Array.isArray(selection.packs) || selection.packs.length === 0) continue;
     const key = `${selection.packs.join(',')}|${selection.source || ''}`;
     if (seen.has(key)) continue;

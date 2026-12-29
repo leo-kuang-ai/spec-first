@@ -20,9 +20,9 @@ Optional derived layer between formal planning (`spec-plan`) and `spec-work`. Ne
 
 ## References
 
-- Read [Task Quality Guide](references/task-quality-guide.md) for input/source-plan readiness, bounded orientation, traceability, vertical slices, fan-out, and field quality.
-- Read [Task Pack Schema](references/task-pack-schema.md) when compiling (10 body sections + canonical `Task Pack Contract` JSON block).
-- Read [Execution Handoff Contract](references/execution-handoff-contract.md) for branch outputs, hash rules, high-risk review handoff, and the required final decision envelope.
+- Read [Task Quality Guide](task-quality-guide.md) for input/source-plan readiness, bounded orientation, traceability, vertical slices, fan-out, and field quality.
+- Read [Task Pack Schema](task-pack-schema.md) when compiling (10 body sections + canonical `Task Pack Contract` JSON block).
+- Read [Execution Handoff Contract](execution-handoff-contract.md) for branch outputs, hash rules, high-risk review handoff, and the required final decision envelope.
 
 ## Final Decision Envelope Gates
 

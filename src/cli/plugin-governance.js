@@ -37,6 +37,9 @@ function normalizePackSelection(packsInput) {
         .split(',')
         .map((item) => item.trim())
         .filter(Boolean);
+  if (typeof packsInput === 'string' && rawList.length === 0) {
+    throw new Error(`Empty skill pack selection. Expected one of: ${PACK_NAMES.join(', ')}`);
+  }
   const selected = new Set(['core']);
   for (const name of rawList) {
     if (name === 'all') {

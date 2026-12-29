@@ -325,7 +325,7 @@ function buildProjectInitPlan({
     destructiveResetReason = 'legacy_state_detected';
     previousState = null;
   } else if (previousState) {
-    const currentRuntimeDrift = inspectCurrentRuntimeDrift(normalizedRoot, adapter);
+    const currentRuntimeDrift = inspectCurrentRuntimeDrift(normalizedRoot, adapter, previousState);
     if (currentRuntimeDrift.detected) {
       diagnostics.push({
         level: 'warn',
@@ -453,9 +453,12 @@ function tryReadRawManagedState(projectRoot, adapter) {
   }
 }
 
-function inspectCurrentRuntimeDrift(projectRoot, adapter) {
+function inspectCurrentRuntimeDrift(projectRoot, adapter, previousState = null) {
   const reasons = [];
-  const installedAssets = inspectInstalledAssets(projectRoot, adapter);
+  const inspectOptions = previousState && Array.isArray(previousState.packs)
+    ? { packs: previousState.packs }
+    : {};
+  const installedAssets = inspectInstalledAssets(projectRoot, adapter, inspectOptions);
   for (const key of ['commands', 'skills', 'agents', 'agentSupportFiles']) {
     const status = installedAssets[key] || {};
     if (Array.isArray(status.missing) && status.missing.length > 0) {

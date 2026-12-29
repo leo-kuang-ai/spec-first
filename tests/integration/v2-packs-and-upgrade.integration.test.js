@@ -99,11 +99,14 @@ describe('Phase 2 pack filtering, core default, and 1.x -> 2.0 upgrade', () => {
     expect(fs.existsSync(path.join(project, '.claude/skills/spec-test-xcode'))).toBe(false);
 
     // Re-running init without flags retains persisted packs instead of silently dropping them
+    // and emits zero spurious current_runtime_drift warnings or hard resets
     const reinit = runCli([
       'init', '--claude', '-y', '-u', 'pack-test', '--lang', 'en', '--dry-run',
     ], project, home);
     expect(reinit.status).toBe(0);
     expect(reinit.stdout).toContain('Skill packs: core, web-ui, experimentation');
+    expect(`${reinit.stdout}\n${reinit.stderr}`).not.toContain('current_runtime_drift');
+    expect(reinit.stdout).not.toContain('managed hard reset');
 
     // Explicit --core-only cleanly removes optional domain packs
     const shrink = runCli([
@@ -119,11 +122,13 @@ describe('Phase 2 pack filtering, core default, and 1.x -> 2.0 upgrade', () => {
     expect(JSON.parse(doctor.stdout).install_health).toBe('pass');
   }, 120000);
 
-  test('rejects conflicting or unknown pack flags with exit code 2', () => {
+  test('rejects conflicting, empty-token, or unknown pack flags with exit code 2', () => {
     for (const badArgs of [
       ['init', '--codex', '--core-only', '--all-packs', '-y', '-u', 'pack-test', '--lang', 'en'],
       ['init', '--codex', '--packs', 'web-ui', '--core-only', '-y', '-u', 'pack-test', '--lang', 'en'],
       ['init', '--codex', '--packs', 'nonexistent-pack', '-y', '-u', 'pack-test', '--lang', 'en'],
+      ['init', '--codex', '--packs=,,,', '-y', '-u', 'pack-test', '--lang', 'en'],
+      ['init', '--codex', '--packs', '   ', '-y', '-u', 'pack-test', '--lang', 'en'],
     ]) {
       const res = runCli(badArgs, project, home);
       expect(res.status).toBe(2);
