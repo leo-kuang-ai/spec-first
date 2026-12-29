@@ -39,7 +39,7 @@
 | Code/test changes | test-first regression coverage、最小 root-cause fix | Phase 3，用户选择 fix 后 |
 | Debug Summary | Problem、Root Cause、Recommended Tests、Fix、Prevention、Confidence | Phase 4 |
 | Post-Fix Quality | Scope、Simplify、Review、Residuals、Re-verification | Phase 4 post-fix tail |
-| Shipping handoff | `spec-commit-push-pr`、`spec-commit` 或 stop decision | Phase 4 |
+| Shipping handoff | `spec-git-landing`（`mode:full-pr` / `mode:commit-only`）或 stop decision | Phase 4 |
 | Learning capture offer | 是否运行 `spec-compound` | PR 后且 lesson 可复用时 |
 
 ## 阶段输入输出表
@@ -56,7 +56,7 @@
 | Phase 3: Fix | 用户选择、workspace state、testing convention | workspace/branch check；记录 pre-fix scope；test-first；最小修复；验证；self-review | changed files、passing targeted checks、fix-owned files |
 | Phase 4: Handoff | diagnosis/fix/test evidence | 写 Debug Summary；若修复过则执行 post-fix tail | Debug Summary、Post-Fix Quality、shipping choice |
 | Post-fix tail | diff scope、fix-owned files、review output | scope-aware `spec-simplify-code`、`spec-code-review`、residual handling、re-verification | reviewed fix、Known Residuals 或 residual file |
-| Shipping / learning | branch ownership、tracker input、lesson value | skill-owned branch 默认 `spec-commit-push-pr`；pre-existing branch 询问；必要时 `spec-compound` | PR URL、local commit、stop，或 learning doc |
+| Shipping / learning | branch ownership、tracker input、lesson value | skill-owned branch 默认 `spec-git-landing` (`mode:full-pr`)；pre-existing branch 询问；必要时 `spec-compound` | PR URL、local commit、stop，或 learning doc |
 
 ## Mermaid 流程图
 
@@ -137,7 +137,7 @@ flowchart TD
   I16 --> J
 
   J --> K{skill-owned branch?}
-  K -- yes --> K1[preview then run spec-commit-push-pr]
+  K -- yes --> K1[preview then run spec-git-landing]
   K -- no --> K2[ask open PR / commit only / stop]
   K1 --> L{lesson reusable?}
   K2 --> L

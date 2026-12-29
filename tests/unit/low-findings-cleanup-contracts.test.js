@@ -22,7 +22,7 @@ describe('low-severity skill cleanup contracts', () => {
     });
   });
 
-  test.each(['spec-commit', 'spec-commit-push-pr'])(
+  test.each(['spec-git-landing'])(
     '%s is delivered only as an internal helper',
     (skillName) => {
       const skill = read(`skills/${skillName}/SKILL.md`);

@@ -40,7 +40,7 @@ Aggregate `files_changed` (including blocked returns) and independently reconcil
 
 Independent exits (`commit_authorization`, `push_authorization`). Missing authority blocks only that exit and dependent remote claims (continue independent code-free Step 7 actions).
 - Inspect full index vs. baseline: unrelated staged content or uncertain hunk ownership blocks commit (never unstage/stash/reset/absorb user work). Stage ONLY reconciled run-owned paths/hunks, re-read full staged diff before committing with PR reference, record commit SHA, and inspect commit diff before pushing.
-- Before pushing, read `references/commit-and-push.md` from the installed `spec-commit-push-pr` skill (`push_authorization` maps to `landing_authorization` for this PR's actual head repo/branch). Enforce release gate, actual head identity, unique push endpoint, and explicit single-branch refspec (never bare `git push`). Push success ≠ verification; Step 7 still verifies remote SHA reachability.
+- Before pushing, read `references/commit-and-push.md` from the installed `spec-git-landing` skill (`push_authorization` maps to `landing_authorization` for this PR's actual head repo/branch). Enforce release gate, actual head identity, unique push endpoint, and explicit single-branch refspec (never bare `git push`). Push success ≠ verification; Step 7 still verifies remote SHA reachability.
 
 ## 7. Reply & Resolve
 

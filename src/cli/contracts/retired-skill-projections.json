@@ -102,6 +102,42 @@
     ".opencode/commands/spec/app-consistency-audit.md": [
       "779fb3e7255bfae762fde45245a7b4ed5ff1f1ee7e0f83abcd5a0b653f9d5015",
       "f3e63fbd40c3c2e22924672870ebf0a8e052680e5cb97dc514a6a55ae82677b7"
+    ],
+    ".agents/skills/spec-commit": [
+      "76f417dce9b15b310a88a65edac3930e9a5edca3ce390207f70111d456d4b4f1"
+    ],
+    ".agents/skills/spec-commit-push-pr": [
+      "c7e03624553dee4fba45929b3b194d08ed32edc8c845ddaa5db04f4238bb7926"
+    ],
+    ".claude/skills/spec-commit": [
+      "76f417dce9b15b310a88a65edac3930e9a5edca3ce390207f70111d456d4b4f1"
+    ],
+    ".claude/skills/spec-commit-push-pr": [
+      "c7e03624553dee4fba45929b3b194d08ed32edc8c845ddaa5db04f4238bb7926"
+    ],
+    ".cursor/skills/spec-commit": [
+      "3fadaad2a03355ac524f1a68ebe7de899b299d59df2741ae511a1653994f48df"
+    ],
+    ".cursor/skills/spec-commit-push-pr": [
+      "210eef763912e8546180594e4d458e41879b05665925928918c5bf320644bfa4"
+    ],
+    ".kiro/skills/spec-commit": [
+      "76f417dce9b15b310a88a65edac3930e9a5edca3ce390207f70111d456d4b4f1"
+    ],
+    ".kiro/skills/spec-commit-push-pr": [
+      "c7e03624553dee4fba45929b3b194d08ed32edc8c845ddaa5db04f4238bb7926"
+    ],
+    ".opencode/skills/spec-commit": [
+      "76f417dce9b15b310a88a65edac3930e9a5edca3ce390207f70111d456d4b4f1"
+    ],
+    ".opencode/skills/spec-commit-push-pr": [
+      "c7e03624553dee4fba45929b3b194d08ed32edc8c845ddaa5db04f4238bb7926"
+    ],
+    ".qoder/skills/spec-commit": [
+      "76f417dce9b15b310a88a65edac3930e9a5edca3ce390207f70111d456d4b4f1"
+    ],
+    ".qoder/skills/spec-commit-push-pr": [
+      "c7e03624553dee4fba45929b3b194d08ed32edc8c845ddaa5db04f4238bb7926"
     ]
   }
 }

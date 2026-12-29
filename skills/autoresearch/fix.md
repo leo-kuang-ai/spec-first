@@ -19,7 +19,7 @@ Check git repo, clean working tree, no locks/detached `HEAD` (preserve existing 
 ## Fix Loop & Handoff
 
 1. Re-run `Target`; stop (`SUCCESS`) when error count hits `0`.
-2. Prioritize `crash/fatal -> test -> type -> lint -> warning` (single-file easiest first), fix ONE atomic error, and record recoverable delta without premature commit (commit only via owning workflow + `spec-commit` when authorized).
+2. Prioritize `crash/fatal -> test -> type -> lint -> warning` (single-file easiest first), fix ONE atomic error, and record recoverable delta without premature commit (commit only via owning workflow + `spec-git-landing` `mode:commit-only` when authorized).
 3. Verify `Target` reduction (`>= 1`) and `Guard` pass; classify `keep`, `keep (reworked)`, `discard`, `crash`, `hook-blocked`, or `metric-error`, restoring only the recorded candidate delta on failure.
 4. Support `--evals` checkpoints and print final fixed/remaining breakdown.
 5. Write `handoff.json` (`version: "2.1.0"`, `source: "fix"`, `status`, `results_tsv`, `findings`, `config`) with strict `unresolved_count` (integer) and `untested_gaps` (string array) before invoking `--chain`.

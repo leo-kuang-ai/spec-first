@@ -62,9 +62,9 @@ describe('using-spec-first entry-governor contracts', () => {
   });
 
   test('separates public routing from package-level invocation policy for internal helpers', () => {
-    const commit = fs.readFileSync(path.join(repoRoot, 'skills/spec-commit/SKILL.md'), 'utf8');
+    const landing = fs.readFileSync(path.join(repoRoot, 'skills/spec-git-landing/SKILL.md'), 'utf8');
 
-    expect(commit).toMatch(/^user-invocable:\s*false$/m);
+    expect(landing).toMatch(/^user-invocable:\s*false$/m);
   });
 
   test('covers every supported platform managed runtime path in Runtime Maintenance and Ordinary Context Exclusions', () => {

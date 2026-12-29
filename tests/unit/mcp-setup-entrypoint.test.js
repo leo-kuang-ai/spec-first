@@ -2237,7 +2237,7 @@ describe('spec-runtime-setup unified Node entrypoint', () => {
     };
 
     const result = runSetup({
-      argv: ['--only', 'graphify', '--workflow', 'spec-commit-push-pr'],
+      argv: ['--only', 'graphify', '--workflow', 'spec-git-landing'],
       cwd: target,
       skillRoot,
       runner,
@@ -2271,7 +2271,7 @@ describe('spec-runtime-setup unified Node entrypoint', () => {
     };
 
     const result = runSetup({
-      argv: ['--only', 'graphify', '--workflow', 'spec-commit-push-pr'],
+      argv: ['--only', 'graphify', '--workflow', 'spec-git-landing'],
       cwd: target,
       skillRoot,
       runner,

@@ -43,7 +43,7 @@ describe('spec-commit-push-pr context reference contract', () => {
       const checkout = spawnSync('git', ['checkout', '-b', 'feature', 'target'], { cwd: root, encoding: 'utf8' });
       expect(checkout.status).not.toBe(0);
       expect(checkout.stderr).toContain('would be overwritten');
-      const doc = read('skills/spec-commit-push-pr/references/branch-creation.md');
+      const doc = read('skills/spec-git-landing/references/branch-creation.md');
       const recovery = doc.split('**Checkout fails because uncommitted changes would be overwritten:**')[1].split('## Fetch Failure Fallback')[0];
       for (const block of recovery.matchAll(/```bash\n([\s\S]*?)```/g)) {
         const result = spawnSync('bash', ['-e', '-c', block[1]], {
@@ -76,7 +76,7 @@ test('branch creation executes its documented ignored-collision protection', () 
     fs.appendFileSync(path.join(root, 'kept.txt'), 'unstaged\n');
     const snapshot = () => ({ head: git('rev-parse', 'HEAD'), branch: git('branch', '--show-current'), index: git('write-tree'), diff: git('diff', '--binary'), ignored: read(path.join(root, 'collision.txt')), stash: git('stash', 'list') });
     const before = snapshot();
-    const doc = read('skills/spec-commit-push-pr/references/branch-creation.md');
+    const doc = read('skills/spec-git-landing/references/branch-creation.md');
     const command = doc.match(/```text\n(git checkout[^\n]+<base-ref>)\n```/)[1];
     const [program, ...args] = command.split(' ').map((arg) => ({ '<branch-name>': 'feature', '<base-ref>': 'target' }[arg] || arg));
     const result = spawnSync(program, args, { cwd: root, encoding: 'utf8' });

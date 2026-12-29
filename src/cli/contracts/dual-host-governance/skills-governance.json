@@ -41,26 +41,7 @@
       "pack": "web-ui"
     },
     {
-      "skill_name": "spec-commit",
-      "entry_surface": "internal_only",
-      "command_name": null,
-      "host_scope": "dual_host",
-      "owner_host": null,
-      "host_delivery": {
-        "claude": "internal",
-        "codex": "internal",
-        "cursor": "internal",
-        "kiro": "internal",
-        "qoder": "internal",
-        "opencode": "internal",
-        "zcode": "internal",
-        "pi": "internal",
-        "agy": "internal"
-      },
-      "pack": "core"
-    },
-    {
-      "skill_name": "spec-commit-push-pr",
+      "skill_name": "spec-git-landing",
       "entry_surface": "internal_only",
       "command_name": null,
       "host_scope": "dual_host",

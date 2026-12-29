@@ -15,7 +15,7 @@ argument-hint: "[Goal: <text>] [Scope: <glob>] [Metric: <text>] [Verify: <cmd>] 
 
 1. Verify git repo (`git rev-parse --git-dir`), capture `HEAD`/index/untracked baseline, and check stale locks or detached `HEAD`. Preserve unrelated WIP (isolate only with authorization).
 2. Screen `Verify` for `rm -rf`, fork bombs, `curl|sh`, embedded creds, or outbound writes; block unsafe commands. Run baseline `Guard` if configured.
-3. **Immutable oracles & uncommitted candidates:** Verification commands, metric scripts, fixtures, and holdouts are immutable inputs. Keep candidates uncommitted by default; commit only through the owning workflow and `spec-commit` with explicit authorization. Record exact candidate SHA or base identity + run-owned diff/hash before modifying; restore ONLY that exact delta on discard without overwriting later concurrent edits.
+3. **Immutable oracles & uncommitted candidates:** Verification commands, metric scripts, fixtures, and holdouts are immutable inputs. Keep candidates uncommitted by default; commit only through the owning workflow and `spec-git-landing` (`mode:commit-only`) with explicit authorization. Record exact candidate SHA or base identity + run-owned diff/hash before modifying; restore ONLY that exact delta on discard without overwriting later concurrent edits.
 
 ## Iteration 0 (Baseline)
 

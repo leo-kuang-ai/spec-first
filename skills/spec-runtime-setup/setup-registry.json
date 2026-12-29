@@ -1336,7 +1336,7 @@
       "required": true,
       "baseline_blocking": false,
       "required_for": [
-        "spec-commit-push-pr",
+        "spec-git-landing",
         "spec-resolve-pr-feedback",
         "spec-lfg"
       ],

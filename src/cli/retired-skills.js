@@ -5,7 +5,13 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const known = require('./contracts/retired-skill-projections.json');
 
-const retiredSkills = new Set(['spec-app-consistency-audit', 'spec-project-rules', 'spec-rule-miner']);
+const retiredSkills = new Set([
+  'spec-app-consistency-audit',
+  'spec-project-rules',
+  'spec-rule-miner',
+  'spec-commit',
+  'spec-commit-push-pr',
+]);
 
 function projectionDigest(target) {
   const stat = fs.lstatSync(target);

@@ -23,4 +23,4 @@ If `Mode`/`Scope` missing, confirm mode, scope, depth, and topics via `request_u
 
 ## Init / Update Loop & Handoff
 
-Iterate per gap (`missing -> outdated -> incomplete`): generate/update one file, validate code accuracy/links/linters, fix issues (commit only via owning workflow + `spec-commit` when authorized), log `learn-results.tsv` + `validation-report.md` + `summary.md`, emit `--evals` checkpoints, and write `handoff.json` (`source: "learn"`) before `--chain`.
+Iterate per gap (`missing -> outdated -> incomplete`): generate/update one file, validate code accuracy/links/linters, fix issues (commit only via owning workflow + `spec-git-landing` `mode:commit-only` when authorized), log `learn-results.tsv` + `validation-report.md` + `summary.md`, emit `--evals` checkpoints, and write `handoff.json` (`source: "learn"`) before `--chain`.

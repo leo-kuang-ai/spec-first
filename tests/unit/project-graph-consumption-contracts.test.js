@@ -48,9 +48,8 @@ const CLASSIFICATION = {
     'using-spec-first',
   ],
   N: [
-    'spec-commit',
-    'spec-commit-push-pr',
     'spec-doc-review',
+    'spec-git-landing',
     'spec-harden',
     'spec-polish',
     'spec-product-pulse',
@@ -69,11 +68,11 @@ describe('project intelligence consumption contract', () => {
     const classified = Object.values(CLASSIFICATION).flat();
     expect(new Set(classified).size).toBe(classified.length);
     expect(classified.slice().sort()).toEqual(roster);
-    expect(classified).toHaveLength(36);
+    expect(classified).toHaveLength(35);
     expect(CLASSIFICATION.H).toHaveLength(8);
     expect(CLASSIFICATION.I).toHaveLength(10);
     expect(CLASSIFICATION.O).toHaveLength(5);
-    expect(CLASSIFICATION.N).toHaveLength(13);
+    expect(CLASSIFICATION.N).toHaveLength(12);
   });
 
   test('keeps classification as a test-only map', () => {

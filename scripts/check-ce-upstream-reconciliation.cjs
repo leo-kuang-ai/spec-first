@@ -1061,8 +1061,8 @@ function buildPackageSummary(records, expectedPackageIds = PACKAGE_IDS) {
 const OWNER_BY_SURFACE = Object.freeze({
   'ce-brainstorm': 'skills/spec-brainstorm/SKILL.md',
   'ce-code-review': 'skills/spec-code-review/SKILL.md',
-  'ce-commit': 'skills/spec-commit/SKILL.md',
-  'ce-commit-push-pr': 'skills/spec-commit-push-pr/SKILL.md',
+  'ce-commit': 'skills/spec-git-landing/SKILL.md',
+  'ce-commit-push-pr': 'skills/spec-git-landing/SKILL.md',
   'ce-compound': 'skills/spec-compound/SKILL.md',
   'ce-compound-refresh': 'skills/spec-compound-refresh/SKILL.md',
   'ce-debug': 'skills/spec-debug/SKILL.md',
