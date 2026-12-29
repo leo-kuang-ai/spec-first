@@ -70,6 +70,7 @@ function printInitPreviews(plans, options = {}) {
   }
 
   printInitPreviewRunContext(normalizedPlans, messages);
+  printPreviewPackSelection(normalizedPlans, messages);
   console.log(messages.previewCoverage(
     new Set(groups.map((group) => group.targetRoot)).size,
     new Set(groups.map((group) => group.platform)).size,
@@ -489,6 +490,19 @@ function printBoundedMutationPreview(preview, messages, options = {}) {
     preview.omittedTargetHostGroups,
     preview.omittedPaths,
   ));
+}
+
+function printPreviewPackSelection(plans, messages) {
+  const seen = new Set();
+  for (const plan of plans) {
+    const targetPlan = plan && plan.mode === 'all-repos' ? plan.parentPlan : plan;
+    const selection = targetPlan && targetPlan.packSelection;
+    if (!selection || !Array.isArray(selection.packs) || selection.packs.length === 0) continue;
+    const key = `${selection.packs.join(',')}|${selection.source || ''}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    console.log(messages.previewPacks(selection.packs, selection.source));
+  }
 }
 
 function previewOperationColor(kind) {
@@ -1002,7 +1016,7 @@ function printHelp() {
     '🚀 spec-first init',
     '',
     '📘 Usage:',
-    `  spec-first init ${formatSupportedHostFlags('each')} [-y] [--all-repos|--repo <path>] [-u <name>] [--lang <zh|en>] [--sync-user-language|--no-sync-user-language]`,
+    `  spec-first init ${formatSupportedHostFlags('each')} [-y] [--packs <list>|--core-only|--all-packs] [--all-repos|--repo <path>] [-u <name>] [--lang <zh|en>] [--sync-user-language|--no-sync-user-language]`,
     '',
     'Host selection:',
     '  spec-first init                         Select one or more host runtimes interactively',
@@ -1038,6 +1052,10 @@ function printHelp() {
     '  Fresh machines without a global developer profile or git user.name must pass -u <name>.',
     `  Explicit ${formatSupportedHostFlags('slashpipe')} flags override the default host set.`,
     '  Use --dry-run to preview writes without changing runtime assets.',
+    '  Pack selection (v2.0 defaults to `core` on fresh init; 1.x upgrades auto-detect installed domain packs):',
+    '    --core-only                            Install only core skills (default on fresh repos)',
+    '    --packs web-ui,experimentation         Install core + selected optional packs (web-ui, mobile-ios, feedback-ops, product-ops, experimentation)',
+    '    --all-packs                            Install core and all optional domain packs',
     '  Use --sync-user-language to opt in to user-level language sync; use --no-sync-user-language to disable it and remove spec-first user-language blocks from supported hosts.',
     '',
     '➡️ After successful init:',

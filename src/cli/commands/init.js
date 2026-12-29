@@ -79,7 +79,7 @@ async function runInit(argv, promptOverrides = {}) {
 
   if (parsed.error) {
     console.error(parsed.error);
-    console.error(`Usage: spec-first init ${formatSupportedHostFlags('each')} [-y] [--all-repos|--repo <path>] [-u <name>] [--lang <zh|en>] [--sync-user-language|--no-sync-user-language]`);
+    console.error(`Usage: spec-first init ${formatSupportedHostFlags('each')} [-y] [--packs <list>|--core-only|--all-packs] [--all-repos|--repo <path>] [-u <name>] [--lang <zh|en>] [--sync-user-language|--no-sync-user-language]`);
     return 2;
   }
 

@@ -362,8 +362,9 @@ function planAgentsSync(projectRoot, adapter) {
   };
 }
 
-function inspectInstalledAssets(projectRoot, adapter) {
-  const filteredAssetSet = buildFilteredAssetSet(adapter);
+function inspectInstalledAssets(projectRoot, adapter, options = {}) {
+  const filterOptions = options && Array.isArray(options.packs) ? { packs: options.packs } : {};
+  const filteredAssetSet = buildFilteredAssetSet(adapter, filterOptions);
   const agents = adapter.supportsAgents === false ? [] : listBundledAgents();
   const agentSupportFiles = adapter.supportsAgents === false ? [] : listBundledAgentSupportFiles();
 

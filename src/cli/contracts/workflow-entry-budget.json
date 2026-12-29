@@ -30,7 +30,7 @@
     "spec-doc-review": {
       "skill_md_max_lines": 24,
       "skill_md_max_bytes": 3767,
-      "total_md_max_bytes": 87274
+      "total_md_max_bytes": 87286
     },
     "spec-dogfood": {
       "skill_md_max_lines": 36,

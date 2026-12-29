@@ -105,12 +105,12 @@ describe('CE localization deterministic review producer', () => {
       relation_types: expect.arrayContaining(['focused-test-name']),
     }));
     expect(coverage.direct_support).toContainEqual(expect.objectContaining({
-      skill_id: 'spec-write-tasks',
-      path: 'templates/claude/commands/spec/write-tasks.md',
+      skill_id: 'spec-plan',
+      path: 'templates/claude/commands/spec/plan.md',
       relation_types: expect.arrayContaining(['template-owner']),
     }));
     expect(coverage.direct_support).toContainEqual(expect.objectContaining({
-      skill_id: 'spec-compound-refresh',
+      skill_id: 'spec-compound',
       path: 'tests/unit/compound-promotion-contracts.test.js',
       relation_types: expect.arrayContaining(['focused-test-explicit-source-ref']),
     }));

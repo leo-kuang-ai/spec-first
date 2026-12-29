@@ -144,7 +144,7 @@ spec-first quickstart
 | 把已有想法说清楚 | `spec-brainstorm` | 范围、成功标准、待决问题 |
 | 为现有产品写需求或核对 PRD | `spec-prd` | 结合代码的需求变化与验收示例 |
 | 讨论技术方案或准备实施 | `spec-plan` | 按请求交付讨论稿或可执行计划 |
-| 把大计划拆给多人执行 | `spec-write-tasks` | 从计划派生的可选任务包 |
+| 把大计划拆给多人执行 | `spec-plan mode:tasks` | 从计划派生的可选任务包 |
 | 实现明确的工作项 | `spec-work` | 本地改动、检查结果与剩余风险 |
 | 排查报错、失败测试或回归 | `spec-debug` | 复现依据、根因及获授权的修复与复验 |
 | 审查已有需求或计划 | `spec-doc-review` | 有出处的问题和修改建议 |
@@ -152,7 +152,7 @@ spec-first quickstart
 | 处理已有 PR 评审意见 | `spec-resolve-pr-feedback` | 逐条判断与获授权的整改 |
 | 一条龙规划、实现、审查到绿 PR | `spec-lfg` | 独立代码审查、提交推送、PR 与 CI 跟踪（需显式授权） |
 | 保存已验证的解法 | `spec-compound` | 带来源、适用范围和失效条件的经验 |
-| 更新过时或重复的经验 | `spec-compound-refresh` | 刷新、合并或退役的知识条目 |
+| 更新过时或重复的经验 | `spec-compound mode:refresh` | 刷新、合并或退役的知识条目 |
 
 <details>
 <summary>更多场景 · Skill 维护、跨会话交接、原型与专项验证</summary>
@@ -164,7 +164,7 @@ spec-first quickstart
 | 安装、诊断或修复 MCP 与运行环境 | `spec-runtime-setup`，仅缺必需工具时按需运行 |
 | 明确要求跨会话交接或恢复 | `spec-handoff`，恢复后由你选择下一步 |
 | 解释概念或代码变更 | `spec-explain` |
-| 保持行为不变，简化近期代码 | `spec-simplify-code` |
+| 保持行为不变，简化近期代码 | `spec-code-review mode:simplify` |
 | 在浏览器里打磨界面或验证用户流程 | `spec-polish` 打磨界面，`spec-dogfood` 验证流程 |
 | 在模拟器构建和验证 iOS 应用 | `spec-test-xcode`，需要 XcodeBuildMCP |
 | 按指标优化，或围绕可检查的目标迭代 | `spec-optimize`、`autoresearch` |
@@ -172,7 +172,7 @@ spec-first quickstart
 | 扫描反馈源、汇总产品信号、分析 Riffrec 反馈 | `spec-sweep`、`spec-product-pulse`、`spec-riffrec-feedback-analysis` |
 | 为已交付功能起草推广文案 | `spec-promote`，发布另需授权 |
 
-`spec-test-browser`、`spec-worktree`、`spec-commit` 和 `spec-commit-push-pr` 是内部辅助 Skill，由工作流在授权范围内调用。
+`spec-test-browser`、`spec-worktree` 和 `spec-git-landing` 是内部辅助 Skill，由工作流在授权范围内调用（新项目默认安装 `core` 包，可用 `spec-first init --packs web-ui,...` 或 `--all-packs` 按需启用领域包）。
 
 </details>
 

@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const { inspectInstalledAssets, listBundledCommands, loadPluginManifest } = require('../plugin');
+const { loadPluginManifest, inspectInstalledAssets, listBundledCommands } = require('../plugin');
 const { readDeveloperFile, getGlobalDeveloperPath } = require('../developer');
 const { isCommandTimeout, spawnSyncWithTimeout } = require('../external-command');
 const { isLegacyManagedState, readState, readStateFileRaw } = require('../state');
@@ -865,8 +865,17 @@ function checkPluginManifest() {
 
 function inspectRuntimeAssetInventory(projectRoot, adapter) {
   try {
+    let installedState = null;
+    try {
+      installedState = readState(projectRoot, adapter);
+    } catch (_error) {
+      installedState = null;
+    }
+    const inspectOptions = installedState && Array.isArray(installedState.packs)
+      ? { packs: installedState.packs }
+      : {};
     return {
-      inventory: inspectInstalledAssets(projectRoot, adapter),
+      inventory: inspectInstalledAssets(projectRoot, adapter, inspectOptions),
       error: null,
     };
   } catch (error) {

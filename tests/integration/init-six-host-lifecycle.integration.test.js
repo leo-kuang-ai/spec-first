@@ -88,6 +88,7 @@ describe('six-host init lifecycle', () => {
       const initArgs = [
         'init',
         `--${platform}`,
+        '--all-packs',
         '-y',
         '-u',
         'lifecycle-test',
@@ -362,6 +363,7 @@ describe('six-host init lifecycle', () => {
       const initArgs = [
         'init',
         `--${platform}`,
+        '--all-packs',
         '-y',
         '-u',
         'lifecycle-test',
@@ -639,6 +641,7 @@ describe('six-host init lifecycle', () => {
       const initArgs = [
         'init',
         `--${platform}`,
+        '--all-packs',
         '-y',
         '-u',
         'lifecycle-test',
@@ -666,6 +669,7 @@ describe('six-host init lifecycle', () => {
     const initArgs = [
       'init',
       ...getSupportedPlatforms().map((platform) => `--${platform}`),
+      '--all-packs',
       '-y',
       '-u',
       'lifecycle-test',

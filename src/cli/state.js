@@ -128,6 +128,7 @@ function buildState(manifestVersion, syncedAssets) {
   return normalizeState({
     manifestVersion,
     platform: syncedAssets.platform || '',
+    ...(Array.isArray(syncedAssets.packs) ? { packs: syncedAssets.packs } : {}),
     commands: syncedAssets.commands.map((entry) => entry.filename),
     skills: normalizeStringArray([
       ...(Array.isArray(syncedAssets.skills) ? syncedAssets.skills : []),
@@ -145,6 +146,7 @@ function normalizeState(raw) {
     manifestVersion: typeof safe.manifestVersion === 'string' ? safe.manifestVersion : '',
     platform: typeof safe.platform === 'string' ? safe.platform : '',
     ...(safe.sharedSkillRetirementV1 === true ? { sharedSkillRetirementV1: true } : {}),
+    ...(Array.isArray(safe.packs) ? { packs: normalizeStringArray(safe.packs) } : {}),
     commands: normalizeStringArray(safe.commands),
     skills: normalizeStringArray(safe.skills),
     workflowSkills: normalizeStringArray(safe.workflowSkills),
@@ -181,6 +183,12 @@ function validateManagedStateShape(raw) {
     }));
     if (unsafeEntry !== undefined) {
       throw new Error(`Invalid managed state: field "${field}" contains unsafe path entry "${unsafeEntry}"`);
+    }
+  }
+
+  if ('packs' in raw && raw.packs !== undefined) {
+    if (!Array.isArray(raw.packs) || raw.packs.some((entry) => typeof entry !== 'string' || entry.length === 0)) {
+      throw new Error('Invalid managed state: field "packs" must be an array of non-empty strings');
     }
   }
 }
@@ -449,6 +457,7 @@ function planObsoleteManagedAssetRemoval(projectRoot, previousState, nextState, 
     manifestVersion: next.manifestVersion || 'normalized',
   }, adapter);
   const operations = [];
+  const preserveSharedSkills = hasSharedSkillsRootConsumer(projectRoot, adapter);
 
   for (const commandFile of previous.commands.filter((entry) => !next.commands.includes(entry))) {
     operations.push(
@@ -462,6 +471,9 @@ function planObsoleteManagedAssetRemoval(projectRoot, previousState, nextState, 
   }
 
   for (const skillName of previous.skills.filter((entry) => !next.skills.includes(entry))) {
+    if (preserveSharedSkills && !isRetiredAsset(skillName) && hasSharedSkillsRootConsumer(projectRoot, adapter, skillName)) {
+      continue;
+    }
     operations.push(
       buildOperation(
         'remove_dir',

@@ -14,6 +14,7 @@ const {
   loadPluginManifest,
   planBundledAssetSync,
 } = require('../plugin');
+const { resolveInitPackSelection } = require('../plugin-governance');
 const {
   resolveChangelogAuthor,
   resolveDeveloperIdentity,
@@ -107,6 +108,7 @@ function buildProjectInitPlan({
   user = '',
   lang = '',
   platforms = [],
+  packs = null,
   gitRootTopology = 'single-repo',
   dryRun = false,
   globalProfileConfirmed = false,
@@ -189,7 +191,14 @@ function buildProjectInitPlan({
   }
   const manifest = loadPluginManifest();
   const sharedRetirement = planSharedSkillRetirement(normalizedRoot, adapter, previousState, platforms);
-  const filteredAssetSet = buildFilteredAssetSet(adapter.id);
+  const packSelection = resolveInitPackSelection({
+    projectRoot: normalizedRoot,
+    adapter,
+    previousState,
+    rawState: rawManagedState,
+    explicitPacks: packs,
+  });
+  const filteredAssetSet = buildFilteredAssetSet(adapter.id, { packs: packSelection.packs });
   const runtimeCommands = adapter.hasCommands
     ? filteredAssetSet.commands.map((command) => ({
       ...command,
@@ -269,6 +278,7 @@ function buildProjectInitPlan({
   const previewState = buildState(manifest.version, {
     ...assetSync.syncedAssets,
     platform,
+    packs: packSelection.packs,
   });
   if (adapter.skillsRoot === '.agents/skills') previewState.sharedSkillRetirementV1 = true;
 
@@ -382,6 +392,7 @@ function buildProjectInitPlan({
       writePlan: initWritePlan,
     }),
     operationPlan,
+    packSelection,
     syncedAssets: assetSync.syncedAssets,
     changelogCreated: !fs.existsSync(path.join(normalizedRoot, 'CHANGELOG.md')),
     diagnostics,

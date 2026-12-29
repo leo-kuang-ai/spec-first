@@ -147,7 +147,7 @@ Choose the result you want. If you only need a recommendation, ask `using-spec-f
 | Clarify an idea | `spec-brainstorm` | Scope, success criteria, and open questions |
 | Draft requirements for an existing product or check a PRD | `spec-prd` | Changes and acceptance examples grounded in the codebase |
 | Discuss a technical design or prepare to implement | `spec-plan` | A discussion draft or an executable plan, as requested |
-| Split a large plan across a team | `spec-write-tasks` | An optional task pack derived from the plan |
+| Split a large plan across a team | `spec-plan mode:tasks` | An optional task pack derived from the plan |
 | Implement a concrete work item | `spec-work` | Local changes, checks, and remaining risks |
 | Diagnose errors, failing tests, or regressions | `spec-debug` | Reproduction, cause, and verified fixes when authorized |
 | Review existing requirements or plans | `spec-doc-review` | Findings with sources and suggested revisions |
@@ -155,7 +155,7 @@ Choose the result you want. If you only need a recommendation, ask `using-spec-f
 | Address existing PR feedback | `spec-resolve-pr-feedback` | Per-comment assessment and authorized fixes |
 | Run end-to-end from plan to green PR | `spec-lfg` | Independent code review, commit, push, PR, and CI watch (explicit authorization required) |
 | Save a verified solution | `spec-compound` | Sources, applicability, and when to revisit it |
-| Maintain existing solutions | `spec-compound-refresh` | Updated, consolidated, or retired entries |
+| Maintain existing solutions | `spec-compound mode:refresh` | Updated, consolidated, or retired entries |
 
 <details>
 <summary>More Skills for maintenance, handoffs, prototyping, and testing</summary>
@@ -167,7 +167,7 @@ Choose the result you want. If you only need a recommendation, ask `using-spec-f
 | Install, diagnose, or repair MCP servers and runtime tools | `spec-runtime-setup` (on demand when a required tool is missing) |
 | Explicitly hand off or resume a session | `spec-handoff` lets you choose the next step after resuming |
 | Explain a concept or change | `spec-explain` |
-| Simplify recent code while preserving behavior | `spec-simplify-code` |
+| Simplify recent code while preserving behavior | `spec-code-review mode:simplify` |
 | Polish a UI or test a user journey in a browser | `spec-polish` for UI work, `spec-dogfood` for journeys |
 | Build and test an iOS app in a simulator | `spec-test-xcode` with XcodeBuildMCP |
 | Improve a metric or iterate toward a checkable goal | `spec-optimize`, `autoresearch` |
@@ -175,7 +175,7 @@ Choose the result you want. If you only need a recommendation, ask `using-spec-f
 | Scan feedback sources, summarize product signals, or analyze Riffrec feedback | `spec-sweep`, `spec-product-pulse`, `spec-riffrec-feedback-analysis` |
 | Draft copy for shipped features | `spec-promote`. Publishing needs separate authorization. |
 
-Workflows call `spec-test-browser`, `spec-worktree`, `spec-commit`, and `spec-commit-push-pr` as internal helpers within their existing permissions.
+Workflows call `spec-test-browser`, `spec-worktree`, and `spec-git-landing` as internal helpers within their existing permissions (fresh `spec-first init` installs `core` by default; pass `--packs <list>` or `--all-packs` for optional domain packs).
 
 </details>
 

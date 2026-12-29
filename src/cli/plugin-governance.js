@@ -1,5 +1,7 @@
 'use strict';
 
+const fs = require('node:fs');
+const path = require('node:path');
 const {
   listBundledAgentSupportFiles,
   listBundledAgents,
@@ -29,10 +31,12 @@ function normalizePackSelection(packsInput) {
   }
   const rawList = Array.isArray(packsInput)
     ? packsInput
-    : String(packsInput)
-      .split(',')
-      .map((item) => item.trim())
-      .filter(Boolean);
+    : packsInput instanceof Set
+      ? [...packsInput]
+      : String(packsInput)
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean);
   const selected = new Set(['core']);
   for (const name of rawList) {
     if (name === 'all') {
@@ -157,6 +161,92 @@ function buildFilteredAssetSet(platformOrAdapter, options = {}) {
   };
 }
 
+function detectInstalledDomainPacks(projectRoot, adapter, previousState = null, rawState = null) {
+  const governance = loadSkillsGovernance();
+  const stateSkills = new Set([
+    ...(Array.isArray(previousState && previousState.skills) ? previousState.skills : []),
+    ...(Array.isArray(previousState && previousState.workflowSkills) ? previousState.workflowSkills : []),
+    ...(Array.isArray(rawState && rawState.skills) ? rawState.skills : []),
+    ...(Array.isArray(rawState && rawState.workflowSkills) ? rawState.workflowSkills : []),
+  ]);
+  const stateCommands = new Set([
+    ...(Array.isArray(previousState && previousState.commands) ? previousState.commands : []),
+    ...(Array.isArray(rawState && rawState.commands) ? rawState.commands : []),
+  ]);
+  const detected = new Set();
+
+  for (const record of governance.skills) {
+    if (!record.pack || record.pack === 'core') continue;
+    if (stateSkills.has(record.skill_name)) {
+      detected.add(record.pack);
+      continue;
+    }
+    if (projectRoot && adapter) {
+      const skillFile = path.join(projectRoot, adapter.skillsRoot, record.skill_name, 'SKILL.md');
+      const workflowFile = path.join(projectRoot, adapter.workflowsRoot, record.skill_name, 'SKILL.md');
+      if (fs.existsSync(skillFile) || fs.existsSync(workflowFile)) {
+        detected.add(record.pack);
+        continue;
+      }
+      if (record.command_name) {
+        const expectedFilename = adapter.hasCommands && typeof adapter.commandFilename === 'function'
+          ? adapter.commandFilename({ name: record.command_name, skill: record.skill_name })
+          : `spec-${record.command_name}.md`;
+        if (
+          stateCommands.has(expectedFilename)
+          || stateCommands.has(`${record.command_name}.md`)
+          || (adapter.hasCommands && adapter.commandRoot
+            && fs.existsSync(path.join(projectRoot, adapter.commandRoot, expectedFilename)))
+        ) {
+          detected.add(record.pack);
+        }
+      }
+    }
+  }
+
+  return OPTIONAL_PACK_NAMES.filter((pack) => detected.has(pack));
+}
+
+function toCanonicalPackList(selectedSet) {
+  return PACK_NAMES.filter((pack) => selectedSet.has(pack));
+}
+
+function resolveInitPackSelection({
+  projectRoot,
+  adapter,
+  previousState = null,
+  rawState = null,
+  explicitPacks = null,
+} = {}) {
+  if (Array.isArray(explicitPacks) && explicitPacks.length > 0) {
+    return {
+      packs: toCanonicalPackList(normalizePackSelection(explicitPacks)),
+      source: 'explicit-flag',
+      detectedDomainPacks: [],
+    };
+  }
+  if (previousState && Array.isArray(previousState.packs) && previousState.packs.length > 0) {
+    return {
+      packs: toCanonicalPackList(normalizePackSelection(previousState.packs)),
+      source: 'persisted-state',
+      detectedDomainPacks: [],
+    };
+  }
+  const detectedDomainPacks = detectInstalledDomainPacks(projectRoot, adapter, previousState, rawState);
+  if (detectedDomainPacks.length > 0) {
+    return {
+      packs: toCanonicalPackList(normalizePackSelection(['core', ...detectedDomainPacks])),
+      source: 'upgraded-1x-detected',
+      detectedDomainPacks,
+    };
+  }
+  return {
+    packs: ['core'],
+    source: 'default-core',
+    detectedDomainPacks: [],
+  };
+}
+
 function resolvePlatformId(platformOrAdapter) {
   const platform = typeof platformOrAdapter === 'string'
     ? platformOrAdapter
@@ -188,9 +278,11 @@ module.exports = {
   OPTIONAL_PACK_NAMES,
   PACK_NAMES,
   buildFilteredAssetSet,
+  detectInstalledDomainPacks,
   listPackSkillNames,
   normalizePackSelection,
   platformSupportsAgents,
+  resolveInitPackSelection,
   resolvePlatformId,
   resolveSkillPack,
 };

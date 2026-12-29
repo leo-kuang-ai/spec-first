@@ -7,9 +7,13 @@ const {
   PACK_NAMES,
   OPTIONAL_PACK_NAMES,
   buildFilteredAssetSet,
+  detectInstalledDomainPacks,
   listPackSkillNames,
   normalizePackSelection,
+  resolveInitPackSelection,
 } = require('../../src/cli/plugin-governance');
+const { getAdapter } = require('../../src/cli/adapters');
+const { parseInitArgs } = require('../../src/cli/commands/init-args');
 const { loadSkillsGovernance } = require('../../src/cli/plugin-manifest');
 
 const repoRoot = path.resolve(__dirname, '../..');
@@ -71,5 +75,33 @@ describe('Phase 2 pack governance and pre-consolidation digest snapshot', () => 
       expect(Array.isArray(digests)).toBe(true);
       expect(digests[0]).toMatch(/^[a-f0-9]{64}$/);
     }
+  });
+
+  test('parseInitArgs and resolveInitPackSelection handle --packs, --core-only, --all-packs, and 1.x upgrade detection', () => {
+    expect(parseInitArgs(['--codex', '--packs', 'web-ui,experimentation']).packs).toEqual([
+      'core',
+      'web-ui',
+      'experimentation',
+    ]);
+    expect(parseInitArgs(['--codex', '--core-only']).packs).toEqual(['core']);
+    expect(parseInitArgs(['--codex', '--all-packs']).packs).toEqual([...PACK_NAMES]);
+    expect(parseInitArgs(['--codex', '--core-only', '--all-packs']).error).toContain('Cannot combine');
+    expect(parseInitArgs(['--codex', '--packs=unknown']).error).toContain('Unknown skill pack');
+
+    const adapter = getAdapter('claude');
+    expect(resolveInitPackSelection({ adapter, previousState: null }).source).toBe('default-core');
+    expect(resolveInitPackSelection({
+      adapter,
+      previousState: { skills: ['spec-harden'], workflowSkills: ['spec-dogfood'], commands: [] },
+    })).toEqual({
+      packs: ['core', 'web-ui', 'experimentation'],
+      source: 'upgraded-1x-detected',
+      detectedDomainPacks: ['web-ui', 'experimentation'],
+    });
+    expect(detectInstalledDomainPacks(null, adapter, {
+      skills: ['spec-test-xcode'],
+      workflowSkills: [],
+      commands: [],
+    })).toEqual(['mobile-ios']);
   });
 });

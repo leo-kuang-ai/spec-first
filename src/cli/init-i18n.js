@@ -105,6 +105,7 @@ const MESSAGES = {
     diagnosticPiGeneratedRuntimePreview: 'Warning [pi_generated_runtime_preview]: Pi 支持为 preview（skills 发现与 trust 门控已在 pi 0.85.0 真机验证；AGENTS.md 注入与 /skill: 调用为文档级验证）。激活门槛：在项目内运行 pi 并确认信任提示（或 pi -a）；未信任时项目 skills 保持静默。',
     diagnosticLegacyStateDetected: 'Warning [legacy_state_detected]: 检测到 legacy spec-first state；确认后将执行 managed hard reset 并重建（破坏性操作，详见下方预览）。',
     diagnosticCurrentRuntimeDrift: 'Warning [current_runtime_drift]: 检测到当前 runtime drift；确认后将执行 managed hard reset 并重建（原因类别见下方分宿主预览）。',
+    previewPacks: (packs, source) => `Skill packs: ${packs.join(', ')}${source === 'upgraded-1x-detected' ? '（从现有 1.x 安装自动检测并保留）' : ''}`,
   },
   en: {
     selectHosts: 'Select hosts for this session (others can be initialized later):',
@@ -212,6 +213,7 @@ const MESSAGES = {
     diagnosticPiGeneratedRuntimePreview: 'Warning [pi_generated_runtime_preview]: Pi support is preview (skills discovery and trust gate live-verified on pi 0.85.0; AGENTS.md injection and /skill: invocation are docs-verified). Activation gate: run `pi` in this project and confirm the trust prompt (or `pi -a`); without trust, project skills stay silent.',
     diagnosticLegacyStateDetected: 'Warning [legacy_state_detected]: detected legacy spec-first state; a managed hard reset and rebuild will run after confirmation (destructive; see the preview below).',
     diagnosticCurrentRuntimeDrift: 'Warning [current_runtime_drift]: detected current runtime drift; a managed hard reset and rebuild will run after confirmation (reason categories are shown per host in the preview below).',
+    previewPacks: (packs, source) => `Skill packs: ${packs.join(', ')}${source === 'upgraded-1x-detected' ? ' (auto-detected and retained from existing 1.x installation)' : ''}`,
   },
 };
 

@@ -235,6 +235,7 @@ describe('CLI smoke checks', () => {
       packagedCli,
       'init',
       ...getSupportedPlatforms().map((host) => `--${host}`),
+      '--all-packs',
       '-y',
       '-u',
       'package-smoke',

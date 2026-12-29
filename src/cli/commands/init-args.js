@@ -1,6 +1,7 @@
 'use strict';
 
 const { getPlatformDisplayName, getSupportedPlatforms } = require('../adapters');
+const { PACK_NAMES, normalizePackSelection } = require('../plugin-governance');
 
 // init 特有的选择行为（默认勾选、-y 默认宿主）是本地配置；宿主 id 集合与
 // 显示名从 platform registry 派生，新增宿主自动进入 init 的选择面与解析面，
@@ -34,6 +35,9 @@ function parseInitArgs(args) {
     allRepos: false,
     repo: '',
     platforms: [],
+    packs: null,
+    coreOnly: false,
+    allPacks: false,
     name: '',
     lang: '',
     // 用户是否真的在命令行给出身份:name/lang 的"已解析值"带有 global profile、
@@ -81,6 +85,40 @@ function parseInitArgs(args) {
     }
     if (arg === '--all-repos') {
       parsed.allRepos = true;
+      continue;
+    }
+    if (arg === '--core-only') {
+      parsed.coreOnly = true;
+      continue;
+    }
+    if (arg === '--all-packs') {
+      parsed.allPacks = true;
+      continue;
+    }
+    if (arg === '--packs') {
+      const value = readValue(index, arg);
+      if (parsed.error) break;
+      try {
+        parsed.packs = PACK_NAMES.filter((pack) => normalizePackSelection(value).has(pack));
+      } catch (error) {
+        parsed.error = `init: ${error.message}`;
+      }
+      if (parsed.error) break;
+      index += 1;
+      continue;
+    }
+    if (arg.startsWith('--packs=')) {
+      const value = arg.slice('--packs='.length);
+      if (!value) {
+        parsed.error = 'init: missing value for --packs';
+      } else {
+        try {
+          parsed.packs = PACK_NAMES.filter((pack) => normalizePackSelection(value).has(pack));
+        } catch (error) {
+          parsed.error = `init: ${error.message}`;
+        }
+      }
+      if (parsed.error) break;
       continue;
     }
     if (arg === '--repo') {
@@ -143,6 +181,16 @@ function parseInitArgs(args) {
   }
   if (!parsed.error && args.includes('--sync-user-language') && args.includes('--no-sync-user-language')) {
     parsed.error = 'init: Cannot combine --sync-user-language and --no-sync-user-language.';
+  }
+  if (!parsed.error && ((parsed.coreOnly && parsed.allPacks) || (parsed.packs && (parsed.coreOnly || parsed.allPacks)))) {
+    parsed.error = 'init: Cannot combine --packs, --core-only, and --all-packs.';
+  }
+  if (!parsed.error) {
+    if (parsed.coreOnly) {
+      parsed.packs = ['core'];
+    } else if (parsed.allPacks) {
+      parsed.packs = [...PACK_NAMES];
+    }
   }
 
   parsed.platforms = [...platforms];
