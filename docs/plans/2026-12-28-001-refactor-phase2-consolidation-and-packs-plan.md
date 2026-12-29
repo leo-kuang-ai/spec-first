@@ -53,10 +53,11 @@ validation_ref: docs/validation/2026-12-28-phase1-task-eval-frontier-comparison.
 
 ## 4. Closeout Verification & Measured Gaps (`2026-12-29`)
 
-- **Executed Waves:** `P2-0` (`c95c982cb`), `P2-1a` (`417a5ee4c`), `P2-1b` (`125c500be`), `P2-1c` (`385cf31ab`), `P2-1d` (`caefca843`), `P2-2` (`6f3d4bd21`), `P2-3` (post-review P1–P3 fixes + global verification).
+- **Executed Waves:** `P2-0` (`c95c982cb`), `P2-1a` (`417a5ee4c`), `P2-1b` (`125c500be`), `P2-1c` (`385cf31ab`), `P2-1d` (`caefca843`), `P2-2` (`6f3d4bd21`), `P2-3` (`ad96b8cdf` + post-closeout P1–P2 budget/eval polish).
 - **Skill & Discovery Footprint:**
-  - Bundled skills consolidated from `36` → `32` (`high_confusion_pairs_count = 0`, `cross_skill_boilerplate_clusters = 0`, full-bundle `total_description_est_tokens = 1,924`).
-  - Default `core` pack comprises `20` skills (`4,762` description bytes, `1,198` sum of per-skill `est_tokens`, `~1,190` total chars/4) vs Phase 1 `2,777` `est_tokens`; `5` optional packs (`web-ui`: `3`, `product-ops`: `3`, `experimentation`: `3`, `feedback-ops`: `2`, `mobile-ios`: `1`) cover the remaining `12` domain skills.
-- **Explicit Gaps / Deferred Items Recorded Honestly:**
-  1. **Core `<= 1,000` token target:** Observed `core` sum (`1,198` `est_tokens` across `20` skills) exceeds the pre-Wave-P2-0 `1,000` target (`~14` core skills in draft vs `20` settled core skills after keeping `spec-explain` and core workflows), so `catalog-audit --max-catalog-tokens 1000` remains aspirational for Core unless further description trimming or pack re-partitioning is authorized.
-  2. **SemVer `2.0.0` bump & maintainer eval helpers:** `package.json` stays at `1.16.3` pending explicit release authorization (`release-skills`); legacy maintainer helper scripts under `scripts/evals/` / `scripts/spec-write-tasks/` still contain pre-consolidation references (`P3` non-shipping scope).
+  - Bundled skills consolidated from `36` → `32` (`high_confusion_pairs_count = 0`, `missing_exclusion_cues_count = 0`, `cross_skill_boilerplate_clusters = 0`, full-bundle `total_description_est_tokens = 1,675` / `6,646` description bytes).
+  - Default `core` pack comprises `20` skills (`3,812` description bytes, `961` `est_tokens`, meeting `<= 1,000` via `catalog-audit --max-catalog-tokens 1000` enforced in `tests/unit/phase2-pack-governance.test.js`) vs Phase 1 `2,777` `est_tokens`; `5` optional packs cover the remaining `12` domain skills.
+  - Stale pre-consolidation references in `scripts/evals/build-outcome-judges.cjs`, `scripts/spec-write-tasks/run-output-evals.js`, and `scripts/spec-write-tasks/analyze-task-pack-quality.js` updated to consolidated Phase 2 targets (`spec-code-review`, `spec-git-landing`, `spec-compound`, `spec-plan`).
+- **Remaining Operational Boundaries (Not Bugs):**
+  1. **SemVer `2.0.0` release & push:** `package.json` stays at `1.16.3` pending explicit release authorization (`release-skills`) and `git push`.
+  2. **Host mirror refresh & live optional evals:** Generated host mirrors inside this repository await user-triggered `spec-first init`; `realDogfood` Graphify integration tests (`2` conditional cases) and live-model evals remain opt-in.

@@ -1,6 +1,6 @@
 ---
 name: spec-work
-description: "Execute a settled plan, validated task pack, spec, or bounded prompt (standalone or caller-owned). Route failures, errors, or fixes to spec-debug; full PR shipping to spec-lfg; PR comments to spec-resolve-pr-feedback. Stop if repo, scope, or authority is unresolved."
+description: "Execute a settled plan, validated task pack, spec, or bounded prompt (standalone or caller-owned). Route bugs/fixes to spec-debug, full PR shipping to spec-lfg, PR comments to spec-resolve-pr-feedback."
 argument-hint: "[Plan doc path or description of work. Blank to auto use latest plan doc]"
 ---
 

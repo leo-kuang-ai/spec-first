@@ -1,6 +1,6 @@
 ---
 name: spec-worktree
-description: "Internal helper for caller-owned git worktree isolation. Governed callers are spec-dogfood and spec-work; requires explicit forward invocation and intake contracts. Not a standalone workflow."
+description: "Internal helper for caller-owned git worktree isolation (governed callers: spec-dogfood, spec-work) requiring forward/intake contracts. Not for standalone workflow use."
 user-invocable: false
 allowed-tools: Bash(bash *worktree-manager.sh*)
 ---

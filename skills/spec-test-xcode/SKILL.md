@@ -1,6 +1,6 @@
 ---
 name: spec-test-xcode
-description: "Build and test iOS apps on simulator using XcodeBuildMCP. Use after iOS changes or to verify app behavior and crashes; return observed build, screen, log, and human-check evidence."
+description: "Build and test iOS apps on simulator via XcodeBuildMCP after iOS changes or crashes; returns build, screen, log, and human-check evidence. Not for web checks or fixes."
 argument-hint: "[scheme name or 'current' to use default]"
 disable-model-invocation: true
 ---

@@ -1,6 +1,6 @@
 ---
 name: spec-write-skill
-description: "Create, revise, or migrate a project-owned Agent Skill (including accepted audit fixes), or run explicit read-only readiness checks on existing/external packages. Not for one-off answers, general review, third-party install, or runtime mirror patches."
+description: "Create, revise, or migrate a project-owned Agent Skill, or check package readiness read-only. Not for one-off Q&A, general code review, third-party installs, or generated runtime mirror patches."
 ---
 
 # Spec Write Skill

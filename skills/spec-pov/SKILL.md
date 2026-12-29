@@ -1,6 +1,6 @@
 ---
 name: spec-pov
-description: "Judge an external adoption question, supplied document direction, or developed approach set against project evidence. Use for a grounded second opinion; use spec-doc-review for findings, spec-explain for understanding, and spec-ideate for new options."
+description: "Judge an external adoption choice, supplied doc direction, or candidate set against project evidence for a second opinion. Not for doc findings (spec-doc-review), explainers (spec-explain), or new ideas (spec-ideate)."
 argument-hint: "[question, document, or developed approaches, plus any links] — or invoke bare mid-session for a second opinion"
 ---
 

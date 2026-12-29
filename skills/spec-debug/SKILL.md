@@ -1,6 +1,6 @@
 ---
 name: spec-debug
-description: "Diagnose bugs, errors, regressions, and failing tests. Use when asked to debug or fix failing or slow behavior, including a stalled investigation. For settled plans or feature implementation, use spec-work."
+description: "Diagnose bugs, errors, regressions, and failing or slow tests (including stalled investigations). Fix only when authorized. Not for settled feature plans (use spec-work)."
 argument-hint: "[issue reference, error message, test path, or description of broken behavior]"
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: spec-test-browser
-description: "Run bounded browser verification on pages affected by current PR, branch, or working tree via the isolated wrapper. Not for fixing uncovered defects — route failures to spec-debug."
+description: "Run bounded browser checks on PR, branch, or working-tree pages via the isolated wrapper. Not for fixing defects (route failures to spec-debug)."
 user-invocable: false
 argument-hint: "[PR number, branch name, 'current'] [mode:pipeline] [target-origin:<origin>]"
 ---

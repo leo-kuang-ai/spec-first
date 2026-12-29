@@ -1,6 +1,6 @@
 ---
 name: spec-resolve-pr-feedback
-description: "Evaluate and resolve feedback already left on a PR. Use when addressing PR review comments or threads. For a new code review or applying findings from that review, use spec-code-review."
+description: "Evaluate and resolve existing PR review comments or threads. Not for starting a fresh diff/branch code review (use spec-code-review)."
 argument-hint: "[PR number, comment URL, or blank for current branch's PR] [mode:pipeline-return]"
 disable-model-invocation: true
 allowed-tools:

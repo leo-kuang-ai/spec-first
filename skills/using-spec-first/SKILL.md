@@ -1,6 +1,6 @@
 ---
 name: using-spec-first
-description: Standalone entry governor for spec-first. Use before substantial work in a spec-first repo or when the user asks what to run next; choose one public `spec-*` workflow, standalone skill, terminal command, or Direct Lane. Do not use to reroute active public workflows or bounded workers, or for lightweight facts, current-context explanations, narrow lookups, user-supplied single-document cleanup, or clearly scoped low-risk edits.
+description: Standalone entry governor for spec-first before substantial work or "what next?" routing into one public workflow, skill, CLI command, or Direct Lane. Not for active workflows, bounded workers, simple lookups, single-doc edits, or trivial changes.
 ---
 
 # Using Spec-First

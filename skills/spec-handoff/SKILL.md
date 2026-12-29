@@ -1,6 +1,6 @@
 ---
 name: spec-handoff
-description: "Create a durable cross-session handoff or resume from a user-selected continuity source. Use ONLY when explicitly asked to hand off or resume a prior handoff; never for in-session continuation, summaries, or workflow returns."
+description: "Create a durable cross-session handoff or resume from a selected continuity source. Use ONLY when explicitly asked to hand off or resume; never for in-session continuation or summaries."
 argument-hint: "[create [focus] | resume [source or keywords]]"
 ---
 

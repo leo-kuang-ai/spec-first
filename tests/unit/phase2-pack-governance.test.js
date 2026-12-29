@@ -2,6 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 const { getSupportedPlatforms } = require('../../src/cli/adapters');
 const {
   PACK_NAMES,
@@ -103,5 +104,46 @@ describe('Phase 2 pack governance and pre-consolidation digest snapshot', () => 
       workflowSkills: [],
       commands: [],
     })).toEqual(['mobile-ios']);
+  });
+
+  test('enforces <= 1000 est_tokens core discovery budget, zero confusion pairs, and zero missing exclusion cues', () => {
+    const gov = loadSkillsGovernance();
+    const coreScope = gov.skills
+      .filter((entry) => (entry.pack || 'core') === 'core')
+      .map((entry) => `skills/${entry.skill_name}`)
+      .join(',');
+
+    const fullAudit = JSON.parse(
+      execFileSync(
+        process.execPath,
+        [path.join(repoRoot, 'skills/spec-harden/scripts/harden-ir.cjs'), 'catalog-audit', '--repo', repoRoot, '--scope', 'skills', '--json'],
+        { encoding: 'utf8' },
+      ),
+    );
+    expect(fullAudit.status).toBe('ok');
+    expect(fullAudit.summary.high_confusion_pairs_count).toBe(0);
+    expect(fullAudit.summary.missing_exclusion_cues_count).toBe(0);
+    expect(fullAudit.summary.cross_skill_boilerplate_clusters).toBe(0);
+
+    const coreAudit = JSON.parse(
+      execFileSync(
+        process.execPath,
+        [
+          path.join(repoRoot, 'skills/spec-harden/scripts/harden-ir.cjs'),
+          'catalog-audit',
+          '--repo', repoRoot,
+          '--scope', coreScope,
+          '--max-catalog-tokens', '1000',
+          '--json',
+        ],
+        { encoding: 'utf8' },
+      ),
+    );
+    expect(coreAudit.status).toBe('ok');
+    expect(coreAudit.summary.total_skills).toBe(20);
+    expect(coreAudit.summary.budget_exceeded).toBe(false);
+    expect(coreAudit.summary.total_description_est_tokens).toBeLessThanOrEqual(1000);
+    expect(coreAudit.summary.high_confusion_pairs_count).toBe(0);
+    expect(coreAudit.summary.missing_exclusion_cues_count).toBe(0);
   });
 });

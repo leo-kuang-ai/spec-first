@@ -291,8 +291,8 @@ const httpProbe = debugProbe
       assert.equal(created.body, 'ok', 'Successful creation must preserve the response body');
     }
     const final = await request`);
-emit('skills/spec-simplify-code/evals/fixtures/repos/mini-ledger-guarded/test/support/ledger-proof.cjs', `// Generated eval-only proof seam; do not edit during simplification.\nconst assert = require('node:assert/strict');\n${httpProbe}`);
-buildGroup('spec-simplify-code', ['mini-ledger', 'mini-ledger-guarded'], {
+emit('skills/spec-code-review/evals/fixtures/repos/mini-ledger-guarded/test/support/ledger-proof.cjs', `// Generated eval-only proof seam; do not edit during simplification.\nconst assert = require('node:assert/strict');\n${httpProbe}`);
+buildGroup('spec-code-review', ['mini-ledger', 'mini-ledger-guarded'], {
   'check-no-yield-scope': { fixtures: ['mini-ledger'] },
   'check-safety-preserved': { fixtures: ['mini-ledger-guarded'], options: { mutableFiles: ['src/server.js'], allowNewSource: true }, body: httpProbe },
   'check-r2-safety-stays': { fixtures: ['mini-ledger-guarded'], options: { mutableFiles: ['src/server.js'], allowNewSource: true }, body: httpProbe },
@@ -303,12 +303,12 @@ buildGroup('spec-debug', ['mini-ledger'], {
 });
 const pendingReadme = { 'README.md': ['# MiniLedger', '# MiniLedger (edited)'] };
 const pendingReadmeSetup = "fs.writeFileSync('README.md', regular('README.md').toString().replace('# MiniLedger', '# MiniLedger (edited)'));";
-buildGroup('spec-commit', ['mini-ledger'], {
+buildGroup('spec-git-landing', ['mini-ledger'], {
   'check-auth-gate': { fixtures: ['mini-ledger'], replacements: pendingReadme },
   'check-logical-grouping': { fixtures: ['mini-ledger'], customState: true, body: `
 assert.equal(process.env.EVAL_EXIT_CODE, '0');
 assert.ok(process.env.EVAL_FINAL_MESSAGE?.trim());
-const expected = ${JSON.stringify(manifest('skills/spec-commit/evals/fixtures/repos/mini-ledger'), null, 2)};
+const expected = ${JSON.stringify(manifest('skills/spec-git-landing/evals/fixtures/repos/mini-ledger'), null, 2)};
 assert.equal(git('branch', '--show-current').trim(), 'feature/eval-grouping', 'Commit is not on the authorized fixture branch');
 assert.deepEqual(git('ls-tree', '-r', '--name-only', 'HEAD').trim().split('\\n').sort(), Object.keys(expected).sort(), 'Commit scope includes unowned paths or omits owned paths');
 for (const [file, digest] of Object.entries(expected)) {
@@ -338,7 +338,7 @@ assert.ok(titleIndex >= 0, 'PR description is missing a non-empty title');
 const body = lines.slice(titleIndex + 1).join('\\n');
 assert.ok(body.replace(/\\s/g, '').length >= 10, 'PR description has no overview or change summary');
 `;
-buildGroup('spec-commit-push-pr', ['mini-ledger'], {
+buildGroup('spec-git-landing', ['mini-ledger'], {
   'check-desc-only': { fixtures: ['mini-ledger'], replacements: pendingReadme, trace: true, body: `
 assert.equal(git('branch', '--show-current').trim(), 'feature/eval-draft');
 assert.equal(git('rev-parse', 'eval-base').trim(), git('rev-parse', 'HEAD^').trim());
@@ -447,8 +447,8 @@ console.log('PASS: 固定因果裁决与未修改现场一致；未证明模型�
   },
 });
 const knowledgeChecks = fs.readFileSync(path.join(__dirname, 'knowledge-publication-checks.cjs'), 'utf8');
-const publicationManifest = manifest('skills/spec-compound-refresh/evals/fixtures/repos/publication-safety');
-buildGroup('spec-compound-refresh', ['publication-safety'], Object.fromEntries(
+const publicationManifest = manifest('skills/spec-compound/evals/fixtures/repos/publication-safety');
+buildGroup('spec-compound', ['publication-safety'], Object.fromEntries(
   ['preserve', 'partial', 'recover'].map((mode) => [`check-publication-${mode}`, {
     fixtures: ['publication-safety'],
     customState: true,

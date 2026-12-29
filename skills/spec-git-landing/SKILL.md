@@ -1,6 +1,6 @@
 ---
 name: spec-git-landing
-description: "Internal git landing helper for public workflows holding explicit authorization; handles scoped local commits (`mode:commit-only`) and push/PR creation (`mode:full-pr`). Never grants authority implicitly."
+description: "Internal git landing helper for public workflows holding explicit authority: scoped commits (mode:commit-only) or push/PR (mode:full-pr). Never standalone or self-authorizing."
 user-invocable: false
 argument-hint: "[mode:commit-only | mode:full-pr] [PR ref] [mode:pipeline] [archive:on|off]"
 ---

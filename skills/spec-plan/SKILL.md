@@ -1,6 +1,6 @@
 ---
 name: spec-plan
-description: "Create or deepen evidence-grounded plans, or compile/validate derived task packs (mode:tasks). Use when outcome is clear enough to plan or split but HOW is unsettled. Prefer spec-brainstorm for WHAT, spec-debug for failures, spec-work to execute, spec-doc-review to critique."
+description: "Create or deepen multi-step implementation plans, or build derived task packs (mode:tasks) when outcome is settled and HOW is unsettled. Not for WHAT scoping (spec-brainstorm), failures (spec-debug), or execution (spec-work)."
 argument-hint: "[feature description, requirements doc, plan path, or mode:tasks <plan|task-pack>] [output:html]"
 ---
 

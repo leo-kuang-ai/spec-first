@@ -1,6 +1,6 @@
 ---
 name: spec-code-review
-description: "Review diffs, branches or PRs for bugs, regressions, tests and standards, or simplify code cleanly (mode:simplify) and apply local findings when authorized. Report-only by default and in mode:agent. Use spec-debug for bugs."
+description: "Review diffs, branches, or PRs for bugs, regressions, and standards, or simplify code (mode:simplify); report-only by default and in mode:agent. Use spec-debug for active failures."
 argument-hint: "[mode:agent|mode:simplify] [target:index] [base:<ref>] [plan:<path>] [task-pack:<path> task:<id> task-context:<path>] [depth:auto|full] [grouping:auto|off|always] [proof-test:<path>] [branch or PR]"
 ---
 

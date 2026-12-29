@@ -1,7 +1,7 @@
 ---
 name: spec-prd
 argument-hint: "[analysis_profile=contract-reset-lite] [Requirement description or existing requirements path]"
-description: "Create, refine, or validate brownfield PRD-grade requirements for existing systems before planning. Route 0-1 exploration to spec-brainstorm; HOW planning/tasks to spec-plan; implementation to spec-work; bug fixes to spec-debug; consistency audits out."
+description: "Produce, refine, or check brownfield PRD requirements for existing systems before technical planning. Not for greenfield 0-1 exploration (spec-brainstorm), HOW design (spec-plan), coding (spec-work), or defect triage (spec-debug)."
 ---
 
 # Brownfield PRD Requirements

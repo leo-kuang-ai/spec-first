@@ -1,6 +1,6 @@
 ---
 name: spec-explain
-description: "Create a durable, visual teaching artifact for a concept, diff, idea, or recent-work window with optional Check Yourself prompts. Use when asked to teach or explain deeply; not for brief Q&A, debugging, or status updates."
+description: "Create a visual teaching artifact for a concept, diff, or recent work with optional Check Yourself prompts. Use when asked to teach deeply; not for brief Q&A, debugging, or status updates."
 argument-hint: "[a concept, a diff ref, an idea, or 'what happened this week?'] — or invoke bare to be asked"
 ---
 

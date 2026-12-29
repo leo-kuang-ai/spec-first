@@ -1,6 +1,6 @@
 ---
 name: spec-brainstorm
-description: "Explore ideas into a requirements-only unified plan. Use to brainstorm, scope what to build, frame unfamiliar territory, or check product blindspots before planning. Not for implementation, debugging, or code review; use spec-pov for named external adoption verdicts."
+description: "Explore ideas into a requirements-only plan before HOW planning: frame unfamiliar scope or check product blindspots. Not for coding, debugging, or review; use spec-pov for adoption verdicts."
 argument-hint: "[feature idea or problem to explore] [output:html]"
 ---
 

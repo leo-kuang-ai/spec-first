@@ -1,6 +1,6 @@
 ---
 name: spec-ideate
-description: "Generate and evaluate grounded ideas. Use when the user asks for ideas, improvements, surprising options, or AI-generated directions before choosing one to develop; use spec-brainstorm to refine the user's own idea."
+description: "Generate and evaluate grounded ideas when asked for options or surprising directions before choosing one. Not for refining the user's own settled idea (use spec-brainstorm)."
 argument-hint: "[feature, focus area, or constraint] [output:md]"
 ---
 

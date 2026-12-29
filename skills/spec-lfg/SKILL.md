@@ -1,6 +1,6 @@
 ---
 name: spec-lfg
-description: "Run the full hands-off engineering pipeline from planning through a green PR. Use only when the current user explicitly requests spec-lfg or selects an option that clearly states it will commit, push, open a PR, and watch CI."
+description: "Run the full hands-off pipeline from planning through a green PR. Use only when the current user explicitly requests spec-lfg or explicit landing approval; never infer authorization."
 argument-hint: "[feature description or requirements-only plan path] [target-origin:<origin>]"
 ---
 

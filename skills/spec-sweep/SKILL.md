@@ -1,6 +1,6 @@
 ---
 name: spec-sweep
-description: "Sweep configured feedback sources (Slack, GitHub Issues; email experimental) for new items: acknowledge at source, analyze recordings, verify fixes merged to main, and emit a spec-lfg-ready plan. First run sets up sources; supports mode:headless for scheduled runs."
+description: "Sweep configured feedback sources (Slack, GitHub Issues; experimental email) to acknowledge, analyze recordings, verify fixes, and emit a spec-lfg-ready plan; supports mode:headless. Not for fixing bugs directly (route to spec-debug)."
 disable-model-invocation: true
 argument-hint: "[setup|reconfigure] [mode:headless]"
 allowed-tools:

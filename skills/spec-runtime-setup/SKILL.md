@@ -1,6 +1,6 @@
 ---
 name: spec-runtime-setup
-description: "Install, configure, verify, and refresh required harness runtime readiness facts for spec-first workflows on Claude Code, Codex, Cursor, Kiro, Qoder, OpenCode, ZCode, Pi, or Google Antigravity CLI."
+description: "Install, verify, and refresh harness runtime readiness facts across supported spec-first hosts (Claude, Codex, Cursor, Kiro, Qoder, OpenCode, ZCode, Pi, agy). Not for product source edits."
 argument-hint: "[bare baseline converge] [--installation-only] [--check|--verify-only|--plan|--project-config] [--only codegraph,graphify] [--workspace-graph|--workspace-graph-status|--workspace-graph-clean] [--repos <a,b>] [--json] [--repair-host-config] [--refresh] [--repo <git-root>|--folder <project-folder>] [--requirement-workspace <target-relative-path>]"
 ---
 

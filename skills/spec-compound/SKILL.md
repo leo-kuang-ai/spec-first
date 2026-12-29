@@ -1,6 +1,6 @@
 ---
 name: spec-compound
-description: "Document solved work as reusable learnings in docs/solutions/ and maintain CONCEPTS.md. Use default capture after solving work, or pass mode:refresh (plus optional scope / CONCEPTS.md bootstrap) to audit, consolidate, or retire stale docs."
+description: "Document solved work in docs/solutions/ and maintain CONCEPTS.md (default capture), or pass mode:refresh to audit/retire stale docs or bootstrap vocabulary. Not for general refactors or debugging."
 argument-hint: "[optional: brief context | mode:headless | mode:refresh [scope] [mode:non-interactive]]"
 ---
 

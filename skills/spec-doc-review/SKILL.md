@@ -1,6 +1,6 @@
 ---
 name: spec-doc-review
-description: "Review existing requirements, plans, task packs, or specs via reviewer personas. Do not use for code/PR diffs (spec-code-review), authoring new plans (spec-brainstorm/spec-plan), or adoption verdicts (spec-pov). Standard roster <=3; roster:full selects all."
+description: "Review requirements, plans, task packs, or specs via reviewer personas (roster:lite|standard|full). Do not use for code/PR diffs (spec-code-review), authoring plans (spec-brainstorm/spec-plan), or adoption verdicts (spec-pov)."
 argument-hint: "[mode:non-interactive] [mutation:report-only|mutation:apply-fixes] [output:json] [roster:lite|standard|full] [path/to/document.md]"
 ---
 

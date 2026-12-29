@@ -256,7 +256,7 @@ function analyzeTaskPackQuality(options = {}) {
 
 function renderMarkdown(report) {
   const lines = [
-    '# spec-write-tasks 任务包质量分析',
+    '# spec-plan (mode:tasks) 任务包质量分析',
     '',
     `- generated_at: ${report.generated_at}`,
     `- command: \`${report.command}\``,
