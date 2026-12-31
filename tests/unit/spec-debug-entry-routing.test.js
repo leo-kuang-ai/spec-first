@@ -45,6 +45,7 @@ describe('spec-debug entry slimming and one-hop reference routing', () => {
       '.qoder/',
       '.opencode/',
       '.zcode/',
+      '.dsh/',
       '.pi/',
     ]) {
       expect(triageRef).toContain(mirror);

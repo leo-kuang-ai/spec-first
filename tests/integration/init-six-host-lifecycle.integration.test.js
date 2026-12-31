@@ -1028,4 +1028,37 @@ test('agy clean removes exact owned MCP entries and leaves the shared Codex proj
   expect(fs.existsSync(path.join(projectRoot, MANAGED))).toBe(false);
   expect(fs.existsSync(path.join(projectRoot, '.agents/skills/spec-runtime-setup/SKILL.md'))).toBe(true);
   expect(fs.existsSync(path.join(projectRoot, '.codex/spec-first/state.json'))).toBe(true);
+
+test('dsh lifecycle isolates state and preserves user-owned skills', () => {
+  const sandbox = tempSandbox('dsh-isolation');
+  const { projectRoot } = sandbox;
+  const init = runSpecFirst([
+    'init',
+    '--codex',
+    '--dsh',
+    '-y',
+    '-u',
+    'lifecycle-test',
+    '--lang',
+    'en',
+  ], sandbox);
+  expect(init.status).toBe(0);
+
+  expect(fs.existsSync(path.join(projectRoot, '.codex/spec-first/state.json'))).toBe(true);
+  expect(fs.existsSync(path.join(projectRoot, '.dsh/spec-first/state.json'))).toBe(true);
+  expect(fs.existsSync(path.join(projectRoot, '.dsh/skills/spec-runtime-setup/SKILL.md'))).toBe(true);
+
+  const customRelativePath = '.dsh/skills/team-owned/SKILL.md';
+  const customPath = path.join(projectRoot, customRelativePath);
+  fs.mkdirSync(path.dirname(customPath), { recursive: true });
+  fs.writeFileSync(customPath, 'team-owned dsh skill\n');
+
+  const clean = runSpecFirst(['clean', '--dsh'], sandbox);
+  expect(clean.status).toBe(0);
+  expect(fs.existsSync(path.join(projectRoot, '.dsh/spec-first/state.json'))).toBe(false);
+  expect(fs.existsSync(path.join(projectRoot, '.dsh/skills/spec-runtime-setup'))).toBe(false);
+  expect(fs.readFileSync(customPath, 'utf8')).toBe('team-owned dsh skill\n');
+  expect(fs.existsSync(path.join(projectRoot, '.codex/spec-first/state.json'))).toBe(true);
+  expect(fs.existsSync(path.join(projectRoot, '.agents/skills/spec-runtime-setup/SKILL.md'))).toBe(true);
+}, 120000);
 });

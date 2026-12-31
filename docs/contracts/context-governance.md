@@ -50,6 +50,8 @@
 | `.opencode/commands/spec/**` | `generated_runtime_mirror_excluded` | OpenCode retired legacy command namespace；仅 runtime cleanup / drift repair 读取 |
 | `.opencode/skills/**` | `generated_runtime_mirror_excluded` | OpenCode generated Agent Skills runtime mirror |
 | `.opencode/spec-first/**` | `generated_runtime_mirror_excluded` | OpenCode spec-first managed state/runtime facts |
+| `.dsh/skills/**` | `generated_runtime_mirror_excluded` | DeepSeek Harness generated workflow and standalone skill runtime mirror |
+| `.dsh/spec-first/**` | `generated_runtime_mirror_excluded` | DeepSeek Harness spec-first managed state/runtime facts |
 | `opencode.json` / `opencode.jsonc` | `host_local_config_excluded` | OpenCode project config 是 mixed-ownership host config，不是 spec-first source truth；普通 context 默认排除，runtime/setup task 可按精确路径读取，clean/uninstall 只删除仍匹配 expected value 的 managed entries |
 
 `.kiro/specs/**` 是 Kiro-native advisory artifact，不属于 spec-first generated mirror。普通 workflow 只有在用户或上游 artifact 显式命名时才读取它；不得把 `.kiro/**` blanket 排除或 blanket 纳入 source context。
@@ -127,7 +129,7 @@ New changelog entries should be compact breadcrumbs: one concise summary naming 
 3. validated summaries, review facts, or deterministic setup facts.
 4. 精确路径的 full artifact 或 raw evidence，仅当用户要求、workflow 明确需要，或 summary 显示证据不足。
 
-禁止把 `.spec-first/audits/**`、`.spec-first/governance/**`、`.claude/**`、`.codex/**`、`.agents/skills/**`、`.cursor/skills/**`、`.cursor/spec-first/**`、`.cursor/mcp.json`、`.kiro/skills/**`、`.kiro/agents/**`、`.kiro/spec-first/**`、`.kiro/settings/**`、`.qoder/commands/spec-*.md`、`.qoder/commands/spec/**`、`.qoder/skills/**`、`.qoder/agents/**`、`.qoder/spec-first/**`、`.qoder/hooks/session-start`、`.qoder/hooks/prd-prewrite-guard`、`.qoder/hooks/prd-readiness-guard`、`.qoder/settings.local.json` 纳入默认 `rg --files` / file-search / agent prompt bundle 的普通候选集。`.cursor/rules/**`、`.cursor/agents/**`、`.kiro/specs/**` 与 `.qoder/rules/**` 不在 generated mirror denylist 内；它们只在显式命名时作为 advisory input 消费。
+禁止把 `.spec-first/audits/**`、`.spec-first/governance/**`、`.claude/**`、`.codex/**`、`.agents/skills/**`、`.cursor/skills/**`、`.cursor/spec-first/**`、`.cursor/mcp.json`、`.kiro/skills/**`、`.kiro/agents/**`、`.kiro/spec-first/**`、`.kiro/settings/**`、`.qoder/commands/spec-*.md`、`.qoder/commands/spec/**`、`.qoder/skills/**`、`.qoder/agents/**`、`.qoder/spec-first/**`、`.qoder/hooks/session-start`、`.qoder/hooks/prd-prewrite-guard`、`.qoder/hooks/prd-readiness-guard`、`.qoder/settings.local.json`、`.dsh/skills/**`、`.dsh/spec-first/**` 纳入默认 `rg --files` / file-search / agent prompt bundle 的普通候选集。`.cursor/rules/**`、`.cursor/agents/**`、`.kiro/specs/**` 与 `.qoder/rules/**` 不在 generated mirror denylist 内；它们只在显式命名时作为 advisory input 消费。
 
 内部 context helper 在匹配排除规则前必须先把输入路径规范化为 repo-relative canonical path；解析后位于当前 repo 外的路径，或 repo 内 symlink 解析后指向 repo 外的路径，必须以 `outside_repo_context_excluded` 排除，除非上游 workflow 明确使用了自己的外部路径合同。
 

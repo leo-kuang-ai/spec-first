@@ -805,3 +805,8 @@ function removeEmptyParents(startPath, stopRoot) {
     current = path.dirname(current);
   }
 }
+module.exports.rewriteSharedPaths = rewriteSharedPaths;
+module.exports.transformCodexContent = transformCodexContent;
+module.exports.isSkillEntrypointContext = isSkillEntrypointContext;
+module.exports.isCodexRuntimeSetupSurface = isCodexRuntimeSetupSurface;
+module.exports.rewriteSkillName = rewriteSkillName;

@@ -329,6 +329,9 @@ function resolveHostConfigTarget(options = {}) {
   const hostConfig = hostConfigForEntry(entry);
   const server = buildServerConfig(entry);
   const key = configKeyForEntry(entry);
+  if (!hostConfig && host === 'dsh') {
+    return { ok: false, reason_code: 'host-config-target-unconfirmed' };
+  }
   if (!hostConfig || !server || !key || !isObject(hostConfig.targets)) {
     return { ok: false, reason_code: 'host-config-entry-invalid' };
   }

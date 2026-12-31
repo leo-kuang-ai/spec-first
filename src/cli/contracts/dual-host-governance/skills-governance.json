@@ -17,7 +17,8 @@
         "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
+        "agy": "skill",
+        "dsh": "skill"
       },
       "pack": "experimentation"
     },
@@ -36,7 +37,8 @@
         "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
+        "agy": "skill",
+        "dsh": "skill"
       },
       "pack": "web-ui"
     },
@@ -55,7 +57,8 @@
         "opencode": "internal",
         "zcode": "internal",
         "pi": "internal",
-        "agy": "internal"
+        "agy": "internal",
+        "dsh": "internal"
       },
       "pack": "core"
     },
@@ -74,7 +77,8 @@
         "opencode": "internal",
         "zcode": "internal",
         "pi": "internal",
-        "agy": "internal"
+        "agy": "internal",
+        "dsh": "internal"
       },
       "pack": "core"
     },
@@ -93,7 +97,8 @@
         "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
+        "agy": "skill",
+        "dsh": "skill"
       },
       "pack": "core"
     },
@@ -112,7 +117,8 @@
         "opencode": "command",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
+        "agy": "skill",
+        "dsh": "skill"
       },
       "pack": "core"
     },
@@ -131,7 +137,8 @@
         "opencode": "command",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
+        "agy": "skill",
+        "dsh": "skill"
       },
       "pack": "core"
     },
@@ -150,7 +157,8 @@
         "opencode": "command",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
+        "agy": "skill",
+        "dsh": "skill"
       },
       "pack": "core"
     },
@@ -169,7 +177,8 @@
         "opencode": "command",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
+        "agy": "skill",
+        "dsh": "skill"
       },
       "pack": "core"
     },
@@ -188,7 +197,8 @@
         "opencode": "command",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
+        "agy": "skill",
+        "dsh": "skill"
       },
       "pack": "web-ui"
     },
@@ -207,7 +217,8 @@
         "opencode": "command",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
+        "agy": "skill",
+        "dsh": "skill"
       },
       "pack": "core"
     },
@@ -226,7 +237,8 @@
         "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
+        "agy": "skill",
+        "dsh": "skill"
       },
       "pack": "core"
     },
@@ -245,7 +257,8 @@
         "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
+        "agy": "skill",
+        "dsh": "skill"
       },
       "pack": "core"
     },
@@ -264,7 +277,8 @@
         "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
+        "agy": "skill",
+        "dsh": "skill"
       },
       "pack": "core"
     },
@@ -283,7 +297,8 @@
         "opencode": "command",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
+        "agy": "skill",
+        "dsh": "skill"
       },
       "pack": "core"
     },
@@ -302,7 +317,8 @@
         "opencode": "command",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
+        "agy": "skill",
+        "dsh": "skill"
       },
       "pack": "core"
     },
@@ -321,7 +337,8 @@
         "opencode": "command",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
+        "agy": "skill",
+        "dsh": "skill"
       },
       "pack": "experimentation"
     },
@@ -340,7 +357,8 @@
         "opencode": "command",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
+        "agy": "skill",
+        "dsh": "skill"
       },
       "pack": "core"
     },
@@ -359,7 +377,8 @@
         "opencode": "command",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
+        "agy": "skill",
+        "dsh": "skill"
       },
       "pack": "web-ui"
     },
@@ -378,7 +397,8 @@
         "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
+        "agy": "skill",
+        "dsh": "skill"
       },
       "pack": "core"
     },
@@ -397,7 +417,8 @@
         "opencode": "command",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
+        "agy": "skill",
+        "dsh": "skill"
       },
       "pack": "core"
     },
@@ -416,7 +437,8 @@
         "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
+        "agy": "skill",
+        "dsh": "skill"
       },
       "pack": "product-ops"
     },
@@ -435,7 +457,8 @@
         "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
+        "agy": "skill",
+        "dsh": "skill"
       },
       "pack": "product-ops"
     },
@@ -454,7 +477,8 @@
         "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
+        "agy": "skill",
+        "dsh": "skill"
       },
       "pack": "feedback-ops"
     },
@@ -473,7 +497,8 @@
         "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
+        "agy": "skill",
+        "dsh": "skill"
       },
       "pack": "feedback-ops"
     },
@@ -492,7 +517,8 @@
         "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
+        "agy": "skill",
+        "dsh": "skill"
       },
       "pack": "product-ops"
     },
@@ -511,7 +537,8 @@
         "opencode": "command",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
+        "agy": "skill",
+        "dsh": "skill"
       },
       "pack": "core"
     },
@@ -530,7 +557,8 @@
         "opencode": "command",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
+        "agy": "skill",
+        "dsh": "skill"
       },
       "pack": "core"
     },
@@ -549,7 +577,8 @@
         "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
+        "agy": "skill",
+        "dsh": "skill"
       },
       "pack": "experimentation"
     },
@@ -568,7 +597,8 @@
         "opencode": "internal",
         "zcode": "internal",
         "pi": "internal",
-        "agy": "internal"
+        "agy": "internal",
+        "dsh": "internal"
       },
       "pack": "core"
     },
@@ -587,7 +617,8 @@
         "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
+        "agy": "skill",
+        "dsh": "skill"
       },
       "pack": "mobile-ios"
     },
@@ -606,7 +637,8 @@
         "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
+        "agy": "skill",
+        "dsh": "skill"
       },
       "pack": "core"
     }

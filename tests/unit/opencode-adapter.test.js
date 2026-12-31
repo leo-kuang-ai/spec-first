@@ -53,6 +53,7 @@ describe('OpenCode adapter', () => {
       'opencode',
       'zcode',
       'pi',
+      'dsh',
       'agy',
     ]);
 

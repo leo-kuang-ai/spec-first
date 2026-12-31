@@ -11,7 +11,7 @@ Machine source of truth: `skills/spec-runtime-setup/setup-registry.json`, schema
 | CodeGraph | `mcp` (standard) | `codegraph serve --mcp` |
 | Graphify | `provider-cli` (standard) | `graphify` (project skill/hook) |
 
-- **Host MCP targets:** Claude (managed/user JSON `mcpServers`), Codex (bounded TOML `mcp_servers`), Kiro (`.kiro/settings/mcp.json` / `--user-scope` `~/.kiro/settings/mcp.json`), Qoder (`.qoder/settings.local.json` / `~/.qoder/settings.json`), Cursor (`.cursor/mcp.json` / `~/.cursor/mcp.json`), OpenCode (`opencode.json` `mcp`; JSONC sibling blocks), ZCode (`.zcode/config.json` `mcp.servers`; no user scope), Pi (`.pi/mcp.json` / `~/.pi/agent/mcp.json`; needs `pi-mcp-extension`). Secret-like values must remain env references.
+- **Host MCP targets:** Claude (managed/user JSON `mcpServers`), Codex (bounded TOML `mcp_servers`), Kiro (`.kiro/settings/mcp.json` / `--user-scope` `~/.kiro/settings/mcp.json`), Qoder (`.qoder/settings.local.json` / `~/.qoder/settings.json`), Cursor (`.cursor/mcp.json` / `~/.cursor/mcp.json`), OpenCode (`opencode.json` `mcp`; JSONC sibling blocks), ZCode (`.zcode/config.json` `mcp.servers`; no user scope), Pi (`.pi/mcp.json` / `~/.pi/agent/mcp.json`; needs `pi-mcp-extension`), DeepSeek Harness (no confirmed target; DSH MCP writes are disabled). Secret-like values must remain env references.
 - **Helpers (`helper_tools`):** demand-driven (`ffmpeg` only when selected/video; `ast-grep` advisory; `agent-browser` report-only/non-blocking; no host config writes).
 - **Entrypoint:** always invoke `node <loaded-skill-root>/scripts/setup.cjs` (never project CWD; `scripts/check-health` is a `--check` shim).
 

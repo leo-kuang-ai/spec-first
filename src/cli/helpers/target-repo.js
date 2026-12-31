@@ -34,6 +34,8 @@ const GENERATED_RUNTIME_PREFIXES = Object.freeze([
   '.opencode/agents/',
   '.opencode/spec-first/',
   '.zcode/spec-first/',
+  '.dsh/skills/',
+  '.dsh/spec-first/',
   '.pi/spec-first/',
   '.agents/spec-first/agy/',
 ]);
@@ -69,6 +71,8 @@ const GENERATED_RUNTIME_ROOTS = Object.freeze([
   '.zcode/spec-first',
   '.zcode/hooks/session-start',
   '.zcode/config.json',
+  '.dsh/skills',
+  '.dsh/spec-first',
   '.pi/spec-first',
   '.agents/spec-first/agy',
   '.agents/mcp_config.json',

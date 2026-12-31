@@ -188,6 +188,7 @@ spec-first quickstart
 | Cursor | 仅生成预览（`generated_runtime_preview`） | `--cursor` |
 | OpenCode | 仅生成预览（`generated_runtime_preview`） | `--opencode` |
 | ZCode | 按需启用，预览支持 | `--zcode` |
+| DeepSeek Harness (`dsh`) | 仅生成预览（项目级 `.dsh/skills/`，MCP 配置路径待确认） | `--dsh` |
 | Pi | 按需启用，预览支持 | `--pi` |
 
 `spec-first init -y` 未指定宿主时默认选择 Claude Code 和 Codex。交互式安装可多选。`generated_runtime_preview` 表示已验证生成受管文件，宿主能否发现并运行入口还需实际试用。详见[宿主能力目录](docs/catalog/runtime-capabilities.md)。

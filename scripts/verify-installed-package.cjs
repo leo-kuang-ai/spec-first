@@ -311,6 +311,10 @@ const HOST_SURFACES = {
   pi: {
     stateFile: path.join('.pi', 'spec-first', 'state.json'),
     proof: path.join('.agents', 'skills', 'spec-runtime-setup'),
+  dsh: {
+    stateFile: path.join('.dsh', 'spec-first', 'state.json'),
+    proof: path.join('.dsh', 'skills', 'spec-runtime-setup'),
+  },
   },
 };
 

@@ -21,6 +21,7 @@ const EXPECTED_PIN_BY_PLATFORM = {
   qoder: 'MCP_SETUP_HOST=qoder',
   zcode: 'MCP_SETUP_HOST=zcode',
   pi: 'MCP_SETUP_HOST=codex',
+  dsh: 'MCP_SETUP_HOST=dsh',
   agy: 'MCP_SETUP_HOST=agy',
 };
 

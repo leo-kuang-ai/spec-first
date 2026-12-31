@@ -62,7 +62,7 @@ describe('spec-work default-implement route slimming and on-demand reference spl
     expect(body).toMatch(/blank auto-selects/i);
     expect(skill).not.toContain('** spec-work');
 
-    for (const mirror of ['.claude/', '.codex/', '.agents/skills/', '.agents/spec-first/agy/', '.cursor/', '.kiro/', '.qoder/', '.opencode/', '.zcode/', '.pi/']) {
+    for (const mirror of ['.claude/', '.codex/', '.agents/skills/', '.agents/spec-first/agy/', '.cursor/', '.kiro/', '.qoder/', '.opencode/', '.zcode/', '.pi/', '.dsh/']) {
       expect(strategy).toContain(mirror);
     }
     expect(shipping).not.toMatch(/five-host/i);

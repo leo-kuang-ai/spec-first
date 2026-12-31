@@ -213,8 +213,12 @@ describe('spec-runtime-setup registry v11', () => {
 
   test('keeps complete host and artifact contracts at the top level', () => {
     const registry = loadRegistry({ skillRoot });
-    expect(Object.keys(registry.hosts)).toEqual(['agy', 'claude', 'codex', 'cursor', 'kiro', 'opencode', 'pi', 'qoder', 'zcode']);
-    for (const host of Object.values(registry.hosts)) {
+    expect(Object.keys(registry.hosts)).toEqual(['agy', 'claude', 'codex', 'cursor', 'dsh', 'kiro', 'opencode', 'pi', 'qoder', 'zcode']);
+    for (const [hostId, host] of Object.entries(registry.hosts)) {
+      if (hostId === 'dsh') {
+        expect(host.defaults.tool.host_config).toBeUndefined();
+        continue;
+      }
       expect(host.defaults.tool.host_config.targets).toBeDefined();
       expect(host.defaults.tool.host_config.fallback_order).toBeDefined();
       expect(host.defaults.tool.host_config.uninstall_targets).toBeDefined();
@@ -250,7 +254,11 @@ describe('spec-runtime-setup registry v11', () => {
         expect(tool.host_config.command).toEqual(expect.any(String));
         expect(tool.host_config.command.length).toBeGreaterThan(0);
       }
-      expect(byId(effective.providers).codegraph.host_config.command).toBe('codegraph');
+      if (host === 'dsh') {
+        expect(byId(effective.providers).codegraph.host_config).toBeUndefined();
+      } else {
+        expect(byId(effective.providers).codegraph.host_config.command).toBe('codegraph');
+      }
     }
     const zcode = getEffectiveRegistry(registry, { host: 'zcode', platform: 'macos' });
     expect(zcode.host_definition.host_config).toMatchObject({

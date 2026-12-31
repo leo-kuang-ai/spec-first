@@ -86,6 +86,7 @@ describe('using-spec-first entry-governor contracts', () => {
       opencode: '.opencode/',
       zcode: '.zcode/',
       pi: '.pi/',
+      dsh: '.dsh/',
       agy: '.agents/spec-first/agy/',
     };
 

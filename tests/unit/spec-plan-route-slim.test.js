@@ -97,6 +97,7 @@ describe('spec-plan default-plan route slimming and on-demand reference split', 
       '.qoder/**',
       '.opencode/**',
       '.zcode/**',
+      '.dsh/**',
       '.pi/**',
     ]) {
       expect(evidence).toContain(mirror);

@@ -1678,3 +1678,57 @@ test.each([[], ['--repo', '.']])('默认策略经过真实配置写入口仍保�
     fs.rmSync(homeDir, { recursive: true, force: true });
   }
 });
+
+test('reports host-config-target-unconfirmed for dsh without claiming entry invalid', () => {
+  const { buildActionPlan } = require('../../skills/spec-runtime-setup/scripts/lib/mode-policy.cjs');
+  const { configureOrInspectHost } = require('../../skills/spec-runtime-setup/scripts/lib/runtime-executor.cjs');
+  const { loadRegistry, getEffectiveRegistry } = require('../../skills/spec-runtime-setup/scripts/lib/registry.cjs');
+  const repoRoot = tempDir('dsh-unconfirmed-repo');
+  const homeDir = tempDir('dsh-unconfirmed-home');
+  try {
+    const skillRoot = path.resolve(__dirname, '../../skills/spec-runtime-setup');
+    const effective = getEffectiveRegistry(loadRegistry({ skillRoot }), { host: 'dsh', platform: 'macos' });
+    const entry = effective.tools.find((item) => item.id === 'context7');
+    const env = { MCP_SETUP_HOST: 'dsh' };
+    const auth = resolveHostAuthority({ env, mutationRequested: true });
+
+    expect(entry.host_config_required).toBe(false);
+    expect(resolveHostConfigTarget({
+      entry,
+      host: 'dsh',
+      authority: auth,
+      repoRoot,
+      homeDir,
+    })).toEqual({
+      ok: false,
+      reason_code: 'host-config-target-unconfirmed',
+    });
+
+    const skipped = configureOrInspectHost({
+      actionPlan: buildActionPlan({ argv: [] }),
+      host: 'dsh',
+      homeDir,
+      env,
+      authority: auth,
+      effectiveRegistry: { tools: [entry] },
+    }, repoRoot, { applyMutation: true, selectedIds: [], providerResults: [], installResults: new Map() });
+    expect(skipped.size).toBe(0);
+
+    const explicitResult = configureOrInspectHost({
+      actionPlan: buildActionPlan({ argv: [] }),
+      host: 'dsh',
+      homeDir,
+      env,
+      authority: auth,
+      effectiveRegistry: { tools: [{ ...entry, host_config_required: true }] },
+    }, repoRoot, { applyMutation: true, selectedIds: [], providerResults: [], installResults: new Map() });
+    expect(explicitResult.get('context7')).toMatchObject({
+      configured_status: 'action-required',
+      reason_code: 'host-config-target-unconfirmed',
+      next_action: expect.stringContaining('尚未确认'),
+    });
+  } finally {
+    fs.rmSync(repoRoot, { recursive: true, force: true });
+    fs.rmSync(homeDir, { recursive: true, force: true });
+  }
+});

@@ -1,6 +1,6 @@
 ---
 name: spec-runtime-setup
-description: "Install, verify, and refresh harness runtime readiness facts across supported spec-first hosts (Claude, Codex, Cursor, Kiro, Qoder, OpenCode, ZCode, Pi, agy). Not for product source edits."
+description: "Install, verify, and refresh runtime readiness across hosts (Claude, Codex, Cursor, Kiro, Qoder, OpenCode, ZCode, Pi, agy, DSH). Not for product source edits."
 argument-hint: "[bare baseline converge] [--installation-only] [--check|--verify-only|--plan|--project-config] [--only codegraph,graphify] [--workspace-graph|--workspace-graph-status|--workspace-graph-clean] [--repos <a,b>] [--json] [--repair-host-config] [--refresh] [--repo <git-root>|--folder <project-folder>] [--requirement-workspace <target-relative-path>]"
 ---
 
@@ -23,7 +23,7 @@ Run all setup actions exclusively via `scripts/setup.cjs` (never hand-edit `.spe
 ```bash
 node "$SKILL_DIR/scripts/setup.cjs" <mode-and-target-arguments>
 ```
-Set `MCP_SETUP_HOST=claude|codex|cursor|kiro|opencode|qoder|zcode|pi|agy` before any mutating mode (never infer from `PATH`, `.agents/skills`, or old facts; for `agy` verification run `node "$SKILL_DIR/scripts/verify-agy.cjs"`). `scripts/check-health` delegates to `setup.cjs --check`. Never select `.kiro/settings/mcp.json`, `.qoder/settings.local.json`, `.cursor/mcp.json`, Codex TOML, or Claude managed/user config from prose alone.
+Set `MCP_SETUP_HOST=claude|codex|cursor|kiro|opencode|qoder|zcode|pi|agy|dsh` before any mutating mode (never infer from `PATH`, `.agents/skills`, or old facts; for `agy` verification run `node "$SKILL_DIR/scripts/verify-agy.cjs"`). `scripts/check-health` delegates to `setup.cjs --check`. Never select `.kiro/settings/mcp.json`, `.qoder/settings.local.json`, `.cursor/mcp.json`, Codex TOML, or Claude managed/user config from prose alone. DSH config path is unconfirmed.
 
 Default vs `--user-scope` host MCP targets (`references/provider-and-host-modes.md`):
 - write Kiro MCP config to workspace `.kiro/settings/mcp.json` by default, and to `~/.kiro/settings/mcp.json` only after explicit user-scope opt-in;

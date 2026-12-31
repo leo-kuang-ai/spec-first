@@ -144,7 +144,9 @@ describe('Phase 2 pack filtering, core default, and 1.x -> 2.0 upgrade', () => {
     execFileSync('tar', ['-xf', tarFile, '-C', v1Root]);
     fs.symlinkSync(path.join(repoRoot, 'node_modules'), path.join(v1Root, 'node_modules'));
 
-    const v1Hosts = ['claude', 'codex', 'cursor', 'qoder', 'opencode'];
+    // The archived 1.x CLI predates DSH, so keep the upgrade fixture on the
+    // host set that the baseline package can actually initialize.
+    const v1Hosts = getSupportedPlatforms().filter((host) => host !== 'dsh');
     const v1Init = runCli([
       'init', ...v1Hosts.map((h) => `--${h}`), '-y', '-u', 'upgrade-user', '--lang', 'en',
     ], project, home, path.join(v1Root, 'bin/spec-first.js'));

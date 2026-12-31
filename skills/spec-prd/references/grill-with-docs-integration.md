@@ -33,7 +33,7 @@ Apply Canonical scope relevance first (skip out-of-scope items unrelated to auth
 ## 3. Persistence & Candidate-Only Promotion Rules
 
 - Write durable closure strictly under `docs/brainstorms/*-requirements.md` so `spec-plan` never needs external context files to recover requirements.
-- Keep `CONTEXT.md`, `CONTEXT-MAP.md`, project glossaries, and `docs/adr/**` completely unchanged during create/refine/validate runs. Product confirmation authorizes PRD WHAT; it does not authorize project-level glossary/context/ADR mutation. Never hand-edit generated runtime mirrors across any of the 9 supported hosts (`.claude/`, `.codex/`, `.agents/skills/`, `.agents/spec-first/agy/`, `.cursor/`, `.kiro/`, `.qoder/`, `.opencode/`, `opencode.json`/`opencode.jsonc`, `.zcode/`, `.pi/`).
+- Keep `CONTEXT.md`, `CONTEXT-MAP.md`, project glossaries, and `docs/adr/**` completely unchanged during create/refine/validate runs. Product confirmation authorizes PRD WHAT; it does not authorize project-level glossary/context/ADR mutation. Never hand-edit generated runtime mirrors across supported hosts (`.claude/`, `.codex/`, `.agents/skills/`, `.agents/spec-first/agy/`, `.cursor/`, `.kiro/`, `.qoder/`, `.opencode/`, `opencode.json`/`opencode.jsonc`, `.zcode/`, `.pi/`, `.dsh/`).
 - After PRD-local closure, emit a **candidate-only** promotion block for qualified cross-release terms or ADRs (ADR requires all 3: hard to reverse, surprising without context, real tradeoff):
   ```md
   target kind/path: <CONTEXT/glossary/ADR path candidate>

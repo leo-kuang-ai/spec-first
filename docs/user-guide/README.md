@@ -1,8 +1,8 @@
 # Spec-First 用户手册
 
-这套手册对应当前 `spec-first` npm CLI 模型。`<host>` 取值由 `getSupportedPlatforms()` 决定，当前为 `claude`、`codex`、`cursor`、`kiro`、`qoder`、`opencode`、`zcode`、`pi`、`agy`。
+这套手册对应当前 `spec-first` npm CLI 模型。`<host>` 取值由 `getSupportedPlatforms()` 决定，当前为 `claude`、`codex`、`cursor`、`kiro`、`qoder`、`opencode`、`zcode`、`pi`、`agy`、`dsh`。
 
-`spec-first` 是面向 Claude Code、Codex、Cursor、Kiro、Qoder、OpenCode、ZCode、Pi 与 `agy` 的 **AI Coding Harness**：它把一次性的 AI coding 对话，变成可治理、可验证、可复用的工程闭环。AI 写代码很快，真正会丢失的是塑造代码的判断——需求、计划、评审结论和经验常常随对话窗口一起消失。`spec-first` 把这些工作作为持久 artifact 留在你的仓库里：**脚本产出可信事实，LLM 做语义判断，证据留在仓库**，让下一次会话、reviewer 和同事直接继承上下文，而不是从零开始。适配器维护状态为：Claude/Codex/Kiro/Qoder 为 active，Cursor/OpenCode/ZCode/Pi/agy 为 preview；维护状态不代表当前版本的加载或模型调用已经验证，实际限制以 `doctor --<host>` 为准。
+`spec-first` 是面向 Claude Code、Codex、Cursor、Kiro、Qoder、OpenCode、ZCode、Pi、`agy` 与 DeepSeek Harness (`dsh`) 的 **AI Coding Harness**：它把一次性的 AI coding 对话，变成可治理、可验证、可复用的工程闭环。AI 写代码很快，真正会丢失的是塑造代码的判断——需求、计划、评审结论和经验常常随对话窗口一起消失。`spec-first` 把这些工作作为持久 artifact 留在你的仓库里：**脚本产出可信事实，LLM 做语义判断，证据留在仓库**，让下一次会话、reviewer 和同事直接继承上下文，而不是从零开始。适配器维护状态为：Claude/Codex/Kiro/Qoder 为 active，Cursor/OpenCode/ZCode/Pi/agy/DSH 为 preview；维护状态不代表当前版本的加载或模型调用已经验证，实际限制以 `doctor --<host>` 为准。
 
 **定位边界：** 当前产品是 AI-enhanced SDLC / SDD workflow harness，核心是需求到可信变更的工程闭环。它不等同于覆盖团队交付治理、部署编排、生产运维和运营反馈的完整 AI-DLC；需要这些能力时，应接入现有工程系统或明确的外部 workflow。
 
@@ -22,7 +22,7 @@
 当前功能状态：
 
 - `spec-first init [--<host> ...] [-y]`：已支持；无平台 flag 时交互式多选，显式平台 flag 会覆盖默认宿主集合；`-y` 默认只安装 Claude Code + Codex，其他宿主使用显式 flag 或交互选择
-- `spec-first doctor`：支持自动检测，也支持 `--claude` / `--codex` / `--cursor` / `--kiro` / `--qoder` / `--opencode` / `--zcode` / `--pi` / `--agy`
+- `spec-first doctor`：支持自动检测，也支持 `--claude` / `--codex` / `--cursor` / `--kiro` / `--qoder` / `--opencode` / `--zcode` / `--pi` / `--agy` / `--dsh`
 - `spec-first update --dry-run` 可预览目标版本和宿主刷新范围。`spec-first update` 只升级已确认的 npm 全局安装，验证新版本后刷新当前目标中已安装的宿主。
 - `spec-first clean --<host>`：已支持
 - `spec-first repair-worktree`：已支持；预览失效 worktree pointer 的修复指引（`--dry-run` 仅预览）
@@ -40,7 +40,7 @@ Plan lifecycle audit 的边界：
 - `completed` 只表示 plan 文件的 lifecycle marker；它不证明 tests、CI、merge、release 或 field outcome 已完成。
 - Internal helper 的 expected-old-status 与 temp-file + rename 不是跨进程 CAS；shipping-tail 单写者是未硬强制的 loud convention。
 
-`init` 支持在交互式引导中选择开发者姓名和语言；`-y` 会使用默认宿主集合和默认身份/语言，显式 `--claude` / `--codex` / `--cursor` / `--kiro` / `--qoder` / `--opencode` / `--zcode` / `--pi` / `--agy` 会覆盖默认宿主集合。如果没有传用户名，它会优先回退到全局 `~/.spec-first/.developer`，再回退到 `git config user.name`。
+`init` 支持在交互式引导中选择开发者姓名和语言；`-y` 会使用默认宿主集合和默认身份/语言，显式 `--claude` / `--codex` / `--cursor` / `--kiro` / `--qoder` / `--opencode` / `--zcode` / `--pi` / `--agy` / `--dsh` 会覆盖默认宿主集合。如果没有传用户名，它会优先回退到全局 `~/.spec-first/.developer`，再回退到 `git config user.name`。
 
 关于升级：
 
@@ -52,7 +52,7 @@ Plan lifecycle audit 的边界：
 
 ![Spec-First 总览图](../assets/svg/spec-first-overview.svg)
 
-直接查看 [Google Antigravity CLI 预览安装与 MCP 复验](01-快速开始.md#agy)。
+直接查看 [Google Antigravity CLI 预览安装与 MCP 复验](01-快速开始.md#agy)，或查看 [DeepSeek Harness 生成预览安装](01-快速开始.md#dsh)。
 
 ## 你会得到什么
 

@@ -34,7 +34,8 @@
         "opencode",
         "zcode",
         "pi",
-        "agy"
+        "agy",
+        "dsh"
       ]
     },
     "entrySurface": {
@@ -120,7 +121,8 @@
             null,
             "zcode",
             "pi",
-            "agy"
+            "agy",
+            "dsh"
           ]
         },
         "host_delivery": {
@@ -135,7 +137,8 @@
             "opencode",
             "zcode",
             "pi",
-            "agy"
+            "agy",
+            "dsh"
           ],
           "properties": {
             "claude": {
@@ -163,6 +166,9 @@
               "$ref": "#/$defs/hostDelivery"
             },
             "agy": {
+            },
+            "dsh": {
+              "$ref": "#/$defs/hostDelivery"
               "$ref": "#/$defs/hostDelivery"
             }
           }

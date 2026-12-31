@@ -191,6 +191,7 @@ Workflows call `spec-test-browser`, `spec-worktree`, and `spec-git-landing` as i
 | Cursor | Generation-only preview (`generated_runtime_preview`) | `--cursor` |
 | OpenCode | Generation-only preview (`generated_runtime_preview`) | `--opencode` |
 | ZCode | Opt-in preview | `--zcode` |
+| DeepSeek Harness (`dsh`) | Generation-only preview (`.dsh/skills/`, MCP config path unconfirmed) | `--dsh` |
 | Pi | Opt-in preview | `--pi` |
 
 With no host flags, `spec-first init -y` defaults to Claude Code and Codex. You can select multiple hosts interactively. `generated_runtime_preview` covers generation of managed files. Discovery and invocation still need a real host session. See the [Runtime Capability Catalog](docs/catalog/runtime-capabilities.md).

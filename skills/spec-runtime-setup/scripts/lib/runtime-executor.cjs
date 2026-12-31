@@ -569,6 +569,9 @@ function configureOrInspectHost(context, repoRoot, {
           ? 'precedence-blocked'
           : 'action-required',
         reason_code: target.reason_code,
+        ...(target.reason_code === 'host-config-target-unconfirmed'
+          ? { next_action: 'DeepSeek Harness MCP 配置目标路径尚未确认；已跳过 DSH MCP 配置写入。' }
+          : {}),
       });
       continue;
     }
@@ -959,6 +962,7 @@ function runtimeStatePath(host, repoRoot) {
     zcode: '.zcode/spec-first/state.json',
     pi: '.pi/spec-first/state.json',
     agy: '.agents/spec-first/agy/state.json',
+    dsh: '.dsh/spec-first/state.json',
   };
   return roots[host] ? path.join(repoRoot, roots[host]) : null;
 }

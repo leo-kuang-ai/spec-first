@@ -50,7 +50,7 @@ describe('spec-prd entry slimming and one-hop reference routing', () => {
     expect(body).toContain('exit without naming a dedicated workflow');
     expect(grill).not.toContain('/Users/');
 
-    for (const mirror of ['.claude/', '.codex/', '.agents/skills/', '.agents/spec-first/agy/', '.cursor/', '.kiro/', '.qoder/', '.opencode/', '.zcode/', '.pi/']) {
+    for (const mirror of ['.claude/', '.codex/', '.agents/skills/', '.agents/spec-first/agy/', '.cursor/', '.kiro/', '.qoder/', '.opencode/', '.zcode/', '.pi/', '.dsh/']) {
       expect(protocols).toContain(mirror);
       expect(grill).toContain(mirror);
     }

@@ -15,7 +15,7 @@ Compose with `00-generic.md` (machine contract in `references/prd-output-templat
 
 - **Outputs (`stdout` human/JSON/NDJSON, `stderr` error/warn/degraded, `artifact` path/schema/freshness, `exit code` 0/non-zero):** Required fields, consumer, stability/versioning; distinguish `advisory`, `confirmed`, `generated`, `degraded` (transcript claims != outcome evidence).
 - **Failure & degradation:** Define visible result, `reason_code`, continue/stop, recovery, and residual state for missing dependency, insufficient permission, partial write, config conflict, and provider unavailability; disclose unenforced gates honestly.
-- **Multi-host runtime projection:** For `spec-first`, verify supported hosts via `getSupportedPlatforms()` (currently 9 hosts: Claude, Codex, Cursor, Kiro, Qoder, OpenCode, ZCode, Pi, Google Antigravity CLI (`agy`)); validate only impacted hosts and shared surfaces. Source-first: edit canonical source/generators, project via `spec-first init`, never hand-edit generated mirrors.
+- **Multi-host runtime projection:** For `spec-first`, verify supported hosts via `getSupportedPlatforms()` (currently Claude, Codex, Cursor, Kiro, Qoder, OpenCode, ZCode, Pi, Google Antigravity CLI (`agy`), and DeepSeek Harness (`dsh`)); validate only impacted hosts and shared surfaces. Source-first: edit canonical source/generators, project via `spec-first init`, never hand-edit generated mirrors.
 - **Upgrade / compatibility:** Define migration, warning, failure, and rollback for legacy config, commands, artifacts, runtime, and unsupported platforms.
 
 ## CLI/DevTool Supplemental Acceptance & Open Candidates

@@ -678,7 +678,9 @@ function buildInstallPreviewActions(context, repoRoot, providerPlans) {
         blocked_reason: blockedReason || (context.host ? null : 'host-undetermined-advisory'),
         next_action: blockedReason === 'host-config-conflict'
           ? hostConfigRepairCommand(context)
-          : null,
+          : (blockedReason === 'host-config-target-unconfirmed'
+            ? 'DeepSeek Harness MCP 配置目标路径尚未确认；已跳过 DSH MCP 配置写入。'
+            : null),
       });
     }
   }

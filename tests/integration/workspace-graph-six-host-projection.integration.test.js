@@ -116,6 +116,7 @@ describe('D6 workspace-graph projection across supported hosts', () => {
       'opencode',
       'zcode',
       'pi',
+      'dsh',
       'agy',
     ]));
     expect(platforms).toHaveLength(9);
