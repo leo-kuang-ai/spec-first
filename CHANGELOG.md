@@ -1,6 +1,6 @@
 # Changelog
 
-- v1.17.0 2026-12-31 18:45:00 agy: release(v1.17.0): 发布 v1.17.0，包含 Phase 2 技能收敛与按需 Packs、Node 26/npm 12 兼容、Google Antigravity CLI（`agy`）与 DeepSeek Harness（`dsh`）预览支持及官网事实同步。 (user-visible)
+- v1.17.0 2026-12-31 18:45:00 agy: release(v1.17.0): 发布 v1.17.0，包含 Phase 2 技能收敛与按需 Packs、Node 26/npm 12 兼容、Google Antigravity CLI（`agy`）与 DeepSeek Harness（`dsh`）预览支持、官网事实同步，并移除 `scripts/release-publish.cjs` 中不兼容 npm 12 的 `--no-git-checks` 参数。 (user-visible)
 
 - v1.16.3 2026-12-31 14:50:00 agy: fix(dsh): 补齐 DeepSeek Harness（`dsh`）预览支持细节：（1）`DshAdapter` 复用比较文档保护并在 `inspectRuntimeFiles` 输出 `dsh_generated_runtime_loader_unverified` 已知限制，使 `doctor --dsh` 显式呈现预览边界；（2）`spec-runtime-setup` 的 `runtimeStatePath` 补齐 `.dsh/spec-first/state.json`，且未确认 DSH MCP 目标路径时明确返回 `host-config-target-unconfirmed` 及引导说明；（3）同步 `doctor --help` 与 `package.json` 宿主元信息并补充单测。 (user-visible)
 
