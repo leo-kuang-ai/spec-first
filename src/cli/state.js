@@ -485,6 +485,9 @@ function planObsoleteManagedAssetRemoval(projectRoot, previousState, nextState, 
   }
 
   for (const skillName of previous.workflowSkills.filter((entry) => !next.workflowSkills.includes(entry))) {
+    if (preserveSharedSkills && !isRetiredAsset(skillName) && hasSharedSkillsRootConsumer(projectRoot, adapter, skillName)) {
+      continue;
+    }
     operations.push(
       buildOperation(
         'remove_dir',

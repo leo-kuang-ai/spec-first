@@ -214,6 +214,13 @@ class CodexAdapter extends PlatformAdapter {
 
 module.exports = CodexAdapter;
 module.exports.detectGlobalCodexHookPollution = detectGlobalCodexHookPollution;
+module.exports.rewriteSharedPaths = rewriteSharedPaths;
+module.exports.transformCodexContent = transformCodexContent;
+module.exports.isSkillEntrypointContext = isSkillEntrypointContext;
+module.exports.isCodexRuntimeSetupSurface = isCodexRuntimeSetupSurface;
+module.exports.preserveUsingSpecFirstHostInstallNotes = preserveUsingSpecFirstHostInstallNotes;
+module.exports.rewriteSkillName = rewriteSkillName;
+module.exports.shouldPreserveHostComparativeRuntimeProse = shouldPreserveHostComparativeRuntimeProse;
 
 function rewriteSharedPaths(content) {
   const rewritten = content
@@ -805,8 +812,3 @@ function removeEmptyParents(startPath, stopRoot) {
     current = path.dirname(current);
   }
 }
-module.exports.rewriteSharedPaths = rewriteSharedPaths;
-module.exports.transformCodexContent = transformCodexContent;
-module.exports.isSkillEntrypointContext = isSkillEntrypointContext;
-module.exports.isCodexRuntimeSetupSurface = isCodexRuntimeSetupSurface;
-module.exports.rewriteSkillName = rewriteSkillName;

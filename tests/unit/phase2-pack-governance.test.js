@@ -1,6 +1,7 @@
 'use strict';
 
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { getSupportedPlatforms } = require('../../src/cli/adapters');
@@ -16,6 +17,11 @@ const {
 const { getAdapter } = require('../../src/cli/adapters');
 const { parseInitArgs } = require('../../src/cli/commands/init-args');
 const { loadSkillsGovernance } = require('../../src/cli/plugin-manifest');
+const { buildInitWritePlan } = require('../../src/cli/commands/init-project-plan');
+const {
+  readLocalPackSelection,
+  renderLocalPackSelection,
+} = require('../../src/cli/local-config');
 
 const repoRoot = path.resolve(__dirname, '../..');
 
@@ -104,6 +110,74 @@ describe('Phase 2 pack governance and pre-consolidation digest snapshot', () => 
       workflowSkills: [],
       commands: [],
     })).toEqual(['mobile-ios']);
+  });
+
+  test('local pack config persists selected packs without replacing unrelated user content', () => {
+    const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'spec-first-pack-config-'));
+    try {
+      const existing = '# team preference\nplan_output: html\n';
+      const rendered = renderLocalPackSelection(existing, ['core', 'web-ui', 'experimentation']);
+      expect(rendered).toContain('# team preference\nplan_output: html\n');
+      expect(rendered).toContain('spec_first_packs: [core, web-ui, experimentation]');
+
+      fs.mkdirSync(path.join(projectRoot, '.spec-first'), { recursive: true });
+      fs.writeFileSync(path.join(projectRoot, '.spec-first/config.local.yaml'), rendered);
+      expect(readLocalPackSelection(projectRoot, PACK_NAMES)).toEqual([
+        'core',
+        'web-ui',
+        'experimentation',
+      ]);
+      expect(resolveInitPackSelection({
+        projectRoot,
+        adapter: getAdapter('codex'),
+        previousState: { packs: ['core', 'mobile-ios'] },
+      })).toEqual({
+        packs: ['core', 'web-ui', 'experimentation'],
+        source: 'local-config',
+        detectedDomainPacks: [],
+      });
+
+      const shrunk = renderLocalPackSelection(rendered, ['core']);
+      expect(shrunk).toContain('# team preference\nplan_output: html\n');
+      expect(shrunk).toContain('spec_first_packs: [core]');
+      expect(shrunk).not.toContain('web-ui');
+    } finally {
+      fs.rmSync(projectRoot, { recursive: true, force: true });
+    }
+  });
+
+  test('all-repos parent plans do not persist repo-local pack config', () => {
+    const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'spec-first-pack-parent-'));
+    try {
+      const plan = buildInitWritePlan({
+        projectRoot,
+        adapter: getAdapter('codex'),
+        developer: { lang: 'en' },
+        nextState: {
+          manifestVersion: 'test',
+          platform: 'codex',
+          skills: [],
+          workflowSkills: [],
+          commands: [],
+          agents: [],
+          agentSupportFiles: [],
+          packs: ['core', 'web-ui'],
+        },
+        platform: 'codex',
+        assetPlan: { operations: [], summary: {} },
+        runtimePlan: { operations: [], summary: {} },
+        packSelection: ['core', 'web-ui'],
+        gitRootTopology: 'multi-repo-workspace',
+      });
+
+      expect(plan.operations).not.toContainEqual(expect.objectContaining({
+        path: '.spec-first/config.local.yaml',
+        reason: 'managed_pack_selection_config',
+      }));
+      expect(fs.existsSync(path.join(projectRoot, '.spec-first/config.local.yaml'))).toBe(false);
+    } finally {
+      fs.rmSync(projectRoot, { recursive: true, force: true });
+    }
   });
 
   test('enforces <= 1000 est_tokens core discovery budget, zero confusion pairs, and zero missing exclusion cues', () => {

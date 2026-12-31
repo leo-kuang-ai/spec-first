@@ -9,6 +9,7 @@ const { spawn } = require('node:child_process');
 const { resolveNpmCliPath } = require('../../scripts/lib/npm-cli.cjs');
 const pkg = require('../../package.json');
 const { assertInstalledRuntime } = require('../fixtures/assert-installed-runtime.cjs');
+const { parseNpmPackResult } = require('../helpers/npm-pack-result');
 
 const repoRoot = path.resolve(__dirname, '../..');
 
@@ -48,14 +49,14 @@ test('真实隔离 prefix 的升级、本地副本、开发链接和 PATH 启动
       child.on('close', (status) => resolve({ status, stdout, stderr }));
       child.stdin.end('{}');
     });
-    commands.push({ args, ...result, stdout: args.includes('pack') ? `tarball: ${JSON.parse(result.stdout)[0].filename}` : result.stdout });
+    commands.push({ args, ...result, stdout: args.includes('pack') ? `tarball: ${parseNpmPackResult(result.stdout).filename}` : result.stdout });
     if (result.status !== 0) throw new Error(JSON.stringify({ args, ...result }));
     return result;
   }
   let server;
   try {
     const packed = await run([npmCli, 'pack', repoRoot, '--json', '--pack-destination', path.join(root, 'pack')]);
-    const filename = JSON.parse(packed.stdout)[0].filename;
+    const filename = parseNpmPackResult(packed.stdout).filename;
     const tarball = fs.readFileSync(path.join(root, 'pack', filename));
     let registry;
     const olderVersion = '0.0.1';

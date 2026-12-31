@@ -52,9 +52,9 @@ Do not hand-edit these paths as source fixes:
 - `.opencode/commands/spec-*.md`
 - `.opencode/commands/spec/` (retired legacy namespace；cleanup 只处理显式历史文件并保留未知 sibling)
 - `.opencode/skills/spec-*/` and `.opencode/skills/using-spec-first/`
+- `.opencode/spec-first/`
 - `.dsh/skills/spec-*/` and `.dsh/skills/using-spec-first/`
 - `.dsh/spec-first/`
-- `.opencode/spec-first/`
 
 These are generated host runtime mirrors or host-local config outputs that must not be hand-edited as source fixes. Change the source asset first, then run:
 
@@ -64,8 +64,8 @@ spec-first init
 
 Choose the target host when prompted. Run it once per host when Claude Code, Codex, Cursor, Kiro, Qoder, or OpenCode runtime mirrors need to be refreshed.
 Choose Cursor explicitly when refreshing Cursor generated-runtime preview assets; Cursor loader discovery/invocation remains degraded until local loader evidence is recorded.
-Choose DeepSeek Harness explicitly with `spec-first init --dsh`; it is not part of the `init -y` default host set. DSH skill loading remains `generated_runtime_preview` until a version-matched real-host journey records loader evidence. DSH MCP configuration is intentionally not written until its target path is confirmed.
 Choose OpenCode explicitly with `spec-first init --opencode`; it is not part of the `init -y` default host set. OpenCode command/skill loading remains `generated_runtime_preview` until a version-matched real-host journey records loader evidence.
+Choose DeepSeek Harness explicitly with `spec-first init --dsh`; it is not part of the `init -y` default host set. DSH skill loading remains `generated_runtime_preview` until a version-matched real-host journey records loader evidence. DSH MCP configuration is intentionally not written until its target path is confirmed.
 
 In target repositories, host roots remain mixed-ownership surfaces. Runtime mirrors generated for the hosts selected in the current `init` run stay Git-visible and are committed with the target project by default as checked-in delivery projections. Generated project runtime must remain location-independent: it must not bake the creator's project root, spec-first installation path, Node executable path, credentials, or other machine-local facts into checked-in hook/config projection. Team-authored skills, agents, rules, and portable project configuration remain user-owned and may also be committed when the team chooses to share them. `init` must not blanket-ignore host roots, infer deletion ownership from a `spec-*` prefix, or mutate Git index membership. Exact managed-state entries, exact managed-slice identity, and explicit legacy allowlist items are the only removal authorities. None of these target-repo projections become source for spec-first package behavior, and the spec-first source repository continues to treat its own generated runtime mirrors as non-source through source-checkout-only ignore rules outside the target managed block.
 

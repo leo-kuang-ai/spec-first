@@ -61,3 +61,12 @@ validation_ref: docs/validation/2026-12-28-phase1-task-eval-frontier-comparison.
 - **Remaining Operational Boundaries (Not Bugs):**
   1. **SemVer `2.0.0` release & push:** `package.json` stays at `1.16.3` pending explicit release authorization (`release-skills`) and `git push`.
   2. **Host mirror refresh & live optional evals:** Generated host mirrors inside this repository await user-triggered `spec-first init`; `realDogfood` Graphify integration tests (`2` conditional cases) and live-model evals remain opt-in.
+
+## 5. Post-Closeout CR Remediation (`2026-12-29`)
+
+独立审查后继续执行的修复已完成，未改变 SemVer、宿主 runtime 刷新或发布授权边界：
+
+- `src/cli/state.js` 现在对 `workflowSkills` 与普通 `skills` 使用相同的共享 `.agents/skills` 消费者保护。Codex 收缩可选包时，仍被 ZCode、Pi 或 agy state 消费的 workflow 会保留，最后一个消费者退出后才清理。
+- `src/cli/plugin-governance.js` 与 `src/cli/local-config.js` 将项目级 `spec_first_packs` 作为 local config fallback，并由 init 原子更新该键，同时保持其他配置行与注释。解析优先级为显式 `--packs`、local config、宿主 managed state、1.x 已安装包探测、`core` 默认。`--all-repos` 的父工作区保持 advisory-only，不写 repo-local pack 配置，显式选择只在 child repo 计划中持久化。
+- `tests/unit/managed-removal-ownership.test.js` 覆盖 Codex/ZCode、Codex/Pi、Codex/agy 三组共享 workflow shrink。`tests/integration/v2-packs-and-upgrade.integration.test.js` 的 1.x → 2.0 升级路径改为覆盖 `getSupportedPlatforms()` 返回的九个宿主，并验证 local config 保留与更新。
+- `docs/catalog/runtime-capabilities.md` 已由 `npm run docs:runtime-catalog` 重新生成，消除 checked-in catalog drift。

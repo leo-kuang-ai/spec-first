@@ -5,6 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { getAdapter, getSupportedPlatforms } = require('../../src/cli/adapters');
+const { parseNpmPackResult } = require('../helpers/npm-pack-result');
 
 const repoRoot = path.resolve(__dirname, '..', '..');
 const cliPath = path.join(repoRoot, 'bin', 'spec-first.js');
@@ -200,7 +201,7 @@ describe('CLI smoke checks', () => {
         pack.stderr || pack.stdout,
       ].join('\n'));
     }
-    const [packResult] = JSON.parse(pack.stdout);
+    const packResult = parseNpmPackResult(pack.stdout);
     const { filename } = packResult;
     const tarballPath = path.join(packRoot, filename);
     expect(fs.existsSync(tarballPath)).toBe(true);
@@ -287,8 +288,8 @@ describe('CLI smoke checks', () => {
       ],
       zcode: ['.zcode/spec-first/state.json', 'AGENTS.md workflow entry guidance', '.agents/skills'],
       pi: ['.pi/spec-first/state.json', 'AGENTS.md workflow entry guidance', '.agents/skills'],
-      dsh: ['.dsh/spec-first/state.json', 'AGENTS.md workflow entry guidance', '.dsh/skills'],
       agy: ['.agents/spec-first/agy/state.json', 'AGENTS.md workflow entry guidance', '.agents/skills'],
+      dsh: ['.dsh/spec-first/state.json', 'AGENTS.md workflow entry guidance', '.dsh/skills'],
     };
     expect(Object.keys(requiredDoctorChecks).sort()).toEqual(getSupportedPlatforms().sort());
     const registrySource = fs.readFileSync(

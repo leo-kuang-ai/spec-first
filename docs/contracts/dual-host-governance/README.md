@@ -144,11 +144,11 @@
 8. Antigravity CLI
    - `host_delivery.agy = skill`
    - 通过共享 `.agents/skills/spec-*` 和 `AGENTS.md` 交付，专属状态位于 `.agents/spec-first/agy/`
+
 9. DeepSeek Harness (`dsh`)
    - `host_delivery.dsh = skill`
    - 通过项目级 `.dsh/skills/spec-*` 和 `AGENTS.md` 交付，专属状态位于 `.dsh/spec-first/`
    - 当前为 generated-runtime preview，DSH MCP 配置路径未确认，Runtime Setup 不写入 DSH MCP 配置
-
 
 这意味着：
 

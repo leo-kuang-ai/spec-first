@@ -158,6 +158,7 @@ const EXCLUDED_PREFIXES = [
     kind: 'host_local_config',
     reason_code: 'host_local_config_excluded',
     reason: 'host-local config is excluded from ordinary context',
+  },
   {
     prefix: '.dsh/skills',
     kind: 'generated_runtime_mirror',
@@ -169,7 +170,6 @@ const EXCLUDED_PREFIXES = [
     kind: 'generated_runtime_mirror',
     reason_code: 'generated_runtime_mirror_excluded',
     reason: 'generated runtime mirrors are excluded from ordinary context',
-  },
   },
 ];
 

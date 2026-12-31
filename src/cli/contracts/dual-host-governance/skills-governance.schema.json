@@ -166,9 +166,9 @@
               "$ref": "#/$defs/hostDelivery"
             },
             "agy": {
+              "$ref": "#/$defs/hostDelivery"
             },
             "dsh": {
-              "$ref": "#/$defs/hostDelivery"
               "$ref": "#/$defs/hostDelivery"
             }
           }

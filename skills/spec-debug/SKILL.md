@@ -18,7 +18,7 @@ Trace the full causal chain before fixing; apply a minimal test-first fix only w
 - **Scenario (`docs/contracts/workflows/scenario-capability-matrix.md`, high-risk):** `foreign-residual-workspace` -> `blocked-action-required` (halt mutation, suspect-artifact claims, commit, PR); missing tool -> `fallback-only`; `non-git-build-workspace` -> `partial` in `target_repo`.
 - **Secrets:** Keep credentials in env vars, never CLI args. Capture risky output to file and show `<REDACTED>` excerpts only; ask if redaction blocks diagnosis.
 - **Mode & authority:** Infer diagnosis vs repair from conversation. For diagnosis or explanation only, deliver the diagnosis and finish. With explicit repair intent and unchanged scope, explain root cause and continue to Phase 3 in the same turn. Diagnosis, local fix (`Fix it now`), commit (`commit_authorization`), and push/PR (`landing_authorization`) are independent; inputs/branches/tools grant none.
-- **Repo & source owner:** Resolve one `target_repo` Git root before tests, instrumentation, or fixes (parent workspaces: read-only). Checked-in source owns fixes; generated host mirrors across all 9 supported platforms (`references/triage-and-escalation-details.md`) are never source. Fix source/generator first; regenerate only with explicit authority.
+- **Repo & source owner:** Resolve one `target_repo` Git root before tests, instrumentation, or fixes (parent workspaces: read-only). Checked-in source owns fixes; generated host mirrors across all supported platforms (`references/triage-and-escalation-details.md`) are never source. Fix source/generator first; regenerate only with explicit authority.
 
 ## Anti-Rationalization Red Flags
 

@@ -1028,6 +1028,7 @@ test('agy clean removes exact owned MCP entries and leaves the shared Codex proj
   expect(fs.existsSync(path.join(projectRoot, MANAGED))).toBe(false);
   expect(fs.existsSync(path.join(projectRoot, '.agents/skills/spec-runtime-setup/SKILL.md'))).toBe(true);
   expect(fs.existsSync(path.join(projectRoot, '.codex/spec-first/state.json'))).toBe(true);
+});
 
 test('dsh lifecycle isolates state and preserves user-owned skills', () => {
   const sandbox = tempSandbox('dsh-isolation');
@@ -1061,4 +1062,3 @@ test('dsh lifecycle isolates state and preserves user-owned skills', () => {
   expect(fs.existsSync(path.join(projectRoot, '.codex/spec-first/state.json'))).toBe(true);
   expect(fs.existsSync(path.join(projectRoot, '.agents/skills/spec-runtime-setup/SKILL.md'))).toBe(true);
 }, 120000);
-});

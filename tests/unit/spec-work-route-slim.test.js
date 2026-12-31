@@ -46,7 +46,7 @@ describe('spec-work default-implement route slimming and on-demand reference spl
     }
   });
 
-  test('locks Wave 2b 9-host exclusions, Cursor argument mirror, and headless/cross-ref guards', () => {
+  test('locks supported-host exclusions, Cursor argument mirror, and headless/cross-ref guards', () => {
     const skill = fs.readFileSync(path.join(skillDir, 'SKILL.md'), 'utf8');
     const body = skill.replace(/^---[\s\S]*?---/, '');
     const descMatch = skill.match(/^description:\s*"([^"]+)"/m);
@@ -66,7 +66,7 @@ describe('spec-work default-implement route slimming and on-demand reference spl
       expect(strategy).toContain(mirror);
     }
     expect(shipping).not.toMatch(/five-host/i);
-    expect(shipping).toContain('9 supported host');
+    expect(shipping).toContain('all supported host');
     expect(shipping).toContain('never label as independent review');
     expect(shipping).toContain('default to headless whenever an interactive input channel is unconfirmed or uncertain');
     expect(loop).toContain('references/execution-strategy.md` § 4');

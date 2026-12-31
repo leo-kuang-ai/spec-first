@@ -8,6 +8,7 @@ const {
   listBundledCommands,
   loadSkillsGovernance,
 } = require('./plugin-manifest');
+const { readLocalPackSelection } = require('./local-config');
 
 const OPTIONAL_PACK_NAMES = Object.freeze([
   'web-ui',
@@ -18,6 +19,7 @@ const OPTIONAL_PACK_NAMES = Object.freeze([
 ]);
 const PACK_NAMES = Object.freeze(['core', ...OPTIONAL_PACK_NAMES]);
 const PACK_SET = new Set(PACK_NAMES);
+// Project-local config key: spec_first_packs.
 
 function resolveSkillPack(record) {
   return (record && typeof record.pack === 'string' && PACK_SET.has(record.pack))
@@ -225,6 +227,14 @@ function resolveInitPackSelection({
     return {
       packs: toCanonicalPackList(normalizePackSelection(explicitPacks)),
       source: 'explicit-flag',
+      detectedDomainPacks: [],
+    };
+  }
+  const configuredPacks = readLocalPackSelection(projectRoot, PACK_NAMES);
+  if (configuredPacks && configuredPacks.length > 0) {
+    return {
+      packs: configuredPacks,
+      source: 'local-config',
       detectedDomainPacks: [],
     };
   }

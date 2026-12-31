@@ -153,11 +153,11 @@ describe('spec-runtime-setup active Node consumers', () => {
     expect(registryHosts.length).toBeGreaterThan(0);
     for (const host of registryHosts) {
       const effective = getEffectiveRegistry(registry, { host, platform: 'linux' });
+      expect(effective.host_definition.id).toBe(host);
       if (host === 'dsh') {
         expect(effective.tools.find((entry) => entry.id === 'context7').host_config).toBeUndefined();
         continue;
       }
-      expect(effective.host_definition.id).toBe(host);
       expect(effective.tools.find((entry) => entry.id === 'context7').host_config.targets)
         .toBeDefined();
     }

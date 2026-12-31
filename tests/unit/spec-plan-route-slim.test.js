@@ -78,7 +78,7 @@ describe('spec-plan default-plan route slimming and on-demand reference split', 
       .toContain('Do not preload ' + String.fromCharCode(96) + 'references/deepening-workflow.md' + String.fromCharCode(96) + ' or ' + String.fromCharCode(96) + 'references/plan-handoff.md' + String.fromCharCode(96) + ' before the initial plan write.');
   });
 
-  test('Wave 2a regressions: 9-host exclusions, Cursor arg mirror, Phase 0.3 conflict guard, and direct plan-handoff routing', () => {
+  test('Wave 2a regressions: supported-host exclusions, Cursor arg mirror, Phase 0.3 conflict guard, and direct plan-handoff routing', () => {
     const skill = fs.readFileSync(path.join(skillDir, 'SKILL.md'), 'utf8');
     const skillBody = skill.replace(/^---[\s\S]*?---/, '');
     const evidence = fs.readFileSync(path.join(skillDir, 'references/planning-evidence-boundaries.md'), 'utf8');
@@ -97,8 +97,8 @@ describe('spec-plan default-plan route slimming and on-demand reference split', 
       '.qoder/**',
       '.opencode/**',
       '.zcode/**',
-      '.dsh/**',
       '.pi/**',
+      '.dsh/**',
     ]) {
       expect(evidence).toContain(mirror);
     }

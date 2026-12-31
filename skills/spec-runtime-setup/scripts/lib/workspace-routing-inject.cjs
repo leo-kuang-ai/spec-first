@@ -43,8 +43,8 @@ const HOST_ENTRY_FILE = Object.freeze({
   qoder: 'AGENTS.md',
   zcode: 'AGENTS.md',
   pi: 'AGENTS.md',
-  dsh: 'AGENTS.md',
   agy: 'AGENTS.md',
+  dsh: 'AGENTS.md',
 });
 
 function entryFilesForHosts(hosts) {

@@ -172,7 +172,7 @@ spec-first quickstart
 | 扫描反馈源、汇总产品信号、分析 Riffrec 反馈 | `spec-sweep`、`spec-product-pulse`、`spec-riffrec-feedback-analysis` |
 | 为已交付功能起草推广文案 | `spec-promote`，发布另需授权 |
 
-`spec-test-browser`、`spec-worktree` 和 `spec-git-landing` 是内部辅助 Skill，由工作流在授权范围内调用（新项目默认安装 `core` 包，可用 `spec-first init --packs web-ui,...` 或 `--all-packs` 按需启用领域包）。
+`spec-test-browser`、`spec-worktree` 和 `spec-git-landing` 是内部辅助 Skill，由工作流在授权范围内调用（新项目默认安装 `core` 包，可用 `spec-first init --packs web-ui,...` 或 `--all-packs` 按需启用领域包；选择会持久化到项目 `.spec-first/config.local.yaml` 的 `spec_first_packs`）。
 
 </details>
 
@@ -188,8 +188,8 @@ spec-first quickstart
 | Cursor | 仅生成预览（`generated_runtime_preview`） | `--cursor` |
 | OpenCode | 仅生成预览（`generated_runtime_preview`） | `--opencode` |
 | ZCode | 按需启用，预览支持 | `--zcode` |
-| DeepSeek Harness (`dsh`) | 仅生成预览（项目级 `.dsh/skills/`，MCP 配置路径待确认） | `--dsh` |
 | Pi | 按需启用，预览支持 | `--pi` |
+| DeepSeek Harness (`dsh`) | 仅生成预览（项目级 `.dsh/skills/`，MCP 配置路径待确认） | `--dsh` |
 
 `spec-first init -y` 未指定宿主时默认选择 Claude Code 和 Codex。交互式安装可多选。`generated_runtime_preview` 表示已验证生成受管文件，宿主能否发现并运行入口还需实际试用。详见[宿主能力目录](docs/catalog/runtime-capabilities.md)。
 

@@ -50,9 +50,9 @@
 | `.opencode/commands/spec/**` | `generated_runtime_mirror_excluded` | OpenCode retired legacy command namespace；仅 runtime cleanup / drift repair 读取 |
 | `.opencode/skills/**` | `generated_runtime_mirror_excluded` | OpenCode generated Agent Skills runtime mirror |
 | `.opencode/spec-first/**` | `generated_runtime_mirror_excluded` | OpenCode spec-first managed state/runtime facts |
+| `opencode.json` / `opencode.jsonc` | `host_local_config_excluded` | OpenCode project config 是 mixed-ownership host config，不是 spec-first source truth；普通 context 默认排除，runtime/setup task 可按精确路径读取，clean/uninstall 只删除仍匹配 expected value 的 managed entries |
 | `.dsh/skills/**` | `generated_runtime_mirror_excluded` | DeepSeek Harness generated workflow and standalone skill runtime mirror |
 | `.dsh/spec-first/**` | `generated_runtime_mirror_excluded` | DeepSeek Harness spec-first managed state/runtime facts |
-| `opencode.json` / `opencode.jsonc` | `host_local_config_excluded` | OpenCode project config 是 mixed-ownership host config，不是 spec-first source truth；普通 context 默认排除，runtime/setup task 可按精确路径读取，clean/uninstall 只删除仍匹配 expected value 的 managed entries |
 
 `.kiro/specs/**` 是 Kiro-native advisory artifact，不属于 spec-first generated mirror。普通 workflow 只有在用户或上游 artifact 显式命名时才读取它；不得把 `.kiro/**` blanket 排除或 blanket 纳入 source context。
 

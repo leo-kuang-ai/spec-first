@@ -238,7 +238,8 @@ function lookupTargetVersion(cwd) {
   try {
     const result = runNpm(['view', '--global', `${PACKAGE_NAME}@latest`, 'version', '--json', '--prefer-online', '--fetch-retries=0'], { cwd, encoding: 'utf8', timeout: 4000 });
     if (result.status !== 0 || result.error || result.signal) return '';
-    const version = JSON.parse(result.stdout);
+    const payload = JSON.parse(result.stdout);
+    const version = Array.isArray(payload) && payload.length === 1 ? payload[0] : payload;
     return typeof version === 'string' && /^\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/.test(version) ? version : '';
   } catch {
     return '';

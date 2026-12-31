@@ -53,6 +53,11 @@ const {
 } = require('../claude-settings');
 const { resolveSelectedHosts } = require('./init-args');
 const {
+  getLocalConfigPath,
+  LOCAL_CONFIG_RELATIVE_PATH,
+  renderLocalPackSelection,
+} = require('../local-config');
+const {
   planLegacyDeveloperProfileCleanup,
   readLegacyProjectDeveloperFiles,
   resolveGlobalDeveloperWriteAction,
@@ -160,13 +165,13 @@ function buildProjectInitPlan({
       message: 'Warning: Pi support is preview (skills discovery from the shared .agents/skills projection and the trust gate are live-verified on pi 0.85.0; AGENTS.md injection and model-mediated /skill: invocation remain docs-verified only). '
         + 'Activation gate: pi loads project-level .agents/skills only after the project is trusted — run `pi` in this project and confirm the trust prompt (or trust once with `pi -a`); without trust, project skills stay silent.',
     });
+  }
   if (platform === 'dsh') {
     diagnostics.push({
       level: 'warn',
       code: 'dsh_generated_runtime_preview',
       message: 'Warning: DeepSeek Harness support is generated-runtime preview. Project skill discovery/invocation is not verified, and no DSH MCP configuration is written because its target path is unconfirmed.',
     });
-  }
   }
   if (platform === 'qoder') {
     diagnostics.push({
@@ -361,6 +366,7 @@ function buildProjectInitPlan({
     platform,
     assetPlan: assetSync.plan,
     runtimePlan: runtimeSyncPlan,
+    packSelection: packSelection.packs,
     gitRootTopology,
   });
 
@@ -564,13 +570,22 @@ function buildInitWritePlan({
   platform,
   assetPlan,
   runtimePlan,
+  packSelection = null,
   gitRootTopology = 'single-repo',
 }) {
   return mergeOperationPlans(
     assetPlan,
     runtimePlan || buildInitRuntimePreviewPlan(projectRoot, adapter),
     buildInitGitignorePlan(projectRoot),
-    buildInitMetadataPlan({ projectRoot, adapter, developer, nextState, platform, gitRootTopology }),
+    buildInitMetadataPlan({
+      projectRoot,
+      adapter,
+      developer,
+      nextState,
+      platform,
+      packSelection,
+      gitRootTopology,
+    }),
   );
 }
 
@@ -612,6 +627,7 @@ function buildInitMetadataPlan({
   developer,
   nextState,
   platform,
+  packSelection = null,
   gitRootTopology = 'single-repo',
 }) {
   const operations = [];
@@ -643,6 +659,26 @@ function buildInitMetadataPlan({
     `${JSON.stringify(nextState, null, 2)}\n`,
     'managed_state_file',
   ));
+
+  if (
+    gitRootTopology !== 'multi-repo-workspace'
+    && Array.isArray(packSelection)
+    && packSelection.length > 0
+  ) {
+    const configPath = getLocalConfigPath(projectRoot);
+    const currentConfig = fs.existsSync(configPath)
+      ? fs.readFileSync(configPath, 'utf8')
+      : '';
+    const nextConfig = renderLocalPackSelection(currentConfig, packSelection);
+    if (nextConfig !== currentConfig) {
+      operations.push(buildPlanFileOperation(
+        projectRoot,
+        LOCAL_CONFIG_RELATIVE_PATH,
+        nextConfig,
+        'managed_pack_selection_config',
+      ));
+    }
+  }
 
   const changelogPath = path.join(projectRoot, 'CHANGELOG.md');
   if (!fs.existsSync(changelogPath)) {

@@ -24,8 +24,8 @@ const HOST_SKILL_SURFACES = Object.freeze({
   // Pi's official project-level skills discovery also includes shared .agents/skills (current working directory and ancestor directories).
   // Therefore, pi pin is verified similarly to codex/zcode through shared root confirmation.
   pi: Object.freeze(['.agents/skills']),
-  dsh: Object.freeze(['.dsh/skills']),
   agy: Object.freeze(['.agents/skills']),
+  dsh: Object.freeze(['.dsh/skills']),
 });
 
 function resolveHostAuthority({

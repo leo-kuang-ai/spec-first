@@ -76,6 +76,8 @@ describe('Phase 2 pack filtering, core default, and 1.x -> 2.0 upgrade', () => {
     expect(fs.existsSync(path.join(project, '.claude/skills/spec-harden'))).toBe(false);
     expect(fs.existsSync(path.join(project, '.claude/spec-first/workflows/spec-dogfood'))).toBe(false);
     expect(fs.existsSync(path.join(project, '.agents/skills/spec-optimize'))).toBe(false);
+    expect(fs.readFileSync(path.join(project, '.spec-first/config.local.yaml'), 'utf8'))
+      .toContain('spec_first_packs: [core]');
 
     const claudeState = readState(project, getAdapter('claude'));
     expect(claudeState.packs).toEqual(['core']);
@@ -90,10 +92,20 @@ describe('Phase 2 pack filtering, core default, and 1.x -> 2.0 upgrade', () => {
   }, 120000);
 
   test('--packs installs selected optional packs, persists selection across re-init, and --core-only prunes removed packs', () => {
+    fs.mkdirSync(path.join(project, '.spec-first'), { recursive: true });
+    fs.writeFileSync(
+      path.join(project, '.spec-first/config.local.yaml'),
+      '# team preference\nplan_output: html\n',
+      'utf8',
+    );
+
     const first = runCli([
       'init', '--claude', '--packs', 'web-ui,experimentation', '-y', '-u', 'pack-test', '--lang', 'en',
     ], project, home);
     expect(first.status).toBe(0);
+    const firstConfig = fs.readFileSync(path.join(project, '.spec-first/config.local.yaml'), 'utf8');
+    expect(firstConfig).toContain('# team preference\nplan_output: html\n');
+    expect(firstConfig).toContain('spec_first_packs: [core, web-ui, experimentation]');
     expect(fs.existsSync(path.join(project, '.claude/spec-first/workflows/spec-dogfood/SKILL.md'))).toBe(true);
     expect(fs.existsSync(path.join(project, '.claude/skills/spec-harden/SKILL.md'))).toBe(true);
     expect(fs.existsSync(path.join(project, '.claude/skills/spec-test-xcode'))).toBe(false);
@@ -116,6 +128,8 @@ describe('Phase 2 pack filtering, core default, and 1.x -> 2.0 upgrade', () => {
     expect(fs.existsSync(path.join(project, '.claude/spec-first/workflows/spec-dogfood'))).toBe(false);
     expect(fs.existsSync(path.join(project, '.claude/skills/spec-harden'))).toBe(false);
     expect(readState(project, getAdapter('claude')).packs).toEqual(['core']);
+    expect(fs.readFileSync(path.join(project, '.spec-first/config.local.yaml'), 'utf8'))
+      .toContain('spec_first_packs: [core]');
 
     const doctor = runCli(['doctor', '--claude', '--json'], project, home);
     expect(doctor.status).toBe(0);

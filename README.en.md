@@ -175,7 +175,7 @@ Choose the result you want. If you only need a recommendation, ask `using-spec-f
 | Scan feedback sources, summarize product signals, or analyze Riffrec feedback | `spec-sweep`, `spec-product-pulse`, `spec-riffrec-feedback-analysis` |
 | Draft copy for shipped features | `spec-promote`. Publishing needs separate authorization. |
 
-Workflows call `spec-test-browser`, `spec-worktree`, and `spec-git-landing` as internal helpers within their existing permissions (fresh `spec-first init` installs `core` by default; pass `--packs <list>` or `--all-packs` for optional domain packs).
+Workflows call `spec-test-browser`, `spec-worktree`, and `spec-git-landing` as internal helpers within their existing permissions (fresh `spec-first init` installs `core` by default; pass `--packs <list>` or `--all-packs` for optional domain packs, with the selection persisted as `spec_first_packs` in `.spec-first/config.local.yaml`).
 
 </details>
 
@@ -191,8 +191,8 @@ Workflows call `spec-test-browser`, `spec-worktree`, and `spec-git-landing` as i
 | Cursor | Generation-only preview (`generated_runtime_preview`) | `--cursor` |
 | OpenCode | Generation-only preview (`generated_runtime_preview`) | `--opencode` |
 | ZCode | Opt-in preview | `--zcode` |
-| DeepSeek Harness (`dsh`) | Generation-only preview (`.dsh/skills/`, MCP config path unconfirmed) | `--dsh` |
 | Pi | Opt-in preview | `--pi` |
+| DeepSeek Harness (`dsh`) | Generation-only preview (`.dsh/skills/`, MCP config path unconfirmed) | `--dsh` |
 
 With no host flags, `spec-first init -y` defaults to Claude Code and Codex. You can select multiple hosts interactively. `generated_runtime_preview` covers generation of managed files. Discovery and invocation still need a real host session. See the [Runtime Capability Catalog](docs/catalog/runtime-capabilities.md).
 

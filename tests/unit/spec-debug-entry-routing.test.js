@@ -33,8 +33,8 @@ describe('spec-debug entry slimming and one-hop reference routing', () => {
     expect(skillMd).toContain('Without a red-capable loop');
   });
 
-  test('SKILL.md routes 9-host mirror exclusions cleanly without leaving non-target runtime paths in SKILL.md', () => {
-    expect(skillMd).toContain('generated host mirrors across all 9 supported platforms (`references/triage-and-escalation-details.md`) are never source');
+  test('SKILL.md routes supported-host mirror exclusions cleanly without leaving non-target runtime paths in SKILL.md', () => {
+    expect(skillMd).toContain('generated host mirrors across all supported platforms (`references/triage-and-escalation-details.md`) are never source');
     for (const mirror of [
       '.claude/',
       '.codex/',
@@ -45,8 +45,8 @@ describe('spec-debug entry slimming and one-hop reference routing', () => {
       '.qoder/',
       '.opencode/',
       '.zcode/',
-      '.dsh/',
       '.pi/',
+      '.dsh/',
     ]) {
       expect(triageRef).toContain(mirror);
     }

@@ -61,8 +61,8 @@ Generated runtime / host-local runtime surfaces 覆盖 `getSupportedPlatforms()`
 - OpenCode：`.opencode/commands/spec-*.md`、`.opencode/commands/spec/`（legacy 迁移清理）、`.opencode/skills/`、`.opencode/spec-first/`、`opencode.json` / `opencode.jsonc` 中的受管条目
 - ZCode：`.zcode/spec-first/`、`.zcode/agents/`、`.agents/skills/`
 - Pi：`.pi/spec-first/`、`.agents/skills/`
-- DeepSeek Harness (`dsh`)：`.dsh/skills/`、`.dsh/spec-first/`
 - Google Antigravity CLI (`agy`)：`.agents/spec-first/agy/`、`.agents/skills/`
+- DeepSeek Harness (`dsh`)：`.dsh/skills/`、`.dsh/spec-first/`
 
 优先修改 source，不手改 generated runtime assets（`G3`）。source 变更后需要修复 runtime drift 时，在授权范围内使用 `spec-first init`。source 与 runtime 不一致时，先确认 source-of-truth，再检查 generator，最后修 source 或生成逻辑。
 

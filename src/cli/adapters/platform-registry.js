@@ -248,6 +248,7 @@ const PLATFORM_REGISTRY = {
     capabilities: {
       hooks: { shellCommand: { status: 'not-supported', reasonCode: 'spec-first-scope' } },
     },
+  },
   dsh: {
     detection: 'state-file',
     displayName: 'DeepSeek Harness',
@@ -262,7 +263,6 @@ const PLATFORM_REGISTRY = {
         shellCommand: { status: 'not-supported', reasonCode: 'platform-unsupported' },
       },
     },
-  },
   },
 };
 

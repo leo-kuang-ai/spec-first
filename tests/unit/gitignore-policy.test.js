@@ -141,9 +141,9 @@ describe('spec-first gitignore policy', () => {
     expect(rootGitignore).toContain('/.cursor/spec-first/');
     expect(rootGitignore).toContain('/.kiro/spec-first/');
     expect(rootGitignore).toContain('/.qoder/spec-first/');
+    expect(rootGitignore).toContain('/.opencode/spec-first/');
     expect(rootGitignore).toContain('/.dsh/spec-first/');
     expect(rootGitignore).toContain('/.dsh/skills/spec-*/');
-    expect(rootGitignore).toContain('/.opencode/spec-first/');
     expect(block).not.toContain('.agents/skills/spec-*/');
     expect(block).not.toContain('.codex/spec-first/');
   });

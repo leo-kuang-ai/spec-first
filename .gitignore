@@ -117,12 +117,12 @@ __pycache__/
 /.opencode/skills/graphify/
 /.opencode/agents/spec-*
 /.opencode/spec-first/
+/.pi/spec-first/
 /.dsh/spec-first/
 /.dsh/skills/spec-*/
 /.dsh/skills/using-spec-first/
 /.dsh/skills/graphify/
 /.dsh/skills/autoresearch/
-/.pi/spec-first/
 /.agents/spec-first/
 /.agents/skills/autoresearch/
 /.claude/skills/autoresearch/

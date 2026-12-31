@@ -35,6 +35,7 @@ const CRITICAL_WRITE_REASON_ORDER = Object.freeze({
   managed_state_file: 3,
   managed_runtime_hook: 4,
   managed_claude_hook_matchers: 4,
+  managed_pack_selection_config: 4,
   managed_host_native_pointer: 5,
 });
 
@@ -1044,8 +1045,8 @@ function printHelp() {
     '  spec-first init --cursor                Initialize only Cursor preview runtime after the remaining prompts',
     '  spec-first init --kiro                  Initialize only Kiro after the remaining prompts',
     '  spec-first init --qoder                 Initialize only Qoder after the remaining prompts',
-    '  spec-first init --dsh                    Initialize only DeepSeek Harness preview runtime after the remaining prompts',
     '  spec-first init --opencode               Initialize only OpenCode preview runtime after the remaining prompts',
+    '  spec-first init --dsh                    Initialize only DeepSeek Harness preview runtime after the remaining prompts',
     `  spec-first init ${formatSupportedHostFlags('plain')} Initialize all supported hosts`,
     '  spec-first init -y -u <name> --lang zh  Skip prompts and initialize default hosts (Claude Code + Codex; Cursor/Kiro/Qoder/OpenCode require explicit flags)',
     '  spec-first init --cursor -y -u <name> --lang zh',
@@ -1088,8 +1089,8 @@ function printHelp() {
     '  OpenCode: restart OpenCode so it reloads generated commands and skills. Support remains generated-runtime preview until version-matched loader evidence is recorded.',
     '  ZCode: restart ZCode so it re-discovers skills from the shared .agents/skills projection. Support remains preview (skills discovery live-verified) until hook/MCP activation evidence is recorded.',
     '  Google Antigravity CLI: opt in with --agy, then run agy in the project and invoke /spec-runtime-setup for project MCP.',
-    '  DeepSeek Harness: opt in with --dsh, then open dsh in the project and start a new session. Support remains generated-runtime preview until project skill discovery/invocation is verified; DSH MCP configuration is not written while its target path is unconfirmed.',
     '  Pi: run `pi` in this project and complete the project trust step (confirm the trust prompt, or trust once with `pi -a`) — without trust, project-level .agents/skills stays silent. Skills then load from the shared projection via /skill:name. Support remains preview (skills discovery and the trust gate live-verified on 0.85.0; /skill: invocation pending live evidence).',
+    '  DeepSeek Harness: opt in with --dsh, then open dsh in the project and start a new session. Support remains generated-runtime preview until project skill discovery/invocation is verified; DSH MCP configuration is not written while its target path is unconfirmed.',
     '',
     '🔗 Repository:',
     '  https://github.com/leo-kuang-ai/spec-first',

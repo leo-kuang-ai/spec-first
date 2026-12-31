@@ -4,6 +4,14 @@
 
 - v1.16.3 2026-12-31 00:00:00 codex: feat(dsh): 接入 DeepSeek Harness（`dsh`）项目级宿主预览，支持 `spec-first init --dsh`、doctor/update/clean 生命周期、`.dsh/skills/` 技能投影、独立 state、Setup host authority、receipt/gov 枚举和文档同步；DSH MCP 配置路径与真机/模型现场结果仍保持未验证。 (user-visible)
 
+- v1.16.3 2026-12-29 21:03:04 codex: fix(release): 将 public workflow contract coverage guard 对齐 Phase 2 瘦身后的紧凑入口合同，结合 `workflow-entry-budget.json` 验证入口合同与必读路由，保留历史 guard ID 并避免为压缩后的 Skill 恢复旧摘要块；release governance 现恢复全绿。 (internal)
+
+- v1.16.3 2026-12-29 20:00:54 codex: fix(release): 兼容 npm 12 的 `npm pack --dry-run --json` 对象映射，避免 `check-release-continuity` 将有效包文件列表误报为空；新增数组与对象两种返回形态的回归测试。 (user-visible)
+
+- v1.16.3 2026-12-29 18:59:51 agy: fix(runtime): 兼容 Node 26 / npm 12 的 `npm pack --json` 对象映射与 `npm view --json` 单元素数组输出，并补齐 Homebrew Node 的 npm CLI 入口解析；归档 warmup、安装矩阵、已安装包校验和 `spec-first update` 均保持单归档身份校验与版本校验。 (user-visible)
+
+- v1.16.3 2026-12-29 17:03:14 agy: fix(phase2): 收口独立审查发现的共享 workflow 清理、pack 配置持久化与九宿主回归覆盖。（1）`src/cli/state.js` 在 `Codex`、`ZCode`、`Pi`、`agy` 共享 `.agents/skills` 根上复用消费者保护，收缩可选包时只在最后一个消费者退出后删除 workflow；（2）`spec-first init` 在 repo-local 目标中将选择写入并读取 `.spec-first/config.local.yaml` 的 `spec_first_packs`，保留既有 local config 内容并与 managed state 同步，`--all-repos` 父工作区保持 advisory-only，不写 repo-local pack 配置；（3）新增三组共享根回归测试，升级集成测试覆盖 `getSupportedPlatforms()` 的九个宿主，重新生成 runtime capability catalog。 (user-visible)
+
 - v1.16.3 2026-12-29 14:12:00 agy: refactor(skills,evals): 完成 Phase 2 发现区 `core <= 1000` 预算收口、全量 `exclusion cue` 补齐与遗留维护脚本路径更新。（1）精简 20 个 `core` 技能及 `spec-sweep` / `spec-test-xcode` 的 `SKILL.md` `description`，将 `core` 发现区从 `1,198 est_tokens`（`4,762 B`）压降至 `961 est_tokens`（`3,812 B`），全量 32 技能降至 `1,675 est_tokens`（`6,646 B`），同时消除全部 `7` 项 `missing_exclusion_cues` 并保持 `high_confusion_pairs_count = 0`；（2）在 `tests/unit/phase2-pack-governance.test.js` 将 `core <= 1,000 est_tokens`、零混淆对与零缺失排除提示固化为确定性单测门禁；（3）修复 `scripts/evals/build-outcome-judges.cjs`、`scripts/spec-write-tasks/run-output-evals.js` 与 `scripts/spec-write-tasks/analyze-task-pack-quality.js` 中残留的已合并 1.x Skill 旧路径引用，同步更新 Phase 2 收口计划状态。 (user-visible)
 
 - v1.16.3 2026-12-29 12:02:00 agy: fix(wave-p2-3): 修复 Phase 2 独立审查发现的 P1–P3 问题并完成全量门禁收口。（1）`src/cli/commands/init-project-plan.js`：将 `previousState` 传入 `inspectCurrentRuntimeDrift` 并向 `inspectInstalledAssets` 透传 `{ packs: previousState.packs }`，避免 v2.0 `core` 或部分选包仓库重跑 `init` 时误判 `current_runtime_drift` 触发整包重装；（2）`src/cli/contracts/retired-skill-projections.json`：补齐历史提交 `940d08144` / `d807db7fe` 中 `.claude`/`.qoder`/`.opencode` 下旧 `commands/spec/{compound-refresh,write-tasks}.md` 的 6 组真实 SHA-256 摘要，使旧命令投影在安全校验后可自动清理且保留用户定制文件；（3）`src/cli/commands/init-output.js` 与 `src/cli/plugin-governance.js`：让 `printPreviewPackSelection` 覆盖 `all-repos` 模式下的 `parentPlan` 与 `childPlans`，并在 `normalizePackSelection` 拒绝 `--packs=,,,` 或全空白输入（exit 2），补充 `tests/integration/v2-packs-and-upgrade.integration.test.js` 回归断言并更新 Phase 2 计划收口状态。 (user-visible)

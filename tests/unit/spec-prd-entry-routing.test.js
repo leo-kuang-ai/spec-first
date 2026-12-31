@@ -34,7 +34,7 @@ describe('spec-prd entry slimming and one-hop reference routing', () => {
     expect(lensBytes).toBeLessThanOrEqual(9500);
   });
 
-  test('locks Wave 2b defect fixes: zero local path leaks, 9-host mirrors, Cursor arg mirror, SKILL_DIR script paths, and stop-point separation', () => {
+  test('locks Wave 2b defect fixes: zero local path leaks, supported-host mirrors, Cursor arg mirror, SKILL_DIR script paths, and stop-point separation', () => {
     const body = skillMd.replace(/^---[\s\S]*?---/, '');
     const descMatch = skillMd.match(/^description:\s*"([^"]+)"/m);
     const protocols = fs.readFileSync(protocolsRefPath, 'utf8');

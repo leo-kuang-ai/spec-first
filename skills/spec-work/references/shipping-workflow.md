@@ -32,7 +32,7 @@ Applies whenever any review leaves actionable residuals (check eligibility from 
 ### 4.5 Source Plan Semantic Review
 
 For readable Markdown source plans (task-pack -> unique `source_plan`; HTML/legacy-unmanaged/no-plan -> N/A):
-1. Resolve `SKILL_DIR` from the loaded `spec-work` skill root (all 9 supported host projections use their own skill root; never cwd `skills/spec-work/`) and run `node "$SKILL_DIR/scripts/source-plan-file-hash.cjs" "<source-plan>"` with artifact root as cwd (`sha256:<64-hex>` raw-file before-hash; distinct from `tasks hash`).
+1. Resolve `SKILL_DIR` from the loaded `spec-work` skill root (all supported host projections use their own skill root; never cwd `skills/spec-work/`) and run `node "$SKILL_DIR/scripts/source-plan-file-hash.cjs" "<source-plan>"` with artifact root as cwd (`sha256:<64-hex>` raw-file before-hash; distinct from `tasks hash`).
 2. Run `spec-doc-review mode:headless mutation:report-only output:json <source-plan>` (zero-write; JSON only).
 3. Validate envelope (`output_mode: json`, `mutation_policy: report-only`, `mutation_reason: caller-requested-report-only`, `review_status: complete`, `fixes_applied: 0`, counts, finding arrays, coverage, limitations, `terminal_signal: Review complete`). Invalid -> `doc-review-json-invalid` (blocks).
 4. Recompute after-hash; drift -> discard and rerun once; second drift -> block `plan-changed-during-review` (never patch hashes).

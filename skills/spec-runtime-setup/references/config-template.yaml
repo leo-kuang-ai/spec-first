@@ -5,6 +5,9 @@
 # setting.
 
 # --- Local execution overrides ---
+# spec_first_packs: [core, web-ui] # active: spec-first init pack selection
+# The CLI updates this key while preserving other local overrides.
+
 # Current supported consumer: src/verification/profile-loader.js reads this
 # key as a local execution preference. Keep it commented until you have created
 # the referenced profile in your own checkout.
