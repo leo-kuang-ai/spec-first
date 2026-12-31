@@ -29,6 +29,7 @@ const GENERATED_RUNTIME_SEGMENTS = new Set([
   '.claude',
   '.codex',
   '.agents',
+  '.dsh',
   '.spec-first',
   'build',
   'dist',

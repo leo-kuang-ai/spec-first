@@ -1,12 +1,8 @@
 # Handoff Closing Summary (On-Demand)
 
-Load this file from `references/handoff.md` only when this run of `spec-brainstorm` is ending or pausing (the user indicates they are finished or pauses with blockers), not when returning to the Phase 4 options.
+Load from `references/handoff.md` only when `spec-brainstorm` is ending or pausing (never when returning to Phase 4 options). Substitute `<absolute path to unified plan>` with the actual written file (`.md` or `.html`; omit `Plan artifact:` if no doc was created).
 
-## 4.3 Closing Summary
-
-In both templates below, substitute `<absolute path to unified plan>` with the actual file path written this run — `.md` for `OUTPUT_FORMAT=md`, `.html` for `OUTPUT_FORMAT=html`. Do not emit a hardcoded `.md` path when the artifact is HTML, or the closing summary will point users at a file that was never written.
-
-When complete and ready for planning, display:
+## Ready for Planning
 
 ```text
 Requirements are ready for planning. This handoff does not authorize implementation.
@@ -20,7 +16,7 @@ Key decisions:
 Recommended next step: `spec-plan <actual artifact path or concise confirmed scope>`
 ```
 
-If the user pauses with `Resolve Before Planning` still populated, display:
+## Paused with Blockers (`Resolve Before Planning` Non-Empty)
 
 ```text
 Brainstorm paused.

@@ -12,6 +12,7 @@
   "properties": {
     "reviewer": {
       "type": "string",
+      "minLength": 1,
       "description": "Persona name that produced this output (e.g., 'coherence', 'feasibility', 'product-lens')"
     },
     "findings": {
@@ -33,6 +34,7 @@
           "title": {
             "type": "string",
             "description": "Short, specific issue title. 10 words or fewer.",
+            "minLength": 1,
             "maxLength": 100
           },
           "severity": {
@@ -47,10 +49,12 @@
           },
           "section": {
             "type": "string",
+            "minLength": 1,
             "description": "Document section where the issue appears (e.g., 'Requirements Trace', 'Implementation Unit 3', 'Overview')"
           },
           "why_it_matters": {
             "type": "string",
+            "minLength": 1,
             "description": "Impact statement -- not 'what is wrong' but 'what goes wrong if not addressed'"
           },
           "autofix_class": {
@@ -92,7 +96,8 @@
             "type": "array",
             "description": "Quoted text from the document that supports this finding. At least 1 item.",
             "items": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1
             },
             "minItems": 1
           }

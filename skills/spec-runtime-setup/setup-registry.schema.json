@@ -53,7 +53,8 @@
         "qoder",
         "zcode",
         "pi",
-        "agy"
+        "agy",
+        "dsh"
       ],
       "properties": {
         "claude": {
@@ -81,6 +82,9 @@
           "$ref": "#/$defs/hostDefinition"
         },
         "agy": {
+          "$ref": "#/$defs/hostDefinition"
+        },
+        "dsh": {
           "$ref": "#/$defs/hostDefinition"
         }
       }
@@ -593,6 +597,9 @@
           "$ref": "#/$defs/hostOverride"
         },
         "agy": {
+          "$ref": "#/$defs/hostOverride"
+        },
+        "dsh": {
           "$ref": "#/$defs/hostOverride"
         }
       }

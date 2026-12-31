@@ -5,7 +5,16 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const known = require('./contracts/retired-skill-projections.json');
 
-const retiredSkills = new Set(['spec-app-consistency-audit', 'spec-project-rules', 'spec-rule-miner']);
+const retiredSkills = new Set([
+  'spec-app-consistency-audit',
+  'spec-project-rules',
+  'spec-rule-miner',
+  'spec-commit',
+  'spec-commit-push-pr',
+  'spec-compound-refresh',
+  'spec-write-tasks',
+  'spec-simplify-code',
+]);
 
 function projectionDigest(target) {
   const stat = fs.lstatSync(target);
@@ -22,7 +31,14 @@ function projectionDigest(target) {
 }
 
 function isRetiredAsset(name) {
-  return retiredSkills.has(name) || ['spec-app-consistency-audit.md', 'app-consistency-audit.md'].includes(name);
+  return retiredSkills.has(name) || [
+    'spec-app-consistency-audit.md',
+    'app-consistency-audit.md',
+    'spec-compound-refresh.md',
+    'compound-refresh.md',
+    'spec-write-tasks.md',
+    'write-tasks.md',
+  ].includes(name);
 }
 
 function matchesRetiredProjection(root, relative) {

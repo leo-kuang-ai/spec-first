@@ -1,6 +1,6 @@
 ---
-description: "Run the Spec-First knowledge capture workflow"
-argument-hint: "[brief problem context]"
+description: "Run the Spec-First knowledge capture or refresh workflow"
+argument-hint: "[brief problem context | mode:refresh [scope] [mode:non-interactive]]"
 ---
 
 # Spec-First Compound

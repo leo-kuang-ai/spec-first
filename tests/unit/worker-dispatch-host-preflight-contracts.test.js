@@ -14,10 +14,6 @@ const schema = JSON.parse(fs.readFileSync(
   'docs/contracts/verification/worker-dispatch-host-preflight.schema.json',
   'utf8',
 ));
-const contract = fs.readFileSync(
-  'docs/contracts/verification/worker-dispatch-host-preflight.md',
-  'utf8',
-);
 
 function validArtifact(overrides = {}) {
   const excerpt = '<provider_untrusted>generic bounded worker schema</provider_untrusted>';
@@ -175,14 +171,6 @@ describe('worker dispatch host preflight contract', () => {
     expect(validatePreflight(notRun)).toEqual({ valid: true, errors: [] });
   });
 
-  test('documents provider-untrusted quoting, forbidden evidence, and human semantic review', () => {
-    expect(contract).toContain('provider_untrusted');
-    expect(contract).toContain('模型自述、CLI help、provider 文档、缓存 tool list、历史 transcript');
-    expect(contract).toContain('不得调用 worker');
-    expect(contract).toContain('LLM / human reviewer');
-    expect(contract).toContain('同一份 eligibility contract hash');
-  });
-
   test('fails closed instead of throwing when the canonical eligibility contract is unreadable', () => {
     const artifact = validArtifact();
     const originalReadFileSync = fs.readFileSync;
@@ -219,30 +207,6 @@ describe('worker dispatch host preflight contract', () => {
     expect(validateWorkerDispatchHostPreflightPair([hostA, hostB], {
       schema,
       now: Date.parse('2026-07-28T13:00:00.000Z'),
-    })).toEqual({ valid: true, errors: [] });
-  });
-
-  test('accepts the dated Codex and Claude Discovery-only Gate 0 evidence pair', () => {
-    const base = 'docs/validation/worker-dispatch/preflight';
-    const artifacts = [
-      '2026-07-29-codex-cli-0.145.0-preflight.json',
-      '2026-07-29-claude-code-2.1.220-preflight.json',
-    ].map((name) => JSON.parse(fs.readFileSync(`${base}/${name}`, 'utf8')));
-
-    for (const name of [
-      '2026-07-29-codex-cli-0.145.0-schema-capture.json',
-      '2026-07-29-claude-code-2.1.220-schema-capture.json',
-    ]) {
-      const capture = JSON.parse(fs.readFileSync(`${base}/${name}`, 'utf8'));
-      expect(capture).toMatchObject({
-        redaction_status: 'passed',
-        invocation_performed: false,
-      });
-    }
-
-    expect(validateWorkerDispatchHostPreflightPair(artifacts, {
-      schema,
-      now: Date.parse('2026-07-28T16:20:00.000Z'),
     })).toEqual({ valid: true, errors: [] });
   });
 

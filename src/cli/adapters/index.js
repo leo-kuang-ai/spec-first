@@ -7,6 +7,7 @@ const OpenCodeAdapter = require('./opencode');
 const ZcodeAdapter = require('./zcode');
 const PiAdapter = require('./pi');
 const AgyAdapter = require('./agy');
+const DshAdapter = require('./dsh');
 const { PLATFORM_REGISTRY } = require('./platform-registry');
 
 const adapters = {
@@ -19,6 +20,7 @@ const adapters = {
   zcode: new ZcodeAdapter(),
   pi: new PiAdapter(),
   agy: new AgyAdapter(),
+  dsh: new DshAdapter(),
 };
 
 /**

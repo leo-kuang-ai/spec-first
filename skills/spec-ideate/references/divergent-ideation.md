@@ -1,97 +1,42 @@
-# Divergent Ideation (Phase 2)
+# Divergent Ideation (Phase 2 — Software Modes)
 
-Read this file at the start of Phase 2 — after Phase 1 grounding and any Phase 1.5 evidence scouts complete, and before building any ideation dispatch prompt. It defines the ideation fleet, the dispatch payload, the frames, the per-idea output contract, and the post-merge synthesis steps. Model tier names (extraction / generation / ceiling) are defined in SKILL.md Model Tiers.
+Read after Phase 1 grounding + Phase 1.5 scouts and before building ideation prompts. Inherits `SKILL.md` Dispatch Authorization Boundary & Model Tiers (inline fallback preserves all 6 frames and axis coverage without claiming independent agent diversity or fresh-context verification).
 
-Every dispatch instruction in this reference is conditional on the main Skill's Dispatch Authorization Boundary. When authorization or capability is missing, execute the same frame prompts inline or serially, preserve all six frames and axis-coverage checks, and do not present the result as independent agent diversity or fresh-context verification.
+## Fleet & Scaling
 
-## Fleet
+With authorized dispatch, run parallel workers (omit `mode` so host permissions apply); else run the same role lenses serially inline:
+- **Default (5 roles / 6 frames):** 3 generation-tier agents (1. Pain & friction; 2. Inversion, removal, or automation; 4. Leverage & compounding) + 2 ceiling-tier agents (5. Cross-domain analogy; 3. Assumption-breaking & reframing + 6. Constraint-flipping).
+- **Surprise-me / `go deep`:** 6 ceiling-tier agents (1 frame each).
+- **Issue-tracker mode (repo only, usable themes returned):** up to 4 agents — cluster-derived theme frames on generation tier (ordered by leverage: severity, recurrence, breadth, prevalence; pad from default 6 at native tier if < 3 themes). Insufficient signal falls back to default 5-agent/6-frame fleet preserving resolved overrides/volume.
 
-With authorized, capable dispatch, run parallel ideation sub-agents per the Model Tiers fleet and omit the `mode` parameter so the user's configured permission settings apply. Otherwise run the default **5 role lenses covering all six frames** serially inline. Permission settings are execution conditions, not dispatch authorization.
+Target ~6–8 ideas/frame (~36–48 raw default, ~24–32 issue mode; ~25–30 post-dedupe). Apply `references/scope-gates.md` Phase 0.5 scaling (`tactical`: 3–4 ideas/frame, 2–3 verification reads/agent — restored to >= 5 if explicit raw total exceeds tactical default; default 5 reads; `go deep` 10 reads and suppresses tactical completely; disclose reduced depth if fixed budget cannot cover a large raw total; carry overrides to verifier and final cut).
 
-- **3 generation-tier agents**, one per evidence-driven frame (Pain and friction; Inversion, removal, or automation; Leverage and compounding). These frames live on evidence — the dossiers do the heavy lifting, so the mid-tier model performs well here.
-- **2 ceiling-tier agents** for the ceiling frames, where the strong model's reasoning is the product and must not be tiered down: one takes Cross-domain analogy; the other takes Assumption-breaking and reframing **plus** Constraint-flipping (cousins — both invert givens; one agent holds both as starting biases).
+## Cache-Friendly Dispatch Payload
 
-Fleet variants: **surprise-me** and **`go deep`** dispatch 6 agents, one frame each, all ceiling-tier. **Issue-tracker mode** dispatches 4 agents only when issue-tracker intent was detected in Phase 0.2 AND the issue intelligence agent returned usable themes (see override below — cluster-derived frames capped at 4, dispatched on the generation tier; padded frames keep their native tier). The insufficient-issue-signal fallback from Phase 1 uses the default 5-agent fleet.
+Keep `<grounding>` byte-identical across all dispatches (longform shared content first, agent task last):
+- `<grounding>`: consolidated grounding summary + evidence gists + absolute `<scratch-dir>` dossier paths (instruct agents to read dossiers as evidence; in elsewhere modes, user-research dossiers or grounding summary).
+- `<constraints>`: user prompt, focus hint, and directive `User-named references` (ideas violating these are out; user-supplied *research* artifacts stay in `<background>`, never `<constraints>`).
+- `<background>`: codebase/topic context, additional context, learnings, external context, user-supplied research.
+- `<axes>`: Phase 1.5 axis list when present (omit when decomposition skipped).
+- `<task>`: frame bias, volume target, ambition charter, per-agent verification-read budget, and per-idea contract (raw candidates only; critique comes later).
 
-Apply the already-resolved scaling state from `references/scope-gates.md` Phase 0.5. Tactical's dials keep the same fleet and frame coverage: 5 roles over six default frames, 6 for Surprise me, or the issue-theme fleet when usable. `go deep` suppresses tactical completely. Issue fallback restores the six-frame fleet and recomputes the per-frame split of any explicit raw total, preserving the resolved overrides and survivor count. Never pack frames to cut cost or re-read raw signals to resurrect a suppressed waiver.
+**Ambition charter (include verbatim):** *"Generate the smartest, most inventive ideas your frame can reach — ideas a strong team would say 'we have to do this' about. Treat your first few obvious ideas as warm-up and keep only those that earn their place once non-obvious ideas exist. Sharpen any generic listicle idea with grounding evidence or drop it. Anchor every idea in specific grounding entries."*
 
-Each frame targets ~6-8 ideas (a two-frame agent targets that per frame), yielding ~36-48 raw ideas in the default path or ~24-32 across 4 frames in issue-tracker mode; roughly 25-30 survive dedupe in the default path and fewer in the 4-frame path. Adjust per-frame targets when volume overrides apply (e.g., "100 ideas" raises it, "top 3" may lower the survivor count instead).
+**Verification reads:** up to 5 targeted reads/agent (2–3 tactical, 10 `go deep`) following dossier `file:line` pointers (`direct:` MUST quote a line actually read; elsewhere verifies against user context/dossiers).
 
-When tactical scope is active, use tactical's dials instead. A raw total overrides the default per-frame target and is divided across the resolved frames; a survivor count changes only the final cut. Apply the verification budget per agent, not per frame: 2-3 targeted reads under tactical scope, 5 by default, and 10 under `go deep`.
+## Six Frames, Axis Spread & Output Contract
 
-When an explicit raw total exceeds the active tactical default, restore at least the default 5-read allowance; `go deep` retains 10. A larger candidate count does not establish deeper verification: disclose reduced evidence depth per idea when the fixed budget cannot cover it. Carry resolved raw total, survivor count and effective read allowance to the verifier and final cut; do not reset them on an issue-signal fallback.
+Frames are starting biases (follow cross-cutting threads): (1) Pain & friction, (2) Inversion/removal/automation, (3) Assumption-breaking & reframing, (4) Leverage & compounding, (5) Cross-domain analogy, (6) Constraint-flipping.
+- **Axis spread:** when `<axes>` present, distribute across axes and tag each idea with its single central `axis`.
+- **Surprise-me addendum:** explore Phase 1 material through your frame to discover the most interesting subject(s) — basis may justify why *this* subject matters.
+- **Per-idea fields (required):** `title`, `summary` (2–4 sentences), `axis` (when decomposed), `basis` (`direct:` verbatim quote/file/issue/user context | `external:` named prior art + source | `reasoned:` written-out first-principles argument — mandatory, no speculation), `why_it_matters`, `meeting_test` (waived when tactical active). Honor asked scope (never expand one flow into a whole-product rewrite) and subject identity (no subject-replacement pivots).
 
-## Dispatch Payload (cache-friendly, long-context ordered)
-
-Build one shared grounding block and keep it byte-identical across every ideation dispatch this run — identical prefixes let platforms with prompt caching reuse the expensive part. Longform shared material goes first; the agent-specific task goes last:
-
-- `<grounding>` — the consolidated grounding summary, including the evidence gists and the absolute paths of the dossier files under `<scratch-dir>` (identical bytes across agents). Instruct each agent to read the dossier files before generating — they are the evidence layer its bases cite; the gists are orientation, not evidence. In elsewhere modes the only dossiers are user-supplied research dossiers (when present); otherwise the grounding summary itself is the evidence layer.
-- `<constraints>` — the user's prompt, the focus hint, and any *User-named references*: ideas that violate these are out regardless of basis
-- `<background>` — everything else in the grounding (codebase context, additional context, learnings, external context, user-supplied research): informative, not directive — it can supply an idea's basis, but it must not pull ideation toward whatever was loudest in the corpus when the user named a different focus
-- `<axes>` — the Phase 1.5 axis list, when present
-- `<task>` — the frame assignment, per-frame volume target, ambition charter, verification-read budget, and the per-idea output contract; generate raw candidates only (critique comes later)
-
-The `<constraints>`/`<background>` split is the primary defense against grounding noise (an unrelated `FEEDBACK.md` the user did not name, a tangentially-cited prior-art result) shaping survivors against user intent — keep it mechanical via the tags, not prose hedging. User-supplied *research* artifacts are background even though user-named — supplying evidence is not issuing a directive; only directive files (per the Phase 1 routing test) ride in `<constraints>`.
-
-**Ambition charter (include verbatim in every ideation dispatch):**
-
-> This ideation exists so the user can choose a direction worth building — the output's value is decided by whether one idea changes what they do next. Generate the smartest, most inventive ideas your frame can reach: ideas a strong team would say "we have to do this" about. Your first few ideas will be the obvious ones — treat them as warm-up, and keep only the ones that still earn their place after the non-obvious ideas exist. If an idea would appear in a generic listicle about this topic, sharpen it with grounding evidence or drop it. Anchor every idea in specific entries from the grounding.
-
-**Verification reads (repo mode).** After an agent makes its internal cut, it may spend up to 5 targeted reads (2-3 under active tactical scope; 10 under `go deep`) following dossier `file:line` pointers to verify or deepen the bases of ideas it will submit. A `direct:` basis must quote a line the agent actually read — in a dossier or in the repo — never a guessed citation. Elsewhere modes verify against the user-supplied context — including reading user-research dossiers when present — instead of reading repo files.
-
-## Frames
-
-Assign each sub-agent its frame (or frame pair) as a **starting bias, not a constraint**. Prompt each to begin from its assigned perspective but follow any promising thread -- cross-cutting ideas that span multiple frames are valuable.
-
-**Frame selection (mode-symmetric — same six frames in repo and elsewhere modes):**
-
-1. **Pain and friction** — user, operator, or topic-level pain points; what is consistently slow, broken, or annoying.
-2. **Inversion, removal, or automation** — invert a painful step, remove it entirely, or automate it away.
-3. **Assumption-breaking and reframing** — what is being treated as fixed that is actually a choice; reframe one level up or sideways.
-4. **Leverage and compounding** — choices that, once made, make many future moves cheaper or stronger; second-order effects.
-5. **Cross-domain analogy** — generate ideas by asking how completely different fields solve a structurally analogous problem. The grounding domain is the user's topic; the analogy domain is anywhere else (other industries, biology, games, infrastructure, history). Push past the obvious analogy to non-obvious ones.
-6. **Constraint-flipping** — invert the obvious constraint to its opposite or extreme. What if the budget were 10x or 0? What if the team were 100 people or 1? What if there were no users, or 1M? Use the resulting design as a candidate even if the constraint flip itself is not realistic.
-
-**Issue-tracker mode override (repo mode only).** When issue-tracker intent is active and usable themes were returned, choose frames by expected leverage (severity, recurrence, breadth and prevalence), using confidence to distinguish similarly valuable themes. A high-impact low-confidence signal can remain a clearly labeled hypothesis needing evidence; it must not become a confirmed fact. Pad from the six default frames if fewer than 3 theme frames qualify. Cap at 4 total; theme frames use the generation tier and padded frames keep their native tier.
-
-**Axis spread instruction.** When an axis list is present, instruct each sub-agent to distribute its ideas across multiple axes — the frame's lens applies to every axis, but ideas should not all cluster on one. Each idea must be tagged with the axis it targets. The frame is a lens; the axis list is the surface map. A frame that plausibly reaches an axis should produce at least one idea there before doubling up on a different axis. When decomposition was skipped (atomic subject or surprise-me), omit the axis instruction entirely — do not invent axes at dispatch time.
-
-**Surprise-me mode addendum.** When Phase 0.2 routed to surprise-me, include this additional instruction in each sub-agent's dispatch prompt:
-
-> No user-specified subject. Through your frame's lens, explore the Phase 1 material and identify the subject(s) you find most interesting for this frame. Different frames finding different subjects is the feature — cross-subject divergence is what makes surprise-me valuable. Each idea still carries a basis; the basis may include identification of the subject itself (why *this* subject is worth ideating on through your lens, citing what in the Phase 1 material signals it).
-
-## Per-Idea Output Contract (uniform across all frames, all modes)
-
-Each sub-agent returns this structure per idea:
-
-- **title**
-- **summary** (2-4 sentences)
-- **axis** — required when Phase 1.5 produced an axis list. Pick the one axis this idea most centrally targets; do not span. Omit entirely when decomposition was skipped.
-- **basis** (required, tagged) — one of:
-  - `direct:` quoted line / specific file / named issue / explicit user-supplied context
-  - `external:` named prior art, domain research, adjacent pattern, with source
-  - `reasoned:` explicit first-principles argument for why this move likely applies — not a gesture; the argument is written out
-- **why_it_matters** — connects the basis to the move's significance
-- **meeting_test** — one line confirming this would warrant team discussion (waived when Phase 0.5 resolved tactical scope as active)
-
-Basis is required, not optional. If a sub-agent cannot articulate a basis of at least one type, the idea does not surface. The failure mode to prevent is generic "AI-slop" ideas that sound plausible but lack a basis the user can verify.
-
-**Generation rules (uniform across frames, all modes):**
-
-- Every idea carries an articulated basis. Unjustified speculation does not surface, regardless of how plausible it sounds.
-- Bias toward the basis type your frame naturally produces — pain/inversion/leverage tend toward `direct:`; analogy and constraint-flipping tend toward `reasoned:`; assumption-breaking is mixed — but don't exclude other basis types.
-- Apply the meeting-test as a default floor: would this idea warrant team discussion? If not, it's below the floor and does not surface. The floor is relaxed only when Phase 0.5 resolved tactical scope as active.
-- Stay within the subject's identity. Product expansions, new surfaces, new markets, retirements, and architectural pivots are fair game when the basis supports them. Subject-replacement moves (abandoning the project, pivoting to unrelated domains, becoming a different organization) are out regardless of basis.
-- **Honor the asked scope.** When the focus hint names a part of the subject (a flow, a stage, a section, a feature within a larger product — e.g., "account settings", "onboarding flow", "pricing page copy", "gameplay rules"), ideate at full ambition *within that scope*. Expanding the surface to the whole subject — proposing fundamental changes to the broader product when the user named one slice — is a scope mismatch even when no subject-replacement occurred. Big-picture thinking still applies; it just operates inside the bounded surface the user named, not by widening the surface.
-
-## After All Sub-Agents Return
+## Merge, Synthesis, Axis Recovery & Checkpoint A
 
 1. Merge and dedupe into one master candidate list.
-2. Synthesize cross-cutting combinations -- scan for ideas from different frames that combine into something stronger. In specified mode, expect 3-5 additions at most. **In surprise-me mode, cross-cutting is the magic layer** — frames often converge on overlapping subjects or find complementary angles; expect 5-8 additions and give this step more attention. Surface combinations that span multiple frame-chosen subjects as a distinctive surprise-me output pattern.
-3. **Axis-coverage check (when Phase 1.5 produced an axis list; skipped otherwise).** Count ideas per axis after dedupe. For any axis with zero ideas, dispatch one recovery sub-agent (any unused frame, or the frame whose lens fits the missing axis best — e.g., Pain & friction for usability axes, Cross-domain analogy for distribution or compounding axes; dispatched on that frame's native tier) targeting that axis specifically. The recovery dispatch carries the same per-idea output contract and ~3-5 ideas as its target. **Cap recovery at 2 axes total** — if more than 2 axes are empty after the first round, accept thin coverage rather than fanning out further. After recovery returns, merge into the master list and dedupe again. Note empty axes that were not recovered in the rejection summary as "axis: <name> — recovery skipped (cap reached)" so the gap is visible to the user.
-4. If a focus was provided, weight the merged list toward it without excluding stronger adjacent ideas.
-5. Spread ideas across multiple dimensions when justified: workflow/DX, reliability, extensibility, missing capabilities, docs/knowledge compounding, quality/maintenance, leverage on future work.
+2. Cross-cutting synthesis: add 3–5 strong multi-frame combinations (5–8 in surprise-me where cross-subject convergence shines).
+3. **Axis-coverage recovery (when axes exist):** for empty axes, dispatch 1 recovery agent (best-fit frame, native tier, ~3–5 ideas), **capped at 2 axes total**; merge/dedupe and record unrecovered empty axes in Rejection Summary (`axis: <name> — recovery skipped (cap reached)`).
+4. Weight toward focus without dropping stronger adjacent ideas; spread across workflow/DX, reliability, extensibility, missing capabilities, docs/knowledge, maintenance, and leverage.
+5. **Checkpoint A (V17, best-effort):** write `<scratch-dir>/raw-candidates.md` (with attribution; warn on write error; preserve scratch until deliverable is recoverable).
 
-**Checkpoint A (V17).** Immediately after the cross-cutting synthesis step completes and the raw candidate list is consolidated, write `<scratch-dir>/raw-candidates.md` (using the absolute path captured in Phase 1) containing the full candidate list with sub-agent attribution. This protects the most expensive output (the parallel ideation dispatches + dedupe) before Phase 3 critique potentially compacts context. Best-effort: if the write fails (disk full, permissions), log a warning and proceed; the checkpoint is not load-bearing. Preserve scratch until the complete deliverable is recoverable, then clean up per Phase 5. Neither this checkpoint nor the cache may cross invocation boundaries.
-
-When merge, synthesis, and axis coverage are complete, read `references/post-ideation-workflow.md` before any critique begins. It owns filtering, persistence, and next-step handling.
+Read `references/post-ideation-workflow.md` before Phase 3 critique.

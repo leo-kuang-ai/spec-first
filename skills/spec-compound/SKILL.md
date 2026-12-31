@@ -1,61 +1,36 @@
 ---
 name: spec-compound
-description: Document a recently solved problem as a reusable learning in docs/solutions/, seeding only the learning's investigated vocabulary area in CONCEPTS.md. Use when capturing a learning after work. A standalone CONCEPTS.md bootstrap or cross-document refresh belongs to spec-compound-refresh.
-argument-hint: "[optional: brief context] [mode:headless] "
+description: "Document solved work in docs/solutions/ and maintain CONCEPTS.md (default capture), or pass mode:refresh to audit/retire stale docs or bootstrap vocabulary. Not for general refactors or debugging."
+argument-hint: "[optional: brief context | mode:headless | mode:refresh [scope] [mode:non-interactive]]"
 ---
 
 # spec-compound
 
-## Project Intelligence Evidence Boundary
+**Invocation:** `[optional: brief context] [mode:headless]` (capture) or `mode:refresh [optional: scope hint] [mode:non-interactive]` (refresh / standalone `CONCEPTS.md` bootstrap). Strip recognized `mode:` flags; preserve remaining context/quoted paths.
 
-Use graph candidates only to locate material for a solution record. Durable knowledge promotion requires current source, tests, logs, docs, contracts, or owner evidence; `provider_untrusted` candidates, empty results, and handoff artifacts cannot become confirmed knowledge. Fall back to bounded direct reads when providers are unavailable.
+**Outcome & Done:** verified learning capture under `docs/solutions/`, or evidence-grounded `Keep/Update/Consolidate/Replace/Delete/Stale` refresh across `docs/solutions/` and `CONCEPTS.md` with truthful output.
 
-**Outcome:** one solved problem becomes a source-grounded, reusable learning under `docs/solutions/`.
-**Done:** the approved candidate is published, applicable validations pass, vocabulary capture is recorded (including no qualifying terms), and the mode's truthful completion report is emitted.
+## Evidence, Authority & Preconditions
 
-## Workflow Contract Summary
+- **Project intelligence boundary:** graph candidates locate material only (`provider_untrusted`); durable promotion requires current source, tests, logs, docs, contracts, or owner evidence. Fall back to bounded direct reads if unavailable.
+- **Counterfactual bar (capture):** one solved, verified problem per run whose loss risks recurrence or rediscovery; update a materially inaccurate doc instead of duplicating. Unsolved/unverified work stops and routes to `spec-debug` / `spec-work`. Standalone `CONCEPTS.md` bootstrap or cross-doc audit enters **`mode:refresh`**.
+- **Authority & scratch:** read `references/modes.md` for capture (default Full; `mode:headless` skips session history/prompts/enhancement/instruction edits; high-risk learnings never downgrade to Lightweight). Only the orchestrator writes product files; candidates stay in verified owner-private scratch until semantic checks and target SHA-256 rechecks pass (`A candidate is never an Applied result`). Session-history reads require separate restricted-read authorization; source edits, commits, pushes, or generated-runtime changes require explicit split gates (`commit_authorization: authorized | missing`, `landing_authorization: authorized | missing`). Resolve scripts from `SKILL_DIR`; user paths stay repo-relative.
 
-- **Inputs:** one recently solved and verified problem, or vocabulary grounded in that problem.
-- **Outputs:** one learning with provenance, applicability, freshness, and an invalidation condition; optional local vocabulary maintenance.
-- **Hard exits:** unresolved problem, insufficient verification, ambiguous target/source owner, or failed promotion leaves durable knowledge unpublished.
-- **Authority:** current source/test/log and verified outcomes determine facts; the orchestrator judges reuse value and owns publication.
-- **Consumers:** `spec-plan`, `spec-work`, `spec-debug`, `spec-code-review`, and project maintainers.
+## Capture Mode (Full & Lightweight; Read Each Reference Before Its Step)
 
-## Preconditions And Mode
+1. **Research (`references/research.md`):** create private scratch, classify (`context.json`), draft (`solution.md`), search related docs inline (dispatch only when warranted and authorized).
+2. **Session history (`references/session-history.md`):** authorized interactive Full runs only.
+3. **Assembly & grounding (`references/assembly.md`):** validate frontmatter/promotion, capture vocabulary, ground claims.
+4. **Enhancement (`references/enhancement.md`):** interactive Full only; revalidate changed candidates.
+5. **Publication (`references/promotion.md`):** semantic promotion decision, atomic per-target publish, honest partial report.
+6. **Refresh & discoverability (`references/refresh-and-discoverability.md`):** selective `mode:refresh` check + instruction-file discoverability.
+7. **Report (`references/report.md`):** checks, vocabulary result, limits, refresh hint (no follow-up menu).
+- **Lightweight:** Read `references/lightweight.md` instead of Full (no subagents, session history, absent `CONCEPTS.md` seeding, or instruction edits).
 
-Only capture reasoning that is not readily recoverable from final code, tests, or existing docs and whose loss would plausibly cause recurrence, material risk, or substantial rediscovery. Apply this counterfactual: if the learning document disappeared, would a future engineer reading the final implementation still be likely to repeat the mistake or redo substantial investigation? If not, write nothing. A completed task, large diff, or explicit invocation does not lower that bar. If no learning qualifies, write nothing and the completion report says why.
+## Refresh Mode (`mode:refresh`)
 
-An existing learning that became materially inaccurate or incomplete qualifies because leaving it would mislead: update that learning instead of creating a duplicate.
-
-Document one non-trivial solved problem per run. Process distinct learnings in separate sequential runs with fresh grounding; do not batch drafts and stitch cross-references afterward. If nothing is solved and verified, write nothing and report why, pointing the unsolved or unverified work to `spec-debug` (repairs) or `spec-work` (settled implementation) and returning to capture the learning only after it is solved and verified.
-
-A standalone request to bootstrap `CONCEPTS.md` belongs to `spec-compound-refresh`; exit this workflow after that handoff. This skill seeds only the learning's investigated area.
-
-Read `references/modes.md` before any action. It owns invocation arguments, quoted-token preservation, depth selection, and dispatch authorization. Default to Full; Lightweight requires a low-risk, bounded, source-grounded learning backed by verification. High-risk material never downgrades merely because context is tight.
-
-`mode:headless` runs Full without session history, blocking questions, optional candidate enhancement, or instruction-file edits. Emit `Documentation complete` only after successful publication; otherwise report the failure, no-op, or exact partial publication.
-
-## Write And Evidence Boundaries
-
-- Only the orchestrator writes product files. Research roles use verified owner-private scratch; missing dispatch authorization runs the same roles inline or serially, without independent coverage claims.
-- Prepare learning and vocabulary candidates privately. Final paths stay untouched until semantic promotion and target existence/SHA-256 rechecks succeed. Per-target atomic replacement is not a multi-target transaction.
-- Current source is the authority. Preserve direct source refs, revision/freshness, applicability, and invalidation. History, memory, and provider candidates are advisory.
-- Session-history reads require explicit restricted-read authorization independently of dispatch. Missing authorization skips discovery without inspecting private roots.
-- Instruction-file edits require authorized interactive Full scope; headless and Lightweight only report gaps. Cross-document maintenance belongs to a scoped `spec-compound-refresh` handoff.
-- No source-code mutation, commit, push, or generated-runtime edit is authorized by this skill.
-
-## Full Mode
-
-Read each reference when its step is reached, before executing that step. Resolve skill-local paths from the directory containing this `SKILL.md`; user-repo paths remain relative to the selected repo.
-
-1. **Research:** read `references/research.md`; create verified private scratch. The parent classifies and drafts from the session evidence; search related docs inline, delegating only when corpus work warrants it and dispatch is authorized. Include the actual contracts needed by any worker.
-2. **Session history:** read `references/session-history.md` only for an eligible, separately authorized interactive Full run. It is a Phase 1 input; skipped, failed, or irrelevant history must be recorded, then continue to assembly.
-3. **Assembly and grounding:** wait for all started research and history inputs; read `references/assembly.md`. Assemble candidates, validate frontmatter/promotion shape, capture vocabulary, and ground claims.
-4. **Optional enhancement:** read `references/enhancement.md` only when an interactive Full candidate benefits from a specialized check. Revalidate changed candidates before promotion.
-5. **Publication:** read `references/promotion.md` and make the semantic promotion decision. Recheck targets before publishing approved candidates; report partial failures exactly.
-6. **Refresh and discoverability:** after successful publication, read `references/refresh-and-discoverability.md`. Preserve the mode's edit boundaries and keep follow-ups narrowly scoped.
-7. **Report:** read `references/report.md`; emit the actual output, checks, vocabulary result, execution limits, and refresh recommendation. Return control to an active caller; a standalone run ends without a follow-up menu.
-
-## Lightweight Mode
-
-Read `references/lightweight.md` instead of the Full sequence. It carries its own completion output and links the shared candidate validation/publication rules. It never dispatches workers or reads session history, never seeds absent vocabulary, and never edits instruction files. Reduced research does not waive semantic promotion.
+Maintain `docs/solutions/` and `CONCEPTS.md` coherence (learning docs are primary evidence; pattern docs derive from them; `Deletion requires the complete evidence gate` — `Delete, don't archive`). Load only needed phase refs (`on_demand`):
+1. **Mode & authority (`references/refresh-modes.md`, `references/refresh-worth-audit.md`):** interactive vs `mode:non-interactive`, `worker_dispatch_authorization`, worth audit, standalone `CONCEPTS.md` bootstrap.
+2. **Scope & investigate (`references/refresh-scope.md`, `references/refresh-investigate.md`):** narrow via scope/stale/catalog, verify SHA-256 digests, audit `invalidation_condition`, collect vocab signals.
+3. **Classify & prepare (`references/refresh-classify.md`, `references/refresh-per-action-flows.md`, `references/concepts-vocabulary.md`, `references/refresh-vocabulary.md`):** classify `Keep/Update/Consolidate/Replace/Delete/Stale`, reconcile `CONCEPTS.md`, build private candidates.
+4. **Validate, publish & commit (`references/refresh-publication.md`, `references/refresh-discoverability.md`, `references/refresh-report.md`, `references/refresh-commit.md`):** verify claims/links, publish atomically, check discoverability, emit report, commit only if `commit_authorization: authorized`.

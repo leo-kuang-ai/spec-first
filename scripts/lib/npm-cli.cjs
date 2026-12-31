@@ -31,6 +31,7 @@ function resolveNpmCliPath(options = {}) {
   candidates.push(
     pathApi.join(nodeDir, 'node_modules', 'npm', 'bin', 'npm-cli.js'),
     pathApi.join(nodeDir, '..', 'lib', 'node_modules', 'npm', 'bin', 'npm-cli.js'),
+    pathApi.join(nodeDir, '..', 'libexec', 'lib', 'node_modules', 'npm', 'bin', 'npm-cli.js'),
     pathApi.join(nodeDir, '..', 'node_modules', 'npm', 'bin', 'npm-cli.js'),
   );
 

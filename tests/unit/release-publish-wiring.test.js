@@ -57,4 +57,8 @@ describe('release-publish wiring contract', () => {
     const rollbackSlice = source.slice(rollbackCondition - 200, rollbackCondition + 200);
     expect(rollbackSlice).toContain('if (wroteTargetVersion');
   });
+
+  test('does not pass pnpm-only --no-git-checks flag to npm publish', () => {
+    expect(source).not.toContain('--no-git-checks');
+  });
 });

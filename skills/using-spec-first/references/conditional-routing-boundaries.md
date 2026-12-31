@@ -1,6 +1,6 @@
 # Conditional Routing Boundaries
 
-Read this file only when the selected route touches runtime maintenance, existing scenario fingerprints, worker dispatch, the Codex startup reminder, handoff/context reset, knowledge promotion, ordinary-context exclusions, or any write, test, autofix, or commit in a parent multi-repo workspace. Apply only the matching section.
+Read this file only when the selected route touches project intelligence, runtime maintenance, existing scenario fingerprints, worker dispatch, the Codex startup reminder, handoff/context reset, knowledge promotion, ordinary-context exclusions, or any write, test, autofix, or commit in a parent multi-repo workspace. Apply only the matching section.
 
 ## Installed-reference scope
 
@@ -15,7 +15,7 @@ The boundaries in this file are self-contained runtime guidance. Paths under `do
 
 ## Runtime Maintenance
 
-- Source of truth lives in `skills/`, `templates/`, `src/cli/`, `docs/`, and other checked-in source surfaces. Managed assets under `.claude/`, `.codex/`, `.agents/skills/`, `.cursor/`, `.kiro/`, and `.qoder/` are generated runtime, not source fixes.
+- Source of truth lives in `skills/`, `templates/`, `src/cli/`, `docs/`, and other checked-in source surfaces. Managed host assets across all supported platforms—`.claude/`, `.codex/`, `.agents/skills/`, `.cursor/`, `.kiro/`, `.qoder/`, `.opencode/` (plus managed `opencode.json`/`opencode.jsonc` entries), `.zcode/`, `.pi/`, `.agents/spec-first/agy/`, `.dsh/skills/`, and `.dsh/spec-first/`—are generated runtime, not source fixes.
 - Use `spec-runtime-setup` for MCP/helper/host readiness. Use `spec-first doctor --<host>` to inspect installation health and `spec-first update` to upgrade spec-first or refresh installed guidance.
 - Use `spec-first init` only for an explicit initialization/regeneration request or confirmed runtime drift. Use `spec-first clean --<host>` only for explicit managed-runtime removal.
 - Preview state-changing maintenance when supported. A routing match alone never authorizes `init`, `clean`, `update`, or deletion.
@@ -50,6 +50,7 @@ The boundaries in this file are self-contained runtime guidance. Paths under `do
 
 ## Ordinary Context Exclusions
 
-- Exclude `.spec-first/audits/**`, `.spec-first/governance/**`, and generated mirrors from ordinary task context by default.
+- Exclude `.spec-first/audits/**`, `.spec-first/governance/**`, `.spec-first/workspace/**`, `.spec-first/app-audit/**`, and `.spec-first/workflows/**` from ordinary task context by default.
+- Exclude generated spec-first runtime surfaces by their managed paths, including `.claude/**`, `.codex/**`, `.agents/skills/**`, `.cursor/skills/**`, `.cursor/spec-first/**`, `.cursor/rules/spec-first.mdc`, `.cursor/mcp.json`, `.kiro/skills/**`, `.kiro/agents/**`, `.kiro/spec-first/**`, `.kiro/settings/**`, `.kiro/steering/spec-first.md`, `.qoder/commands/spec-*.md`, `.qoder/commands/spec/**`, `.qoder/skills/**`, `.qoder/agents/**`, `.qoder/spec-first/**`, `.qoder/hooks/session-start`, `.qoder/hooks/prd-prewrite-guard`, `.qoder/hooks/prd-readiness-guard`, `.qoder/rules/spec-first.md`, `.qoder/settings.local.json`, managed hook entries in `.qoder/settings.json`, `.opencode/commands/spec-*.md`, `.opencode/commands/spec/**`, `.opencode/skills/**`, `.opencode/spec-first/**`, managed entries in `opencode.json` / `opencode.jsonc`, `.zcode/spec-first/**`, `.zcode/agents/**`, `.pi/spec-first/**`, `.agents/spec-first/agy/**`, `.dsh/skills/**`, and `.dsh/spec-first/**`. Do not blanket-exclude host-native or user-owned paths.
 - In the source repository, consult `docs/contracts/context-governance.md` when the task concerns setup, audit/governance health, runtime drift, or another explicit exception.
 - Advisory facts cannot support “complete” or “passed” claims; confirmed source, diff, tests, logs, or owner evidence must carry completion.

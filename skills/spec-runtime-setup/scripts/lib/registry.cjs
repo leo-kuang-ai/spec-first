@@ -6,7 +6,7 @@ const path = require('node:path');
 const REGISTRY_FILE = 'setup-registry.json';
 const SCHEMA_FILE = 'setup-registry.schema.json';
 const REGISTRY_SCHEMA_VERSION = 'setup-registry.v11';
-const HOST_IDS = Object.freeze(['claude', 'codex', 'cursor', 'kiro', 'opencode', 'qoder', 'zcode', 'pi', 'agy']);
+const HOST_IDS = Object.freeze(['claude', 'codex', 'cursor', 'kiro', 'opencode', 'qoder', 'zcode', 'pi', 'agy', 'dsh']);
 const PLATFORM_IDS = Object.freeze(['macos', 'linux', 'wsl', 'windows']);
 const KIND_COLLECTIONS = Object.freeze({
   tool: 'tools',
@@ -382,6 +382,7 @@ function resolveHostConfigPlatform(hostConfig, platform) {
 function assertNoDuplicateHostTargets(registry) {
   for (const hostId of HOST_IDS) {
     const hostConfig = registry.hosts[hostId].defaults.tool.host_config;
+    if (!hostConfig) continue;
     const targetIds = Object.keys(hostConfig.targets || {});
     for (const platform of PLATFORM_IDS) {
       const seen = new Map();
@@ -470,13 +471,17 @@ function overrideServerCommand(override) {
 
 function assertHostOverrideCoverage(registry) {
   const coverage = [
-    ['tools', (entry) => entry.host_config_required !== false],
-    ['providers', (entry) => Object.keys(entry.host_overrides || {}).length > 0],
+    ['tools', (entry, hostId) => entry.host_config_required !== false
+      && !(entry.host_overrides && entry.host_overrides[hostId]
+        && entry.host_overrides[hostId].host_config_required === false)],
+    ['providers', (entry, hostId) => Object.keys(entry.host_overrides || {}).length > 0
+      && !(entry.host_overrides && entry.host_overrides[hostId]
+        && entry.host_overrides[hostId].host_config_required === false)],
   ];
   for (const [collection, requiresCoverage] of coverage) {
     for (const entry of registry[collection]) {
-      if (!requiresCoverage(entry)) continue;
       for (const hostId of HOST_IDS) {
+        if (!requiresCoverage(entry, hostId)) continue;
         if (!overrideServerCommand(entry.host_overrides && entry.host_overrides[hostId])) {
           throw new RegistryError(
             'registry_host_override_missing',

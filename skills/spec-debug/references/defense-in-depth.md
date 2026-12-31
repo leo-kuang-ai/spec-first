@@ -1,39 +1,22 @@
 # Defense-in-Depth
 
-When a bug is caused by invalid state reaching a vulnerable code path, fixing just one layer leaves the door open for different code paths, refactors, or mocks to re-introduce the same bug. Defense-in-depth makes the bug structurally harder to re-create by validating at multiple layers.
+Apply only when a confirmed bug's root-cause pattern recurs in `>= 3` files, would be catastrophic in production, or guards a dangerous/irreversible/security-sensitive operation. Skip for one-off logic bugs.
 
-Not every bug warrants this. Use when:
+## Structural Prevention First
 
-- The root-cause pattern exists in 3+ other files (grep the fix signature)
-- The bug would have been catastrophic in production
-- The vulnerable operation is dangerous regardless of caller (destructive side effects, security-sensitive, irreversible)
+After minimal-fix verification passes, check whether recurring sites can reuse an existing shared entry point, value constructor/type constraint, or targeted lint/test rule instead of stacking duplicate checks. Do not extract helpers or new abstractions by default. Implement preventive changes only when bounded to discovered, authorized locations, preserving public interfaces, and backed by current evidence; distinguish and verify them separately from the minimal fix in `Debug Summary`. Otherwise record follow-up recommendations under `Prevention`.
 
-Skip when the root cause is a one-off logic error with no realistic recurrence path.
+## Four Layers (Select Only Applicable Non-Duplicative Layers)
 
-## First determine whether there is space to eliminate repeated errors.
+| Layer | Purpose | Apply When |
+| --- | --- | --- |
+| 1. Entry validation | Reject invalid input at API boundary | Caller passes bad data that should fail immediately |
+| 2. Invariant / domain check | Enforce operation preconditions | State constraints beyond syntactic input checks |
+| 3. Environment guard | Refuse dangerous ops in wrong context | Destructive op in tests/dev/prod mismatch |
+| 4. Diagnostic breadcrumb | Capture forensic context before risky op | Layers 1–3 could be bypassed and future failures need evidence |
 
-In root-mode cross-file reexecution, adding more layers of checks may still allow the next caller to commit the same error again. After minimum repair validation passes, verify whether discovered locations can reuse existing shared entry points, value constructors/type constraints, or employ targeted lint/test rules to prevent recurrence of the same error; do not default to extracting helpers or introducing new abstractions. Preventive changes shall only be implemented when modifications are limited to discovered and authorized locations, do not alter the public interface, and are supported by current evidence; they shall be distinguished and verified from minimal fixes in the debug summary. Otherwise retain the structure, record specific follow-up recommendations in Prevention. Submission and release remain under the decision of the handoff owner; the following layered protection handling structure itself cannot eliminate risks.
+## Application Rules
 
-## The four layers
-
-Pick the layers that apply. Not every bug needs all four.
-
-| Layer | Purpose | Apply when | Example |
-|-------|---------|------------|---------|
-| 1. Entry validation | Reject obviously invalid input at the API boundary | The bug was caused by a caller passing bad data that should have been rejected | Throw if `workingDirectory` is empty or doesn't exist, before any downstream code touches it |
-| 2. Invariant / business-logic check | Enforce that data makes sense for this operation | The operation has preconditions that entry validation cannot express | Assert `user.state === 'verified'` before issuing a password reset |
-| 3. Environment guard | Refuse dangerous operations in contexts where they make no sense | The operation can be catastrophic if run in the wrong environment | In tests (`NODE_ENV === 'test'`), refuse `git init` outside the OS temp dir |
-| 4. Diagnostic breadcrumb | Capture forensic context before the risky operation | Other layers might still be bypassed; future failures need evidence | Log `{ directory, cwd, env, stack }` immediately before `git init` |
-
-## Applying the pattern
-
-1. Trace the data flow from the bad value's origin through every function that passed it along.
-2. Map the checkpoints: at which of those points could validation have rejected the bad value earlier?
-3. Add guards at the appropriate layers. Each guard should be as narrow as possible — validating exactly what this layer is responsible for, not duplicating checks from other layers.
-4. Test each guard independently: construct a case that bypasses layer 1 and verify layer 2 still catches it.
-
-## Common mistakes
-
-- **Duplicating the same check at every layer.** Each layer should catch a distinct class of failure. If layer 2 just repeats layer 1, the second one is noise.
-- **Adding guards speculatively without a bug to justify them.** Defense-in-depth is a response to an observed failure mode, not a generic code-hygiene practice.
-- **Leaving layer 4 (diagnostic breadcrumb) out.** When layers 1-3 still get bypassed — they will, eventually — the breadcrumb is what makes the next bug debuggable.
+1. Trace invalid data from origin to failure and place narrow, non-overlapping guards only at distinct failure classes.
+2. Prove each guard independently: construct a test/input that bypasses Layer 1 and verifies Layer 2 still catches it.
+3. Never add speculative guards without an observed failure mode; include Layer 4 breadcrumbs when upstream bypass remains plausible.

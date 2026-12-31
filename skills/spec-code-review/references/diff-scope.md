@@ -1,48 +1,16 @@
 # Diff Scope Rules
 
-These rules apply to every reviewer. They define what is "your code to review" versus pre-existing context.
+Rules for every reviewer separating reviewed code from pre-existing context.
 
-## Scope Discovery
+## Scope & Target Boundaries
 
-Determine the diff to review using this priority order:
+- Use only caller's frozen `BASE`, `FILES`, and `DIFF` (read staged bundle first); never switch bases or inspect unrelated local files on missing/incomplete input (report gaps/unread ranges). Preserve `<task-scope>` exact/cumulative provenance, task-owned additions, exclusions, and limits without widening.
+- **Remote (`pr-remote`/`branch-remote`):** inspect via `git show <pr-head-ref>:<path>` / `git show <branch-head-ref>:<path>` for files, callers, context, and standards (or hunks only if head ref absent; never read local checkout).
+- **`target:index`:** inspect staged blobs (`git show :<path>`) for code, callers, plans, standards, and tests (`index_worktree_delta` excluded).
+- **Behavior & deletions:** inspect both rename endpoints (incl. old-name callers); trace exports/registrations/config/subscribers to concrete effects; check one valid neighbor. For consequential uncertainty run an authorized read-only reproducer (test assertion strength only in a disposable copy; never mutate reviewed files/services/data; only executed commands support execution claims). For full file deletions detect removals from name-status/patch, read `git show <base>:<path>` only when checking prior exports/side effects (never re-review deleted code as live modified code), verify surviving live consumers by reading actual consumer files, and log unexamined deletions in `residual_risks` if head/base/consumers are unreadable.
 
-1. **Task-scoped bundle.** When `<task-scope>` is present, use its labeled `FILES`/`DIFF`, exact/cumulative provenance, task-owned untracked additions, and limitations exactly. Do not widen to the full working tree, and do not call a `cumulative-file` patch isolated task work.
-2. **User-specified scope.** If the caller passed `BASE:`, `FILES:`, or `DIFF:` markers, use that scope exactly.
-3. **Working copy changes.** If there are unstaged or staged changes (`git diff HEAD` is non-empty), review those.
-4. **Unpushed commits vs base branch.** If the working copy is clean, review `git diff $(git merge-base HEAD <base>)..HEAD` where `<base>` is the default branch (main or master).
+## Finding Tiers
 
-The scope step in the SKILL.md handles discovery and passes you the resolved diff. You do not need to run git commands yourself unless PR scope mode requires it (below).
-
-## Remote scope (`pr-remote` and `branch-remote`)
-
-When the review context includes `<pr-scope-mode>pr-remote</pr-scope-mode>` or `<pr-scope-mode>branch-remote</pr-scope-mode>`, the working tree is **not** the reviewed head. Do **not** use Read/Grep on workspace paths for files in the changed-file list — they may not match the branch or PR under review.
-
-Instead:
-
-- Prefer `git show <remote-head-ref>:<path>` when `<pr-head-ref>` or `<branch-head-ref>` is provided in context.
-- Otherwise rely on diff hunks in the provided `<diff>` only.
-- Do not treat local workspace contents as evidence for findings on changed files.
-
-## Delete entire file and surviving consumer
-
-Identify full file deletion from name-status/patch to detect actual file removal; do not assume context provides the old file content or a `<deleted-files>` block. Use `git show <base>:<path>` to read the old blob only when finding requires a previous export or import-time side effect, and the range has been confirmed. Already deleted body not as pending modification code repeated review.
-
-Verify imports, re-exports, configurations, command entry points, documentation entry points, and resource references on the reviewed live tree to confirm that deletion does not leave reachable consumers or lose readers' access. Name search only provides candidates; a confirmed finding must be derived from reading the actual consumer. remote scope can only use the confirmed reviewed head and cannot substitute with the current working tree; in the absence of head/base, inability to read consumer or when diff truncation occurs, clearly record unexamined deleted paths and their reasons in `residual_risks`, and shall not claim liveness has been verified.
-
-## Finding Classification Tiers
-
-Every finding you report falls into one of three tiers based on its relationship to the diff:
-
-### Primary (directly changed code)
-
-Lines added or modified in the diff. This is your main focus. Report findings against these lines at full confidence.
-
-### Secondary (immediately surrounding code)
-
-Unchanged code within the same function, method, or block as a changed line. If a change introduces a bug that's only visible by reading the surrounding context, report it -- but note that the issue exists in the interaction between new and existing code.
-
-### Pre-existing (unrelated to this diff)
-
-Issues in unchanged code that the diff didn't touch and doesn't interact with. Mark these as `"pre_existing": true` in your output. They're reported separately and don't count toward the review verdict.
-
-**The rule:** If you'd flag the same issue on an identical diff that didn't include the surrounding file, it's pre-existing. If the diff makes the issue *newly relevant* (e.g., a new caller hits an existing buggy function), it's secondary.
+- **Primary:** directly changed lines — main focus, full confidence.
+- **Secondary:** unchanged lines in same function/block interacting with changed lines — report noting interaction.
+- **Pre-existing (`"pre_existing": true`):** unchanged code unrelated to and unexposed by this diff (reported separately, excluded from verdict; if the diff newly exposes or calls into it, it is secondary).

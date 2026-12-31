@@ -169,7 +169,7 @@ test('两包以固定提交的常规文件内容核对行号，链接仍从最�
     git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', '新版本');
     fs.writeFileSync(path.join(root, 'README.md'), '# 发布链接');
     const candidate = path.join(root, 'candidate.md');
-    for (const skill of ['spec-compound', 'spec-compound-refresh']) {
+    for (const skill of ['spec-compound']) {
       function check(ref, body) {
         fs.writeFileSync(candidate, '[发布链接](../../README.md)\n' + body);
         return spawnSync('python3', [path.resolve(`skills/${skill}/scripts/validate-doc-claims.py`), candidate,

@@ -1,81 +1,24 @@
-# CLI / DevTool Surface template
+# CLI / DevTool Surface Template
 
-> Used in combination with `00-generic.md`, this product contract supplements only the command entry point, parameter semantics, preview/mutation, output, error recovery, upgrade, and runtime projection. Frontmatter and readiness are provided by `references/prd-output-template.md`.
->
-> All human-related questions are only directed to the currently executing conversation user.
+Compose with `00-generic.md` (machine contract in `references/prd-output-template.md`). Direct human questions to the current user only.
 
-## Tool property confirmation
+## Tool Profile, Commands, And Mutation Boundary
 
-| Dimension | content |
-| --- | --- |
-| Tool type | CLI / script / workflow / agent-facing command / runtime projection |
-| Target users | Developer / Reviewer / CI / Local agent / Other |
-| Public entry point | command / parameter / skill / workflow / npm script |
-| Supported platforms | List the actual supported operating systems and host environments for the target product, based on current registry/official contract provisions. |
-| Adverse effects | Read-only / Write file / Delete / Host config / External call |
-| consumer | Humans / shell / CI / downstream workflow / parser |
+- **Profile:** Tool type (`CLI/script/workflow/agent command/runtime projection`), target users (`Dev/Reviewer/CI/Local agent`), public entrypoints, supported OS/host environments (per official registry/contract), side effects (`Read-only/Write/Delete/Host config/External`), consumers (`Human/Shell/CI/Workflow/Parser`).
+- **Command semantics (no parser-library HOW):** Entry, flags/config, defaults, requiredness, invalid-value behavior, precedence (`CLI > env > config`), interactive vs non-interactive modes, exit codes.
+- **Preview / mutation boundary:** Preview-first writes must never silently mutate; clearly bound deletion, overwrite, host runtime changes, and recovery.
 
-## Command and parameter semantics
-
-| Entry point | Parameters / Configuration | Default value | Required condition | Invalid value result | Example |
+| Action | Default | Preview | Confirm point | Side effects | Recovery |
 | --- | --- | --- | --- | --- | --- |
-| | | | | | |
 
-Clarify parameter precedence, environment variables, configuration files, interactive/non-interactive modes, and exit code. Do not specify parser library or function implementations in the PRD.
+## Output Contract, Errors, Multi-Host Projection, And Upgrade
 
-## Preview / Mutation Boundary
+- **Outputs (`stdout` human/JSON/NDJSON, `stderr` error/warn/degraded, `artifact` path/schema/freshness, `exit code` 0/non-zero):** Required fields, consumer, stability/versioning; distinguish `advisory`, `confirmed`, `generated`, `degraded` (transcript claims != outcome evidence).
+- **Failure & degradation:** Define visible result, `reason_code`, continue/stop, recovery, and residual state for missing dependency, insufficient permission, partial write, config conflict, and provider unavailability; disclose unenforced gates honestly.
+- **Multi-host runtime projection:** For `spec-first`, verify supported hosts via `getSupportedPlatforms()` (currently Claude, Codex, Cursor, Kiro, Qoder, OpenCode, ZCode, Pi, Google Antigravity CLI (`agy`), and DeepSeek Harness (`dsh`)); validate only impacted hosts and shared surfaces. Source-first: edit canonical source/generators, project via `spec-first init`, never hand-edit generated mirrors.
+- **Upgrade / compatibility:** Define migration, warning, failure, and rollback for legacy config, commands, artifacts, runtime, and unsupported platforms.
 
-| Action | Default behavior | preview output | Confirmation point | Actual side effects | Recoverable mode |
-| --- | --- | --- | --- | --- | --- |
-| | | | | | |
+## CLI/DevTool Supplemental Acceptance & Open Candidates
 
-Writes that can preview-first must not perform silent write. Deletion, coverage, host runtime modification, and hazardous commands must have clear mutation boundaries.
-
-## Output and consumption side
-
-| Output face | Format | Required fields / Meaning | consumer | Stability / versioning |
-| --- | --- | --- | --- | --- |
-| stdout | human / JSON / NDJSON | | | |
-| stderr | error / warning / degraded | | | |
-| artifact | path / schema / freshness | | | |
-| exit code | 0 / non-zero meaning | | | |
-
-Distinguish advisory, confirmed, generated, and degraded; do not let transcript declarations substitute for outcome evidence.
-
-## Errors, Degradation and Recovery
-
-| Failure scenarios | User-visible results | reason_code | Whether to continue | Recovery action | Residual state |
-| --- | --- | --- | --- | --- | --- |
-| Dependency missing | | | | | |
-| Insufficient permissions | | | | | |
-| Partial write | | | | | |
-| Configuration conflict | | | | | |
-| provider is unavailable | | | | | |
-
-Downgrade must be clear: explain unenforced gates, reasons, limitations, and continuation conditions; do not elevate advisory facts to confirmed truths.
-
-## Multi-host and runtime projection
-
-| Host | source | generated runtime | Support / Degradation | Verification method |
-| --- | --- | --- | --- | --- |
-| Fill in each host row according to the actual target host | | | | |
-
-When involving spec-first, verify the current supported platform set via `getSupportedPlatforms()` (currently includes Claude, Codex, Cursor, Kiro, Qoder, OpenCode, ZCode, Pi); validate only the target platforms relevant to the current requirement and shared impact areas, and do not treat template examples as indicative of a fixed, complete support set.
-
-Source-first: Modify source/generator first, then run the formal init; do not manually edit generated mirrors.
-
-## Upgrade / Compatibility
-
-Clarify product outcomes for old configurations, old commands, old artifact, old runtime, and unsupported platforms; clearly define migration, warning, failure, and rollback boundaries when breaking changes are involved.
-
-## CLI/DevTool supplementary acceptance
-
-- Default parameters, explicit parameters, invalid parameters, and mutually exclusive parameters.
-- The mutation is consistent after preview and confirm.
-- stdout/stderr/JSON/exit code can be reliably read by the consumer.
-- No silent residue on partial failure; clear recovery path.
-- Target host source/runtime projection validation is verified within the currently supported scope, differentiating between generation validation, host loading, and actual task performance.
-
-## CLI/DevTool pending issues for closure candidacy
-
-Here it only prompts candidate gaps and does not generate a second set of OQ schema. Decisions regarding changes to public entry points, default behaviors, side effects, output contract, compatibility, or recovery are moved to the canonical `Outstanding Questions` in the output contract; module splitting, dependency libraries, and internal functions are placed in `spec-plan`.
+- Verify default/explicit/invalid/mutually-exclusive flags; preview-vs-apply consistency; reliable consumer parsing of stdout/stderr/JSON/exit codes; clean recovery on partial failure; target-host projection checks distinguishing generation, host loading, and task execution.
+- Promote only public entrypoint, default, side-effect, output-contract, compatibility, or recovery gaps to canonical `Outstanding Questions` (module splits/libs -> `spec-plan`).

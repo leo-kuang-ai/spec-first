@@ -1,2 +1,0 @@
-ENTRY: spec-debug
-REASON: 请求包含明确的错误与修复意图，按治理规则必须进入 spec-debug。

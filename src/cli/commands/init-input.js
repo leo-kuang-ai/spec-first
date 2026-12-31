@@ -176,6 +176,7 @@ async function collectInitInput({
     projectRoot: target.projectRoot || root,
     workspaceRoot: target.workspaceRoot || root,
     platforms,
+    packs: parsed.packs || null,
     name,
     lang,
     dryRun: parsed.dryRun,

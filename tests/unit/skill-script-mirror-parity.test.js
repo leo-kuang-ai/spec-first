@@ -7,11 +7,11 @@ const repoRoot = path.resolve(__dirname, '../..');
 const skillsRoot = path.join(repoRoot, 'skills');
 
 // 跨 skill 同名镜像脚本的字节一致性由自动发现锁定，替代逐族手工枚举路径的
-// parity 断言（peer-job-runner ×3 / validate-doc-claims ×2 / analyze_riffrec ×2
-// 此前分散在各自测试中；run-python ×5 / working-tree-fingerprint ×2 /
-// validate-frontmatter ×2 在本测试之前完全没有锁）。新增镜像（第四个消费
-// skill 复制 runner、新 skill 复制 run-python.sh）自动纳入，漏改任一副本
-// 立即失败；同名但有意不同内容的脚本必须进入 ALLOWLIST 并给出理由。
+// parity 断言（peer-job-runner ×3 / analyze_riffrec ×2 此前分散在各自测试中；
+// run-python / working-tree-fingerprint 在本测试之前完全没有锁；
+// validate-doc-claims / validate-frontmatter 已在 Wave P2-1b 合并 spec-compound-refresh → spec-compound 后收敛为单一来源）。
+// 新增镜像（第四个消费 skill 复制 runner、新 skill 复制 run-python.sh）自动纳入，
+// 漏改任一副本立即失败；同名但有意不同内容的脚本必须进入 ALLOWLIST 并给出理由。
 //
 // 发现范围限定 skills/<skill>/scripts/**（含 lib/ 子目录）；evals/fixtures
 // 是测试夹具而非运行时镜像，不参与分组。
@@ -23,10 +23,8 @@ const ALLOWLIST = {
 const KNOWN_FAMILIES = [
   'peer-job-runner.py',
   'run-python.sh',
-  'validate-doc-claims.py',
   'analyze_riffrec_zip.py',
   'working-tree-fingerprint.cjs',
-  'validate-frontmatter.py',
 ];
 
 function discoverMirrorGroups() {

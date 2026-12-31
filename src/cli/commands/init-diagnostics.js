@@ -59,6 +59,9 @@ function knownDiagnosticMessage(code, messages) {
   if (code === 'pi_generated_runtime_preview') {
     return messages.diagnosticPiGeneratedRuntimePreview;
   }
+  if (code === 'dsh_generated_runtime_preview') {
+    return messages.diagnosticDshGeneratedRuntimePreview;
+  }
   if (code === 'legacy_state_detected') {
     return messages.diagnosticLegacyStateDetected;
   }

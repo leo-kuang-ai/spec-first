@@ -1,6 +1,6 @@
 # Orchestrator Routing
 
-## Goal Archetypes
+## Goal Archetypes & Advisory Classification
 
 | Archetype | Trigger Keywords | Mode | Preset Pipeline |
 |---|---|---|---|
@@ -14,82 +14,31 @@
 | `what-to-build` | what should I build, ideas, improvements, PRD, roadmap | dispatch | improve |
 | `decide-design` | which approach, compare options, design decision, architecture choice | dispatch | reason |
 
-`classify` returns only keyword-matched facts (advisory JSON with `schema_version: 1`, fields: `status`, `requires_semantic_judgment`, `candidates[{archetype, mode, matched_keywords}]`). It does not output the final archetype/mode, does not handle negations, synonyms, or language understanding; candidate ordering has no priority, and no match returns an empty array. LLM reads the complete target and performs semantic classification based on entry point confirmation, without directly converting keywords into execution decisions.
+`"<loaded-skill-dir>/scripts/orchestrate.sh" classify` emits advisory v1 JSON (`schema_version: 1`, `status`, `requires_semantic_judgment`, unordered `candidates[{archetype, mode, matched_keywords}]`) — never auto-commit candidates to state. The LLM reads the full request and resolves semantic archetype, mode (**Orchestration loop** when an external mechanical predicate verifies done; **Single-pass dispatch** when subjective/internal), and pipeline.
 
-Compatibility note: The old two-column label/mode text output has been retired; consumers must parse the v1 JSON and perform semantic judgment, and must not write the first candidate into state. In the repository, consumers are assigned to the SKILL's Classify step; the format of the confirmed orchestrator-state remains unchanged.
+## Router Decision Table (`"<loaded-skill-dir>/scripts/orchestrate.sh" next-hop`)
 
-## Router Decision Table
+First matching rule wins (reusing `handoff.json` / state signals without full re-runs):
+1. `errors > 0` in last handoff -> `fix`
+2. Regression `verdict: UNSTABLE` -> `regression`
+3. `untested_gaps` non-empty -> `debug`
+4. 3 consecutive unknown `units` counts -> `BLOCKED`
+5. `pending_verify: true` -> `verify` (fresh independent adversarial check on held-out signal for `optimize-metric` / `build-feature`, preventing metric overfitting; never auto-approves human-gated `ship`)
+6. Failed/blocked last hop without retry route -> `BLOCKED` (historical recovered hops do not permanently block)
+7. Failed hop has retry route -> retry route
+8. Success predicate met with none of the above pending -> `DONE`
+9. Plateau detected (`orchestrate.sh plateau`, flat/oscillating `units` for N cycles, def `5`) -> `PLATEAU`
+10. Remaining preset step -> next preset step
+11. Preset exhausted, predicate unmet -> `regression`
 
-The `next-hop` subcommand of `scripts/orchestrate.sh` reads `orchestrator-state.json` and applies these rules in order. First match wins.
+`verdict` aligns cleanly: `verify -> PENDING-VERIFY`, `BLOCKED -> BLOCKED`, recovered/retry paths -> `INCOMPLETE`. `build-feature` uses monotone `green-assertion-count` TDD steps (never reverting clean compiling scaffolding; handing off oversized greenfield scope).
 
-| State Signal | Source | Next Hop |
-|---|---|---|
-| `errors > 0` in last handoff | handoff.json `findings` | `fix` |
-| regression verdict `UNSTABLE` | handoff.json `verdict` | `regression` |
-| `untested_gaps` flagged | handoff.json or units output | `debug` |
-| Consecutive 3 times units unknown | orchestrator-state.json | `BLOCKED` |
-| `pending_verify` true | orchestrator-state.json | `verify` (fresh independent acceptance check) |
-| hop outcome `blocked` or `failed`, no retry route | orchestrator-state.json | `BLOCKED` (checkpoint + stop) |
-| Failed hop has retry route | orchestrator-state.json | retry route (cannot converge with old predicate) |
-| predicate met, and there are no of the above-mentioned signals to be processed | Success predicate command exit/output | `DONE` (exit loop) |
-| plateau detected | `scripts/orchestrate.sh plateau` | `PLATEAU` (stop + report) |
-| archetype pipeline has remaining steps | preset pipeline sequence | next preset step |
-| all preset steps exhausted, predicate not met | — | `regression` (convergence re-check) |
+## Reference Preset Pipelines
 
-`verdict` and `next-hop` share the pending signal determination: verify → `PENDING-VERIFY`, BLOCKED → `BLOCKED`, all others corrected/retried route → `INCOMPLETE`. Only the last hop with unresolved failure is blocked; progressed hops after recovery are not permanently blocked by historical failures.
-
-State signals are cheap reads — last `handoff.json` plus the regression verdict field and error count. No re-run of the full suite just to route.
-
-## Independent Verify & Overfit Guard
-
-The orchestrator must not optimize and accept against the same signal — that lets a
-change game its own metric. For `optimize-metric` and `build-feature`, the acceptance
-check runs on a **held-out** set (a fresh scenario set or holdout assertions), separate
-from the `units` signal used to choose the change. When a high-impact change is accepted
-on the working signal, the orchestrator sets `pending_verify` in `orchestrator-state.json`;
-`next-hop` then routes to a **verify** hop (dispatched to `reason` or `predict` as an
-independent adversarial check) before declaring `DONE` or shipping. The verify hop is
-advisory input to convergence — it never auto-approves ship, which stays human-gated.
-
-## Two-Mode Split
-
-**Orchestration loop** — used when the goal has an external, mechanical Success predicate: a shell command that returns a value the orchestrator can compare across cycles. Progress is objective (Units remaining falls), plateau is well-defined, and the loop terminates on convergence or a safety backstop. Archetypes: ship-ready, optimize-metric, fix-broken, harden, build-feature, explore.
-
-**Single-pass dispatch** — used when no mechanical predicate exists. The goal is subjective or the subcommand is internally-converging (reason runs its own adversarial loop) or a one-shot terminal emitter (learn, improve produce a document and stop). The orchestrator routes once, the subcommand self-terminates, and the orchestrator reports the result. No Units remaining, no Plateau counter, no ship gate. Archetypes: document, what-to-build, decide-design.
-
-The criterion is: "Can the orchestrator independently verify done without re-running the subcommand?" If yes → loop. If no → dispatch.
-
-## Build-Feature: TDD Ladder
-
-The `build-feature` archetype has no pre-existing metric, so progress is reframed as `green-assertion-count` (monotone integer, higher-is-better). A change that turns a red sub-test green is kept; a change that regresses a green sub-test is reverted. A floor-guard prevents reverting scaffolding commits that compile and add no new failures but pass zero new tests. Large net-new scope (greenfield with no existing test suite) is detected and the orchestrator advises handing off to a dedicated build command rather than grinding cycles.
-
-## Preset Pipelines (Reference)
-
-| Archetype | Step 1 | Step 2 | Step 3 | Step 4 | Step 5 |
-|---|---|---|---|---|---|
-| ship-ready | probe | debug | fix | regression | ship |
-| optimize-metric | plan | (classic loop) | holdout-verify | evals | — |
-| fix-broken | debug | fix | regression | — | — |
-| harden | security | fix | security | — | — |
-| build-feature | (acceptance-test derive) | debug | fix | regression | — |
-| explore | probe | scenario | plan | — | — |
-| document | learn | — | — | — | — |
-| what-to-build | improve | — | — | — | — |
-| decide-design | reason | — | — | — | — |
-
-Presets are starting pipelines. The router adapts per cycle from observed state — it may skip, repeat, or reorder steps based on the decision table above. The preset is a prior, not a fixed schedule.
-
-## Glossary
-
-Terms below are used consistently across this file, SKILL.md, and orchestrator-state.json; this section owns their routing meaning.
-
-| Term | Short meaning |
-|---|---|
-| Goal archetype | Classification of the user's natural-language goal into one of the 9 categories above |
-| Success predicate | Exact shell command + expected output that defines "done" for Orchestration loop goals |
-| Units remaining | Scalar measure of open gaps (failing tests, errors, metric delta); lower-is-better; computed by `scripts/orchestrate.sh units` |
-| Plateau | Units remaining flat or worse for N consecutive computed cycles (default 5); oscillation that nets zero also qualifies |
-| Orchestration loop | The cycle-bounded assess→route→run→record loop used for predicate-bearing archetypes |
-| Single-pass dispatch | One-shot routing to a self-terminating subcommand; no loop, Plateau, ceiling, or ship gate |
-| Independent verify hop | A `verify` routing step (reason/predict) that checks an accepted high-impact change against a fresh signal before DONE/ship; gated by `pending_verify` |
-| Holdout-verify | Acceptance check run on a held-out set, separate from the `units` signal used to choose the change, to prevent overfitting the metric |
+- `ship-ready`: `probe -> debug -> fix -> regression -> ship`
+- `optimize-metric`: `plan -> (classic loop) -> holdout-verify -> evals`
+- `fix-broken`: `debug -> fix -> regression`
+- `harden`: `security -> fix -> security`
+- `build-feature`: `(acceptance-test derive) -> debug -> fix -> regression`
+- `explore`: `probe -> scenario -> plan`
+- Single-pass dispatch: `document -> learn`, `what-to-build -> improve`, `decide-design -> reason`

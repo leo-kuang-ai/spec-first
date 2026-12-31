@@ -126,6 +126,7 @@ function isSpecFirstSourceRepo(repoRoot) {
 
 module.exports = {
   artifactExists,
+  exitCode,
   isSpecFirstSourceRepo,
   providerLimitation,
   providerResult,

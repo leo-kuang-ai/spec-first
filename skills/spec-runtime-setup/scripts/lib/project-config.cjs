@@ -17,6 +17,7 @@ const {
 
 const LOCAL_CONFIG_RULE = '.spec-first/*.local.yaml';
 const LOCAL_CONFIG_CONSUMERS = Object.freeze({
+  spec_first_packs: consumer('deterministic-source-reader', 'src/cli/plugin-governance.js'),
   verification_profile_path: consumer('deterministic-source-reader', 'src/verification/profile-loader.js'),
   feedback_sources: consumer('skill-prose/native-read', 'skills/spec-sweep'),
   sweep_state_path: consumer('skill-prose/native-read', 'skills/spec-sweep'),

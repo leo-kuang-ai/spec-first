@@ -1,74 +1,24 @@
 ---
 name: spec-doc-review
-description: Review requirements, plans, task packs, or specs through reviewer personas. Use to assess existing planning and execution documents; standard roster uses at most 3 reviewers, while roster:full selects every qualifying lens.
+description: "Review requirements, plans, task packs, or specs via reviewer personas (roster:lite|standard|full). Do not use for code/PR diffs (spec-code-review), authoring plans (spec-brainstorm/spec-plan), or adoption verdicts (spec-pov)."
 argument-hint: "[mode:non-interactive] [mutation:report-only|mutation:apply-fixes] [output:json] [roster:lite|standard|full] [path/to/document.md]"
 ---
 
 # Document Review
 
-Review requirements or plan documents through multi-persona analysis. Task packs are reviewed as derived, report-only execution inputs against their current source plan. Dispatches generic subagents seeded with skill-local reviewer prompt assets, applies `safe_auto` fixes only when the run-local mutation policy is `markdown-write`, and preserves the same structural/semantic review as report-only findings when mutation is unavailable or forbidden.
+Review planning documents and derived task packs through reviewer personas (checking task packs against their source plan). `safe_auto` applies only under run-local `markdown-write`.
 
 ## Workflow Contract Summary
 
-- **Inputs:** requirements, unified or legacy plans, task packs, or readable spec artifacts, with optional roster/output/mutation flags.
-- **Outputs:** report-only findings by default, coverage, recommendations, and optional JSON. Markdown fixes require explicit apply authority.
-- **Hard exits:** unreadable documents, conflicting flags, task-pack/source-plan drift, ambiguous format/source ownership, or missing mutation authority block writes.
-- **Dispatch boundary:** `worker_dispatch_authorization`, `capability_probe`, `worker_dispatch_capability`, `worker_capability_unproven`, `provider_untrusted`, `dispatch_authorization_missing`, and `subagent_capability_missing` are recorded before dispatch; direct invocation does not authorize workers, and inline fallback never claims independent persona coverage.
+- **Inputs:** requirements, plans, task packs, or specs. Invocation: `[mode:non-interactive] [mutation:report-only|mutation:apply-fixes] [output:json] [roster:lite|standard|full] [path/to/document.md]`.
+- **Outputs:** report-only findings by default, coverage, recommendations, and optional JSON; Markdown fixes require explicit `mutation:apply-fixes`.
+- **Hard exits:** unreadable documents, flag conflicts, task-pack/source-plan drift, ambiguous format/ownership, or missing mutation authority block writes.
+- **Dispatch boundary:** record `worker_dispatch_authorization`, `capability_probe`, `worker_dispatch_capability`, `worker_capability_unproven`, `provider_untrusted`, `dispatch_authorization_missing`, `subagent_capability_missing`, `worker_context_isolation`, `worker_model_override`, `worker_bounded_parallelism`, and `worker_dispatch_outcome` before dispatch; direct invocation never authorizes workers, and inline fallback never claims independent coverage.
+- **Mutation & authority:** `mode:headless`/`mode:non-interactive` change delivery only; `requested_mutation: default-report-only` stays default (without `mutation:apply-fixes`, writable Markdown resolves to `report-only`; commit/landing remain unauthorized). Producers own derived-artifact repair. Consumers: document owners, `spec-brainstorm`, `spec-plan` (including `mode:tasks`), `spec-work`, humans.
 
-```yaml
-worker_context_isolation: isolated | inherited | unknown
-worker_model_override: supported | unsupported | unknown
-worker_bounded_parallelism: supported | unsupported | unknown
-worker_dispatch_outcome: <record the live result>
-```
-- **Mutation boundary:** `mode:headless` / `mode:non-interactive` only change delivery; `requested_mutation: default-report-only` remains the default. Without `mutation:apply-fixes`, ordinary writable Markdown resolves to `report-only`; commit and landing remain unauthorized.
-- **Authority:** the document and source refs supply facts; personas/LLMs judge semantic adequacy. Producers own derived-artifact repair; review inherits no commit or landing authority.
-- **Consumers:** document owners, `spec-brainstorm`, `spec-plan`, `spec-write-tasks`, `spec-work`, and human reviewers.
+## Execution Spine
 
-## Interactive mode rules
-
-Read `references/modes.md` before parsing delivery, mutation, and output flags or firing any interactive question. It owns the eager question-tool preload, non-interactive alias, and delivery-only semantics.
-
-## Phase 0: Detect Mode
-
-Read `references/modes.md` before resolving flags. Then read `references/document-intake.md` before reading or classifying the document.
-
-## Phase 1: Get and Analyze Document
-
-Read `references/document-intake.md` for path, missing-document, classification, and mutation-policy gates.
-
-## Phase 2: Announce and Dispatch Personas
-
-Read `references/persona-selection.md` to select and budget the roster, including the required `cost-shape:` line.
-
-### Dispatch
-
-Read `references/dispatch.md` before dispatch or inline review. It owns authorization, provider/capability facts, context slices, backpressure, model defaults, and failure semantics.
-
-## Phases 3-5: Synthesis, Presentation, and Next Action
-
-Before rendering any finding, read `references/rendering-floor.md`. Its consequence-first wording, recommendation visibility, opaque-token budget, and trace-on-request rules apply to the structured envelope, batch report, walkthrough, bulk preview, and persisted Open Questions entry. Surface-specific layouts may differ, but none may weaken that shared decision floor.
-
-After all dispatched agents return, read `references/synthesis-and-presentation.md` for the synthesis pipeline (validate, anchor-based gate, dedup, cross-persona promotion, contradiction resolution, auto-promotion, three-tier routing with FYI subsection), mutation-policy enforcement, structured envelope output, and the routing-question handoff.
-
-Only when `delivery_mode: interactive` **and** `mutation_policy: markdown-write`, read `references/walkthrough.md` for the four-option routing question and per-finding walk-through. For the bulk-action preview used by best-judgment routing, Append-to-Open-Questions, and walk-through's "Auto-resolve with best judgment on the rest", read `references/bulk-preview.md`. Do not load either before agent dispatch completes, and never load them for `report-only`.
-
----
-
-## Included References
-
-### Task Pack Review Lens
-
-Read [Task Pack Review Lens](references/task-pack-review-lens.md) only when Phase 1 classifies the input as `task-pack`.
-
-### Subagent Template
-
-When preparing an authorized reviewer dispatch, read the [Subagent Template](references/subagent-template.md); inline reviews are not dispatched due to the presence of a template.
-
-### Findings Schema
-
-Read the [Findings Schema](references/findings-schema.json) prior to constructing or validating a findings envelope.
-
-Selected reviewer prompt assets live under `references/personas/`. Read only the prompt files selected for the current review.
-
-Read `references/dispatch.md` before dispatch or inline review.
+1. **Mode & interactive preload:** Read `references/modes.md` before parsing flags or asking interactive questions (owns eager question-tool preload, exact machine-facing error contracts, and delivery-only semantics).
+2. **Phase 1 — Intake & classification:** Read `references/document-intake.md` for path, missing-document, classification, and mutation-policy gates. For `task-pack`, load [Task Pack Review Lens](references/task-pack-review-lens.md) before persona selection/dispatch.
+3. **Phase 2 — Roster & dispatch:** Read `references/persona-selection.md` for roster budgeting and required `cost-shape:` line, then `references/dispatch.md` for authorization, capability facts, context slices, backpressure, model defaults, and failure semantics. Read only the selected prompt assets under `references/personas/` (used for both authorized dispatch and inline reviews); read [Subagent Template](references/subagent-template.md) only when preparing authorized dispatch (inline reviews do not dispatch). Read [Findings Schema](references/findings-schema.json) before building or validating findings envelopes.
+4. **Phases 3–5 — Synthesis, rendering & handoff:** Read `references/rendering-floor.md` before rendering any finding (shared consequence-first, recommendation-visibility, opaque-token, and trace-on-request floor), then read `references/synthesis-and-presentation.md` for the synthesis pipeline, mutation enforcement, structured text/JSON envelopes, and routing handoff. Load `references/walkthrough.md` and `references/bulk-preview.md` ONLY after dispatch completes when `delivery_mode: interactive` AND `mutation_policy: markdown-write` (never for `report-only`).

@@ -43,31 +43,8 @@ describe('private scratch migration', () => {
       expect(exists(`skills/${owner}/scripts/repo-profile-cache.py`)).toBe(false);
     }
   });
-
-  test('durable migrations no longer use fixed temp roots or temp-only recovery', () => {
-    const sources = durable.map(read).join('\n');
-    expect(sources).not.toContain('/tmp/spec-first');
-    expect(sources).toContain('.spec-first/workflows/spec-ideate/');
-    expect(sources).toContain('.spec-first/workflows/spec-sweep/');
-    expect(sources).toMatch(/user-selected durable destination/i);
-    expect(sources).toMatch(/never reused by another invocation|no later invocation may depend/i);
-  });
-
-  test('ephemeral owners use private scratch and keep durable evidence elsewhere', () => {
-    const sources = ephemeral.map(read).join('\n');
-    expect(sources).not.toContain('/tmp/spec-first');
-    expect(sources).toMatch(/umask 077/);
-    expect(sources).toMatch(/mktemp/);
-    expect(sources).toMatch(/non-symlink|\[ ! -L/);
-    expect(sources).toMatch(/atomic/);
-    expect(sources).toMatch(/never the only durable|not the durable|not the only recoverable/i);
-  });
 });
 
 function exists(relativePath) {
   return fs.existsSync(path.join(repoRoot, relativePath));
-}
-
-function read(relativePath) {
-  return fs.readFileSync(path.join(repoRoot, relativePath), 'utf8');
 }

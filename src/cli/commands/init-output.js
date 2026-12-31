@@ -35,6 +35,7 @@ const CRITICAL_WRITE_REASON_ORDER = Object.freeze({
   managed_state_file: 3,
   managed_runtime_hook: 4,
   managed_claude_hook_matchers: 4,
+  managed_pack_selection_config: 4,
   managed_host_native_pointer: 5,
 });
 
@@ -70,6 +71,7 @@ function printInitPreviews(plans, options = {}) {
   }
 
   printInitPreviewRunContext(normalizedPlans, messages);
+  printPreviewPackSelection(normalizedPlans, messages);
   console.log(messages.previewCoverage(
     new Set(groups.map((group) => group.targetRoot)).size,
     new Set(groups.map((group) => group.platform)).size,
@@ -489,6 +491,39 @@ function printBoundedMutationPreview(preview, messages, options = {}) {
     preview.omittedTargetHostGroups,
     preview.omittedPaths,
   ));
+}
+
+function printPreviewPackSelection(plans, messages) {
+  const seen = new Set();
+  for (const plan of plans) {
+    if (!plan) continue;
+    if (plan.mode === 'all-repos') {
+      const parentSelection = plan.parentPlan && plan.parentPlan.packSelection;
+      if (parentSelection && Array.isArray(parentSelection.packs) && parentSelection.packs.length > 0) {
+        const key = `${parentSelection.packs.join(',')}|${parentSelection.source || ''}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          console.log(messages.previewPacks(parentSelection.packs, parentSelection.source));
+        }
+      }
+      for (const entry of Array.isArray(plan.childPlans) ? plan.childPlans : []) {
+        const childSelection = entry && entry.plan && entry.plan.packSelection;
+        if (!childSelection || !Array.isArray(childSelection.packs) || childSelection.packs.length === 0) continue;
+        const key = `${childSelection.packs.join(',')}|${childSelection.source || ''}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          console.log(messages.previewPacks(childSelection.packs, childSelection.source));
+        }
+      }
+      continue;
+    }
+    const selection = plan.packSelection;
+    if (!selection || !Array.isArray(selection.packs) || selection.packs.length === 0) continue;
+    const key = `${selection.packs.join(',')}|${selection.source || ''}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    console.log(messages.previewPacks(selection.packs, selection.source));
+  }
 }
 
 function previewOperationColor(kind) {
@@ -944,7 +979,7 @@ function printConsolidatedNextSteps(platforms, lang = 'zh', { target = process.c
   console.log(zh ? '  配置已写入；宿主是否加载、任务能否执行尚未验证。' : '  Configuration written; host loading and task execution are not verified.');
   const piSelected = platforms.includes('pi');
   // 差异行按规范顺序列出，宿主选择顺序不影响文案稳定性。
-  const previewSelected = ['cursor', 'opencode', 'zcode'].filter((platform) => platforms.includes(platform));
+  const previewSelected = ['cursor', 'opencode', 'zcode', 'dsh'].filter((platform) => platforms.includes(platform));
   if (piSelected || previewSelected.length > 0) {
     console.log(zh ? '  宿主差异：' : '  Host differences:');
     if (piSelected) {
@@ -964,7 +999,7 @@ function printConsolidatedNextSteps(platforms, lang = 'zh', { target = process.c
 
 function printSingleHostNextSteps(platform, lang = 'zh', { target = process.cwd() } = {}) {
   const host = hostDisplayName(platform);
-  const preview = ['cursor', 'opencode', 'zcode', 'pi', 'agy'].includes(platform);
+  const preview = ['cursor', 'opencode', 'zcode', 'pi', 'agy', 'dsh'].includes(platform);
   console.log(lang === 'en' ? `Target: ${target}` : `目标目录：${target}`);
   const activation = platform === 'pi'
     ? (lang === 'en' ? 'open Pi and complete project trust; without trust, project skills are not loaded'
@@ -1002,7 +1037,7 @@ function printHelp() {
     '🚀 spec-first init',
     '',
     '📘 Usage:',
-    `  spec-first init ${formatSupportedHostFlags('each')} [-y] [--all-repos|--repo <path>] [-u <name>] [--lang <zh|en>] [--sync-user-language|--no-sync-user-language]`,
+    `  spec-first init ${formatSupportedHostFlags('each')} [-y] [--packs <list>|--core-only|--all-packs] [--all-repos|--repo <path>] [-u <name>] [--lang <zh|en>] [--sync-user-language|--no-sync-user-language]`,
     '',
     'Host selection:',
     '  spec-first init                         Select one or more host runtimes interactively',
@@ -1011,6 +1046,7 @@ function printHelp() {
     '  spec-first init --kiro                  Initialize only Kiro after the remaining prompts',
     '  spec-first init --qoder                 Initialize only Qoder after the remaining prompts',
     '  spec-first init --opencode               Initialize only OpenCode preview runtime after the remaining prompts',
+    '  spec-first init --dsh                    Initialize only DeepSeek Harness preview runtime after the remaining prompts',
     `  spec-first init ${formatSupportedHostFlags('plain')} Initialize all supported hosts`,
     '  spec-first init -y -u <name> --lang zh  Skip prompts and initialize default hosts (Claude Code + Codex; Cursor/Kiro/Qoder/OpenCode require explicit flags)',
     '  spec-first init --cursor -y -u <name> --lang zh',
@@ -1018,7 +1054,7 @@ function printHelp() {
     '  spec-first init --opencode -y -u <name> --lang zh',
     '',
     'Interactive steps:',
-    '  1. Select Claude Code, Codex, Cursor, Kiro, Qoder, OpenCode, ZCode, and/or Pi',
+    '  1. Select Claude Code, Codex, Cursor, Kiro, Qoder, OpenCode, ZCode, Pi, Google Antigravity CLI, and/or DeepSeek Harness',
     '  2. Confirm developer name (reuse the existing global profile when present)',
     '  3. Choose response language',
     '  4. Choose workspace target when child Git repos are detected',
@@ -1038,6 +1074,10 @@ function printHelp() {
     '  Fresh machines without a global developer profile or git user.name must pass -u <name>.',
     `  Explicit ${formatSupportedHostFlags('slashpipe')} flags override the default host set.`,
     '  Use --dry-run to preview writes without changing runtime assets.',
+    '  Pack selection (v2.0 defaults to `core` on fresh init; 1.x upgrades auto-detect installed domain packs):',
+    '    --core-only                            Install only core skills (default on fresh repos)',
+    '    --packs web-ui,experimentation         Install core + selected optional packs (web-ui, mobile-ios, feedback-ops, product-ops, experimentation)',
+    '    --all-packs                            Install core and all optional domain packs',
     '  Use --sync-user-language to opt in to user-level language sync; use --no-sync-user-language to disable it and remove spec-first user-language blocks from supported hosts.',
     '',
     '➡️ After successful init:',
@@ -1050,6 +1090,7 @@ function printHelp() {
     '  ZCode: restart ZCode so it re-discovers skills from the shared .agents/skills projection. Support remains preview (skills discovery live-verified) until hook/MCP activation evidence is recorded.',
     '  Google Antigravity CLI: opt in with --agy, then run agy in the project and invoke /spec-runtime-setup for project MCP.',
     '  Pi: run `pi` in this project and complete the project trust step (confirm the trust prompt, or trust once with `pi -a`) — without trust, project-level .agents/skills stays silent. Skills then load from the shared projection via /skill:name. Support remains preview (skills discovery and the trust gate live-verified on 0.85.0; /skill: invocation pending live evidence).',
+    '  DeepSeek Harness: opt in with --dsh, then open dsh in the project and start a new session. Support remains generated-runtime preview until project skill discovery/invocation is verified; DSH MCP configuration is not written while its target path is unconfirmed.',
     '',
     '🔗 Repository:',
     '  https://github.com/leo-kuang-ai/spec-first',

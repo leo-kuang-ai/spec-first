@@ -34,7 +34,8 @@
         "opencode",
         "zcode",
         "pi",
-        "agy"
+        "agy",
+        "dsh"
       ]
     },
     "entrySurface": {
@@ -59,6 +60,16 @@
         "none"
       ]
     },
+    "skillPack": {
+      "enum": [
+        "core",
+        "web-ui",
+        "mobile-ios",
+        "feedback-ops",
+        "product-ops",
+        "experimentation"
+      ]
+    },
     "skillGovernanceRecord": {
       "type": "object",
       "additionalProperties": false,
@@ -68,10 +79,18 @@
         "command_name",
         "host_scope",
         "owner_host",
-        "host_delivery"
+        "host_delivery",
+        "pack"
       ],
       "properties": {
         "skill_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pack": {
+          "$ref": "#/$defs/skillPack"
+        },
+        "consolidated_into": {
           "type": "string",
           "minLength": 1
         },
@@ -102,7 +121,8 @@
             null,
             "zcode",
             "pi",
-            "agy"
+            "agy",
+            "dsh"
           ]
         },
         "host_delivery": {
@@ -117,7 +137,8 @@
             "opencode",
             "zcode",
             "pi",
-            "agy"
+            "agy",
+            "dsh"
           ],
           "properties": {
             "claude": {
@@ -145,6 +166,9 @@
               "$ref": "#/$defs/hostDelivery"
             },
             "agy": {
+              "$ref": "#/$defs/hostDelivery"
+            },
+            "dsh": {
               "$ref": "#/$defs/hostDelivery"
             }
           }

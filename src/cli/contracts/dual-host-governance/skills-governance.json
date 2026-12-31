@@ -17,8 +17,10 @@
         "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
-      }
+        "agy": "skill",
+        "dsh": "skill"
+      },
+      "pack": "experimentation"
     },
     {
       "skill_name": "spec-prototype",
@@ -35,11 +37,13 @@
         "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
-      }
+        "agy": "skill",
+        "dsh": "skill"
+      },
+      "pack": "web-ui"
     },
     {
-      "skill_name": "spec-commit",
+      "skill_name": "spec-git-landing",
       "entry_surface": "internal_only",
       "command_name": null,
       "host_scope": "dual_host",
@@ -53,26 +57,10 @@
         "opencode": "internal",
         "zcode": "internal",
         "pi": "internal",
-        "agy": "internal"
-      }
-    },
-    {
-      "skill_name": "spec-commit-push-pr",
-      "entry_surface": "internal_only",
-      "command_name": null,
-      "host_scope": "dual_host",
-      "owner_host": null,
-      "host_delivery": {
-        "claude": "internal",
-        "codex": "internal",
-        "cursor": "internal",
-        "kiro": "internal",
-        "qoder": "internal",
-        "opencode": "internal",
-        "zcode": "internal",
-        "pi": "internal",
-        "agy": "internal"
-      }
+        "agy": "internal",
+        "dsh": "internal"
+      },
+      "pack": "core"
     },
     {
       "skill_name": "spec-worktree",
@@ -89,8 +77,10 @@
         "opencode": "internal",
         "zcode": "internal",
         "pi": "internal",
-        "agy": "internal"
-      }
+        "agy": "internal",
+        "dsh": "internal"
+      },
+      "pack": "core"
     },
     {
       "skill_name": "spec-resolve-pr-feedback",
@@ -107,8 +97,10 @@
         "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
-      }
+        "agy": "skill",
+        "dsh": "skill"
+      },
+      "pack": "core"
     },
     {
       "skill_name": "spec-brainstorm",
@@ -125,8 +117,10 @@
         "opencode": "command",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
-      }
+        "agy": "skill",
+        "dsh": "skill"
+      },
+      "pack": "core"
     },
     {
       "skill_name": "spec-code-review",
@@ -143,8 +137,10 @@
         "opencode": "command",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
-      }
+        "agy": "skill",
+        "dsh": "skill"
+      },
+      "pack": "core"
     },
     {
       "skill_name": "spec-compound",
@@ -161,26 +157,10 @@
         "opencode": "command",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
-      }
-    },
-    {
-      "skill_name": "spec-compound-refresh",
-      "entry_surface": "workflow_command",
-      "command_name": "compound-refresh",
-      "host_scope": "dual_host",
-      "owner_host": null,
-      "host_delivery": {
-        "claude": "command",
-        "codex": "skill",
-        "cursor": "skill",
-        "kiro": "skill",
-        "qoder": "command",
-        "opencode": "command",
-        "zcode": "skill",
-        "pi": "skill",
-        "agy": "skill"
-      }
+        "agy": "skill",
+        "dsh": "skill"
+      },
+      "pack": "core"
     },
     {
       "skill_name": "spec-debug",
@@ -197,8 +177,10 @@
         "opencode": "command",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
-      }
+        "agy": "skill",
+        "dsh": "skill"
+      },
+      "pack": "core"
     },
     {
       "skill_name": "spec-dogfood",
@@ -215,8 +197,10 @@
         "opencode": "command",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
-      }
+        "agy": "skill",
+        "dsh": "skill"
+      },
+      "pack": "web-ui"
     },
     {
       "skill_name": "spec-doc-review",
@@ -233,8 +217,10 @@
         "opencode": "command",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
-      }
+        "agy": "skill",
+        "dsh": "skill"
+      },
+      "pack": "core"
     },
     {
       "skill_name": "spec-explain",
@@ -251,8 +237,10 @@
         "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
-      }
+        "agy": "skill",
+        "dsh": "skill"
+      },
+      "pack": "core"
     },
     {
       "skill_name": "spec-handoff",
@@ -269,8 +257,10 @@
         "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
-      }
+        "agy": "skill",
+        "dsh": "skill"
+      },
+      "pack": "core"
     },
     {
       "skill_name": "spec-lfg",
@@ -287,8 +277,10 @@
         "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
-      }
+        "agy": "skill",
+        "dsh": "skill"
+      },
+      "pack": "core"
     },
     {
       "skill_name": "spec-ideate",
@@ -305,8 +297,10 @@
         "opencode": "command",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
-      }
+        "agy": "skill",
+        "dsh": "skill"
+      },
+      "pack": "core"
     },
     {
       "skill_name": "spec-runtime-setup",
@@ -323,8 +317,10 @@
         "opencode": "command",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
-      }
+        "agy": "skill",
+        "dsh": "skill"
+      },
+      "pack": "core"
     },
     {
       "skill_name": "spec-optimize",
@@ -341,8 +337,10 @@
         "opencode": "command",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
-      }
+        "agy": "skill",
+        "dsh": "skill"
+      },
+      "pack": "experimentation"
     },
     {
       "skill_name": "spec-plan",
@@ -359,8 +357,10 @@
         "opencode": "command",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
-      }
+        "agy": "skill",
+        "dsh": "skill"
+      },
+      "pack": "core"
     },
     {
       "skill_name": "spec-polish",
@@ -377,8 +377,10 @@
         "opencode": "command",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
-      }
+        "agy": "skill",
+        "dsh": "skill"
+      },
+      "pack": "web-ui"
     },
     {
       "skill_name": "spec-pov",
@@ -395,8 +397,10 @@
         "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
-      }
+        "agy": "skill",
+        "dsh": "skill"
+      },
+      "pack": "core"
     },
     {
       "skill_name": "spec-prd",
@@ -413,8 +417,10 @@
         "opencode": "command",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
-      }
+        "agy": "skill",
+        "dsh": "skill"
+      },
+      "pack": "core"
     },
     {
       "skill_name": "spec-product-pulse",
@@ -431,8 +437,10 @@
         "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
-      }
+        "agy": "skill",
+        "dsh": "skill"
+      },
+      "pack": "product-ops"
     },
     {
       "skill_name": "spec-promote",
@@ -449,8 +457,10 @@
         "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
-      }
+        "agy": "skill",
+        "dsh": "skill"
+      },
+      "pack": "product-ops"
     },
     {
       "skill_name": "spec-riffrec-feedback-analysis",
@@ -467,26 +477,10 @@
         "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
-      }
-    },
-    {
-      "skill_name": "spec-simplify-code",
-      "entry_surface": "standalone_skill",
-      "command_name": null,
-      "host_scope": "dual_host",
-      "owner_host": null,
-      "host_delivery": {
-        "claude": "skill",
-        "codex": "skill",
-        "cursor": "skill",
-        "kiro": "skill",
-        "qoder": "skill",
-        "opencode": "skill",
-        "zcode": "skill",
-        "pi": "skill",
-        "agy": "skill"
-      }
+        "agy": "skill",
+        "dsh": "skill"
+      },
+      "pack": "feedback-ops"
     },
     {
       "skill_name": "spec-sweep",
@@ -503,8 +497,10 @@
         "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
-      }
+        "agy": "skill",
+        "dsh": "skill"
+      },
+      "pack": "feedback-ops"
     },
     {
       "skill_name": "spec-strategy",
@@ -521,8 +517,10 @@
         "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
-      }
+        "agy": "skill",
+        "dsh": "skill"
+      },
+      "pack": "product-ops"
     },
     {
       "skill_name": "spec-work",
@@ -539,8 +537,10 @@
         "opencode": "command",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
-      }
+        "agy": "skill",
+        "dsh": "skill"
+      },
+      "pack": "core"
     },
     {
       "skill_name": "spec-write-skill",
@@ -557,26 +557,30 @@
         "opencode": "command",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
-      }
+        "agy": "skill",
+        "dsh": "skill"
+      },
+      "pack": "core"
     },
     {
-      "skill_name": "spec-write-tasks",
-      "entry_surface": "workflow_command",
-      "command_name": "write-tasks",
+      "skill_name": "spec-harden",
+      "entry_surface": "standalone_skill",
+      "command_name": null,
       "host_scope": "dual_host",
       "owner_host": null,
       "host_delivery": {
-        "claude": "command",
+        "claude": "skill",
         "codex": "skill",
         "cursor": "skill",
         "kiro": "skill",
-        "qoder": "command",
-        "opencode": "command",
+        "qoder": "skill",
+        "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
-      }
+        "agy": "skill",
+        "dsh": "skill"
+      },
+      "pack": "experimentation"
     },
     {
       "skill_name": "spec-test-browser",
@@ -593,8 +597,10 @@
         "opencode": "internal",
         "zcode": "internal",
         "pi": "internal",
-        "agy": "internal"
-      }
+        "agy": "internal",
+        "dsh": "internal"
+      },
+      "pack": "core"
     },
     {
       "skill_name": "spec-test-xcode",
@@ -611,8 +617,10 @@
         "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
-      }
+        "agy": "skill",
+        "dsh": "skill"
+      },
+      "pack": "mobile-ios"
     },
     {
       "skill_name": "using-spec-first",
@@ -629,8 +637,10 @@
         "opencode": "skill",
         "zcode": "skill",
         "pi": "skill",
-        "agy": "skill"
-      }
+        "agy": "skill",
+        "dsh": "skill"
+      },
+      "pack": "core"
     }
   ]
 }

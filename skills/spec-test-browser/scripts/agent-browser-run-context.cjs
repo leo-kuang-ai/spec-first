@@ -193,6 +193,7 @@ function buildBlockedProbe(options = {}) {
     capabilities: options.capabilities || buildCapabilities(),
     ...(options.binaryIdentity ? { binary_identity: options.binaryIdentity } : {}),
     ...(options.conformanceRecovery ? { conformance_recovery: options.conformanceRecovery } : {}),
+    ...(options.requiredCapability ? { required_capability: options.requiredCapability } : {}),
     missing: options.missing || [],
   };
 }
@@ -389,10 +390,11 @@ function probeAgentBrowser(options = {}) {
       status: 'available',
       reasonCode: 'exact-origin-capability-unavailable',
       repairScope: 'provider',
-      nextAction: '等待或采用支持 request-time exact-origin 的 agent-browser release 或经批准受控 fork；不要用 --allowed-domains 替代。',
+      nextAction: `当前 agent-browser ${version || 'unknown'} 未提供 request-time exact-origin。升级或替换 provider 后必须重新运行 controlled conformance，只有 conformance passed 才能解锁；不要用 --allowed-domains 替代。`,
       version,
       capabilities: buildCapabilities({ requiredFlags: true }),
       missing: ['request-time exact-origin'],
+      requiredCapability: 'request-time exact-origin',
     });
   }
 

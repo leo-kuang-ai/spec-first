@@ -358,6 +358,56 @@ describe('retired managed skill upgrade ownership', () => {
       expect(fs.readFileSync(sameNameUserFile, 'utf8')).toBe('keep\n');
     },
   );
+
+  test.each([
+    ['codex', 'zcode'],
+    ['codex', 'pi'],
+    ['codex', 'agy'],
+  ])(
+    '%s optional-pack shrink preserves a shared workflow while %s still consumes it',
+    (shrinkingHost, siblingHost) => {
+      const projectRoot = tempProjectRoot();
+      const shrinkingAdapter = getAdapter(shrinkingHost);
+      const siblingAdapter = getAdapter(siblingHost);
+      const sharedWorkflow = 'spec-dogfood';
+      const previousState = {
+        ...baseState,
+        platform: shrinkingHost,
+        workflowSkills: [sharedWorkflow],
+      };
+      const nextState = {
+        ...baseState,
+        platform: shrinkingHost,
+        workflowSkills: [],
+      };
+      const siblingState = {
+        ...baseState,
+        platform: siblingHost,
+        workflowSkills: [sharedWorkflow],
+      };
+      const sharedPath = path.join(projectRoot, shrinkingAdapter.skillsRoot, sharedWorkflow, 'SKILL.md');
+      writeFile(sharedPath, 'managed shared workflow\n');
+      writeFile(
+        path.join(projectRoot, siblingAdapter.stateFile),
+        `${JSON.stringify(siblingState, null, 2)}\n`,
+      );
+
+      const plan = planObsoleteManagedAssetRemoval(
+        projectRoot,
+        previousState,
+        nextState,
+        shrinkingAdapter,
+      );
+
+      expect(plan.operations).not.toContainEqual(expect.objectContaining({
+        kind: 'remove_dir',
+        path: path.posix.join(shrinkingAdapter.workflowsRoot, sharedWorkflow),
+        reason: 'obsolete_workflow_skill',
+      }));
+      applyOperationPlan(projectRoot, plan);
+      expect(fs.existsSync(sharedPath)).toBe(true);
+    },
+  );
 });
 
 describe('managed hard reset ownership', () => {

@@ -13,7 +13,7 @@ const {
   validateTaskPack,
 } = require('../../src/cli/task-pack');
 
-const DEFAULT_CASES = 'skills/spec-write-tasks/evals/output-quality-cases.json';
+const DEFAULT_CASES = 'skills/spec-plan/evals/output-quality-cases.json';
 const DEFAULT_OUTPUT_DIR = 'docs/validation/spec-write-tasks';
 const ADJUDICATED_STATUSES = new Set(['model-adjudicated', 'human-adjudicated']);
 
@@ -267,6 +267,9 @@ function runOutputEvals(options = {}) {
   const recordedOutputDir = options.recordedOutputDir
     ? path.resolve(repoRoot, options.recordedOutputDir)
     : null;
+  if (!fs.existsSync(casesPath)) {
+    throw new Error(`Eval cases file not found: ${casesPath} (pass --cases PATH; spec-write-tasks consolidated into spec-plan mode:tasks)`);
+  }
   const payload = readJson(casesPath);
   const generatedAt = new Date().toISOString();
   const cases = [];
@@ -349,7 +352,7 @@ function runOutputEvals(options = {}) {
     recorded_output_dir: recordedOutputDir ? repoRelative(repoRoot, recordedOutputDir) : null,
     rollback_boundary: '重新生成 docs/validation/spec-write-tasks/output_quality_scorecard.{json,md}；不要 patch generated runtime mirrors。',
     owner: 'spec-first maintainers',
-    review_cadence: '在有意义的 spec-write-tasks behavior、packaging、eval 或 handoff contract 变更前重跑。',
+    review_cadence: '在有意义的 spec-plan (mode:tasks) behavior、packaging、eval 或 handoff contract 变更前重跑。',
     output_contract: '执行 deterministic assertions；仅在显式传入 --recorded-output-dir 时校验 recorded output 的 source/output hashes。semantic quality 不成为 hard validator gate。',
     score_is_signal_not_gate: true,
     evidence_modes: ['fixture-backed', 'recorded-fixture', 'model-executed', 'model-adjudicated', 'human-adjudicated', 'missing-evidence'],

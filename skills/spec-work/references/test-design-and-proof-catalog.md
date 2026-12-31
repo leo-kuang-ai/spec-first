@@ -1,48 +1,32 @@
 # Test Design, Risk-Triggered Proof, And Cleanup Preservation (On-Demand)
 
-Load this reference from `references/feedback-and-tests.md` when authoring new tests, selecting high-risk proof strength (mutation testing, anti-gaming), running cross-layer system-wide checks, or preserving proof tests through a Simplify/refactor pass.
+Loaded from `references/feedback-and-tests.md` for test authoring, risk-triggered proof strength, non-leaf system-wide checks, surface verification, and `proof-test:<path>` preservation.
 
-## Proof / Characterization Strategy
+## Proof / Characterization
 
-| Current situation | Action |
-| --- | --- |
-| Existing test has failed due to target behavior failure | Directly use this red evidence without adding redundant tests. |
-| Existing test covers contract but asserts old/incorrect results | Modify or enhance the test to first observe expected failures, then alter production code. |
-| Existing test involves excessive mocking or fails to traverse the real chain | Narrow and restructure test seam; first prove real risks are visible. |
-| No test coverage for the target behavior | Add a minimum focused failing test or characterization test. |
-| The current task is not suitable for automated testing | Record no-test exception, cause, replacement verification, and coverage limitation before mutation. |
+- Existing failing test on target behavior -> reuse RED directly (no duplicates).
+- Stale/wrong contract assertion -> strengthen to observe RED, then edit production code.
+- Over-mocked test skipping real chain -> narrow seam so real risk is observable first.
+- No coverage -> add minimal focused failing or characterization test (characterization records behavior without endorsing it; update owning tests).
+- Unsuitable for automation -> record no-test exception, cause, replacement check, and ceiling pre-mutation.
 
-During proof-first work, observe failure before modifying production code. In characterization-first work, baseline means "current behavior observed", not "current behavior correct". Update or strengthen existing owning tests instead of copying parallel assertions.
+## Test Doubles, Seams, And Risk-Triggered Proof
 
-## Test Double And Seam Catalog
+- Fail on boundary breaks, survive internal refactors; prefer real entry points over test-only production exports/flags/hooks. Use DAMP and observable state over call counts unless interaction is the contract. Double order: `real implementation -> high-fidelity fake -> stub -> mock` (justify moves right; no observed RED = no TDD claim; mocks bypassing serialization/middleware/callbacks/auth/retries/error translation never prove integration).
+- **Risk-triggered proof** (named failure modes/invariants/load-bearing acceptance): distinguish `source mutation` from `mutation testing` (canonical runner recording killed, survivor, error, equivalent mutants); changed-line coverage != behavior proof; separate pre-existing vs new failures; check anti-gaming/false-green paths (vacuous assertions, over-mocking, wrong cwd, proxy checks); record unbound intents honestly without synthetic checks.
 
-- Tests must fail when declared boundary behavior breaks and stay valid across pure internal refactors. Prefer real entry points without adding test-only production exports, flags, wrappers, or hooks.
-- Adhere to DAMP (descriptive and meaningful phrases) so names, setup, and assertions express behavior directly.
-- Verify observable state (return values, state transitions, persistence, events, errors) over internal call counts unless the interaction itself is the contract.
-- Follow `real implementation -> high-fidelity fake -> stub -> mock`; explain why a more realistic seam is unavailable when using doubles further right.
-- No observed RED means no TDD-history claim. A fake/mock bypassing serialization, middleware, callbacks, permissions, retries, or error translation cannot prove end-to-end integration.
+## System-Wide, Surface Checks, And Cleanup Preservation
 
-## Risk-Triggered Proof Strength Details
+For non-leaf units, confirm callbacks/middleware/observers/generated consumers fire, real chains ran, failures/timeouts/rollbacks leave no orphan rows/files/locks, alternate surfaces stay aligned, and layered retries avoid double execution (skip for pure leaf nodes).
 
-Use only when a named failure mode, invariant, or load-bearing acceptance requires stronger counterexamples:
-- Distinguish `source mutation` / `behavior-bearing mutation` from `mutation testing` / `mutant`; bind mutation testing to a canonical command/runner recording killed, survivor, error, and equivalent mutants.
-- Changed-line coverage shows execution only, not behavior verification.
-- Separate pre-existing baseline failures from task-introduced failures honestly without claiming full green.
-- Anti-gaming / false-green verification: construct paths where real behavior stays wrong while a weak guard passes (vacuous assertions, excessive mocking, wrong cwd, proxy-only checks).
-- Unbound proof intents retain an explicit limitation; never generate synthetic checks.
-
-## System-Wide Check And Verification By Surface
-
-Before unit closeout, check whether callbacks, middleware, observers, event handlers, or generated consumers fire; whether real interaction chains were exercised; whether failures/timeouts/rollbacks leave orphan rows/files/locks; whether alternate surfaces (CLI/API/agent/UI) need parity; and whether multi-layer retry/fallback causes double execution. Skip quickly for leaf nodes with no such seams.
-
-| Surface | Priority feedback | Complete boundary declaration |
+| Surface | Priority feedback | Claim boundary |
 | --- | --- | --- |
-| behavior/library | focused unit/contract + necessary integration | Only true execution covering the target path counts as passed. |
-| CLI | commands, exit code, stdout/stderr contract, help/smoke | Doc examples do not imply execution. |
-| browser/UI | runnable route, critical state, desktop/mobile, console/a11y | Without a browser, declare code-level/bounded coverage only. |
-| docs/schema/config | parser/schema/render/help/link/diff-shape | Requires observable artifact check, not fake TDD. |
-| manual-only/external | clear steps, observable signal, owner, limitation | Must not claim automated coverage. |
+| `behavior/library` | Unit/contract + real integration | Only executed target paths count as passed. |
+| `CLI` | Command, exit code, stdout/stderr, help/smoke | Doc examples != execution. |
+| `browser/UI` | Runnable route, critical states, desktop/mobile, console/a11y | No browser = code-level review only. |
+| `docs/schema/config` | Parser/schema/render/help/link/diff-shape | Observable artifact check, not fake TDD. |
+| `manual-only/external` | Steps, observable signal, owner, limitation | Never claim automated coverage. |
 
-## Preserve Proof Through Cleanup
+### Preserve Proof Through Cleanup
 
-Before a simplify pass, carry the proof set in verification evidence: originating unit/task, exact test paths (new, changed, unchanged), test-only seams/fixtures, command/log refs, and current file bytes/hashes. Pass each proof test as `proof-test:<path>` separately from allowed mutation paths. Preserve tests and seams through cleanup (return legitimate test repairs to the implementation owner and rerun the original symptom; never weaken silently in Simplify). After cleanup/review mutations, rerun the original reproducer, protected proof tests, and final checks against the current tree.
+Before Simplify, carry every evidence-bound test as `proof-test:<path>` (separate from mutation paths) with unit/task, test-only seams/fixtures, command/log refs, and byte hashes. Never weaken proof tests in Simplify (route legitimate repairs to implementation owner); rerun original reproducer, protected proof tests, and final checks after cleanup/review edits.

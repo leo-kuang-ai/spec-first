@@ -11,10 +11,13 @@ const repoRoot = path.resolve(__dirname, '..');
 
 function parsePackResult(stdout) {
   const payload = JSON.parse(String(stdout || ''));
-  if (!Array.isArray(payload) || !payload[0] || typeof payload[0].filename !== 'string') {
+  const manifests = Array.isArray(payload)
+    ? payload
+    : (payload && typeof payload === 'object' ? Object.values(payload) : []);
+  if (manifests.length !== 1 || !manifests[0] || typeof manifests[0].filename !== 'string') {
     throw new Error('npm pack --json 返回了无效结果。');
   }
-  return payload[0];
+  return manifests[0];
 }
 
 function quoteCmdArg(value) {

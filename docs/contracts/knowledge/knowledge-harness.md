@@ -24,7 +24,7 @@
 | L3 Code Intelligence | 帮助定位影响面、调用链和候选测试 | external providers, direct `rg`, ast-grep | L3 归 v1.16 capability-aware 协同 | provider 只提供 advisory navigation，不拥有 scope/finding/root-cause authority |
 | L4 Memory / Prior Decisions | 从 `docs/solutions/` 召回历史经验和已拒绝方案 | `spec-plan`, `spec-debug`, `spec-learnings-researcher`, `docs/solutions/**` | L4 是 v1.15 completion gate | recall 命中是 advisory candidate，必须回源到 source/test/doc 确认后才可升为 confirmed |
 | L5 Skill / Tool Capability | 提醒当前任务可用的 skill、MCP、CLI 和 degraded capability | `tool-facts`, runtime capabilities, skills registry | L5 是 advisory follow-up | setup facts 不替代语义判断；无干净 consumer gate 时不计入 v1.15 completion |
-| L6 Evidence / Promotion | 只把已验证、可复用、可失效的经验沉淀进 durable store | `spec-compound`, `spec-compound-refresh`, `skills/spec-compound/references/schema.yaml` | L6 是 v1.15 completion gate | 未验证经验不进 durable knowledge；legacy docs 可 recall 但保持 advisory |
+| L6 Evidence / Promotion | 只把已验证、可复用、可失效的经验沉淀进 durable store | `spec-compound`（含 `mode:refresh`）, `skills/spec-compound/references/schema.yaml` | L6 是 v1.15 completion gate | 未验证经验不进 durable knowledge；legacy docs 可 recall 但保持 advisory |
 
 L2/L4/L6 是 v1.15 completion gate。L5 是 advisory follow-up。L1 已覆盖，L3 延后到 v1.16。
 
@@ -57,7 +57,7 @@ Context budget accounting 复用 `context-bundle.v1`：included 语义映射到 
 
 ## Promotion Boundary
 
-新的或 materially rewritten `docs/solutions/**` learning 必须走 `skills/spec-compound/references/schema.yaml` 的 `promotion_required_fields`：`source_refs` 是 recall 回源抓手，`invalidation_condition` 是失效边界。`spec-compound` Full、Lightweight 与 `spec-compound-refresh` Replace / Consolidate material rewrite 均消费同一合同。
+新的或 materially rewritten `docs/solutions/**` learning 必须走 `skills/spec-compound/references/schema.yaml` 的 `promotion_required_fields`：`source_refs` 是 recall 回源抓手，`invalidation_condition` 是失效边界。`spec-compound` Full、Lightweight 与 `mode:refresh` Replace / Consolidate material rewrite 均消费同一合同。
 
 Promotion gate 的最小机制是 candidate -> review -> promote。Candidate 必须先留在 owner-private scratch，最终 `docs/solutions/**` 路径在机械校验、可选候选稿复核和语义 promotion decision 完成前保持不变；批准后才通过同目录临时文件与原子 rename 逐目标发布。更新既有 learning 时还必须绑定原文件的 existence/SHA-256，发布前发生漂移就重新生成和审查，不能覆盖并发新事实。每个目标替换可原子化，但同时更新 learning 与 `CONCEPTS.md` 不是跨文件事务：必须先准备全部临时文件，先发布可选 vocabulary、最后发布主 learning；中途失败要报告精确 partial publication，保持 run incomplete，不得声称整体原子或 `Documentation complete`。只有 verified learning 进入 durable store；未验证的 session notes、raw tool output、raw diff hunks 或未确认 recall 不写入 `docs/solutions/**`。
 
@@ -67,7 +67,7 @@ Full、Headless 和 Lightweight 都遵循上述 publication boundary；它们的
 
 独立 semantic reviewer 不是所有普通 learning 的普遍硬要求：有明确 dispatch authorization/capability 时可作为高风险复核增强；否则 Full/Headless 使用同一 validator prompt inline 并标记非独立，Lightweight 由 orchestrator 作显式语义 promotion decision。无论哪种路径，脚本都不判断问题是否真的解决、引用是否相关或 learning 是否值得复用；只有语义判断通过后才能发布。
 
-Refresh 的本地执行引用为 `skills/spec-compound-refresh/references/publication.md`：Replace、Consolidate、Split 及实质性缩写均先准备私有候选，连同入链、目录和词汇变更验证后再发布；同路径 Replace 不删除存续路径，异路径删除必须等待 successor 与引用迁移验证。工具提供 hash、路径、校验及实际写入事实，LLM 裁决指导是否仍有效与内容是否可恢复；当前没有独立事务式 runtime gate，不把 hash 复查表述为并发锁或跨文件原子保证。普通 refresh 不因实现偏离就改写仍有独立证据支持的规范；可选 worth audit 要逐 claim 给出存续材料的原文证据，并按实际授权决定是否删减，非交互模式仅建议 worth-based 操作。
+Refresh 的本地执行引用为 `skills/spec-compound/references/refresh-publication.md`：Replace、Consolidate、Split 及实质性缩写均先准备私有候选，连同入链、目录和词汇变更验证后再发布；同路径 Replace 不删除存续路径，异路径删除必须等待 successor 与引用迁移验证。工具提供 hash、路径、校验及实际写入事实，LLM 裁决指导是否仍有效与内容是否可恢复；当前没有独立事务式 runtime gate，不把 hash 复查表述为并发锁或跨文件原子保证。普通 refresh 不因实现偏离就改写仍有独立证据支持的规范；可选 worth audit 要逐 claim 给出存续材料的原文证据，并按实际授权决定是否删减，非交互模式仅建议 worth-based 操作。
 
 ## Open Questions / Resolved
 

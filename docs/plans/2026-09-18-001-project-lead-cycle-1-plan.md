@@ -246,7 +246,7 @@ owner 要求项目负责人交付八项产物。本计划是它们的**路线图
 - [`docs/validation/full-system-audit/2026-09-16-fsa3-report.md`](../validation/full-system-audit/2026-09-16-fsa3-report.md)
 - [`docs/validation/runtime-setup-p123-progress.md`](../validation/runtime-setup-p123-progress.md)
 - [`docs/validation/project-lead-cycle-1/2026-09-18-cycle-1-execution-evidence.md`](../validation/project-lead-cycle-1/2026-09-18-cycle-1-execution-evidence.md)
-- [`benchmarks/agentic/REPORT-20260820-sonnet5-saturation.md`](../../benchmarks/agentic/REPORT-20260820-sonnet5-saturation.md)
+- 早期行为门报告（原文件已删除）
 - [`docs/strategic-review/2026-09-05-next-phase-capability-strategy.md`](../strategic-review/2026-09-05-next-phase-capability-strategy.md)
 
 ---

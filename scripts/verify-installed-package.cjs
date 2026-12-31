@@ -93,7 +93,10 @@ function verifyPackageArtifacts(tempRoot) {
     encoding: 'utf8',
   });
   const payload = JSON.parse(String(pack.stdout || ''));
-  const packResult = Array.isArray(payload) ? payload[0] : null;
+  const manifests = Array.isArray(payload)
+    ? payload
+    : (payload && typeof payload === 'object' ? Object.values(payload) : []);
+  const packResult = manifests.length === 1 ? manifests[0] : null;
   assert('V1-pack-tarball', packResult && typeof packResult.filename === 'string', packResult && packResult.filename);
   const tarball = path.join(packDir, packResult.filename);
 
@@ -311,6 +314,10 @@ const HOST_SURFACES = {
   pi: {
     stateFile: path.join('.pi', 'spec-first', 'state.json'),
     proof: path.join('.agents', 'skills', 'spec-runtime-setup'),
+  },
+  dsh: {
+    stateFile: path.join('.dsh', 'spec-first', 'state.json'),
+    proof: path.join('.dsh', 'skills', 'spec-runtime-setup'),
   },
 };
 

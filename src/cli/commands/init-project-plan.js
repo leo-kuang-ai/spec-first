@@ -14,6 +14,7 @@ const {
   loadPluginManifest,
   planBundledAssetSync,
 } = require('../plugin');
+const { resolveInitPackSelection } = require('../plugin-governance');
 const {
   resolveChangelogAuthor,
   resolveDeveloperIdentity,
@@ -51,6 +52,11 @@ const {
   validateClaudeSettingsFile,
 } = require('../claude-settings');
 const { resolveSelectedHosts } = require('./init-args');
+const {
+  getLocalConfigPath,
+  LOCAL_CONFIG_RELATIVE_PATH,
+  renderLocalPackSelection,
+} = require('../local-config');
 const {
   planLegacyDeveloperProfileCleanup,
   readLegacyProjectDeveloperFiles,
@@ -107,6 +113,7 @@ function buildProjectInitPlan({
   user = '',
   lang = '',
   platforms = [],
+  packs = null,
   gitRootTopology = 'single-repo',
   dryRun = false,
   globalProfileConfirmed = false,
@@ -159,6 +166,13 @@ function buildProjectInitPlan({
         + 'Activation gate: pi loads project-level .agents/skills only after the project is trusted — run `pi` in this project and confirm the trust prompt (or trust once with `pi -a`); without trust, project skills stay silent.',
     });
   }
+  if (platform === 'dsh') {
+    diagnostics.push({
+      level: 'warn',
+      code: 'dsh_generated_runtime_preview',
+      message: 'Warning: DeepSeek Harness support is generated-runtime preview. Project skill discovery/invocation is not verified, and no DSH MCP configuration is written because its target path is unconfirmed.',
+    });
+  }
   if (platform === 'qoder') {
     diagnostics.push({
       level: 'warn',
@@ -189,7 +203,14 @@ function buildProjectInitPlan({
   }
   const manifest = loadPluginManifest();
   const sharedRetirement = planSharedSkillRetirement(normalizedRoot, adapter, previousState, platforms);
-  const filteredAssetSet = buildFilteredAssetSet(adapter.id);
+  const packSelection = resolveInitPackSelection({
+    projectRoot: normalizedRoot,
+    adapter,
+    previousState,
+    rawState: rawManagedState,
+    explicitPacks: packs,
+  });
+  const filteredAssetSet = buildFilteredAssetSet(adapter.id, { packs: packSelection.packs });
   const runtimeCommands = adapter.hasCommands
     ? filteredAssetSet.commands.map((command) => ({
       ...command,
@@ -269,6 +290,7 @@ function buildProjectInitPlan({
   const previewState = buildState(manifest.version, {
     ...assetSync.syncedAssets,
     platform,
+    packs: packSelection.packs,
   });
   if (adapter.skillsRoot === '.agents/skills') previewState.sharedSkillRetirementV1 = true;
 
@@ -315,7 +337,7 @@ function buildProjectInitPlan({
     destructiveResetReason = 'legacy_state_detected';
     previousState = null;
   } else if (previousState) {
-    const currentRuntimeDrift = inspectCurrentRuntimeDrift(normalizedRoot, adapter);
+    const currentRuntimeDrift = inspectCurrentRuntimeDrift(normalizedRoot, adapter, previousState);
     if (currentRuntimeDrift.detected) {
       diagnostics.push({
         level: 'warn',
@@ -344,6 +366,7 @@ function buildProjectInitPlan({
     platform,
     assetPlan: assetSync.plan,
     runtimePlan: runtimeSyncPlan,
+    packSelection: packSelection.packs,
     gitRootTopology,
   });
 
@@ -382,6 +405,7 @@ function buildProjectInitPlan({
       writePlan: initWritePlan,
     }),
     operationPlan,
+    packSelection,
     syncedAssets: assetSync.syncedAssets,
     changelogCreated: !fs.existsSync(path.join(normalizedRoot, 'CHANGELOG.md')),
     diagnostics,
@@ -442,9 +466,12 @@ function tryReadRawManagedState(projectRoot, adapter) {
   }
 }
 
-function inspectCurrentRuntimeDrift(projectRoot, adapter) {
+function inspectCurrentRuntimeDrift(projectRoot, adapter, previousState = null) {
   const reasons = [];
-  const installedAssets = inspectInstalledAssets(projectRoot, adapter);
+  const inspectOptions = previousState && Array.isArray(previousState.packs)
+    ? { packs: previousState.packs }
+    : {};
+  const installedAssets = inspectInstalledAssets(projectRoot, adapter, inspectOptions);
   for (const key of ['commands', 'skills', 'agents', 'agentSupportFiles']) {
     const status = installedAssets[key] || {};
     if (Array.isArray(status.missing) && status.missing.length > 0) {
@@ -543,13 +570,22 @@ function buildInitWritePlan({
   platform,
   assetPlan,
   runtimePlan,
+  packSelection = null,
   gitRootTopology = 'single-repo',
 }) {
   return mergeOperationPlans(
     assetPlan,
     runtimePlan || buildInitRuntimePreviewPlan(projectRoot, adapter),
     buildInitGitignorePlan(projectRoot),
-    buildInitMetadataPlan({ projectRoot, adapter, developer, nextState, platform, gitRootTopology }),
+    buildInitMetadataPlan({
+      projectRoot,
+      adapter,
+      developer,
+      nextState,
+      platform,
+      packSelection,
+      gitRootTopology,
+    }),
   );
 }
 
@@ -591,6 +627,7 @@ function buildInitMetadataPlan({
   developer,
   nextState,
   platform,
+  packSelection = null,
   gitRootTopology = 'single-repo',
 }) {
   const operations = [];
@@ -622,6 +659,26 @@ function buildInitMetadataPlan({
     `${JSON.stringify(nextState, null, 2)}\n`,
     'managed_state_file',
   ));
+
+  if (
+    gitRootTopology !== 'multi-repo-workspace'
+    && Array.isArray(packSelection)
+    && packSelection.length > 0
+  ) {
+    const configPath = getLocalConfigPath(projectRoot);
+    const currentConfig = fs.existsSync(configPath)
+      ? fs.readFileSync(configPath, 'utf8')
+      : '';
+    const nextConfig = renderLocalPackSelection(currentConfig, packSelection);
+    if (nextConfig !== currentConfig) {
+      operations.push(buildPlanFileOperation(
+        projectRoot,
+        LOCAL_CONFIG_RELATIVE_PATH,
+        nextConfig,
+        'managed_pack_selection_config',
+      ));
+    }
+  }
 
   const changelogPath = path.join(projectRoot, 'CHANGELOG.md');
   if (!fs.existsSync(changelogPath)) {

@@ -19,7 +19,7 @@ test('canonical argv commit recipe preserves literal messages and unrelated stag
     git('commit', '--allow-empty', '-m', 'baseline');
     for (const file of ['file1', 'file2', 'file3', 'unrelated.txt']) fs.writeFileSync(path.join(dir, file), `${file}\n`);
     git('add', '--', 'unrelated.txt');
-    const source = fs.readFileSync(path.resolve(__dirname, '../../skills/spec-commit/SKILL.md'), 'utf8');
+    const source = fs.readFileSync(path.resolve(__dirname, '../../skills/spec-git-landing/SKILL.md'), 'utf8');
     const recipe = source.match(/```text\n(git add -- file1[\s\S]*?)```/)[1].trim().split('\n');
     const message = 'fix(fixture): preserve literal message (U3)\n\nKeep `$HOME`, $(touch injected), "double" and \'single\' quotes literal.\n\nSecond paragraph.\n';
     const messagePath = path.join(scratch, 'message with spaces.txt');

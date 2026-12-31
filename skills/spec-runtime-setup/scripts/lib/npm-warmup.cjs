@@ -55,11 +55,18 @@ function verifiedNpmExecution({ context, repoRoot, identity = {}, command, args,
         fs.closeSync(fd);
       }
       if (integrity !== identity.integrity) throw new Error('npm-archive-integrity-mismatch');
-      let manifests;
-      try { manifests = JSON.parse(packed.stdout); } catch (_error) { throw new Error('npm-archive-identity-mismatch'); }
-      if (!Array.isArray(manifests) || manifests.length !== 1
-        || manifests[0]?.name !== identity.package || manifests[0].version !== identity.version
-        || manifests[0].filename !== archives[0] || manifests[0].integrity !== integrity) {
+      let manifest;
+      try {
+        const payload = JSON.parse(String(packed.stdout || ''));
+        const manifests = Array.isArray(payload)
+          ? payload
+          : (payload && typeof payload === 'object' ? Object.values(payload) : []);
+        manifest = manifests.length === 1 ? manifests[0] : null;
+      } catch (_error) {
+        throw new Error('npm-archive-identity-mismatch');
+      }
+      if (!manifest || manifest.name !== identity.package || manifest.version !== identity.version
+        || manifest.filename !== archives[0] || manifest.integrity !== integrity) {
         throw new Error('npm-archive-identity-mismatch');
       }
       // Execute the archived validation, and cannot perform name-based parsing of another package.

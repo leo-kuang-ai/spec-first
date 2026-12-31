@@ -112,20 +112,13 @@ describe('spec-first gitignore policy', () => {
     expect(result.content).not.toContain('.old-runtime/');
   });
 
-  test('keeps the repo block and user manual synchronized with the generated policy', () => {
+  test('keeps the repo block synchronized with the generated policy', () => {
     const block = buildSpecFirstGitignoreBlock();
     const rootGitignore = normalizeLineEndings(
       fs.readFileSync(path.join(REPO_ROOT, '.gitignore'), 'utf8'),
     );
-    const manual = normalizeLineEndings(
-      fs.readFileSync(
-        path.join(REPO_ROOT, 'docs', 'user-guide', '12-gitignore参考.md'),
-        'utf8',
-      ),
-    );
 
     expect(rootGitignore).toContain(`${block}\n`);
-    expect(manual).toContain(`\`\`\`gitignore\n${block}\n\`\`\``);
   });
 
   test('keeps source-checkout Claude settings local without hiding target-repo team policy', () => {
@@ -149,6 +142,8 @@ describe('spec-first gitignore policy', () => {
     expect(rootGitignore).toContain('/.kiro/spec-first/');
     expect(rootGitignore).toContain('/.qoder/spec-first/');
     expect(rootGitignore).toContain('/.opencode/spec-first/');
+    expect(rootGitignore).toContain('/.dsh/spec-first/');
+    expect(rootGitignore).toContain('/.dsh/skills/spec-*/');
     expect(block).not.toContain('.agents/skills/spec-*/');
     expect(block).not.toContain('.codex/spec-first/');
   });

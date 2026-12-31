@@ -96,6 +96,8 @@ worker_main() {
   [ -n "$model" ] || fail "worker model is missing"
   command -v "$peer" >/dev/null 2>&1 || fail "$peer CLI is unavailable"
   command -v jq >/dev/null 2>&1 || fail "jq is unavailable"
+  command -v node >/dev/null 2>&1 || fail "node is unavailable"
+  [ -f "$SCHEMA" ] && [ -f "$VALIDATOR" ] || fail "findings validation assets are unavailable"
 
   local prompt_file raw_file normalized
   prompt_file="$(mktemp "${TMPDIR:-/tmp}/spec-first-peer-prompt-XXXXXX")"
@@ -127,14 +129,14 @@ worker_main() {
       deferred_questions: (.deferred_questions // [])
     } else empty end
   ' "$raw_file" >"$normalized" || fail "peer output normalization failed"
-  jq -e '
-    (.reviewer | type == "string") and
-    (.findings | type == "array") and
-    (.residual_risks | type == "array") and
-    (.deferred_questions | type == "array")
-  ' "$normalized" >/dev/null || fail "peer output failed the reviewer return contract"
+  node "$VALIDATOR" "$SCHEMA" "$normalized" ||
+    fail "peer output failed the findings schema"
   mv "$normalized" "$out"
 }
+
+SKILL_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+SCHEMA="$SKILL_ROOT/references/findings-schema.json"
+VALIDATOR="$SKILL_ROOT/scripts/validate-findings.cjs"
 
 if [ "${1:-}" = "__worker" ]; then
   shift
@@ -156,6 +158,7 @@ case "$PEER" in codex|claude) ;; *) fail "peer must be codex or claude" ;; esac
   fail "provider_serving_receipt_unavailable"
 resolve_python || fail "Python 3 is required"
 command -v jq >/dev/null 2>&1 || fail "jq is required"
+command -v node >/dev/null 2>&1 || fail "node is required"
 jq -e '
   .schema_version == "provider-serving-receipt/v2" and
   .artifact_type == "degraded" and
@@ -168,11 +171,9 @@ ACTUAL_PROVIDER="$(jq -er '.actual_provider | select(type == "string" and length
 ACTUAL_MODEL="$(jq -er '.actual_model | select(type == "string" and length > 0)' "$SERVING_RECEIPT")" ||
   fail "provider_serving_receipt_invalid"
 
-SKILL_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 RUNNER="$SKILL_ROOT/scripts/peer-job-runner.py"
 PERSONA="$SKILL_ROOT/references/personas/whole-doc-reviewer.md"
-SCHEMA="$SKILL_ROOT/references/findings-schema.json"
-[ -f "$RUNNER" ] && [ -f "$PERSONA" ] && [ -f "$SCHEMA" ] ||
+[ -f "$RUNNER" ] && [ -f "$PERSONA" ] && [ -f "$SCHEMA" ] && [ -f "$VALIDATOR" ] ||
   fail "cross-model source assets are unavailable"
 RUN_DIR="$(check_private_dir "$RUN_DIR")" || fail "run directory must be owner-private"
 REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || fail "not inside a Git repository"

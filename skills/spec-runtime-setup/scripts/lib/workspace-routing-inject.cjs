@@ -44,6 +44,7 @@ const HOST_ENTRY_FILE = Object.freeze({
   zcode: 'AGENTS.md',
   pi: 'AGENTS.md',
   agy: 'AGENTS.md',
+  dsh: 'AGENTS.md',
 });
 
 function entryFilesForHosts(hosts) {

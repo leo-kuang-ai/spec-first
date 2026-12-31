@@ -4,106 +4,17 @@ description: "Adversarial debate with blind judges until convergence"
 argument-hint: "[Task: <question>] [Domain: <type>] [--mode convergent|creative|debate] [--judges N] [Iterations: N] [--evals]"
 ---
 
-EXECUTE IMMEDIATELY.
+# Autoresearch Reason Protocol
 
-## Parse Arguments
+**Args (`$ARGUMENTS`):** `Task:`, `Domain:`/`--domain` (`software|product|business|security|research|content`), `--mode convergent|creative|debate`, `--judges N` (`3|5|7`, def `3`), `--convergence N` (def `3`), `Iterations:` (def `8`), `--judge-personas`, `--no-synthesis`, `--temperature`, `--evals`, `--chain`.
 
-Extract from $ARGUMENTS:
-- `Task:` — question, proposal, design, argument, or claim to refine
-- `Domain:` or `--domain` — software, product, business, security, research, content
-- `Mode:` or `--mode` — convergent (default), creative, debate
-- `--judges N` or `Judges:` — blind judge count (3 default, 5 thorough, 7 deep)
-- `--convergence N` or `Convergence:` — stop when incumbent wins N consecutive rounds (default 3)
-- `Iterations:` or `--iterations` — default 8. "unlimited" for unbounded.
-- `--judge-personas` — custom judge persona overrides
-- `--no-synthesis` — skip synthesis, pure debate only
-- `--temperature` — generation temperature hint
-- `--evals`, `--evals-interval N`, `--chain`, `--<subcommand>`
+If `Task` or `Domain` missing, batch-ask via `request_user_input`. Load `references/reason-judge-protocol.md`, create `autoresearch/reason-{YYMMDD}-{HHMM}/` (`reason-results.tsv`, `lineage.md`, `summary.md`), and set `incumbent = null`, `convergence_count = 0`.
 
-Remaining text not matching flags = task description.
+## Refinement Loop & Safeguards
 
-## Setup (if Task or Domain missing)
-
-request_user_input (single batch):
-  Q1 (Task): "What should be reasoned about?" — open text
-  Q2 (Domain): "What domain?" — software architecture, product strategy, business decision, security, research, content
-  Q3 (Mode): "Refinement mode?" — convergent (stop when winner repeats), creative (never auto-stop), debate (no synthesis)
-  Q4 (Judges): "How many blind judges?" — 3 (default), 5 (thorough), 7 (deep)
-If all provided → skip.
-
-## Setup Phase
-
-1. Load `references/reason-judge-protocol.md` for judge and convergence specs
-2. Parse domain → select domain-specific judge criteria
-3. Create output directory: `autoresearch/reason-{YYMMDD}-{HHMM}/`
-4. TSV header: `round\ttimestamp\tcandidate_label\tjudge_verdict\tconvergence_count\tdescription`
-5. Initialize: incumbent = null, convergence_count = 0
-
-## Round Loop
-
-### Phase 1: Generate-A
-- If round 1: Author-A generates first candidate from task description
-- If round N>1: incumbent is Author-A's candidate
-- Cold-start: Author-A sees ONLY task description + domain context
-
-### Phase 2: Critic
-- Critic receives candidate-A (cold-start, no shared session)
-- Identify only evidence-supported weaknesses; no minimum count. If none are material, record that result instead of inventing flaws.
-- Suggest what a superior candidate would do differently when the evidence supports a change.
-- Role is purely adversarial — never compliment
-
-### Phase 3: Generate-B
-- Author-B receives: task + candidate-A + critique (cold-start)
-- Produces candidate-B addressing critique while preserving A's strengths
-
-### Phase 4: Synthesize (unless --no-synthesis or debate mode)
-- Synthesizer receives: task + A + B (cold-start)
-- Produces hybrid candidate-AB merging best of both
-
-### Phase 5: Blind Judge Panel
-- Each judge receives only the candidates actually produced: A/B, plus AB when synthesis ran. Randomize labels and retain the round's label-to-candidate identity map in lineage.md; labels never imply authorship.
-- Judges evaluate independently on domain-specific criteria
-- Each produces ranking + one-paragraph justification
-- Verdict: advisory majority ranking, mapped back to stable candidate identities. On a tie retain the incumbent if tied; otherwise report the tied set with no winner and no convergence increment. Never select an absent AB or infer synthesis from Label-Z. Source evidence and task constraints may invalidate any ranking.
-
-### Phase 6: Convergence Check
-- If winner == incumbent → convergence_count++
-- If winner != incumbent → convergence_count = 1, winner becomes incumbent
-- **Convergent mode**: convergence_count >= N → CONVERGED, stop
-- **Creative mode**: never auto-stop
-- **Debate mode**: same as convergent, no synthesis
-
-### Phase 7: Oscillation Guard
-If incumbent changed 5+ times in last 8 rounds → recommend early stop (not converging).
-
-### Phase 8: Log
-Append to TSV: round, timestamp, winning candidate label, judge verdict, convergence_count, description
-
-### Eval Checkpoint
-If --evals: check if current_round % interval == 0 → run checkpoint.
-
-### Bounded Check
-If bounded: current_round >= max_iterations → exit loop.
-
-## Output
-
-- `reason-results.tsv` — per-round results
-- `lineage.md` — full history of candidates + critiques + judge reasoning
-- `summary.md` — final winner, convergence trajectory, key insights
-
-## Summary
-
-Print: total rounds, convergence status, final winner summary, judge agreement rate.
-
-## Eval Checkpoint (--evals flag)
-
-If --evals present:
-- Compute interval: floor(max_iterations / 3), min 1. Fixed 10 if unbounded.
-- Print: `--- Eval Checkpoint (rounds {X}-{Y}) ---\nIncumbent: {label} | Convergence: {count}/{target} | Oscillations: {n}\n{recommendation}\n---`
-- If oscillation detected 3+ checkpoints → recommend early stop.
-- At loop end → full evals summary to evals-summary.md.
-
-## Chain Handoff
-
-After completion, write handoff.json: version "2.1.0", source "reason", timestamp, status (COMPLETE|CONVERGED|USER_INTERRUPT|BOUNDED|ERROR), results_tsv path, findings = [{id, type: "recommendation", summary: winner description}], config{task, domain, mode}.
-Invoke next target in --chain order. Propagate --evals flag.
+1. **Author-A:** Cold-start candidate `A` (or `incumbent` on round `> 1`).
+2. **Critic:** Cold-start adversarial review; report ONLY evidence-backed flaws (none is valid — never invent flaws or compliment) plus improvement direction.
+3. **Author-B:** Cold-start candidate `B` addressing critique while preserving `A`'s strengths.
+4. **Synthesize (unless `debate` / `--no-synthesis`):** Produce hybrid `AB` from task + `A` + `B`.
+5. **Blind Judge Panel:** Pass ONLY produced candidates (`A`/`B`, plus `AB` iff synthesis ran) with randomized labels (identity map stored in `lineage.md`). Resolve majority ranking via identity map — preserve tied incumbent on tie, otherwise report tie with zero convergence increment; never select absent `AB`; source evidence still overrides panel consensus.
+6. **Convergence & Oscillation:** Increment `convergence_count` when winner == incumbent (stop at `N` in `convergent`/`debate`, never auto-stop in `creative`); recommend stop if incumbent flips 5+ times in 8 rounds (`evals-summary.md` on `--evals`). Emit `handoff.json` (`source: "reason"`) before `--chain`.

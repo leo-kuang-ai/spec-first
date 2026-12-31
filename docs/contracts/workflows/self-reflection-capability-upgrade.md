@@ -37,11 +37,11 @@ The stable loop is:
 
 从以下位置核对当前权威与实现。
 
-- 在源码仓库中，`docs/methodology/结构化项目角色契约.md` 定义使命与权威边界，`docs/methodology/项目负责人工作契约.md` 说明负责人对演化决策及其证据的责任。
+- 在源码仓库中，`docs/methodology/结构化项目角色契约.md` 定义使命、公理与权威边界，`docs/methodology/AI-Coding-Harness演化方法论.md` 说明演进循环（C1–C8）、代际消融与未完成记账责任。
 - `AGENTS.md` 和 `CLAUDE.md` 提供仓库入口。工作流正文位于 `skills/`，技能自带的 agent 和 persona 提示位于相应的 `skills/*/references/agents/` 和 `skills/*/references/personas/`。
 - `src/cli/contracts/` 和 `docs/contracts/` 定义对应的工程协议。`docs/solutions/` 提供可复查的历史经验，其适用性要回到来源与当前任务核对。
 
-历史 prompt `docs/methodology/history/role-governance/自我进化.md` 记录早期周期的组织方式，可用于追溯此报告格式的来历。
+早期周期的组织方式与历史自我进化 prompt 保留在 git 历史中，可用于追溯此报告格式的来历。
 
 Cycle artifacts are reviewable evidence, not long-term truth by themselves:
 

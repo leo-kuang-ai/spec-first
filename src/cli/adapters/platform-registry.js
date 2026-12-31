@@ -249,6 +249,21 @@ const PLATFORM_REGISTRY = {
       hooks: { shellCommand: { status: 'not-supported', reasonCode: 'spec-first-scope' } },
     },
   },
+  dsh: {
+    detection: 'state-file',
+    displayName: 'DeepSeek Harness',
+    runtimeRoot: '.dsh',
+    surfaces: {
+      managedRoot: { kind: 'dir', path: '.dsh/spec-first/', ownership: 'generated-runtime' },
+      skillsRoot: { kind: 'dir', path: '.dsh/skills/', ownership: 'generated-runtime' },
+      workflowsRoot: { kind: 'dir', path: '.dsh/skills/', ownership: 'generated-runtime' },
+    },
+    capabilities: {
+      hooks: {
+        shellCommand: { status: 'not-supported', reasonCode: 'platform-unsupported' },
+      },
+    },
+  },
 };
 
 function widenDelta(platform, fixture, candidatePath, reasonCode, ownership = 'generated-runtime') {

@@ -117,8 +117,9 @@ describe('D6 workspace-graph projection across supported hosts', () => {
       'zcode',
       'pi',
       'agy',
+      'dsh',
     ]));
-    expect(platforms).toHaveLength(9);
+    expect(platforms).toHaveLength(10);
 
     const init = runSpecFirst([
       'init',

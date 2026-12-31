@@ -27,6 +27,7 @@
 | [provider-readiness.md](provider-readiness.md) | Provider Readiness Contract |
 | [provider-readiness.schema.json](provider-readiness.schema.json) | provider-readiness.schema.json |
 | [quality-gates/](quality-gates/README.md) | 子目录；阅读其入口说明 |
+| [runtime-pin-drift.md](runtime-pin-drift.md) | Runtime Pin Drift 检测与升级契约 |
 | [schema-validator.md](schema-validator.md) | Lightweight Schema Validator Contract |
 | [sessions/](sessions/README.md) | 子目录；阅读其入口说明 |
 | [source-runtime-customization-boundary.md](source-runtime-customization-boundary.md) | Source / Runtime / Provider Customization Boundary |

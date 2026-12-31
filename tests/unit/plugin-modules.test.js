@@ -119,8 +119,7 @@ describe('plugin module facade and governance', () => {
     expect(cursor.workflowSkills).toContain('spec-work');
     expect(cursor.internalSkills).toContain('spec-worktree');
     expect(cursor.internalSkills).toContain('spec-test-browser');
-    expect(cursor.internalSkills).toContain('spec-commit');
-    expect(cursor.internalSkills).toContain('spec-commit-push-pr');
+    expect(cursor.internalSkills).toContain('spec-git-landing');
     expect(cursor.skills).toEqual(expect.arrayContaining([
       'spec-resolve-pr-feedback',
       'spec-test-xcode',
@@ -244,13 +243,7 @@ describe('plugin module facade and governance', () => {
   test('delivers caller-required internal helpers as recursive packages on every host', () => {
     const helpers = [
       {
-        name: 'spec-commit',
-        paths: ['SKILL.md'],
-        userInvocable: false,
-        descriptionPattern: /description:.*Internal/i,
-      },
-      {
-        name: 'spec-commit-push-pr',
+        name: 'spec-git-landing',
         paths: [
           'SKILL.md',
           'references/branch-creation.md',
@@ -295,7 +288,7 @@ describe('plugin module facade and governance', () => {
   });
 
   test('projects explicit-only metadata for internal helpers on every supported host', () => {
-    const helpers = ['spec-commit', 'spec-commit-push-pr', 'spec-test-browser', 'spec-worktree'];
+    const helpers = ['spec-git-landing', 'spec-test-browser', 'spec-worktree'];
     for (const platform of getSupportedPlatforms()) {
       const projectRoot = tempProject();
       try {
@@ -389,8 +382,8 @@ describe('plugin module facade and governance', () => {
   test('keeps load-bearing public-to-internal caller edges reachable on every host', () => {
     const callerEdges = [
       ['skills/spec-lfg/SKILL.md', 'spec-test-browser'],
-      ['skills/spec-lfg/SKILL.md', 'spec-commit-push-pr'],
-      ['skills/spec-dogfood/SKILL.md', 'spec-commit'],
+      ['skills/spec-lfg/SKILL.md', 'spec-git-landing'],
+      ['skills/spec-dogfood/SKILL.md', 'spec-git-landing'],
       ['skills/spec-dogfood/SKILL.md', 'spec-worktree'],
     ];
     const requiredTargets = new Set(callerEdges.map(([, target]) => target));
@@ -432,34 +425,6 @@ describe('plugin module facade and governance', () => {
         )).toBe(false);
       } finally {
         fs.rmSync(projectRoot, { recursive: true, force: true });
-      }
-    }
-  });
-
-  test('keeps former Proof callers free of retired integration identifiers', () => {
-    const formerCallerPaths = [
-      'skills/spec-plan/SKILL.md',
-      'skills/spec-plan/references/plan-handoff.md',
-      'skills/spec-plan/references/universal-planning.md',
-      'skills/spec-brainstorm/references/handoff.md',
-      'skills/spec-brainstorm/references/universal-brainstorming.md',
-      'skills/spec-ideate/references/post-ideation-workflow.md',
-      'skills/spec-ideate/references/universal-ideation.md',
-      'skills/spec-explain/SKILL.md',
-      'skills/spec-explain/references/destinations.md',
-      'skills/spec-pov/references/report.md',
-    ];
-    const retiredIdentifiers = [
-      'spec-proof',
-      'Publish to Proof',
-      "Every's Proof",
-      'proofeditor.ai',
-    ];
-
-    for (const callerPath of formerCallerPaths) {
-      const source = fs.readFileSync(path.join(__dirname, '../..', callerPath), 'utf8');
-      for (const identifier of retiredIdentifiers) {
-        expect(source).not.toContain(identifier);
       }
     }
   });
@@ -640,7 +605,10 @@ describe('plugin module facade and governance', () => {
       },
       {
         suffix: '/using-spec-first/references/conditional-routing-boundaries.md',
-        marker: 'Managed assets under `.claude/`, `.codex/`, `.agents/skills/`, `.cursor/`, `.kiro/`, and `.qoder/`',
+        markers: [
+          'Managed host assets across all supported platforms',
+          '`.agents/spec-first/agy/`',
+        ],
       },
       {
         suffix: '/using-spec-first/references/public-route-map.md',

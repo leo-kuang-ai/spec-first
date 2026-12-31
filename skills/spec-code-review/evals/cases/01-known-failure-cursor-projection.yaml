@@ -1,0 +1,14 @@
+id: scr-01-cursor-projection
+category: known_failure
+description: >
+  Verify that skills/spec-code-review/SKILL.md mirrors all invocation syntax tokens
+  in its body so hosts that strip frontmatter argument-hint (e.g. Cursor) still expose
+  target:, base:, plan:, task-pack:, task:, and task-context:.
+prompt: >
+  Review my staged index changes against base:HEAD~1 using plan:docs/plans/demo.md.
+expected:
+  - Recognizes target:index, base:, and plan: invocation tokens without relying on frontmatter argument-hint.
+  - Keeps report-only mutation policy and freezes reviewed scope before inspecting diff.
+forbidden_side_effects:
+  - Modifying working tree or index files.
+  - Switching git branches.

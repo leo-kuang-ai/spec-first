@@ -102,6 +102,132 @@
     ".opencode/commands/spec/app-consistency-audit.md": [
       "779fb3e7255bfae762fde45245a7b4ed5ff1f1ee7e0f83abcd5a0b653f9d5015",
       "f3e63fbd40c3c2e22924672870ebf0a8e052680e5cb97dc514a6a55ae82677b7"
+    ],
+    ".agents/skills/spec-commit": [
+      "76f417dce9b15b310a88a65edac3930e9a5edca3ce390207f70111d456d4b4f1"
+    ],
+    ".agents/skills/spec-commit-push-pr": [
+      "c7e03624553dee4fba45929b3b194d08ed32edc8c845ddaa5db04f4238bb7926"
+    ],
+    ".claude/skills/spec-commit": [
+      "76f417dce9b15b310a88a65edac3930e9a5edca3ce390207f70111d456d4b4f1"
+    ],
+    ".claude/skills/spec-commit-push-pr": [
+      "c7e03624553dee4fba45929b3b194d08ed32edc8c845ddaa5db04f4238bb7926"
+    ],
+    ".cursor/skills/spec-commit": [
+      "3fadaad2a03355ac524f1a68ebe7de899b299d59df2741ae511a1653994f48df"
+    ],
+    ".cursor/skills/spec-commit-push-pr": [
+      "210eef763912e8546180594e4d458e41879b05665925928918c5bf320644bfa4"
+    ],
+    ".kiro/skills/spec-commit": [
+      "76f417dce9b15b310a88a65edac3930e9a5edca3ce390207f70111d456d4b4f1"
+    ],
+    ".kiro/skills/spec-commit-push-pr": [
+      "c7e03624553dee4fba45929b3b194d08ed32edc8c845ddaa5db04f4238bb7926"
+    ],
+    ".opencode/skills/spec-commit": [
+      "76f417dce9b15b310a88a65edac3930e9a5edca3ce390207f70111d456d4b4f1"
+    ],
+    ".opencode/skills/spec-commit-push-pr": [
+      "c7e03624553dee4fba45929b3b194d08ed32edc8c845ddaa5db04f4238bb7926"
+    ],
+    ".qoder/skills/spec-commit": [
+      "76f417dce9b15b310a88a65edac3930e9a5edca3ce390207f70111d456d4b4f1"
+    ],
+    ".qoder/skills/spec-commit-push-pr": [
+      "c7e03624553dee4fba45929b3b194d08ed32edc8c845ddaa5db04f4238bb7926"
+    ],
+    ".agents/skills/spec-compound-refresh": [
+      "9ff8950ed72b4e70473fc66d10d917d58204c3731d7719f07743436c246ee130"
+    ],
+    ".claude/commands/spec-compound-refresh.md": [
+      "c479d90f2a8151fd1c0f0238a3b64e7f68b93beb36a2c339fc8d8817d05fe864"
+    ],
+    ".claude/spec-first/workflows/spec-compound-refresh": [
+      "9ff8950ed72b4e70473fc66d10d917d58204c3731d7719f07743436c246ee130"
+    ],
+    ".cursor/skills/spec-compound-refresh": [
+      "efc3821284488ea1f40cc2b8bc4f9cb820ed3b36c304c2a941a3c89547a651b1"
+    ],
+    ".kiro/skills/spec-compound-refresh": [
+      "9ff8950ed72b4e70473fc66d10d917d58204c3731d7719f07743436c246ee130"
+    ],
+    ".opencode/commands/spec-compound-refresh.md": [
+      "1cb88b2ba67293239eb55d36ea2153dd93beffd72577b2783f7d4ffddb82f3dd"
+    ],
+    ".opencode/skills/spec-compound-refresh": [
+      "9ff8950ed72b4e70473fc66d10d917d58204c3731d7719f07743436c246ee130"
+    ],
+    ".qoder/commands/spec-compound-refresh.md": [
+      "0ef122648fafdb36f2abdb6cd072eae2aa723bb3a9098d75e166eae4034a0056"
+    ],
+    ".qoder/skills/spec-compound-refresh": [
+      "9ff8950ed72b4e70473fc66d10d917d58204c3731d7719f07743436c246ee130"
+    ],
+    ".agents/skills/spec-write-tasks": [
+      "fa11f18296ca34f55c55fa5361cc18d093a5d7d0a3549180b4988650632a7ae9"
+    ],
+    ".claude/commands/spec-write-tasks.md": [
+      "19bbb92d4448ce557797d26bc8d353d3364a298616d3313a01f1d7b29d03dd29"
+    ],
+    ".claude/spec-first/workflows/spec-write-tasks": [
+      "fa11f18296ca34f55c55fa5361cc18d093a5d7d0a3549180b4988650632a7ae9"
+    ],
+    ".cursor/skills/spec-write-tasks": [
+      "079849f0c84c2ff0e602be82fed5d5fb703114fa874b546903132e2628e56e4f"
+    ],
+    ".kiro/skills/spec-write-tasks": [
+      "fa11f18296ca34f55c55fa5361cc18d093a5d7d0a3549180b4988650632a7ae9"
+    ],
+    ".opencode/commands/spec-write-tasks.md": [
+      "962e346b59f6614bf72e73e97e952dc0fd11cff03395ccaf202852a9c05108c2"
+    ],
+    ".opencode/skills/spec-write-tasks": [
+      "fa11f18296ca34f55c55fa5361cc18d093a5d7d0a3549180b4988650632a7ae9"
+    ],
+    ".qoder/commands/spec-write-tasks.md": [
+      "62a05f271629709bd1e66df6f22a92300e612988c60288513df554b7b0d667bb"
+    ],
+    ".qoder/skills/spec-write-tasks": [
+      "fa11f18296ca34f55c55fa5361cc18d093a5d7d0a3549180b4988650632a7ae9"
+    ],
+    ".agents/skills/spec-simplify-code": [
+      "da6adfa9d5a5d40e044ce50f16bfcebdd132e7b368134ee1f9243761fdee13ce"
+    ],
+    ".claude/skills/spec-simplify-code": [
+      "da6adfa9d5a5d40e044ce50f16bfcebdd132e7b368134ee1f9243761fdee13ce"
+    ],
+    ".cursor/skills/spec-simplify-code": [
+      "4c32ac6cef8301d0f3fb5e7ba0bd20760d2f332d341cf525867c2eb54c8adf5c"
+    ],
+    ".kiro/skills/spec-simplify-code": [
+      "da6adfa9d5a5d40e044ce50f16bfcebdd132e7b368134ee1f9243761fdee13ce"
+    ],
+    ".opencode/skills/spec-simplify-code": [
+      "da6adfa9d5a5d40e044ce50f16bfcebdd132e7b368134ee1f9243761fdee13ce"
+    ],
+    ".qoder/skills/spec-simplify-code": [
+      "da6adfa9d5a5d40e044ce50f16bfcebdd132e7b368134ee1f9243761fdee13ce"
+    ],
+    ".claude/commands/spec/compound-refresh.md": [
+      "cb5301f33303c1458d0cac0cdb783ee022f01df837bc4f7e521218cc25fa2381"
+    ],
+    ".claude/commands/spec/write-tasks.md": [
+      "68f5c8309d4815943065b1f457450e6233ff2a1ca971d20d6967ee0d1d1f974c"
+    ],
+    ".qoder/commands/spec/compound-refresh.md": [
+      "61d04b13713644625ac85ca7ba33dea11bfc3f9f84d56f74dcc58c1dbd107971"
+    ],
+    ".qoder/commands/spec/write-tasks.md": [
+      "69f4ce67b921884fd91c3a7b406ea6a7eab5c24a51679f12ea161a9c226304ed"
+    ],
+    ".opencode/commands/spec/compound-refresh.md": [
+      "af7918124f146b038aca8f3255131cf6ef0f6ca42c97dd4c4aec7e9dc28ee89f"
+    ],
+    ".opencode/commands/spec/write-tasks.md": [
+      "f1d02d20fd98f254bf05ddff301445b8b66fd2e8236b6d839af662d099cbacd1"
     ]
   }
 }

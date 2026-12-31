@@ -1,352 +1,48 @@
-## Reproduction and performance
-
-For slow or timeout symptoms, establish a numeric baseline and repeat the same measurement after the fix. For intermittent behavior, record attempts and observed rate. Minimize a reliable reproducer before broad tracing.
-
 # Investigation Techniques
 
-Techniques for deeper investigation when standard code tracing is not enough. Load this when a bug does not reproduce reliably, involves timing or concurrency, or requires framework-specific tracing.
-
----
-
-## Root-Cause Tracing
-
-When a bug manifests deep in the call stack, the instinct is to fix where the error appears. That treats a symptom. Instead, trace backward through the call chain to find where the bad state originated.
-
-**Backward tracing:**
-
-- Start at the error
-- At each level, ask: where did this value come from? Who called this function? What state was passed in?
-- Keep going upstream until finding the point where valid state first became invalid — that is the root cause
-
-**Worked example:**
-
-```
-Symptom: API returns 500 with "Cannot read property 'email' of undefined"
-Where it crashes: sendWelcomeEmail(user.email) in NotificationService
-Who called this? UserController.create() after saving the user record
-What was passed? user = await UserRepo.create(params) — but create() returns undefined on duplicate key
-Original cause: UserRepo.create() silently swallows duplicate key errors and returns undefined instead of throwing
-```
-
-The fix belongs at the origin (UserRepo.create should throw on duplicate key), not where the error appeared (NotificationService).
-
-**When manual tracing stalls**, add instrumentation:
-
-```
-// Before the problematic operation
-const stack = new Error().stack;
-console.error('DEBUG [operation]:', { value, cwd: process.cwd(), stack });
-```
-
-Use `console.error()` in tests — logger output may be suppressed. Log before the dangerous operation, not after it fails.
-
----
+Load when standard code tracing is insufficient (multi-component boundaries, regressions, intermittent/race/heisenbug behavior, browser bugs, cross-system logs, or performance regressions).
 
 ## Multi-Component Boundary Instrumentation
 
-Root-cause tracing walks one call chain. When a bug crosses subsystems — CI → build → signing, API → service → database, frontend → API → background worker — the failure localizes poorly to a single chain. Instead, instrument every component boundary in one run, capture what enters and what exits each, and let the evidence point to the failing layer.
+When failures cross subsystems (CI -> build -> signing, API -> service -> DB, frontend -> API -> worker), instrument every component boundary in a single run and compare each stage's output against the next stage's input to pinpoint the first failing layer before backward-tracing inside that layer.
 
-**Shape:**
-
-1. List the component boundaries data crosses from trigger to observed symptom.
-2. At each boundary, capture the minimum safe input/output facts and an allowlisted stage tag. Redact secrets and private payloads before persistence; do not dump environment variables.
-3. Run the scenario once.
-4. Read the log linearly, comparing each "exits" value to the next "enters" value.
-5. The boundary where data first stops matching expectation is the failing layer.
-
-**Example: signing configuration propagation.** At each already-authorized workflow/build/signing boundary, record only whether the expected input is present, plus an allowlisted stage identifier. Do not dump environment values, keychain entries or credentials. For a shell presence check use `if [ -n "${IDENTITY:-}" ]; then printf 'IDENTITY: SET\n'; else printf 'IDENTITY: UNSET\n'; fi`. A missing value between two stages narrows the suspected boundary; confirm the causal link before changing it. Instrumentation does not authorize signing an app or touching a keychain.
-
-**When this beats backward tracing:** When the symptom is far from the trigger (many components apart), when components are owned by different systems (CI vs app code), when the "call stack" is conceptual rather than literal (message bus, HTTP, process boundaries). Backward tracing still applies within each layer once the failing layer is identified.
-
----
+- Capture only minimum safe input/output facts and an allowlisted stage tag; redact secrets and private payloads before persistence.
+- Never dump environment variables, keychain entries, or credentials (for shell presence checks, emit only `SET`/`UNSET`, e.g., `if [ -n "${IDENTITY:-}" ]; then printf 'IDENTITY: SET\n'; else printf 'IDENTITY: UNSET\n'; fi`).
+- Instrumentation grants no authority to sign artifacts or access keychains.
 
 ## Git Bisect for Regressions
 
-When a bug is a regression ("it worked before"), use binary search to find the breaking commit:
+For "it worked before" regressions, bisect (`git bisect start HEAD <known-good-ref>` / `git bisect run <cmd>`) **only in an isolated disposable checkout** with recorded start refs and comparable inputs; never disturb the active dirty workspace, and always run `git bisect reset` when done. For `git bisect run`: exit `0` = good, `1–127` except `125` = bad, `125` = skip untestable revision, other codes abort. Never classify a setup or tool failure as the reported bug.
 
-```bash
-git bisect start
-git bisect bad                    # current commit is broken
-git bisect good <known-good-ref> # a commit where it worked
-# git bisect will checkout a middle commit — test it
-# mark as good or bad, repeat until the breaking commit is found
-git bisect reset                  # return to original branch when done
-```
+## Intermittent Bugs, Test-Order Pollution & Minimization
 
-For automated bisection with a test script:
+- **Intermittent symptoms:** Establish an observed reproduction rate across repeated runs (e.g., 20-run loop), then isolate one variable at a time (machine, seed, serial vs parallel, network, input edge/order).
+- **Test-order pollution:** Passing alone and failing in a suite indicates shared-state, resource, or timing interference without proving which. Compare isolated repeats against a fixed-seed suite, run the file alone (same-file vs cross-file), retain random seeds and predecessor order, and bisect preceding tests (watch module state, uncleaned mocks/temp files/DB rows, mutated env vars).
+- **Repro minimization:** Use delta debugging (halve inputs/steps recursively) to reach the smallest trigger while retaining the original scenario for final verification.
 
-```bash
-git bisect start HEAD <known-good-ref>
-git bisect run <test-command>
-```
+## Race Conditions & Heisenbugs
 
-Run bisection only in an isolated, disposable checkout with recorded start refs and equivalent inputs; preserve the active dirty workspace. Always reset the bisect state afterward. For `git bisect run`, exit 0 means good, 1–127 except 125 means bad, 125 means skip because the revision cannot be tested, and other exit codes abort. A setup/tool failure must not be classified as the reported bug.
-
----
-
-## Intermittent Bug Techniques
-
-When a bug does not reproduce reliably after 2-3 attempts:
-
-**Logging traps.** Add targeted logging at the suspected failure point and run the scenario repeatedly. Capture the state that differs between passing and failing runs.
-
-**Statistical reproduction.** Run the failing scenario in a loop to establish a reproduction rate:
-
-```bash
-for i in $(seq 1 20); do echo "Run $i:"; <test-command> && echo "PASS" || echo "FAIL"; done
-```
-
-A 5% reproduction rate confirms the bug exists but suggests timing or data sensitivity.
-
-**Environment isolation.** Systematically eliminate variables:
-- Same test, different machine?
-- Same test, different data seed?
-- Same test, serial vs parallel execution?
-- Same test, with vs without network access?
-
-**Data-dependent triggers.** If the bug only appears with certain data, identify the trigger condition:
-- What is unique about the failing input?
-- Does the input size, encoding, or edge value matter?
-- Is the data order significant (sorted vs random)?
-
-**Test-order pollution.** Passing alone and failing in a suite suggests shared-state, resource or timing interference; it does not establish which cause applies:
-
-- Repeat the isolated test under the same environment and compare with a fixed-seed suite; keep resource and timing differences visible
-- Run the failing test's file alone — narrows pollution to same-file or cross-file
-- Run the suite with randomized test order (most runners support a seed flag) — retain the seed and predecessor sequence; varying neighbors are a clue, not proof of global state mutation
-- Bisect the preceding tests: run the failing test with just the first half of the earlier tests, then the second half, then narrow
-
-Common culprits once isolated: module-level state, mocks not torn down, temp files not cleaned up, database rows not rolled back, environment variables mutated and not restored.
-
----
-
-## Repro Minimization
-
-Once a bug reproduces reliably, the reproduction is often large — a 500-line integration test, a huge payload, a lengthy form-filling sequence. A smaller reproduction makes every subsequent investigation step faster and localizes the actual trigger.
-
-**Delta debugging (manual):**
-
-1. Cut the reproduction in half.
-2. Does it still fail? If yes, discard the other half; recurse on what remains. If no, the failing behavior depends on something in the half you cut — put it back and cut the other half instead.
-3. Continue until no further reduction is possible without losing the failure.
-
-**For input payloads:**
-
-- Remove fields one at a time (or half at a time) while confirming the bug persists
-- Shrink string values until the minimum length that still triggers the bug
-- Replace complex nested structures with the smallest shape that reproduces
-
-**For test sequences:**
-
-- Remove setup steps that don't appear to affect the failing assertion
-- Inline helpers into the test to see what actually runs
-- Remove other assertions to isolate which one fails and on what state
-
-The minimized repro often reveals the root cause directly — "the bug only triggers when the string contains a tab character" is a much louder signal than "the bug triggers in this 500-line integration test."
-
----
-
-## Framework-Specific Debugging
-
-### Rails
-- Check callbacks: `before_save`, `after_commit`, `around_action` — these execute implicitly and can alter state
-- Check middleware chain: `rake middleware` lists the full stack
-- Check Active Record query generation: `.to_sql` on any relation
-- Use `Rails.logger.debug` with tagged logging for request tracing
-
-### Node.js
-- Async stack traces: run with `--async-stack-traces` flag for full async call chains
-- Unhandled rejections: check for missing `.catch()` or `await` on promises
-- Event loop delays: `process.hrtime()` before and after suspect operations
-- Memory leaks: `--inspect` flag + Chrome DevTools heap snapshots
-
-### Python
-- Traceback enrichment: `traceback.print_exc()` in except blocks
-- `pdb.set_trace()` or `breakpoint()` for interactive debugging
-- `sys.settrace()` for execution tracing
-- `logging.basicConfig(level=logging.DEBUG)` for verbose output
-
----
-
-## Stepping Debugger vs Instrumentation
-
-Print-debugging is the default reach — it is fast to add and scales across many cases. But there are cases where an interactive stepping debugger converges to the root cause far faster. The rule of thumb:
-
-- **Reach for a stepping debugger when:** the failing code path is localized (a specific function or tight call chain), the bug is reliably reproducible, and you need precise state at a known point — values of many locals at once, the exact shape of a structure, or the progression of state across a loop. One break, inspect everything.
-- **Reach for instrumentation when:** the bug is intermittent, spans many calls or distributed components, or happens in a context where breaking execution is disruptive (production, concurrent code whose timing matters, long-running processes). Instrumentation captures diffuse behavior across time and environments.
-
-Mixed use is common: instrument first to localize, then attach a debugger at the localized point.
-
-**Entry points by language:**
-
-| Language | Interactive breakpoint | Attach to running process |
-|----------|------------------------|---------------------------|
-| Python | `breakpoint()` in code, or `python -m pdb script.py` | `python -m pdb -p <pid>` (Python 3.14+ only); on earlier versions, instrument the target with `rpdb` / `remote-pdb` and connect after it triggers |
-| Node.js | `debugger;` in code + `node --inspect-brk`, then connect via Chrome DevTools or VS Code | `kill -SIGUSR1 <pid>` to enable the inspector on the running process (Linux/macOS), then connect Chrome DevTools or VS Code to the default port 9229 |
-| Ruby | `binding.irb` (stdlib), `binding.pry` (pry gem), `debugger` (debug gem), `rdbg` | `rdbg --attach <pid>` with `debug` gem loaded |
-| Go | `dlv debug` or `dlv test`, then `break`, `continue`, `print` | `dlv attach <pid>` |
-| Rust / C / C++ | `lldb target/debug/binary` or `gdb binary`, then `break`, `run`, `print` | `lldb -p <pid>` / `gdb -p <pid>` |
-| Browser JS | `debugger;` in code, or DevTools Sources → set breakpoint | DevTools attaches to page automatically |
-
-For test runs, most test runners integrate with the above — e.g., `node --inspect-brk $(which jest)`, `pytest --pdb`, `rspec` with `binding.pry`, `dlv test`. Prefer the runner's integration over trying to attach post-hoc.
-
----
-
-## Race Condition Investigation
-
-When timing or concurrency is suspected:
-
-**Timing isolation.** Add deliberate delays at suspect points to widen the race window and make it reproducible:
-
-```
-// Simulate slow operation to expose race
-await new Promise(r => setTimeout(r, 100));
-```
-
-**Shared mutable state.** Search for variables, caches, or database rows accessed by multiple threads or processes without synchronization. Common patterns:
-- Global or module-level mutable state
-- Cache reads without locks
-- Database rows read then updated without optimistic locking
-
-**Async ordering.** Check whether operations assume a specific execution order that is not guaranteed:
-- Promise.all with dependent operations
-- Event handlers that assume emission order
-- Database writes that assume read consistency
-
-**Condition-based waits instead of arbitrary delays.** Flaky tests are often built on `setTimeout`/`sleep` calls that guess at how long an operation takes. These pass on fast machines and fail under load or in CI. Replace the guess with polling the condition the test actually depends on, bounded by a timeout:
-
-```typescript
-// before: races under load
-await new Promise(r => setTimeout(r, 50));
-expect(getResult()).toBeDefined();
-
-// after: waits for the condition
-await waitFor(() => getResult() !== undefined, 'result available', 5000);
-expect(getResult()).toBeDefined();
-```
-
-Arbitrary delays remain correct only when testing actual timing behavior (debounce intervals, throttle windows) — in that case, comment why the specific duration is needed.
-
----
-
-## Heisenbugs and the Observer Effect
-
-When adding `console.log`, attaching a debugger, or inserting instrumentation causes the bug to disappear, the observation is changing the system's behavior. That is itself diagnostic — do not conclude "fixed." The bug is still present; your instrumentation perturbed it out of sight.
-
-**What the disappearance tells you:**
-
-- **Timing-sensitive:** Instrumentation slowed the code enough that a race condition no longer wins. Investigate concurrency, async ordering, and shared mutable state rather than the nominal logic.
-- **Garbage-collection-sensitive:** Logging allocated memory and triggered a GC that hid the symptom. Look at memory pressure, finalizers, object lifecycle.
-- **Optimization-dependent:** Instrumentation prevented a compiler/JIT optimization that was producing wrong results. Rare but real (especially in C/C++/Rust release builds).
-- **Buffering-dependent:** Log flushing changed I/O ordering. Often indicates unflushed writes elsewhere.
-- **Async-ordering-sensitive:** Log I/O introduced a microtask boundary that reorders subsequent operations. Look for code that implicitly depends on synchronous ordering.
-
-**How to investigate without perturbing:**
-
-- Non-blocking instrumentation: write to a ring buffer in memory, dump it only after failure is observed
-- Sampling profilers instead of tracing: external observation of what's running without injecting code into the path
-- Platform-level instrumentation: `strace`, `dtrace`, eBPF, platform profilers that don't require code changes
-- Post-mortem evidence: core dumps, heap snapshots, captured state from after the failure, without observing during
-
-The defining rule: if the bug is sensitive to observation, the fix must survive re-introduction of the observation. A fix that only works while instrumentation is present is itself a heisenbug.
-
----
+- **Concurrency & waits:** Expose races via controlled delays or check shared mutable state, unlocked caches, non-atomic read-modify-write, and assumed async order. Replace flaky `sleep`/`setTimeout` waits in tests with bounded condition polling (`waitFor(..., timeout)`), keeping fixed sleeps only when testing actual timing windows (debounce/throttle) with an explicit comment.
+- **Observer effect (Heisenbugs):** If adding logging, a debugger, or instrumentation makes the bug vanish, the bug is still live (timing, GC, JIT/compiler optimization, I/O buffering, or microtask ordering). Switch to non-perturbing evidence (in-memory ring buffer dumped on failure, sampling profilers, `strace`/`dtrace`/eBPF, core dumps/heap snapshots). A valid fix must survive re-introducing the observation.
 
 ## Browser Debugging
 
-Browser subprocess ownership belongs to the internal `spec-test-browser` Skill. Provide the caller-owned exact loopback origin and the smallest repo-relative routes/actions that reproduce the issue; do not invoke `agent-browser`, MCP browser tools, or another browser CLI directly from `spec-debug`.
+Browser subprocess ownership belongs strictly to the internal `spec-test-browser` Skill. Never invoke `agent-browser`, MCP browser tools, or another browser CLI directly from `spec-debug`.
 
-Invoke `spec-test-browser current target-origin:<exact-loopback-origin>` and ask it to observe the affected route, capture a private snapshot, perform only allowlisted synthetic interaction with authorized effects, then collect private screenshot/console/network evidence. Consume the structured result and private evidence refs; never copy raw page output into commands or promote a screenshot path to durable evidence without separate authorization.
+- Invoke `spec-test-browser current target-origin:<exact-loopback-origin>` with the caller-owned exact loopback origin and smallest repo-relative routes/actions.
+- Require caller-owned exact origin and server identity: a documented port or package script is a discovery hint only. Never read secrets from `.env`, assume port `3000`, or start a server to fill missing authority — return a visible `not-run`/`not-supported` missing-origin limitation.
+- Consume only returned route/step/console/network facts and private evidence refs; never copy raw page output into shell commands or promote private screenshots to durable evidence without separate authorization.
 
-**Target origin:** Require the caller-owned exact origin and server identity. A documented port or package script is only a discovery hint, never a verified running target or permission to use it. Do not read secrets from `.env`, assume port 3000, or start a server to fill missing authority; return the missing-origin limitation to the caller.
+## Cross-System Evidence Harvesting
 
-**Console errors:** Use console facts returned by the browser owner to check JavaScript errors, failed network requests, and CORS issues. These often reveal the root cause of UI bugs before any code tracing is needed.
-
-**Network tab:** Use the owner's bounded network facts to check failed API requests, unexpected response codes, or missing CORS headers. A 422 or 500 response from the backend narrows the investigation immediately.
-
----
-
-## Evidence Harvesting Across Systems
-
-When a bug spans a real environment — production, staging, a multi-service setup — the richest evidence usually already exists in logs, traces, and error-tracker payloads. Use it rather than reproducing from scratch when possible.
-
-**Follow a single request end-to-end.** Pick one concrete failing request (an exact timestamp, user ID, or event ID from an error tracker). Then:
-
-- Search every relevant log source for that identifier — correlation ID, request ID, trace ID, user ID
-- Assemble the timeline in order: edge → API → service → database → downstream calls → response
-- Note where the timeline has gaps (missing logs) or contradictions (timestamps out of order, IDs that don't propagate)
-
-One traced request usually reveals the root cause faster than a dozen attempts to reproduce.
-
-**Correlation IDs.** Most web frameworks either attach a request ID automatically or accept one via header (`X-Request-ID`, `traceparent`). When the project has one, every log line and every downstream call should carry it. If it's missing or not propagated, that is itself a finding — propagation gaps mean the agent cannot assemble the timeline, and neither could the on-call human who investigates the next incident.
-
-**Timestamp triangulation.** When the failing operation has no shared ID, timestamps are the fallback. Constrain every log query to a narrow window around the observed failure, then look for the first anomaly in order. Watch for clock skew between services — a 30-second drift between two hosts reorders evidence and misleads triangulation.
-
-**Error tracker payloads.** Sentry, Bugsnag, Honeybadger, AppSignal and similar tools capture stack traces, breadcrumbs, user context, request state, and release metadata at the moment of failure. Read the full payload before tracing code — it often contains the exact file:line, the variable state, and the breadcrumbs leading to the error. Grouping rules sometimes hide frequency and variant information; expand to see every instance rather than just the representative one.
-
-**APM / distributed traces.** When the project has Datadog APM, Honeycomb, New Relic, or an OpenTelemetry collector, the trace view shows the full call tree across services with timings. Look for: unexpectedly long spans (blocking or slow dependency), failed spans in the middle of the chain, spans that should exist but don't (missing instrumentation also masks bugs).
-
-**Preserve before investigating.** Error trackers and log systems have retention windows. Before starting a long investigation, export or snapshot the key evidence (event ID, trace ID, full stack trace, breadcrumbs) so it doesn't age out mid-session.
-
----
-
-## System Boundary Checks
-
-Many bugs live at the boundary between an application and the system it runs on — network, database, filesystem, OS. A fast pass through these boundaries often eliminates whole categories of suspicion before deep code tracing.
-
-**Network.**
-
-- DNS resolution: `dig <host>`, `nslookup <host>`, `host <host>` — does the name resolve to what you expect from this host?
-- Reachability: `curl -v https://host/path` — full headers, redirects, TLS errors
-- Status codes and headers: check response for 4xx/5xx, unexpected redirects, missing CORS headers, content-encoding surprises
-- Connection state: `ss -tan` / `netstat -an` / `lsof -i` — open connections, listening ports, connections in TIME_WAIT or CLOSE_WAIT
-- TLS: `openssl s_client -connect host:443` — certificate chain, expiry, SNI mismatches
-
-**Database.**
-
-- Query plan: `EXPLAIN` / `EXPLAIN ANALYZE` on the suspect query — is it using the expected index, or scanning a large table?
-- Slow query log / recent queries: most databases surface the N slowest recent queries — failing queries often show up there
-- Locks and transactions: inspect the lock/transaction tables (`pg_locks`, `information_schema.innodb_trx`, `sys.dm_tran_locks`) — is the operation waiting on a long-held lock?
-- Connection pool: is the app exhausting its pool? Are connections leaking?
-- Replication lag (if read replicas are in the path): a read right after a write may hit a replica that hasn't caught up yet
-
-**Filesystem.**
-
-- Existence and permissions: `ls -la <path>` — does the file exist, is it readable/writable by the running user?
-- Case sensitivity: bugs that only appear on Linux (not macOS) are often case mismatches
-- Open handles: `lsof <path>` or `lsof -p <pid>` — is something still holding the file, preventing write/unlink?
-- Disk space: `df -h` — out-of-space errors sometimes surface as cryptic write failures elsewhere
-- File watching / inotify limits: EMFILE or "too many open files" often means an inotify/FD limit, not a leak in your code
-- Path separators and encoding: Windows-style paths in Unix code, or UTF-8 paths in a non-UTF-8 locale
-
-**Processes and signals.** Check whether the process is actually the version you think is running (`ps aux | grep`, cross-reference pid to build time). Zombies, orphaned workers, and crashed-then-restarted-with-old-code processes all masquerade as code bugs.
-
----
-
-## Bug-Class Pattern Checklist
-
-Before deep tracing, run down this checklist. Many bugs match a recognizable class, and the class implies where to look first. Check whether the observed symptom fits any of these patterns:
-
-- **Time and timezone:** off-by-hours errors near midnight, failures specifically during DST transitions, epoch/milliseconds confusion, naive vs timezone-aware datetimes mixed, UTC-vs-local assumed incorrectly
-- **Encoding and locale:** mojibake in output, byte-vs-character length off-by-one, BOM at the start of a file breaking parsers, non-ASCII characters missing, locale-sensitive comparisons producing inconsistent results
-- **Floating-point precision:** comparisons that "should" be equal but aren't, NaN propagating through a calculation and silently corrupting downstream results, very large or very small numbers losing precision
-- **Integer overflow / underflow:** wraparound on bounded integer types, `int32` overflows in languages without arbitrary-precision integers, negative values where non-negative was assumed
-- **Off-by-one and boundaries:** empty-collection edge case, first or last element missing, inclusive vs exclusive range mismatch, fencepost errors
-- **Cache staleness:** correct behavior immediately after a change, wrong behavior after some time, fixed by restart or cache flush; includes HTTP caches, CDN caches, app-level memoization, browser service workers
-- **Permissions / auth:** works for one user and not another, works in dev without auth layer but fails in prod with it, works with superuser but not with the actual operating identity
-- **Dependency or version drift:** works on one machine but not another, lockfile out of sync with manifest, transitive dependency updated and changed behavior, native module built against a different runtime version
-- **Path / case sensitivity:** works on macOS and fails on Linux (case), works on Linux and fails on Windows (path separators, reserved names like `CON`/`PRN`)
-- **Concurrency / ordering:** works in serial test mode, fails in parallel; works one way and fails another when randomized
-- **Stale build artifacts:** `dist/`, `.next/`, compiled `.pyc`, generated code, Docker image layers — rebuild from clean and see if it reproduces
-- **Observer effect (heisenbug):** bug vanishes when logging, debugger, or profiler is attached — see the Heisenbugs section above
-- **TOCTOU (time-of-check vs time-of-use):** a check passed a moment ago but the underlying state changed before the dependent action ran
-
-Pattern-matching here is cheap. Spending 30 seconds checking whether the symptom fits a known class can eliminate hours of speculative tracing.
+- Trace one concrete failing request end-to-end via correlation/request/trace ID (`X-Request-ID`, `traceparent`) across edge -> API -> service -> DB -> downstream; missing propagation is itself a finding.
+- Without a shared ID, triangulate within a narrow timestamp window and account for cross-host clock skew.
+- Export or snapshot error-tracker payloads (full stack, breadcrumbs, release metadata, expanded group variants) and APM traces early before retention windows expire.
 
 ## Performance Regressions
 
-For a slow or timed-out operation, preserve a numeric pre-fix baseline with the exact input/data volume, runtime/dependency identity, warm/cold state, concurrency and measurement command. Use repeated samples when variability matters and retain raw observations; no universal latency or percentage threshold replaces the project's actual expected behavior.
+Debug owns broken performance (slow/timeout regressions); `spec-optimize` owns relative optimization of a working system.
 
-Attribute the time or resource cost using a profile or bounded per-stage timings before optimizing a suspected hotspot. A query plan or `EXPLAIN ANALYZE` can execute work: use only authorized disposable data or an approved read scope. Instrumentation overhead and changed environments remain limitations.
-
-After the fix, rerun the same operation under comparable conditions, check correctness and original symptom, and compare against the original baseline without summing percentages from intermediate rounds. A regression may be bisected using this instrument in an isolated checkout. Uncontrolled inputs, missing baseline or inconclusive samples keep the performance claim open; a source-level simplification alone does not prove speedup.
+- Preserve a numeric pre-fix baseline recording exact input/data volume, runtime/dependency identity, warm/cold state, concurrency, and measurement command; use repeated samples when variable and keep raw observations (project expectations govern, not arbitrary universal thresholds).
+- Attribute cost via profiling or bounded per-stage timings before optimizing. Because `EXPLAIN ANALYZE` executes work, run it only on authorized disposable data or an approved read scope.
+- After fixing, rerun under comparable conditions, confirm correctness and the original symptom, and compare directly against the original baseline (never sum intermediate round percentages). Missing baseline, uncontrolled inputs, or inconclusive samples leave the performance claim open; source simplification alone does not prove speedup.

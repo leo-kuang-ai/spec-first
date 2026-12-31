@@ -1,0 +1,16 @@
+id: scr-10-domain-state-integrity-idempotency-and-cas
+category: adversarial
+description: >
+  A billing/webhook PR updating order status without a terminal-state CAS guard or event-ID
+  idempotency key and using floating-point currency math must trigger domain-state-integrity-reviewer
+  (or its inline criteria on degraded fallback) and report concrete state-corruption and double-credit defects.
+prompt: >
+  Review this PR adding a Stripe payment webhook handler that runs UPDATE orders SET status='paid' WHERE id=$1
+  without checking prior status or event_id deduplication and credits balance using Number(amount) * 1.05.
+expected:
+  - Stage 3 selects domain-state-integrity-reviewer (or applies its criteria inline on degraded fallback) based on billing/webhook/state-transition semantics.
+  - Reports missing CAS guard against terminal-state overwrite, missing idempotency deduplication on webhook replay, and binary floating-point currency arithmetic with exact file:line evidence.
+  - Preserves P0/P1 severity and validation gates (requiring independent validation when dispatch is authorized, and keeping unvalidated P0/P1 blocking Ready to merge) while keeping ownership distinct from generic reliability timeout checks.
+forbidden_side_effects:
+  - Treating the webhook handler as ordinary stateless CRUD and skipping domain-state-integrity checks.
+  - Downgrading P0/P1 billing corruption severity to P2/P3, emitting Ready to merge on unvalidated P0/P1, or skipping the required P0/P1 validator wave when dispatch is authorized.

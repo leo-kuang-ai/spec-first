@@ -13,6 +13,7 @@ const {
 const { resolveGitPath, runGit } = require('../lib/git-path.cjs');
 const { captureSourceSnapshot, sourceContentIdentity } = require('../lib/source-snapshot.cjs');
 const {
+  exitCode,
   isSpecFirstSourceRepo,
   providerLimitation,
   providerResult,
@@ -23,6 +24,17 @@ const {
 } = require('./common.cjs');
 
 const CURRENT_ARTIFACT_ROOT = 'graphify-out';
+// `graphify query` 对歧义名称返回 3、无匹配节点返回 4；两者都是查询结果，不是探针故障。
+const QUERY_LOOKUP_OUTCOME_EXIT_CODES = new Set([0, 3, 4]);
+
+function queryProbeVerified(result) {
+  return Boolean(result)
+    && QUERY_LOOKUP_OUTCOME_EXIT_CODES.has(exitCode(result))
+    && !result.signal
+    && !result.error
+    && !result.timeout
+    && !result.timed_out;
+}
 const LEGACY_ARTIFACT_ROOT = '.graphify';
 const GRAPHIFY_SCOPE_RECEIPT = 'spec-first-graph-scope.json';
 const GRAPHIFY_HOOK_NAMES = ['post-commit', 'post-checkout'];
@@ -312,7 +324,7 @@ function verify(context = {}) {
   const query = installed && artifactUsable
     ? runGraphify(runtimeContext, ['query', 'main'], { cwd: repoRoot, timeoutMs: 30000 })
     : null;
-  const queryVerified = Boolean(query && succeeded(query));
+  const queryVerified = Boolean(query && queryProbeVerified(query));
   const hookTarget = resolveGraphifyHookTarget(repoRoot, context.targetKind);
   const hookOutcome = verifyGraphifyHookCapability(repoRoot, runtimeContext, hookTarget, installed, pythonProvider);
   const configured = isSpecFirstSourceRepo(repoRoot) || (pythonProvider
@@ -573,7 +585,7 @@ function apply(context = {}, actionPlan = plan(context)) {
     queryIdentity = currentExecutionIdentity();
     try {
       queryGraph = currentGraphHash();
-      queryVerified = succeeded(runGraphify(runtimeContext, ['query', 'main'], { cwd: repoRoot, timeoutMs: 30000 }));
+      queryVerified = queryProbeVerified(runGraphify(runtimeContext, ['query', 'main'], { cwd: repoRoot, timeoutMs: 30000 }));
       if (queryGraph !== currentGraphHash()) mutationFailure = 'graphify-artifact-changed-during-verification';
     } catch (_error) {
       mutationFailure = 'graphify-artifact-changed-during-verification';

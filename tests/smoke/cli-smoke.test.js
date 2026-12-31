@@ -5,6 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { getAdapter, getSupportedPlatforms } = require('../../src/cli/adapters');
+const { parseNpmPackResult } = require('../helpers/npm-pack-result');
 
 const repoRoot = path.resolve(__dirname, '..', '..');
 const cliPath = path.join(repoRoot, 'bin', 'spec-first.js');
@@ -200,7 +201,7 @@ describe('CLI smoke checks', () => {
         pack.stderr || pack.stdout,
       ].join('\n'));
     }
-    const [packResult] = JSON.parse(pack.stdout);
+    const packResult = parseNpmPackResult(pack.stdout);
     const { filename } = packResult;
     const tarballPath = path.join(packRoot, filename);
     expect(fs.existsSync(tarballPath)).toBe(true);
@@ -208,6 +209,10 @@ describe('CLI smoke checks', () => {
     expect(packedPaths.filter((entry) => entry.startsWith('.opencode/'))).toEqual([]);
     expect(packedPaths.filter((entry) => /(^|\/)evals\//.test(entry))).toEqual([]);
     expect(packedPaths).toContain('skills/spec-runtime-setup/scripts/setup.cjs');
+    const hardenScripts = ['harden-evolve.cjs', 'harden-ir.cjs', 'harden-ops.cjs', 'probe-results.cjs'];
+    for (const file of hardenScripts) {
+      expect(packedPaths).toContain(`skills/spec-harden/scripts/${file}`);
+    }
 
     const install = runNpmCommand([
       'install',
@@ -231,6 +236,7 @@ describe('CLI smoke checks', () => {
       packagedCli,
       'init',
       ...getSupportedPlatforms().map((host) => `--${host}`),
+      '--all-packs',
       '-y',
       '-u',
       'package-smoke',
@@ -283,6 +289,7 @@ describe('CLI smoke checks', () => {
       zcode: ['.zcode/spec-first/state.json', 'AGENTS.md workflow entry guidance', '.agents/skills'],
       pi: ['.pi/spec-first/state.json', 'AGENTS.md workflow entry guidance', '.agents/skills'],
       agy: ['.agents/spec-first/agy/state.json', 'AGENTS.md workflow entry guidance', '.agents/skills'],
+      dsh: ['.dsh/spec-first/state.json', 'AGENTS.md workflow entry guidance', '.dsh/skills'],
     };
     expect(Object.keys(requiredDoctorChecks).sort()).toEqual(getSupportedPlatforms().sort());
     const registrySource = fs.readFileSync(
@@ -320,6 +327,23 @@ describe('CLI smoke checks', () => {
       expect(verboseDoctor.stdout).toMatch(/^诊断结果：(可用|可用，但需处理)\n/);
       expect(verboseDoctor.stdout).toContain('宿主状态：');
       expect(verboseDoctor.stdout).toContain('详细检查：');
+
+      const hardenRoot = path.join(consumerRoot, getAdapter(platform).skillsRoot, 'spec-harden', 'scripts');
+      for (const file of hardenScripts) {
+        expect(fs.readFileSync(path.join(hardenRoot, file)))
+          .toEqual(fs.readFileSync(path.join(packagedRoot, 'skills', 'spec-harden', 'scripts', file)));
+      }
+      const hardenHelp = runCommand(process.execPath, [path.join(hardenRoot, 'harden-ir.cjs'), '--help'], {
+        cwd: consumerRoot,
+        home: sandbox.home,
+      });
+      if (hardenHelp.status !== 0) {
+        throw new Error(`${platform}: spec-harden 入口加载失败（状态 ${hardenHelp.status}）：${hardenHelp.stderr}`);
+      }
+      expect(JSON.parse(hardenHelp.stdout)).toMatchObject({
+        schema_version: 'harden-ir.v6.7',
+        commands: expect.arrayContaining(['scan', 'bench', 'verify --tier 0']),
+      });
 
       const setupRoot = path.join(consumerRoot, runtimeRoot, 'spec-runtime-setup');
       expect(fs.readFileSync(path.join(setupRoot, 'setup-registry.json'), 'utf8'))

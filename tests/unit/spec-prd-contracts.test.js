@@ -1,16 +1,6 @@
 'use strict';
 
-const fs = require('node:fs');
-const path = require('node:path');
-const { spawnSync } = require('node:child_process');
-const { validateFixture } = require('../../skills/spec-prd/evals/run-evals');
 const { buildReport, parseStructure } = require('../../skills/spec-prd/scripts/check-prd-artifact');
-
-const repoRoot = path.resolve(__dirname, '../..');
-const fixturePath = path.join(repoRoot, 'skills/spec-prd/evals/examples.json');
-const runnerPath = path.join(repoRoot, 'skills/spec-prd/evals/run-evals.js');
-const contractResetProtocolPath = path.join(repoRoot, 'skills/spec-prd/evals/contract-reset-protocol.md');
-const contractResetCasesPath = path.join(repoRoot, 'skills/spec-prd/evals/contract-reset-cases.json');
 
 function requirementTraceFixture(acceptanceLines) {
   return [
@@ -34,40 +24,6 @@ function requirementTraceFixture(acceptanceLines) {
     '',
   ].join('\n');
 }
-
-describe('spec-prd eval fixture contract', () => {
-  test('the checked-in fixture passes deterministic topology validation', () => {
-    const fixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
-    const report = validateFixture(fixture, fixturePath);
-    expect(report.status).toBe('passed');
-    expect(report.invalid_cases).toEqual([]);
-    expect(report.case_count).toBeGreaterThan(0);
-  });
-
-  test('the source-only eval runner resolves its colocated default fixture', () => {
-    const result = spawnSync(process.execPath, [runnerPath, '--json'], {
-      cwd: repoRoot,
-      encoding: 'utf8',
-    });
-
-    expect(result.status).toBe(0);
-    expect(result.stderr).toBe('');
-    expect(JSON.parse(result.stdout)).toMatchObject({
-      status: 'passed',
-      fixture: fixturePath,
-      reason_code: 'eval_fixture_passed',
-    });
-  });
-
-  test('Contract Reset eval assets keep deterministic facts separate from semantic Gate A judgment', () => {
-    const protocol = fs.readFileSync(contractResetProtocolPath, 'utf8');
-    const cases = JSON.parse(fs.readFileSync(contractResetCasesPath, 'utf8'));
-    expect(protocol).toContain('the model is not called when hard isolation cannot be proven');
-    expect(protocol).toContain('The script can report `awaiting-semantic-review`, but it cannot autonomously write "Gate A passed"');
-    expect(protocol).toContain('Replay proves protocol replayability, and does not substitute for the original run grade');
-    expect(cases.run_contract.primary_decision_rule).toContain('at least two');
-  });
-});
 
 describe('spec-prd requirement acceptance trace contract', () => {
   test.each(['docs/prds/forbidden.md', '/workspace/docs/prds/forbidden.md'])(

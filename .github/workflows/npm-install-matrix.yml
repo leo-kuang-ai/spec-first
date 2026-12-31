@@ -21,7 +21,16 @@ jobs:
         node: [20, 22, 24]
 
     steps:
+      - name: Checkout (Windows)
+        if: runner.os == 'Windows'
+        uses: actions/checkout@v4
+        env:
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: core.longpaths
+          GIT_CONFIG_VALUE_0: 'true'
+
       - name: Checkout
+        if: runner.os != 'Windows'
         uses: actions/checkout@v4
 
       - name: Setup Node

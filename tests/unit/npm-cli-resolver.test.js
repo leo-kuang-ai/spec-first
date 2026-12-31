@@ -30,6 +30,14 @@ describe('shared npm CLI resolver', () => {
     })).toBe('C:\\hostedtoolcache\\node\\20\\x64\\node_modules\\npm\\bin\\npm-cli.js');
   });
 
+  test('resolves Homebrew Node layouts with npm under libexec', () => {
+    const npmCli = '/opt/homebrew/Cellar/node/26.15.1/libexec/lib/node_modules/npm/bin/npm-cli.js';
+    expect(resolveNpmCliPath({
+      env: {}, execPath: '/opt/homebrew/Cellar/node/26.15.1/bin/node',
+      existsSync: (candidate) => candidate === npmCli,
+    })).toBe(npmCli);
+  });
+
   test('ignores pnpm npm_execpath and invokes npm CLI through process.execPath', () => {
     const npmCli = '/opt/node/lib/node_modules/npm/bin/npm-cli.js';
     const calls = [];
@@ -55,6 +63,10 @@ describe('shared npm CLI resolver', () => {
       'call "C:\\prefix with spaces\\spec-first.cmd" "--help"',
     );
     expect(parsePackResult('[{"name":"spec-first","version":"1.0.0","filename":"spec-first-1.0.0.tgz"}]')).toMatchObject({
+      name: 'spec-first',
+      filename: 'spec-first-1.0.0.tgz',
+    });
+    expect(parsePackResult('{"spec-first":{"name":"spec-first","version":"1.0.0","filename":"spec-first-1.0.0.tgz"}}')).toMatchObject({
       name: 'spec-first',
       filename: 'spec-first-1.0.0.tgz',
     });

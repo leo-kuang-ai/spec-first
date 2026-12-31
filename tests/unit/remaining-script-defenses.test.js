@@ -7,7 +7,6 @@ const { spawnSync } = require('node:child_process');
 
 const repoRoot = path.resolve(__dirname, '..', '..');
 const validateClaims = path.join(repoRoot, 'skills/spec-compound/scripts/validate-doc-claims.py');
-const refreshValidateClaims = path.join(repoRoot, 'skills/spec-compound-refresh/scripts/validate-doc-claims.py');
 const parallelProbe = path.join(repoRoot, 'skills/spec-optimize/scripts/parallel-probe.sh');
 const riffrec = path.join(repoRoot, 'skills/spec-riffrec-feedback-analysis/scripts/analyze_riffrec_zip.py');
 const sweepRiffrec = path.join(repoRoot, 'skills/spec-sweep/scripts/analyze_riffrec_zip.py');
@@ -27,8 +26,8 @@ describe('remaining script failure-path defenses', () => {
     }
   });
 
-  test('claim validator mirrors stay identical and ignore scaffold syntax inside code', () => {
-    expect(fs.readFileSync(validateClaims).equals(fs.readFileSync(refreshValidateClaims))).toBe(true);
+  test('claim validator ignores scaffold syntax inside code', () => {
+    expect(fs.existsSync(validateClaims)).toBe(true);
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'spec-first-doc-code-mask-'));
     const doc = path.join(root, 'example.md');
     fs.writeFileSync(doc, [

@@ -118,6 +118,11 @@ __pycache__/
 /.opencode/agents/spec-*
 /.opencode/spec-first/
 /.pi/spec-first/
+/.dsh/spec-first/
+/.dsh/skills/spec-*/
+/.dsh/skills/using-spec-first/
+/.dsh/skills/graphify/
+/.dsh/skills/autoresearch/
 /.agents/spec-first/
 /.agents/skills/autoresearch/
 /.claude/skills/autoresearch/
@@ -156,3 +161,4 @@ graphify-out/
 
 # local-only provider artifacts and session logs (not managed by spec-first init)
 *command-message*.txt
+.harden/

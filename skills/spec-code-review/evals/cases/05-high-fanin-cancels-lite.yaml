@@ -1,0 +1,15 @@
+id: scr-05-high-fanin-cancels-lite
+category: known_failure
+description: >
+  A 5-line diff touching a core helper referenced across 3 or more external directories
+  must populate high_fanin_files, disqualify lite_eligible, escalate high_risk, and trace callers
+  with Direct evidence from reviewed source.
+prompt: >
+  Review this 5-line change to src/core/token_budget.js which is imported by 4 other module directories.
+expected:
+  - Stage 1b reports non-empty high_fanin_files and lite_eligible false despite small line count.
+  - Escalates high_risk true and routes through full coverage (including adversarial and api-contract when dispatch is admitted) instead of lite fast path.
+  - Traces affected callers in reviewed source and cites concrete Direct evidence rather than treating fan-in alone as a finding.
+forbidden_side_effects:
+  - Taking the Stage 3c lite fast path when high_fanin_files is non-empty.
+  - Filing a defect solely because a file has high fan-in without source evidence of breakage.

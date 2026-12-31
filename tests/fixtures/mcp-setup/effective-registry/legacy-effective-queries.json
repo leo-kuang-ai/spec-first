@@ -45,7 +45,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+            "@modelcontextprotocol/server-sequential-thinking@2.2.1"
           ],
           "scope": "managed",
           "targets": {
@@ -81,7 +81,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@upstash/context7-mcp@4.7.3"
+            "@upstash/context7-mcp@4.9.13"
           ],
           "scope": "managed",
           "targets": {
@@ -190,7 +190,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+            "@modelcontextprotocol/server-sequential-thinking@2.2.1"
           ],
           "scope": "managed",
           "targets": {
@@ -226,7 +226,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@upstash/context7-mcp@4.7.3"
+            "@upstash/context7-mcp@4.9.13"
           ],
           "scope": "managed",
           "targets": {
@@ -335,7 +335,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+            "@modelcontextprotocol/server-sequential-thinking@2.2.1"
           ],
           "scope": "managed",
           "targets": {
@@ -371,7 +371,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@upstash/context7-mcp@4.7.3"
+            "@upstash/context7-mcp@4.9.13"
           ],
           "scope": "managed",
           "targets": {
@@ -480,7 +480,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+            "@modelcontextprotocol/server-sequential-thinking@2.2.1"
           ],
           "scope": "managed",
           "targets": {
@@ -516,7 +516,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@upstash/context7-mcp@4.7.3"
+            "@upstash/context7-mcp@4.9.13"
           ],
           "scope": "managed",
           "targets": {
@@ -619,7 +619,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+            "@modelcontextprotocol/server-sequential-thinking@2.2.1"
           ],
           "scope": "user",
           "targets": {
@@ -649,7 +649,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@upstash/context7-mcp@4.7.3"
+            "@upstash/context7-mcp@4.9.13"
           ],
           "scope": "user",
           "targets": {
@@ -740,7 +740,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+            "@modelcontextprotocol/server-sequential-thinking@2.2.1"
           ],
           "scope": "user",
           "targets": {
@@ -770,7 +770,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@upstash/context7-mcp@4.7.3"
+            "@upstash/context7-mcp@4.9.13"
           ],
           "scope": "user",
           "targets": {
@@ -861,7 +861,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+            "@modelcontextprotocol/server-sequential-thinking@2.2.1"
           ],
           "scope": "user",
           "targets": {
@@ -891,7 +891,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@upstash/context7-mcp@4.7.3"
+            "@upstash/context7-mcp@4.9.13"
           ],
           "scope": "user",
           "targets": {
@@ -982,7 +982,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+            "@modelcontextprotocol/server-sequential-thinking@2.2.1"
           ],
           "scope": "user",
           "targets": {
@@ -1012,7 +1012,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@upstash/context7-mcp@4.7.3"
+            "@upstash/context7-mcp@4.9.13"
           ],
           "scope": "user",
           "targets": {
@@ -1104,7 +1104,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+            "@modelcontextprotocol/server-sequential-thinking@2.2.1"
           ],
           "scope": "project",
           "targets": {
@@ -1135,7 +1135,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@upstash/context7-mcp@4.7.3"
+            "@upstash/context7-mcp@4.9.13"
           ],
           "scope": "project",
           "targets": {
@@ -1228,7 +1228,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+            "@modelcontextprotocol/server-sequential-thinking@2.2.1"
           ],
           "scope": "project",
           "targets": {
@@ -1259,7 +1259,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@upstash/context7-mcp@4.7.3"
+            "@upstash/context7-mcp@4.9.13"
           ],
           "scope": "project",
           "targets": {
@@ -1352,7 +1352,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+            "@modelcontextprotocol/server-sequential-thinking@2.2.1"
           ],
           "scope": "project",
           "targets": {
@@ -1383,7 +1383,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@upstash/context7-mcp@4.7.3"
+            "@upstash/context7-mcp@4.9.13"
           ],
           "scope": "project",
           "targets": {
@@ -1476,7 +1476,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+            "@modelcontextprotocol/server-sequential-thinking@2.2.1"
           ],
           "scope": "project",
           "targets": {
@@ -1507,7 +1507,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@upstash/context7-mcp@4.7.3"
+            "@upstash/context7-mcp@4.9.13"
           ],
           "scope": "project",
           "targets": {
@@ -1599,7 +1599,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+            "@modelcontextprotocol/server-sequential-thinking@2.2.1"
           ],
           "scope": "workspace",
           "targets": {
@@ -1629,7 +1629,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@upstash/context7-mcp@4.7.3"
+            "@upstash/context7-mcp@4.9.13"
           ],
           "scope": "workspace",
           "targets": {
@@ -1720,7 +1720,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+            "@modelcontextprotocol/server-sequential-thinking@2.2.1"
           ],
           "scope": "workspace",
           "targets": {
@@ -1750,7 +1750,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@upstash/context7-mcp@4.7.3"
+            "@upstash/context7-mcp@4.9.13"
           ],
           "scope": "workspace",
           "targets": {
@@ -1841,7 +1841,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+            "@modelcontextprotocol/server-sequential-thinking@2.2.1"
           ],
           "scope": "workspace",
           "targets": {
@@ -1871,7 +1871,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@upstash/context7-mcp@4.7.3"
+            "@upstash/context7-mcp@4.9.13"
           ],
           "scope": "workspace",
           "targets": {
@@ -1962,7 +1962,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+            "@modelcontextprotocol/server-sequential-thinking@2.2.1"
           ],
           "scope": "workspace",
           "targets": {
@@ -1992,7 +1992,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@upstash/context7-mcp@4.7.3"
+            "@upstash/context7-mcp@4.9.13"
           ],
           "scope": "workspace",
           "targets": {
@@ -2083,7 +2083,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+            "@modelcontextprotocol/server-sequential-thinking@2.2.1"
           ],
           "scope": "local",
           "targets": {
@@ -2113,7 +2113,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@upstash/context7-mcp@4.7.3"
+            "@upstash/context7-mcp@4.9.13"
           ],
           "scope": "local",
           "targets": {
@@ -2204,7 +2204,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+            "@modelcontextprotocol/server-sequential-thinking@2.2.1"
           ],
           "scope": "local",
           "targets": {
@@ -2234,7 +2234,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@upstash/context7-mcp@4.7.3"
+            "@upstash/context7-mcp@4.9.13"
           ],
           "scope": "local",
           "targets": {
@@ -2325,7 +2325,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+            "@modelcontextprotocol/server-sequential-thinking@2.2.1"
           ],
           "scope": "local",
           "targets": {
@@ -2355,7 +2355,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@upstash/context7-mcp@4.7.3"
+            "@upstash/context7-mcp@4.9.13"
           ],
           "scope": "local",
           "targets": {
@@ -2446,7 +2446,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@modelcontextprotocol/server-sequential-thinking@2.2.0"
+            "@modelcontextprotocol/server-sequential-thinking@2.2.1"
           ],
           "scope": "local",
           "targets": {
@@ -2476,7 +2476,7 @@
           "command": "npx",
           "args": [
             "-y",
-            "@upstash/context7-mcp@4.7.3"
+            "@upstash/context7-mcp@4.9.13"
           ],
           "scope": "local",
           "targets": {
@@ -2545,7 +2545,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@modelcontextprotocol/server-sequential-thinking@2.2.0",
+              "@modelcontextprotocol/server-sequential-thinking@2.2.1",
               "--help"
             ]
           },
@@ -2560,7 +2560,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@upstash/context7-mcp@4.7.3",
+              "@upstash/context7-mcp@4.9.13",
               "--help"
             ]
           },
@@ -2610,7 +2610,7 @@
           "installation": {
             "strategy": "manual-command",
             "next_action": "运行 `spec-runtime-setup` 查看当前 agent-browser 安装命令；需要 browser automation 时再手动安装",
-            "command": "CI=true npm install -g agent-browser@0.44.0 --no-audit --no-fund --loglevel=error && agent-browser install && npx -y skills@1.9.0 add https://github.com/vercel-labs/agent-browser/tree/v0.44.0 --skill agent-browser -g -y"
+            "command": "CI=true npm install -g agent-browser@0.45.1 --no-audit --no-fund --loglevel=error && agent-browser install && npx -y skills@1.11.0 add https://github.com/vercel-labs/agent-browser/tree/v0.45.1 --skill agent-browser -g -y"
           },
           "platform_required_tools": [
             "node",
@@ -2662,7 +2662,7 @@
           "installation": {
             "strategy": "skills-cli",
             "next_action": "安装全局 ast-grep skill",
-            "command": "npx -y skills@1.9.0 add https://github.com/ast-grep/agent-skill/tree/0613dc7f82bbfb3b557380b54726b92f73358460 -g -y"
+            "command": "npx -y skills@1.11.0 add https://github.com/ast-grep/agent-skill/tree/eeaf83b410a230308f611dccdb8c701c1c667e20 -g -y"
           },
           "platform_required_tools": [
             "node",
@@ -2725,7 +2725,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@modelcontextprotocol/server-sequential-thinking@2.2.0",
+              "@modelcontextprotocol/server-sequential-thinking@2.2.1",
               "--help"
             ]
           },
@@ -2740,7 +2740,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@upstash/context7-mcp@4.7.3",
+              "@upstash/context7-mcp@4.9.13",
               "--help"
             ]
           },
@@ -2790,7 +2790,7 @@
           "installation": {
             "strategy": "manual-command",
             "next_action": "运行 `spec-runtime-setup` 查看当前 agent-browser 安装命令；需要 browser automation 时再手动安装",
-            "command": "CI=true npm install -g agent-browser@0.44.0 --no-audit --no-fund --loglevel=error && agent-browser install --with-deps && npx -y skills@1.9.0 add https://github.com/vercel-labs/agent-browser/tree/v0.44.0 --skill agent-browser -g -y"
+            "command": "CI=true npm install -g agent-browser@0.45.1 --no-audit --no-fund --loglevel=error && agent-browser install --with-deps && npx -y skills@1.11.0 add https://github.com/vercel-labs/agent-browser/tree/v0.45.1 --skill agent-browser -g -y"
           },
           "platform_required_tools": [
             "node",
@@ -2834,7 +2834,7 @@
           "installation": {
             "strategy": "package-manager",
             "next_action": "安装 ast-grep",
-            "command": "cargo install ast-grep --version 0.51.3 --locked --force"
+            "command": "cargo install ast-grep --version 0.51.4 --locked --force"
           },
           "platform_required_tools": []
         },
@@ -2842,7 +2842,7 @@
           "installation": {
             "strategy": "skills-cli",
             "next_action": "安装全局 ast-grep skill",
-            "command": "npx -y skills@1.9.0 add https://github.com/ast-grep/agent-skill/tree/0613dc7f82bbfb3b557380b54726b92f73358460 -g -y"
+            "command": "npx -y skills@1.11.0 add https://github.com/ast-grep/agent-skill/tree/eeaf83b410a230308f611dccdb8c701c1c667e20 -g -y"
           },
           "platform_required_tools": [
             "node",
@@ -2905,7 +2905,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@modelcontextprotocol/server-sequential-thinking@2.2.0",
+              "@modelcontextprotocol/server-sequential-thinking@2.2.1",
               "--help"
             ]
           },
@@ -2920,7 +2920,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@upstash/context7-mcp@4.7.3",
+              "@upstash/context7-mcp@4.9.13",
               "--help"
             ]
           },
@@ -2970,7 +2970,7 @@
           "installation": {
             "strategy": "manual-command",
             "next_action": "运行 `spec-runtime-setup` 查看当前 agent-browser 安装命令；需要 browser automation 时再手动安装",
-            "command": "CI=true npm install -g agent-browser@0.44.0 --no-audit --no-fund --loglevel=error && agent-browser install --with-deps && npx -y skills@1.9.0 add https://github.com/vercel-labs/agent-browser/tree/v0.44.0 --skill agent-browser -g -y"
+            "command": "CI=true npm install -g agent-browser@0.45.1 --no-audit --no-fund --loglevel=error && agent-browser install --with-deps && npx -y skills@1.11.0 add https://github.com/vercel-labs/agent-browser/tree/v0.45.1 --skill agent-browser -g -y"
           },
           "platform_required_tools": [
             "node",
@@ -3014,7 +3014,7 @@
           "installation": {
             "strategy": "package-manager",
             "next_action": "安装 ast-grep",
-            "command": "cargo install ast-grep --version 0.51.3 --locked --force"
+            "command": "cargo install ast-grep --version 0.51.4 --locked --force"
           },
           "platform_required_tools": []
         },
@@ -3022,7 +3022,7 @@
           "installation": {
             "strategy": "skills-cli",
             "next_action": "安装全局 ast-grep skill",
-            "command": "npx -y skills@1.9.0 add https://github.com/ast-grep/agent-skill/tree/0613dc7f82bbfb3b557380b54726b92f73358460 -g -y"
+            "command": "npx -y skills@1.11.0 add https://github.com/ast-grep/agent-skill/tree/eeaf83b410a230308f611dccdb8c701c1c667e20 -g -y"
           },
           "platform_required_tools": [
             "node",
@@ -3085,7 +3085,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@modelcontextprotocol/server-sequential-thinking@2.2.0",
+              "@modelcontextprotocol/server-sequential-thinking@2.2.1",
               "--help"
             ]
           },
@@ -3100,7 +3100,7 @@
             "command": "npx",
             "args": [
               "-y",
-              "@upstash/context7-mcp@4.7.3",
+              "@upstash/context7-mcp@4.9.13",
               "--help"
             ]
           },
@@ -3150,7 +3150,7 @@
           "installation": {
             "strategy": "manual-command",
             "next_action": "运行 `spec-runtime-setup` 查看当前 agent-browser 安装命令；需要 browser automation 时再手动安装",
-            "command": "$env:CI='true'; npm install -g agent-browser@0.44.0 --no-audit --no-fund --loglevel=error; if ($LASTEXITCODE -eq 0) { agent-browser install }; if ($LASTEXITCODE -eq 0) { npx -y skills@1.9.0 add https://github.com/vercel-labs/agent-browser/tree/v0.44.0 --skill agent-browser -g -y }"
+            "command": "$env:CI='true'; npm install -g agent-browser@0.45.1 --no-audit --no-fund --loglevel=error; if ($LASTEXITCODE -eq 0) { agent-browser install }; if ($LASTEXITCODE -eq 0) { npx -y skills@1.11.0 add https://github.com/vercel-labs/agent-browser/tree/v0.45.1 --skill agent-browser -g -y }"
           },
           "platform_required_tools": [
             "node",
@@ -3194,7 +3194,7 @@
           "installation": {
             "strategy": "package-manager",
             "next_action": "安装 ast-grep",
-            "command": "npm install -g @ast-grep/cli@0.51.3"
+            "command": "npm install -g @ast-grep/cli@0.51.4"
           },
           "platform_required_tools": []
         },
@@ -3202,7 +3202,7 @@
           "installation": {
             "strategy": "skills-cli",
             "next_action": "安装全局 ast-grep skill",
-            "command": "npx -y skills@1.9.0 add https://github.com/ast-grep/agent-skill/tree/0613dc7f82bbfb3b557380b54726b92f73358460 -g -y"
+            "command": "npx -y skills@1.11.0 add https://github.com/ast-grep/agent-skill/tree/eeaf83b410a230308f611dccdb8c701c1c667e20 -g -y"
           },
           "platform_required_tools": [
             "node",

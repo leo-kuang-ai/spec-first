@@ -103,8 +103,10 @@ const MESSAGES = {
     diagnosticQoderHookActivationUnverified: 'Warning [qoder_hook_activation_unverified]: Qoder hook 协议已按 qodercli 1.0.41 evidence baseline 确认，但 hook 实际执行未验证；settings entries 保持未启用，SessionStart 与 PRD guard 当前不生效。',
     diagnosticOpenCodeGeneratedRuntimePreview: 'Warning [opencode_generated_runtime_preview]: OpenCode runtime 已生成，但当前版本的 command/skill loader 未验证；支持声明保持 generated_runtime_preview。',
     diagnosticPiGeneratedRuntimePreview: 'Warning [pi_generated_runtime_preview]: Pi 支持为 preview（skills 发现与 trust 门控已在 pi 0.85.0 真机验证；AGENTS.md 注入与 /skill: 调用为文档级验证）。激活门槛：在项目内运行 pi 并确认信任提示（或 pi -a）；未信任时项目 skills 保持静默。',
+    diagnosticDshGeneratedRuntimePreview: 'Warning [dsh_generated_runtime_preview]: DeepSeek Harness 支持为 generated-runtime preview；项目级 skill 发现/调用尚未验证，且 DSH MCP 配置目标路径未确认，因此不会写入 DSH MCP 配置。',
     diagnosticLegacyStateDetected: 'Warning [legacy_state_detected]: 检测到 legacy spec-first state；确认后将执行 managed hard reset 并重建（破坏性操作，详见下方预览）。',
     diagnosticCurrentRuntimeDrift: 'Warning [current_runtime_drift]: 检测到当前 runtime drift；确认后将执行 managed hard reset 并重建（原因类别见下方分宿主预览）。',
+    previewPacks: (packs, source) => `Skill packs: ${packs.join(', ')}${source === 'upgraded-1x-detected' ? '（从现有 1.x 安装自动检测并保留）' : ''}`,
   },
   en: {
     selectHosts: 'Select hosts for this session (others can be initialized later):',
@@ -210,8 +212,10 @@ const MESSAGES = {
     diagnosticQoderHookActivationUnverified: 'Warning [qoder_hook_activation_unverified]: the qodercli 1.0.41 evidence baseline confirms the hook settings and command protocol, but actual hook execution is not verified; settings entries remain inactive, so SessionStart and PRD guard hooks do not run.',
     diagnosticOpenCodeGeneratedRuntimePreview: 'Warning [opencode_generated_runtime_preview]: OpenCode runtime was generated, but command/skill loading is not verified for the installed version; the evidence claim remains generated_runtime_preview.',
     diagnosticPiGeneratedRuntimePreview: 'Warning [pi_generated_runtime_preview]: Pi support is preview (skills discovery and trust gate live-verified on pi 0.85.0; AGENTS.md injection and /skill: invocation are docs-verified). Activation gate: run `pi` in this project and confirm the trust prompt (or `pi -a`); without trust, project skills stay silent.',
+    diagnosticDshGeneratedRuntimePreview: 'Warning [dsh_generated_runtime_preview]: DeepSeek Harness support is generated-runtime preview. Project skill discovery/invocation is not verified, and no DSH MCP configuration is written because its target path is unconfirmed.',
     diagnosticLegacyStateDetected: 'Warning [legacy_state_detected]: detected legacy spec-first state; a managed hard reset and rebuild will run after confirmation (destructive; see the preview below).',
     diagnosticCurrentRuntimeDrift: 'Warning [current_runtime_drift]: detected current runtime drift; a managed hard reset and rebuild will run after confirmation (reason categories are shown per host in the preview below).',
+    previewPacks: (packs, source) => `Skill packs: ${packs.join(', ')}${source === 'upgraded-1x-detected' ? ' (auto-detected and retained from existing 1.x installation)' : ''}`,
   },
 };
 

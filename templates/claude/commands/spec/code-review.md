@@ -1,6 +1,6 @@
 ---
-description: "Run the Spec-First code review workflow"
-argument-hint: "[branch, PR, or change summary]"
+description: "Run the Spec-First code review or simplification workflow"
+argument-hint: "[branch, PR, mode:simplify, or change summary]"
 ---
 
 # Spec-First Code Review

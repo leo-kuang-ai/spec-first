@@ -14,7 +14,7 @@ sources:
   - "docs/10-prompt/结构化项目角色契约.md（演化判断基线）"
   - "docs/plans/2026-09-05-002-next-phase-development-sequence.md（现行 S0-S6 开发顺序）"
   - "docs/plans/2026-09-03-001-feat-skill-routing-optimization-requirements.md（R3 已立项需求）"
-  - "benchmarks/agentic/REPORT-20260820-sonnet5-saturation.md（G1 指令消融候选的历史观察）"
+  - "历史饱和度报告（已删除）（G1 指令消融候选的历史观察）"
 ---
 
 # SDLC 视角下的 spec-first 提升方案（两轮多专家会议合并结论）

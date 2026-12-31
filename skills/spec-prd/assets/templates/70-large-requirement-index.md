@@ -1,64 +1,24 @@
-# <Large Requirement Name> Total Index Template
+# <Large Requirement Name> Split Summary Index
 
-> Use only after the current executing dialog user confirms the split boundary. It provides navigation, scope, and cross-documentation relationship views, without carrying specific Requirements, Acceptance, or implementation tasks.
->
-> Frontmatter uses the split-summary contract from `references/prd-output-template.md`; do not declare ready in this file itself.
+Use **only** after the current user confirms split boundaries. Provides navigation, overall scope, and cross-child contracts — carries no detailed Requirements, Acceptance, or tasks. Frontmatter uses `document_role: split-summary` from `references/prd-output-template.md`; never declare ready in this index.
 
-## Demand Panorama
+## Demand Panorama & Overall Boundary
 
-Outline the overall issue, target users, business outcomes, involved surface areas, why splitting is necessary, and which rules are shared across all child PRDs.
+Outline problem, target users, business outcomes, involved surfaces, split rationale, and shared rules (`In Scope`, `Non-Goals`, shared defaults, shared terminology source, shared data/permission boundaries, unified release constraints).
 
-## Overall boundary
+## Child PRD List & Cross-Document Dependencies
 
-| Dimension | content |
-| --- | --- |
-| In Scope | |
-| Non-Goals | |
-| Shared default behavior | |
-| Shared terminology source | |
-| Shared data / Permission boundary | |
-| Unified publication constraint | |
-
-## Child PRD list
-
-| child_id | document | Independent business results | In Scope | Non-Goals | primary surface | Status / blocker |
-| --- | --- | --- | --- | --- | --- | --- |
-| | | | | | | |
-
-Each child PRD must be able to independently enter `spec-plan`, and must have its own Requirements, Acceptance Examples, Scope Boundaries, Evidence, and readiness receipt.
-
-## Cross-document dependencies
-
-| from child | to child | Dependency content | Whether to change WHAT | Non-satisfied impact | source / decision |
+| `child_id` | Document | Independent business outcome | In Scope / Non-Goals | Primary surface | Status / Blocker |
 | --- | --- | --- | --- | --- | --- |
-| | | | | | |
 
-Do not record task sequencing or file-level dependencies here; this section only captures product-level precedence relationships and shared contracts.
+Each child PRD enters `spec-plan` independently with its own Requirements, Acceptance Examples, Scope Boundaries, Evidence, and readiness receipt.
 
-## Source of Truth and Shared Rules
+| From child | To child | Product dependency (not file/task order) | Changes WHAT? | Impact if unmet | Source / Decision |
+| --- | --- | --- | --- | --- | --- |
 
-| item | source-of-truth | consumers | conflict rule | child refs |
-| --- | --- | --- | --- | --- |
-| | | | | |
+## Shared Rules, Cross-Child Acceptance, And Open Candidates
 
-## End-to-end acceptance testing
-
-| AE | Scenario | Involves child | Overall observable results | Negative protection |
-| --- | --- | --- | --- | --- |
-| AE-X01 | | | | |
-
-End-to-end acceptance covers only cross-child results; module-level acceptance remains in the corresponding child PRD.
-
-## High-demand level pending closure issue candidates
-
-> Here, only cross-child candidate gaps are indicated, with no generation of a second OQ schema; actual open issues are uniformly moved to the canonical `Outstanding Questions` in the output contract.
-
-| Candidate Gap | Influence child | First check source | Recommended answer / Pending verification reason |
-| --- | --- | --- | --- |
-| | | | |
-
-## Handoff
-
-- The total index is not an implementation plan.
-- Planning typically starts from specific child PRD and retains parent/split trace.
-- Whenever a child needs planning to generate WHAT, that child shall not claim ready on the grounds of total index.
+- **Source of truth & shared rules:** `Item | Source-of-truth | Consumers | Conflict rule | Child refs`.
+- **Cross-child E2E acceptance (module acceptance stays in child PRDs):** `AE-X01 | Scenario | Involved children | Overall observable result | Negative protection`.
+- **Cross-child open candidates** (authoring aid; promote real open gaps to canonical `Outstanding Questions`): `Candidate gap | Affected children | First source check | Recommended answer / Reason open`.
+- **Handoff:** Not an implementation plan; planning starts from concrete child PRDs retaining parent/split trace; a child never claims ready via this index.

@@ -24,7 +24,6 @@ function runValidator(scriptPath, docPath) {
 describe('frontmatter validators read UTF-8 documents under non-UTF-8 locale', () => {
   test.each([
     ['spec-compound', 'skills/spec-compound/scripts/validate-frontmatter.py'],
-    ['spec-compound-refresh', 'skills/spec-compound-refresh/scripts/validate-frontmatter.py'],
   ])('%s validator accepts Chinese frontmatter under LC_ALL=C', (_name, relativeScriptPath) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'frontmatter-utf8-'));
     const docPath = path.join(dir, 'learning.md');

@@ -33,7 +33,7 @@ Before minting a new `spec_id`, workflows should scan `docs/brainstorms/`, `docs
 
 Legacy requirements without `spec_id` do not block planning. A new plan may generate a plan-local `spec_id`, but the plan should say that origin identity was not inherited and trace confidence is weaker.
 
-Legacy plans without `spec_id` are not valid sources for executable task packs. `spec-write-tasks` should return to `spec-plan` to add plan frontmatter, or produce only a draft/transient task pack that is not valid `spec-work` input.
+Legacy plans without `spec_id` are not valid sources for executable task packs. `spec-plan mode:tasks` should return to `spec-plan` to add plan frontmatter, or produce only a draft/transient task pack that is not valid `spec-work` input.
 
 ## Chain Boundaries
 
@@ -59,8 +59,9 @@ The normative workflow contracts live in:
 
 - `skills/spec-brainstorm/references/requirements-capture.md`
 - `skills/spec-plan/SKILL.md`
-- `skills/spec-write-tasks/SKILL.md`
-- `skills/spec-write-tasks/references/task-pack-schema.md`
+- `skills/spec-plan/SKILL.md`
+- `skills/spec-plan/references/tasks-mode.md`
+- `skills/spec-plan/references/task-pack-schema.md`
 - `skills/spec-work/SKILL.md`
 
 This document is a map of the contract, not a second source of truth.

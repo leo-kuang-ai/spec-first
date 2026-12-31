@@ -22,6 +22,7 @@ const EXPECTED_PIN_BY_PLATFORM = {
   zcode: 'MCP_SETUP_HOST=zcode',
   pi: 'MCP_SETUP_HOST=codex',
   agy: 'MCP_SETUP_HOST=agy',
+  dsh: 'MCP_SETUP_HOST=dsh',
 };
 
 describe('runtime-setup host pin injection contract', () => {

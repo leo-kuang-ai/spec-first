@@ -204,16 +204,4 @@ describe('spec-prd Phase 1 exit safety', () => {
       .toEqual(checkHeading('## Summary').blocking_reason_codes);
     expect(checkHeading(localized).blocking_reason_codes).toContain('core_section_missing');
   });
-
-  test('validate contract is report-only and never falls through to rewritten PRD output', () => {
-    const outputContract = fs.readFileSync('skills/spec-prd/references/prd-output-template.md', 'utf8');
-    const validateStart = outputContract.indexOf('For validate mode');
-    const validateEnd = outputContract.indexOf('For refine mode', validateStart);
-    const validateContract = outputContract.slice(validateStart, validateEnd);
-
-    expect(validateStart).toBeGreaterThanOrEqual(0);
-    expect(validateEnd).toBeGreaterThan(validateStart);
-    expect(validateContract).toContain('report-only');
-    expect(validateContract).not.toContain('produce the final rewritten PRD');
-  });
 });

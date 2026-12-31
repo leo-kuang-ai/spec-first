@@ -6,6 +6,7 @@ const path = require('node:path');
 const { runCommandSync } = require('../../skills/spec-runtime-setup/scripts/lib/process-runner.cjs');
 const { installBaselineTools } = require('../../skills/spec-runtime-setup/scripts/lib/installation-executor.cjs');
 const { verifiedNpmInstall } = require('../../skills/spec-runtime-setup/scripts/lib/npm-warmup.cjs');
+const { parseNpmPackResult } = require('../helpers/npm-pack-result');
 
 test('真实离线 npm 执行校验归档，项目及全局同名包和 bin 不能顶替', () => {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'npm-archive-real-')));
@@ -42,7 +43,7 @@ test('真实离线 npm 执行校验归档，项目及全局同名包和 bin 不�
     const execute = (command, args, options) => runCommandSync(command, args, { ...options, inheritEnv: false, env: { ...env, ...(options.env || {}) }, timeoutMs: 30000 });
     const pack = execute('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', root, source], { cwd: root });
     expect(pack.exit_code).toBe(0);
-    const packed = JSON.parse(pack.stdout)[0];
+    const packed = parseNpmPackResult(pack.stdout);
     const entry = { id: 'fixture', required: true, resolved_dependency: { package: name, version: '1.0.0', integrity: packed.integrity, source: 'npmjs' }, installation: { kind: 'warmup', command: 'npx', args: ['-y', `${name}@1.0.0`, '--help'] } };
     const launches = [];
     const context = { host: 'codex', platform: process.platform === 'win32' ? 'windows' : 'posix', env, effectiveRegistry: { tools: [entry] }, runner: (command, args, options) => {
@@ -83,7 +84,7 @@ test('真实离线 npm 全局安装消费校验归档并替换隔离 prefix 内�
     const execute = (command, args, options) => runCommandSync(command, args, { ...options, inheritEnv: false, env, timeoutMs: 30000 });
     const packed = execute('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', root, source], { cwd: root });
     expect(packed.exit_code).toBe(0);
-    const metadata = JSON.parse(packed.stdout)[0];
+    const metadata = parseNpmPackResult(packed.stdout);
     const result = verifiedNpmInstall({ context: { host: 'codex', platform: process.platform }, repoRoot: root,
       identity: { package: name, version: '1.0.0', integrity: metadata.integrity, source: 'local-fixture' },
       command: 'npm', args: ['install', '-g', `${name}@1.0.0`, '--no-audit', '--no-fund'],

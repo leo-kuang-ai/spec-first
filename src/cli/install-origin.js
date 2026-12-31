@@ -42,7 +42,7 @@ function resolvePackageCliFromGlobalRoot(globalRoot, options = {}) {
     if (!io.statSync(cliPath).isFile()) return fail('global-package-bin-not-file');
     const realCli = io.realpathSync(cliPath);
     if (!isWithin(realRoot, realCli, pathApi)) return fail('global-package-bin-link-outside-package');
-    return { ok: true, cliPath: realCli, packageRoot: realRoot, globalRoot: realGlobalRoot, reason_code: 'global-package-cli-resolved' };
+    return { ok: true, cliPath: realCli, packageRoot: realRoot, version: manifest.version, globalRoot: realGlobalRoot, reason_code: 'global-package-cli-resolved' };
   } catch {
     return fail('global-package-evidence-unavailable');
   }
@@ -50,7 +50,7 @@ function resolvePackageCliFromGlobalRoot(globalRoot, options = {}) {
 
 function resolveInstalledCliPath(options = {}) {
   try {
-    const response = (options.runNpm || runNpm)(['root', '-g'], { encoding: 'utf8', timeout: 2000 });
+    const response = (options.runNpm || runNpm)(['root', '-g'], { cwd: options.cwd, encoding: 'utf8', timeout: 2000 });
     if (!response || response.error || response.status !== 0) {
       return { ok: false, cliPath: null, reason_code: 'global-npm-root-unavailable' };
     }

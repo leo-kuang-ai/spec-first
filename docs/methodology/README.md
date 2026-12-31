@@ -1,68 +1,30 @@
 # docs/methodology 说明
 
-本目录维护 spec-first 的角色契约、工程判断方法和研究用历史快照。
+本目录是 `spec-first` 的思想内核与治理中枢，只保留**一份最高宪章**与**两份核心工程方法论基线**——既指导当下的工程交付与取舍，也锚定面向未来强模型时代的演进方向。已退役的历史文档与旧教程保留在 git 历史中，不在本目录堆积过期副本。
 
-## 按问题阅读
+## 三份基线的永恒分工
 
-| 要作的决定 | 从哪里取得依据 |
+| 文档 | 回答的根本问题 | 变更频率与权威 |
+|---|---|---|
+| [结构化项目角色契约.md](./结构化项目角色契约.md) | **“什么是不可逾越的边界？”**——使命、三元守恒公式、公理 `A1–A7`、权威 `B1–B4`、冲突偏序 `P1–P5`、出口门禁 `G1–G5`、修订纪律 `R1–R3` | **唯一最高权威（v4.0）**；仅随代际范式跃迁经 Owner 授权修订，由活宪章测试机械守卫 |
+| [AI-Coding-Harness演化方法论.md](./AI-Coding-Harness演化方法论.md) | **“如何演进、取舍与代谢？”**——`L0–L4` 演进主线、2026–2030 演进坐标、`C1–C8` 持续循环、Skill 四象限与代际消融、未完成记账 | **现行操作基线（v2.0）**；从属宪章，指导日常架构演化与能力取舍 |
+| [系统性项目审查方法.md](./系统性项目审查方法.md) | **“如何独立审视与证伪？”**——四重视角（含未来韧性）、八条铁律（含标尺防作弊审计）、12 维体检、多领域只读对抗编排 | **现行审查基线（v2.0）**；从属宪章，用于跨真相源体检与对抗性复核 |
+
+## 按问题快速定位
+
+| 要作的决定 | 权威入口 |
 |---|---|
-| 这次工作交付到哪里，谁能改验收条件？ | [角色契约](./结构化项目角色契约.md)确定授权与完成责任。[项目负责人工作契约](./项目负责人工作契约.md)说明由谁承接取舍及后续验证。 |
-| 一个需求从明确到沉淀经验，有哪些可选入口？ | [公开入口目录](../user-guide/24-公开入口与Skill目录.md)按意图选路。[核心研发流程全图](../plans/2026-11-27-001-refactor-core-skill-handoffs-plan.md#完整流程图)展开分段交付、`spec-lfg` 编排、返修与知识回流。 |
-| 用户约定在哪次交接中丢了？ | 用[演化方法](./AI-Coding-Harness演化方法论.md)沿具体行为找第一处遗漏。接手时按[交接摘要合同](../contracts/artifact-summary.md)追到源计划、证据或待决问题。 |
-| 当前模型还需要这段默认指导吗？ | 用 [Skill Prompt 设计方法](./skill-prompt-设计与优化方法论-v2.md)比较有无指导时的行为，跨波次十个核心 Skill 的体量基线与删/移/留/加取舍见[强模型时代核心 Skill 演化路线图](./强模型时代核心Skill演化路线图.md)，本地 Wave 1 试点与采纳条件在[执行主计划](../plans/2026-11-27-001-refactor-core-skill-handoffs-plan.md)。 |
-| 这次改动可以交付吗，经验以后还管用吗？ | [系统性审查方法](./系统性项目审查方法.md)分别核对约定和工程质量，[验证收尾合同](../contracts/workflows/honest-closeout.md)界定检查结果能证明什么，[知识合同](../contracts/knowledge/knowledge-harness.md)说明后来者如何核验和复用。 |
+| 判断目标冲突、权限边界、出口门禁或演化判据 | [项目宪章 v4.0](./结构化项目角色契约.md) |
+| 规划能力演进、评估未来趋势落地、做 Skill 四象限取舍或模型换代消融 | [AI Coding Harness 演化方法论 v2.0](./AI-Coding-Harness演化方法论.md) |
+| 发起多领域对抗性审查、标尺完整性审计或项目级体检 | [系统性项目审查方法 v2.0](./系统性项目审查方法.md) |
+| 查阅具体 Skill 质量治理协议与动态体量门禁 | [Skill/Agent 质量治理合同](../contracts/workflows/skill-agent-quality-governance.md) · [`workflow-entry-budget.json`](../../src/cli/contracts/workflow-entry-budget.json)（执行入口：`spec-write-skill` / `spec-harden`） |
+| 核对验证收尾、跨会话交接或知识沉淀协议 | [验证收尾合同](../contracts/workflows/honest-closeout.md) · [交接摘要合同](../contracts/artifact-summary.md) · [知识合同](../contracts/knowledge/knowledge-harness.md) |
+| 按意图选择公开入口与工作流 | [公开入口与 Skill 目录](../user-guide/24-公开入口与Skill目录.md) |
 
-## 目录结构
+## 治理守则
 
-```text
-docs/methodology/
-  结构化项目角色契约.md        ★ 当前基线:顶层方法论与演化判断基线（稳定路径，迁移须同步消费者）
-  项目负责人工作契约.md        ★ 当前角色基线:持续演进、专家协作、证据标准与交付责任
-  AI-Coding-Harness演化方法论.md ★ 当前基线:面向能力演化的精练判断方法
-  系统性项目审查方法.md        ★ 当前基线:系统性项目审查方法论
-  skill-prompt-设计与优化方法论-v2.md ★ 当前基线(spec-first canonical):skill prompt 设计与优化方法论(含 spec-first 适配层:init 投射/source-runtime/spec-* 入口/task-pack handoff;版本演进见 CHANGELOG)
-  spec-first-skill-prompt压缩优化组合方法论.md ◇ 专项 companion:期望成本×内容分级×多 agent 拓扑×伪优化识别×partial-landing×证据晋级
-  Ponytail思想指导spec-first-Skill优化.md ◇ 专项 companion:最小充分机制、复杂度控制、Skill 映射与非补偿式评估门禁
-  CE与spec-first-Skill核对与选择性吸收方法论.md ◇ 专项 companion:按当前项目定位比较上游能力、修复契约漂移、验证共享消费者与终审反例
-  强模型时代核心Skill演化路线图.md ◇ 专项 companion:强模型删/移/留/加四象限与核心 Skill 演化进展（实时体量以 workflow-entry-budget.json 为准）
-  spec-first代码审查方案.md      ◇ 专项 companion:代码审查与门禁执行方案（供 scripts/verify-with-gate.sh 与相关契约测试引用）
-  skill-prompt-设计与优化方法论-通用版.md ☆ host/项目中立提取版:同一方法论的通用内核(剥离 spec-first 专属;供其他项目复用,适配层留空待填)
-  history/
-    review-methods/             系统性项目审查方法 的前身谱系与历史一次性审查/审计 prompt
-      全面项目审查.md  项目审查.md  审查agent.md  审查skill.md  审查token.md
-      审查整个 skill 是否具备 Harness 能力.md  项目整体审查.md  兼容性审查.md  当前分支与远程master-Skill能力审计提示词.md
-    prompt-methods/             特定旧模型版本的提示工程历史快照
-      GPT-5.6提示工程方法论.md
-    role-governance/         结构化项目角色契约 的前身谱系(历史角色/治理/自我进化 prompt)
-      项目角色.md  项目owner角色.md  项目治理.md  项目治理-agent.md  自我进化.md
-```
+1. **单一最高权威**：本目录与任何下游文档冲突时，一律以 `结构化项目角色契约.md`（v4.0）为准；体量上限、锚点完整、零死链与目录洁净由 [`tests/unit/project-role-contract.test.js`](../../tests/unit/project-role-contract.test.js) 机械守卫。
+2. **不替代代码与工程契约**：本目录不定义具体 runtime behavior contract，也禁止硬编码动态总数（Skill/路线/宿主数一律以 `workflow-entry-budget.json` 与 `getSupportedPlatforms()` 为准）。查工程协议见 [工程契约目录](../contracts/README.md)，查当前行为直接读 `skills/`、`templates/`、`src/cli/` 与运行证据。
+3. **历史归 git，活跃区零冗余**：已退役的旧代模型指南、专项伴随稿、一次性审查流水账与过期看板均已移出活跃目录，追溯历史直接查 git history。
 
-归类主轴是**生命周期**(当前基线 vs 历史快照);历史快照副轴是**基线谱系**——每个历史子文件夹是某个当前基线的前身,而非任意主题分桶。
-
-## 使用边界
-
-- 顶层四份基线（`结构化项目角色契约.md`、`AI-Coding-Harness演化方法论.md`、`系统性项目审查方法.md`、`skill-prompt-设计与优化方法论-v2.md`）是当前有效基线,不是历史快照,但也都不是具体 runtime behavior contract。`AI-Coding-Harness演化方法论.md` 提炼能力演化的判断顺序；`skill-prompt-设计与优化方法论-v2.md` 是唯一 canonical 的 skill prompt 设计与优化 playbook。三份方法论文档与角色契约冲突时,均让位于角色契约。
-- [项目负责人工作契约](./项目负责人工作契约.md)规定持续演进的职责、协作与证据边界，从属于角色契约；其现状表有明确观测时点，具体批次见所链接的周期计划。契约、计划和索引须在获授权的提交中一并核对可达性，本文档不独立授予委派或外部动作权限。
-- `spec-first-skill-prompt压缩优化组合方法论.md` 是 canonical v2 的专项 companion，负责 expected/aggregate 成本、内容 criticality、reference 可达性、multi-agent fan-out、上下文切片、validator policy、伪优化识别、partial-landing 与 quality/cost 证据晋级；它不取代 canonical，不定义 runtime behavior，与 canonical 或角色契约冲突时让位于上位文档。
-- [CE 与 spec-first Skill 核对与选择性吸收方法论](./CE与spec-first-Skill核对与选择性吸收方法论.md) 是基于 compound 对比与修复提炼的专项 companion，提供行为链核对、差异裁决、共享契约修复、终审用例与可复用提示词；从属于角色契约及 canonical v2，不定义新的 runtime contract。
-- [强模型时代核心 Skill 演化路线图](./强模型时代核心Skill演化路线图.md) 是面向强模型适配与分波次演进的专项 companion，承接删/移/留/加四象限与演进进展；实时入口与必读路线体量统一以 `src/cli/contracts/workflow-entry-budget.json` 为唯一动态真相源。
-- `history/` 保留当时的设计和用语（含旧代模型 `GPT-5.6提示工程方法论.md`、一次性分支审计与早期审查 prompt 快照）。查今天的行为请读 `skills/`（含各 Skill 自有的 `references/agents/` 与 `references/personas/`）、`templates/` 和实现这些约定的代码。
-- **历史迁移：** 2026-06-15 时文件从当时的 `docs/10-prompt/` 顶层迁入其 `历史快照/` 子目录；2026-10-31 再统一为当前 `docs/methodology/history/`。冻结历史文档保留原路径，不重写当时事实；按 [命名迁移记录](../archive/migrations/2026-10-31-docs-naming.md) 追溯。
-- `结构化项目角色契约.md` 是稳定基线路径，当前入口由 `CLAUDE.md`、派生的 `AGENTS.md` 和 `tests/unit/project-role-contract.test.js` 共同核对。未来迁移必须同步真实消费者，不建立第二份 canonical 正文。
-
-## 当前规范优先级
-
-使命、权威及长期边界由角色契约确定。负责人工作契约与三份方法论分别处理角色职责、演化、审查和 Skill 设计。专项材料按题查阅，各自服从对应基线。
-
-查一次任务的**预期**，找用户已确认的要求、绑定版本及适用的工程契约。查**实际发生的行为**，找对应的 `skills/`、`templates/`、CLI、宿主投射和运行记录。如果两者不符，记录差异及影响，由各自负责人处理。[工程契约目录](../contracts/README.md) · [产物与 source/runtime 边界](../user-guide/10-产物目录.md)
-
-## 何时需要更新本目录
-
-- 顶层基线:按其各自的修订纪律更新(角色契约见其「修订纪律」)。
-- `history/`:只在需要同步历史快照、维护翻译版本或做版本对照时更新;常规功能开发、路径迁移和运行时契约变更不要求同步修改。
-
-## 目录维护与备份
-
-- [返回文档总入口](../README.md)。当前基线路径保持稳定；专项方法从属于其声明的上位基线。
-- 既有 `.backup-*`、`.bak2` 已原样迁入 [方法论备份](../archive/backups/methodology/README.md)，不作为当前规则。
-- 旧路径与内容 hash 见 [2026-10-31 迁移记录](../archive/migrations/2026-10-31-docs-organization.md)。
+[返回文档总入口](../README.md) · [历史迁移记录](../archive/migrations/2026-10-31-docs-organization.md)

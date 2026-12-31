@@ -54,6 +54,7 @@ describe('OpenCode adapter', () => {
       'zcode',
       'pi',
       'agy',
+      'dsh',
     ]);
 
     const adapter = getAdapter('opencode');

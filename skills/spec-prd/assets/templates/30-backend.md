@@ -1,95 +1,25 @@
-# Backend / Mid-platform Service Surface Template
+# Backend / Mid-Platform Service Surface Template
 
-> Used in combination with `00-generic.md`. Here only defines observable product states, business contracts, consistency, compatibility, failure outcomes, and operational readiness—without specifying interface fields, database schema, middleware, or service decomposition.
->
-> All human-related questions are only directed to the currently executing conversation user. Industry rules are enhanced via corresponding overlay only after explicit matching occurs.
+Compose with `00-generic.md` (machine contract in `references/prd-output-template.md`). Define observable product states, business contracts, consistency, compatibility, failures, and ops readiness only — never API fields, DB schemas, middleware, or service splits. Direct human questions to the current user only; load industry overlays only on explicit signal.
 
-## Backend property confirmation
+## Service Profile & State Semantics
 
-| Dimension | content |
-| --- | --- |
-| Business capability | |
-| main actor / consumer | User / Admin / Other Services / External Systems |
-| Main business objects | |
-| Invocation pattern | Synchronous / Asynchronous / Batch Processing / Event-driven (describing product timing) |
-| Compatibility Scope | Old client / Old caller / Old data / Third-party |
-| Does it involve funds, privacy, or irreversible data | |
+- **Profile:** Business capability, primary actors/consumers (`User/Admin/Internal/External`), core business objects, invocation timing (`Sync/Async/Batch/Event`), compatibility scope (`Old clients/callers/data/third parties`), funds/privacy/irreversible data.
+- **State semantics:** Define product meaning, entry conditions, allowed actions, terminal states, reversibility, cancel/expire/fail/duplicate-event/unknown-state outcomes (not internal state-machine implementation).
 
-## State semantics
-
-| Status | Product meaning | Entry conditions | Executable actions | Available state | User / consumer visible results |
-| --- | --- | --- | --- | --- | --- |
-| | | | | | |
-
-Define the product semantics for final state, reversibility, cancellation/revocation, expiration, failure, duplicate events, and unknown states, without describing the internal state machine implementation.
-
-## Business atomicity and consistency boundary
-
-| Business operations | A result that must succeed together | Partially successful result | Product status after failure | Retry expectation |
+| Status | Meaning | Entry condition | Allowed actions | Visible outcome |
 | --- | --- | --- | --- | --- |
-| | | | | |
 
-For product-level idempotency involving repeated requests, concurrent updates, or asynchronous messages: repeated execution must not produce duplicate business outcomes, and the user/consumer must be able to identify the final state.
+## Atomicity, Contracts, Errors, And Batch/Config
 
-## Producer/Consumer contract expectations
+- **Atomicity & idempotency:** Outcomes that must succeed together, partial-success/failure states, retry expectations; repeated requests, concurrent updates, or duplicate async messages must never double-apply business effects and must expose final state.
+- **Producer/consumer contracts (product meaning only, no wire protocol/types):** `Producer | Consumer | Event/Request | Success | Failure | Timeliness | Compatibility`.
+- **Errors & degradation:** Consumer response, user-visible result, retryability, degraded behavior, and manual handling for downstream-down, timeout, duplicate, state conflict, and partial success.
+- **Batch / reconciliation / compensation:** Window, data scope, completion criteria, rerun safety, failure list, manual intervention, post-compensation visible status.
+- **Config & legacy data:** Config meaning, default, scope, effective timing, invalid/unset fallback (no config-center implementation); migration, unmigrated behavior, and rollback impact for existing data/callers.
 
-| Producer | Consumer | Business event / Request | Success result | Failure result | Timeliness | Compatibility Requirements |
-| --- | --- | --- | --- | --- | --- | --- |
-| | | | | | | |
+## Security, Continuity, And Supplemental Acceptance
 
-The PRD defines the product meaning and essential information for fields, but does not specify the actual field names, types, protocols, or version implementations.
-
-## Errors and degradation semantics
-
-| Scenario | What does the consumer receive? | What does the user see | Can it be retried | Degradation result | Does manual processing be required? |
-| --- | --- | --- | --- | --- | --- |
-| Downstream unavailable | | | | | |
-| Timeout | | | | | |
-| Repeated request | | | | | |
-| State conflict | | | | | |
-| Partial success | | | | | |
-
-## Batch processing, reconciliation, and compensation
-
-When handling batch processing or asynchronous consistency, specify: processing window, data scope, completion criteria, re-execution, failure list, manual intervention, and consumer-visible status after compensation.
-
-## Configuration and Take Effect
-
-| Configuration capabilities | Product meaning | Default behavior | Scope of effect | Effectiveness period | Not configured / Invalid value result |
-| --- | --- | --- | --- | --- | --- |
-| | | | | | |
-
-Define only product behavior, without specifying the configuration center, key, or read implementation.
-
-## Historical versions and existing data
-
-| Object | Previous behavior / Data | New behavior | Whether to migrate | Result when not migrated | Result after rollback |
-| --- | --- | --- | --- | --- | --- |
-| | | | | | |
-
-## Security, Auditing, and Data Boundaries
-
-List of product constraints for authorization, sensitive data, export, auditing, retention, and deletion. When involving professional or regulatory rules, cite the project source or industry overlay, and retain unconfirmed items.
-
-## Availability and Operations Readiness
-
-| Dimension | Product Requirements / Observable Scope |
-| --- | --- |
-| Key Usage Window | |
-| Acceptable delay | |
-| Impact on downgraded users | |
-| Business actions after alarm | |
-| Rollback / backfill impact | |
-| Supports manual handling | |
-
-## Backend supplementary acceptance
-
-- Legal state transitions, illegal transitions, duplicate events, and concurrent updates.
-- Downstream failure, timeout, partial success, and retry.
-- Old caller, old data, and rollback path.
-- Batch processing re-execution, failure logs, and compensation results.
-- Product-level idempotency and observable final state.
-
-## Backend pending issues for closure candidacy
-
-Here it only prompts candidate gaps and does not generate a second set of OQ schema. Issues affecting product state, error outcomes, compatibility, source-of-truth, default behavior, or consumer-visible contracts should be moved to the output contract's canonical `Outstanding Questions`; caching, databases, messaging systems, and code splitting should be moved to `spec-plan`.
+- **Security/data & continuity:** Authorization, sensitive data, export, audit, retention, deletion; key operating windows, acceptable latency, degraded UX, alert actions, rollback/backfill impact, manual fallback.
+- **Acceptance:** Legal/illegal transitions, duplicate/concurrent events, downstream failure/timeout/partial-success/retry, old callers/data/rollback, batch rerun/compensation, product idempotency.
+- Promote only state/error/compatibility/source-of-truth/default/consumer-contract gaps to canonical `Outstanding Questions` (caching/DB/MQ/code splits -> `spec-plan`).

@@ -83,6 +83,9 @@ describe('workflow entry budget lint', () => {
   test.each([
     ['合计超预算', { max_lines: 5 }, ['w/default: 必读合计 6 行，超过预算 5']],
     ['必读文件缺失', { must_read: ['SKILL.md', 'references/none.md'] }, ['w/default: 必读文件不存在 references/none.md']],
+    ['按需文件缺失', { on_demand: ['references/b.md', 'references/ghost.md'] }, ['w/default: 按需文件不存在 references/ghost.md']],
+    ['按需路径指向目录', { on_demand: ['references/b.md', 'references'] }, ['w/default: 按需文件不存在 references']],
+    ['按需路径越出技能目录', { on_demand: ['references/b.md', '../escape.md'] }, ['w/default: 路径越出技能目录 ../escape.md']],
     ['路径越出技能目录', { must_read: ['SKILL.md', '../outside.md'] }, ['w/default: 路径越出技能目录 ../outside.md']],
     ['入口未列入必读', { must_read: ['references/a.md'] }, ['w/default: must_read 必须列出 SKILL.md']],
     ['引用未归类', { on_demand: [] }, ['w/default: SKILL.md 提到的 references/b.md 没有归类为必读或按需']],
@@ -94,5 +97,21 @@ describe('workflow entry budget lint', () => {
       skills: { w: baselineFor(w) },
       routes: { w: { default: { ...ROUTE, ...STILL_CLASSIFIED, ...override } } },
     }, [w]).failures).toEqual(expected);
+  });
+
+  test('全包 Markdown 上限 total_md_max_bytes 拦截 on_demand 搬家膨胀', () => {
+    const w = makeSkill('w');
+    const b = baselineFor(w);
+    const totalBytes = measure(path.join(w, 'SKILL.md')).bytes
+      + measure(path.join(w, 'references/a.md')).bytes
+      + measure(path.join(w, 'references/b.md')).bytes;
+    expect(lint({ skills: { w: { ...b, total_md_max_bytes: totalBytes } }, routes: { w: { default: ROUTE } } }, [w]).failures)
+      .toEqual([]);
+    expect(lint({ skills: { w: { ...b, total_md_max_bytes: totalBytes - 1 } }, routes: { w: { default: ROUTE } } }, [w]).failures)
+      .toEqual([`w: 全包 Markdown ${totalBytes} 字节，超过上限 ${totalBytes - 1}`]);
+    expect(lint({ skills: { w: { ...b, total_md_max_bytes: '50000' } }, routes: { w: { default: ROUTE } } }, [w]).failures)
+      .toEqual(['w: total_md_max_bytes 配置非法 50000']);
+    expect(lint({ skills: { w: { ...b, total_md_max_bytes: -1 } }, routes: { w: { default: ROUTE } } }, [w]).failures)
+      .toEqual(['w: total_md_max_bytes 配置非法 -1']);
   });
 });

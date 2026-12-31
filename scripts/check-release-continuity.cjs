@@ -29,7 +29,14 @@ const GOVERNANCE_SCHEMA_PATH = path.join(
   'dual-host-governance',
   'skills-governance.schema.json',
 );
-const REQUIRED_STANDALONE_SUMMARIES = ['using-spec-first', 'spec-write-tasks'];
+const WORKFLOW_ENTRY_BUDGET_PATH = path.join(
+  REPO_ROOT,
+  'src',
+  'cli',
+  'contracts',
+  'workflow-entry-budget.json',
+);
+const REQUIRED_STANDALONE_SUMMARIES = ['using-spec-first'];
 
 function read(filePath) {
   return fs.readFileSync(filePath, 'utf8');
@@ -43,11 +50,29 @@ function repoPath(...segments) {
   return path.join(REPO_ROOT, ...segments);
 }
 
-function hasContractSummary(skillName) {
+function hasEntryContract(skillName) {
   const skillPath = repoPath('skills', skillName, 'SKILL.md');
   if (!fs.existsSync(skillPath)) return false;
-  const firstHundredTwentyLines = read(skillPath).split(/\r?\n/).slice(0, 120).join('\n');
-  return /## (Workflow )?Contract Summary/.test(firstHundredTwentyLines);
+  const entry = read(skillPath).split(/\r?\n/).slice(0, 120).join('\n');
+  if (/^## (Workflow )?Contract Summary$/m.test(entry)) return true;
+
+  const headings = [...entry.matchAll(/^##\s+(.+)$/gm)].map((match) => match[1]);
+  const hasBoundaryHeading = headings.some((heading) => (
+    /\b(?:contract|authority|boundar(?:y|ies)|invariants?|gates?|mutation)\b/i.test(heading)
+  ));
+  const hasExecutionHeading = headings.some((heading) => (
+    /\b(?:workflow|flow|phases?|spine|sequence|loop|mode|trigger|preparation|reference|return)\b/i.test(heading)
+  ));
+  return hasBoundaryHeading && hasExecutionHeading;
+}
+
+function hasEntryBudgetRoute(skillName, budget) {
+  const skillBudget = budget && budget.skills && budget.skills[skillName];
+  const routes = budget && budget.routes && budget.routes[skillName];
+  if (!skillBudget || !routes || typeof routes !== 'object') return false;
+  return Object.values(routes).some((route) => (
+    route && Array.isArray(route.must_read) && route.must_read.includes('SKILL.md')
+  ));
 }
 
 function guard({ guardId, classification, artifactPath, checkedSources, ok, passReason, failReason }) {
@@ -102,26 +127,35 @@ function checkRuntimeCatalogFresh(options = {}) {
   });
 }
 
-function checkPublicWorkflowSummaries() {
+function checkPublicWorkflowEntryContracts() {
   const governance = readJson(GOVERNANCE_PATH);
+  const budget = readJson(WORKFLOW_ENTRY_BUDGET_PATH);
   const workflowSkills = governance.skills
     .filter((skill) => skill.entry_surface === 'workflow_command')
     .map((skill) => skill.skill_name)
     .sort((a, b) => a.localeCompare(b));
   const coveredSkills = [...workflowSkills, ...REQUIRED_STANDALONE_SUMMARIES];
-  const missing = coveredSkills.filter((skillName) => !hasContractSummary(skillName));
+  const missing = coveredSkills.flatMap((skillName) => {
+    const missingParts = [];
+    if (!hasEntryContract(skillName)) missingParts.push('entry-contract');
+    if (!hasEntryBudgetRoute(skillName, budget)) missingParts.push('entry-budget');
+    return missingParts.length > 0 ? [`${skillName}:${missingParts.join('+')}`] : [];
+  });
 
+  // Keep the historical guard id for consumers while accepting the compact
+  // entry contracts introduced by the frontier-model slimming waves.
   return guard({
     guardId: 'public-workflow-contract-summary-coverage',
     classification: 'blocking',
     artifactPath: 'src/cli/contracts/dual-host-governance/skills-governance.json',
     checkedSources: [
       'src/cli/contracts/dual-host-governance/skills-governance.json',
+      'src/cli/contracts/workflow-entry-budget.json',
       ...coveredSkills.map((skillName) => `skills/${skillName}/SKILL.md`),
     ],
     ok: missing.length === 0,
-    passReason: 'public-workflow-summaries-current',
-    failReason: `public-workflow-summaries-missing:${missing.join(',')}`,
+    passReason: 'public-workflow-entry-contracts-current',
+    failReason: `public-workflow-entry-contracts-missing:${missing.join(',')}`,
   });
 }
 
@@ -245,10 +279,7 @@ function readPackageDryRunFiles() {
     return { ok: false, reason: `exit-${result.status}`, files: new Set() };
   }
   try {
-    const payload = JSON.parse(result.stdout);
-    const entries = Array.isArray(payload) && payload[0] && Array.isArray(payload[0].files)
-      ? payload[0].files
-      : [];
+    const entries = parsePackageDryRunFiles(result.stdout);
     return {
       ok: entries.length > 0,
       reason: entries.length > 0 ? null : 'empty-pack-file-list',
@@ -257,6 +288,16 @@ function readPackageDryRunFiles() {
   } catch (error) {
     return { ok: false, reason: `invalid-json:${error.message}`, files: new Set() };
   }
+}
+
+function parsePackageDryRunFiles(stdout) {
+  const payload = JSON.parse(String(stdout || ''));
+  const manifests = Array.isArray(payload)
+    ? payload
+    : (payload && typeof payload === 'object' ? Object.values(payload) : []);
+  return manifests.length === 1 && manifests[0] && Array.isArray(manifests[0].files)
+    ? manifests[0].files
+    : [];
 }
 
 function checkWebsiteGatePreserved() {
@@ -429,8 +470,11 @@ function runChecks(options = {}) {
       guardId: 'public-workflow-contract-summary-coverage',
       classification: 'blocking',
       artifactPath: 'src/cli/contracts/dual-host-governance/skills-governance.json',
-      checkedSources: ['src/cli/contracts/dual-host-governance/skills-governance.json'],
-      run: checkPublicWorkflowSummaries,
+      checkedSources: [
+        'src/cli/contracts/dual-host-governance/skills-governance.json',
+        'src/cli/contracts/workflow-entry-budget.json',
+      ],
+      run: checkPublicWorkflowEntryContracts,
     },
     {
       guardId: 'package-delivery-surface',
@@ -520,6 +564,8 @@ if (require.main === module) {
 }
 
 module.exports = {
+  checkPublicWorkflowEntryContracts,
   main,
+  parsePackageDryRunFiles,
   runChecks,
 };

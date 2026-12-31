@@ -447,6 +447,9 @@ else:
     if sys.stdin.isatty():
         lines = []
     else:
+        # 与 extract-errors.py / extract-skeleton.py 一致：管道里的会话行是 UTF-8，不随系统代码页解码。
+        # utf-8-sig 只多忽略流开头的一个 BOM（PowerShell 的 UTF-8 管道可能带上），否则第一行会连解析失败都不算地丢掉。
+        sys.stdin.reconfigure(encoding="utf-8-sig", errors="replace")
         lines = list(sys.stdin)
 
     if not lines:
