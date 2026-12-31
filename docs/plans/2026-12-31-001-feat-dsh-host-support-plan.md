@@ -86,6 +86,7 @@ status: completed
 
 - U1–U3 已完成。DSH adapter、canonical host/receipt/governance 枚举、CLI 生命周期、Setup authority、文档与回归测试已同步。
 - 已执行并通过：`npm run typecheck`、`npm run test:unit`（271 suites / 3507 tests）、`npm run test:smoke`、`npm run test:mcp-setup`（35 suites / 796 tests）、`npm run test:integration`（18 passed / 2 skipped）、`npm run lint:skill-entrypoints`、`npm run lint:workflow-entry-budget`、`npm run sync:instructions`、`npm run docs:runtime-catalog`、`npm run build`、`npm run test:release:governance`，以及提交归档 JavaScript 语法检查。
+- PR #66 的远端 `ai-dev-gate`、Skill Entrypoint Gate 和 npm install 矩阵通过。Windows Node 20/22 的 MCP setup job 仍失败于 6 个既有跨平台 suite（13 个测试），共同表现为 `C:\Users\RUNNER~1` 短路径触发 `host-config-path-escape`，该失败在 DSH 提交前一轮 CI 已复现，保留为独立的 Windows 路径兼容性残余，不纳入本次 DSH 范围。
 - 未手改 generated runtime mirrors。验证以当前源码、CLI lifecycle、合同和本地测试为证据上限。
 - DSH 真机版本与会话加载、Skill 调用、MCP 行为和模型现场收益均为 `not_run`。DSH MCP 配置目标未确认，因此未写入 DSH MCP 配置。
 - tracker deferral authorization 未提供，未创建 `tracker-defer.md`，残余事项按 `no_sink` 处理。
