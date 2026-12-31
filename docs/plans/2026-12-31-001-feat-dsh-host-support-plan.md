@@ -85,7 +85,7 @@ status: completed
 ## Closeout
 
 - U1–U3 已完成。DSH adapter、canonical host/receipt/governance 枚举、CLI 生命周期、Setup authority、文档与回归测试已同步。
-- 已执行并通过：`npm run typecheck`、`npm run test:unit`（271 suites / 3504 tests）、`npm run test:smoke`、`npm run test:mcp-setup`（35 suites / 795 tests）、`npm run test:integration`（18 passed / 2 skipped）、`npm run lint:skill-entrypoints`、`npm run lint:workflow-entry-budget`、`npm run sync:instructions`、`npm run docs:runtime-catalog`、`npm run build`。
+- 已执行并通过：`npm run typecheck`、`npm run test:unit`（271 suites / 3507 tests）、`npm run test:smoke`、`npm run test:mcp-setup`（35 suites / 796 tests）、`npm run test:integration`（18 passed / 2 skipped）、`npm run lint:skill-entrypoints`、`npm run lint:workflow-entry-budget`、`npm run sync:instructions`、`npm run docs:runtime-catalog`、`npm run build`、`npm run test:release:governance`，以及提交归档 JavaScript 语法检查。
 - 未手改 generated runtime mirrors。验证以当前源码、CLI lifecycle、合同和本地测试为证据上限。
 - DSH 真机版本与会话加载、Skill 调用、MCP 行为和模型现场收益均为 `not_run`。DSH MCP 配置目标未确认，因此未写入 DSH MCP 配置。
 - tracker deferral authorization 未提供，未创建 `tracker-defer.md`，残余事项按 `no_sink` 处理。
