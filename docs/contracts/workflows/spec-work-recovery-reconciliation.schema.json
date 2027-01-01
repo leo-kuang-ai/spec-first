@@ -1,0 +1,480 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec-first.local/contracts/workflows/spec-work-recovery-reconciliation.schema.json",
+  "title": "spec-work recovery reconciliation snapshot",
+  "description": "Read-only session-pickup reconciliation report for one spec-work run: latest valid append-only state snapshot, current worktree identity, decision-ledger integrity, per-unit evidence currency and advisory next actions. It never mutates state or grants retry, commit or landing authority.",
+  "x-spec-first-contract-status": "validator_available",
+  "x-spec-first-producer": "internal spec-work-recovery reconcile",
+  "x-spec-first-producer-available": false,
+  "x-spec-first-workflow-integrated": true,
+  "x-spec-first-runtime-path": "in-band JSON report; reads .spec-first/workflows/spec-work/<workspace-slug>/<run-id>/run.json, state/<generation>.json and decisions.jsonl",
+  "x-spec-first-boundary": "read-only advisory reconciliation; never mutates state, never retries side effects, never replaces run state or verification receipts; decision ledger remains supplementary evidence",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "status",
+    "advisory_only",
+    "read_only",
+    "selection",
+    "run",
+    "state",
+    "ledger",
+    "identity",
+    "units",
+    "summary",
+    "next_action",
+    "limitations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "spec-work-recovery-reconciliation/v1"
+    },
+    "status": {
+      "const": "ok"
+    },
+    "advisory_only": {
+      "const": true
+    },
+    "read_only": {
+      "const": true
+    },
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target_repo_root",
+        "workspace_slug",
+        "run_id",
+        "selected_by",
+        "run_artifact_path"
+      ],
+      "properties": {
+        "target_repo_root": {
+          "type": "string",
+          "minLength": 1
+        },
+        "workspace_slug": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$"
+        },
+        "run_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$"
+        },
+        "selected_by": {
+          "enum": ["explicit", "latest"]
+        },
+        "run_artifact_path": {
+          "type": "string",
+          "pattern": "^\\.spec-first/workflows/spec-work/[A-Za-z0-9][A-Za-z0-9._-]{0,80}/[A-Za-z0-9][A-Za-z0-9._-]{0,80}/run\\.json$"
+        }
+      }
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "generated_at",
+        "workflow_integrated",
+        "plan_path",
+        "task_pack_path"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "generated_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "workflow_integrated": {
+          "type": "boolean"
+        },
+        "plan_path": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "task_pack_path": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "reason_code",
+        "generation",
+        "snapshot_sha256",
+        "captured_at",
+        "warnings"
+      ],
+      "properties": {
+        "status": {
+          "const": "read"
+        },
+        "reason_code": {
+          "enum": ["read", "legacy-generation-zero"]
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "snapshot_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "captured_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "ledger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "ledger_path",
+        "sequence",
+        "last_record_sha256",
+        "ledger_sha256",
+        "last_entry",
+        "errors"
+      ],
+      "properties": {
+        "status": {
+          "enum": ["ok", "empty", "invalid"]
+        },
+        "ledger_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sequence": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_record_sha256": {
+          "$ref": "#/$defs/nullableSha256"
+        },
+        "ledger_sha256": {
+          "$ref": "#/$defs/nullableSha256"
+        },
+        "last_entry": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ledgerEntry"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "reason_code",
+        "baseline",
+        "current",
+        "comparison",
+        "errors"
+      ],
+      "properties": {
+        "status": {
+          "enum": ["match", "drifted", "no-baseline", "unavailable"]
+        },
+        "reason_code": {
+          "enum": [
+            "identity-match",
+            "identity-drifted",
+            "no-state-snapshot",
+            "worktree-identity-unavailable"
+          ]
+        },
+        "baseline": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/worktreeIdentity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "current": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/worktreeIdentity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "comparison": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "repo_root_match",
+            "head_match",
+            "worktree_fingerprint_match",
+            "drift_reasons"
+          ],
+          "properties": {
+            "repo_root_match": {
+              "type": ["boolean", "null"]
+            },
+            "head_match": {
+              "type": ["boolean", "null"]
+            },
+            "worktree_fingerprint_match": {
+              "type": ["boolean", "null"]
+            },
+            "drift_reasons": {
+              "type": "array",
+              "items": {
+                "enum": ["repo-root-changed", "head-changed", "worktree-changed"]
+              }
+            }
+          }
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "units": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "unit_id",
+          "status",
+          "verification_status",
+          "verification_confirmed",
+          "evidence_currency",
+          "recommended_action",
+          "reason_code"
+        ],
+        "properties": {
+          "unit_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": ["pending", "running", "passed", "failed", "blocked", "unknown"]
+          },
+          "verification_status": {
+            "enum": ["not-started", "started", "passed", "failed", "unknown"]
+          },
+          "verification_confirmed": {
+            "type": "boolean"
+          },
+          "evidence_currency": {
+            "enum": ["current", "stale", "unknown", "not-applicable"]
+          },
+          "recommended_action": {
+            "enum": ["complete", "reverify", "resume", "reconcile-before-retry"]
+          },
+          "reason_code": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "units_total",
+        "complete",
+        "reverify",
+        "resume",
+        "reconcile_before_retry",
+        "requires_inspection"
+      ],
+      "properties": {
+        "units_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "complete": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reverify": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "resume": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reconcile_before_retry": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "requires_inspection": {
+          "type": "boolean"
+        }
+      }
+    },
+    "next_action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "summary"],
+      "properties": {
+        "code": {
+          "enum": [
+            "none",
+            "continue",
+            "reverify",
+            "reconcile-units",
+            "inspect-drift",
+            "no-recorded-state",
+            "inspect-worktree-state",
+            "no-units"
+          ]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "commitSha": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40}$"
+    },
+    "nullableSha256": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/sha256"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "worktreeIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repo_root", "git_head", "dirty_fingerprint"],
+      "properties": {
+        "repo_root": {
+          "type": "string",
+          "minLength": 1
+        },
+        "git_head": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/commitSha"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dirty_fingerprint": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "ledgerEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sequence", "recorded_at", "phase", "decision", "result"],
+      "properties": {
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "recorded_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "phase": {
+          "type": "string",
+          "minLength": 1
+        },
+        "decision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "result": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

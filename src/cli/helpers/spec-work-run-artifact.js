@@ -1691,4 +1691,6 @@ module.exports = {
   validatePayload,
   writeSpecWorkRunArtifact,
   writeSpecWorkRunState,
+  isSafeId,
+  slugify,
 };

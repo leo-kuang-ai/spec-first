@@ -1,5 +1,11 @@
 # Changelog
 
+- 2027-01-01 feat(spec-work,spec-handoff): 源码级吸收 PStack 的会话接管恢复对账机制。新增只读 `spec-first internal spec-work-recovery reconcile`（`src/cli/helpers/spec-work-recovery.js` 与 `spec-work-recovery-reconciliation.schema.json`），汇总最新有效 state、当前 worktree identity、`decisions.jsonl` 完整性与逐 unit 证据新鲜度，输出 `complete`/`reverify`/`resume`/`reconcile-before-retry` 建议与 `next_action`；明确 `worktree_identity` 由 `working-tree-fingerprint.cjs` 计算的公式，并在 `spec-work` 恢复参考与 `spec-handoff resume` 接入该只读调用。不写状态、不重试副作用、不授予授权；未修改 generated runtime。 (user-visible)
+
+- 2027-01-01 feat(spec-work,spec-lfg): 源码级吸收 PStack 的长任务证据机制。新增 run-local、CAS 保护、SHA-256 链式的 `decisions.jsonl` 及 `spec-first internal spec-work-decision-log append|read`，并新增 `patch-equivalence.cjs` 判断 rebase 后验证证据的 `equivalent`、`needs-recheck` 与 `invalidated` 状态。复用现有 run state、handoff、worktree fingerprint 和 PR watch，不引入第二套状态机或生成 runtime 修改；真实宿主刷新与现场收益仍未验证。 (user-visible)
+
+- 2027-01-01 feat(spec-lfg,spec-worktree,spec-handoff): 源码级吸收 PStack 的并行交付只读事实机制。新增 spec-lfg 只读 PR 队列观察脚本 pr-queue-watch.cjs（single/stack/queued-stack、每行 observedAt 与 head/base 身份事实，队列摘要只聚合、不替代单 PR 判定）、spec-worktree 只读清理审计 worktree-audit.cjs（hold-wip/hold-locked/hold-open-pr/review/safe 分桶建议；不删除、不读会话、默认不联网；gh 不可用不升级 safe；经 worktree-manager.sh audit 暴露）以及 spec-handoff 安全边界与在途副作用记录约束；两份改编脚本附 MIT NOTICE 与本地差异；真实 GitHub 现场与 Windows 路径未验证，未修改 generated runtime。 (user-visible)
+
 - v1.17.0 2026-12-31 18:50:00 agy: release(v1.17.0): 发布 `spec-first@1.17.0` 至 npm 并固化 `v1.17.0` tag，包含 Phase 2 技能收敛与按需 Packs、Node 26/npm 12 兼容、Google Antigravity CLI（`agy`）与 DeepSeek Harness（`dsh`）预览支持、官网事实同步，以及移除 `scripts/release-publish.cjs` 中不兼容 npm 12 的 `--no-git-checks` 参数。 (user-visible)
 
 - v1.16.3 2026-12-31 14:50:00 agy: fix(dsh): 补齐 DeepSeek Harness（`dsh`）预览支持细节：（1）`DshAdapter` 复用比较文档保护并在 `inspectRuntimeFiles` 输出 `dsh_generated_runtime_loader_unverified` 已知限制，使 `doctor --dsh` 显式呈现预览边界；（2）`spec-runtime-setup` 的 `runtimeStatePath` 补齐 `.dsh/spec-first/state.json`，且未确认 DSH MCP 目标路径时明确返回 `host-config-target-unconfirmed` 及引导说明；（3）同步 `doctor --help` 与 `package.json` 宿主元信息并补充单测。 (user-visible)

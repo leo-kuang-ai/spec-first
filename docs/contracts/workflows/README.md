@@ -28,5 +28,7 @@ workflow artifact、能力、handoff 与执行协议。
 | [spec-debug-input-output.md](spec-debug-input-output.md) | spec-debug 输入输出与执行流 |
 | [spec-id-traceability.md](spec-id-traceability.md) | Spec ID Traceability Contract |
 | [spec-work-run-artifact.schema.json](spec-work-run-artifact.schema.json) | spec-work-run-artifact.schema.json |
+| [spec-work-decision-ledger.schema.json](spec-work-decision-ledger.schema.json) | spec-work run-local decision ledger record schema |
+| [spec-work-recovery-reconciliation.schema.json](spec-work-recovery-reconciliation.schema.json) | spec-work read-only recovery reconciliation report schema |
 | [spec-work-run-state.schema.json](spec-work-run-state.schema.json) | spec-work-run-state.schema.json |
 | [worker-dispatch-capability.md](worker-dispatch-capability.md) | Worker Dispatch Capability Contract v1 |

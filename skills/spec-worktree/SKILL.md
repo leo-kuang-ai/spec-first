@@ -38,8 +38,15 @@ bash -c 'if [ -n "${CLAUDE_SKILL_DIR:-}" ]; then exec bash "$CLAUDE_SKILL_DIR/sc
 bash -c 'if [ -n "${CLAUDE_SKILL_DIR:-}" ]; then exec bash "$CLAUDE_SKILL_DIR/scripts/worktree-manager.sh" "$@"; fi; exec bash "$(git rev-parse --show-toplevel)"/"skills/spec-worktree/scripts/worktree-manager.sh" "$@"' _ isolate '#123' pr-123
 ```
 
+## Read-Only Cleanup Audit (`audit`)
+
+Before removing any `.worktrees/*`, run `audit`: it classifies every linked worktree and never deletes or reads sessions. Buckets `hold-wip | hold-locked | hold-open-pr | review | safe` are advice, not permission; confirm live sessions and human intent per `references/audit.md`.
+```bash
+bash -c 'if [ -n "${CLAUDE_SKILL_DIR:-}" ]; then exec bash "$CLAUDE_SKILL_DIR/scripts/worktree-manager.sh" "$@"; fi; exec bash "$(git rev-parse --show-toplevel)"/"skills/spec-worktree/scripts/worktree-manager.sh" "$@"' _ audit [--base <ref>] [--fetch] [--pretty]
+```
+
 ## Env Opt-In, Cleanup & Caller Boundaries
 
 - **`--copy-env`:** Copies `.env*` except `.env.{example,template,sample}` with backup + basename-only `.env-copy.log`; downstream staging still denies `.env*` unless explicitly listed in unit `expected_side_effects`.
-- **Direct git ops:** `git worktree list`, `git worktree remove .worktrees/<branch>` (`cd` out first or to quoted `main_worktree_root` from `detect --json`), `cd .worktrees/<branch>`. Skip manual `.env*` copies unless explicitly opted in.
+- **Direct git ops:** `git worktree list`, `git worktree remove .worktrees/<branch>` (`cd` out first or to quoted `main_worktree_root` from `detect --json`), `cd .worktrees/<branch>`. Run `audit` before cleanup; skip manual `.env*` copies unless explicitly opted in.
 - **Boundary:** Helper only detects/creates worktrees under a caller contract (`spec-dogfood`, `spec-work`) and NEVER commits, pushes, picks engines, or auto-trusts `mise`/`direnv`. Workers inside linked worktrees are edit/test only (must not touch shared Git index; `spec-work` requires host Git-index deny receipt else `worker_git_index_enforcement_unavailable` -> serial/inline, and handles `run-source-drifted`). Only use native host isolation if its equivalent isolation + authority + cleanup facts are verified live.

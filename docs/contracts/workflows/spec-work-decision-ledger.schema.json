@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec-first.local/contracts/spec-work-decision-ledger.schema.json",
+  "title": "spec-first spec-work append-only decision ledger record",
+  "description": "One JSONL record in a run-local, hash-chained decision ledger. The ledger records human-reviewable choices and evidence pointers. It does not replace run state or verification receipts.",
+  "x-spec-first-contract-status": "producer_available",
+  "x-spec-first-producer": "internal spec-work-decision-log append and read",
+  "x-spec-first-producer-available": true,
+  "x-spec-first-workflow-integrated": false,
+  "x-spec-first-runtime-path": ".spec-first/workflows/spec-work/<workspace-slug>/<run-id>/decisions.jsonl",
+  "x-spec-first-boundary": "run-local append-only evidence ledger with CAS sequence and hash-chain protection; supplements spec-work run state and verification receipts and never proves completion by itself",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "sequence",
+    "recorded_at",
+    "run_id",
+    "phase",
+    "decision",
+    "why",
+    "evidence",
+    "result",
+    "previous_record_sha256",
+    "record_sha256"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "spec-work-decision-ledger/v1"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$"
+    },
+    "phase": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "decision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "why": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "evidence": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+      }
+    },
+    "result": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "previous_record_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "record_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "sequence": {
+            "const": 1
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "previous_record_sha256": {
+            "const": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "sequence": {
+            "minimum": 2
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "previous_record_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      }
+    }
+  ]
+}

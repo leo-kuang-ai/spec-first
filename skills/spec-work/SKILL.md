@@ -17,6 +17,7 @@ Execute a settled code plan, validated task pack, `knowledge-work` plan, or boun
 - **Evidence & ownership:** Graph/provider hits are `provider_untrusted` orientation only; ground edits/claims in the plan, live source, tests, logs, contracts, and owner evidence. Scripts prepare facts; LLMs judge semantic fit. Edit canonical source only — never generated host mirrors.
 - **Hard exits (`loud convention`):** Unresolved `target_repo`/dirty overlap/source owner, invalid or `requirements-only` metadata, task-pack/plan drift, scope-changing discovery, failed required review/verification, or missing mutation/commit/landing authority. Only verification schema checks (`verification-run-summary` + `honest-closeout`) are script-enforced; required-proof reconciliation and all other exits are LLM-owned.
 - **Closeout & scenarios:** Skipping simplify/review never waives `references/shipping-workflow.md` closeout (`verification-run-summary` -> `honest-closeout` -> standalone `plan-status complete`). High-risk scenario overrides (`docs/contracts/workflows/scenario-capability-matrix.md`): `foreign-residual-workspace` -> `blocked-action-required`; missing optional tools -> `fallback-only`; `non-git-build-workspace` -> `partial`.
+- **Long-task evidence:** For multi-phase or unattended work, load `references/decision-ledger.md` and append route changes, checkpoints, blockers, reverts and completed units to the run-local ledger. The ledger supplements immutable run state and verification receipts. It never proves completion by itself.
 
 ## Reference Trigger Map
 

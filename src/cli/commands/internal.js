@@ -5,6 +5,8 @@ const { runScenarioFingerprint } = require('../helpers/scenario-fingerprint');
 const { runCli: runSecretDenyPatternsCli } = require('../helpers/secret-deny-patterns');
 const { runCli: runHonestCloseoutCli } = require('../helpers/honest-closeout');
 const { runCli: runSpecWorkRunArtifactCli } = require('../helpers/spec-work-run-artifact');
+const { runCli: runSpecWorkDecisionLogCli } = require('../helpers/spec-work-decision-log');
+const { runCli: runSpecWorkRecoveryCli } = require('../helpers/spec-work-recovery');
 const { runCli: runVerificationProfileCli } = require('../helpers/verification-profile');
 const { runCli: runVerificationRunSummaryCli } = require('../helpers/verification-run-summary');
 const { runCli: runTaskGovernanceSignalsCli } = require('../helpers/task-governance-signals');
@@ -34,6 +36,14 @@ function runInternal(argv) {
 
   if (subcommand === 'spec-work-run-artifact') {
     return runSpecWorkRunArtifactCli(args.slice(1));
+  }
+
+  if (subcommand === 'spec-work-decision-log') {
+    return runSpecWorkDecisionLogCli(args.slice(1));
+  }
+
+  if (subcommand === 'spec-work-recovery') {
+    return runSpecWorkRecoveryCli(args.slice(1));
   }
 
   if (subcommand === 'verification-profile') {

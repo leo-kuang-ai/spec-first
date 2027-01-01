@@ -43,7 +43,7 @@
 | DeepSeek Harness evidence | generated_runtime_preview |
 | DeepSeek Harness loader evidence | degraded: DSH project skill discovery and invocation are not verified on this machine; generated skills may not load |
 | Beta workflow entries | none |
-| Workflow runtime contracts | 3 |
+| Workflow runtime contracts | 5 |
 | Planned runtime contracts | 0 |
 
 ## Cursor Preview Status
@@ -177,6 +177,8 @@ These contracts are docs-side visibility records for workflow artifacts. `produc
 | Contract | Status | Producer | Producer available | Workflow integrated | Runtime path | Boundary |
 |---|---|---|---|---|---|---|
 | spec-first honest-closeout.v1 validator contract<br>docs/contracts/workflows/honest-closeout.schema.json | validator_available | internal honest-closeout validate | false | true | in-band honest-closeout.v1 verdict | non-durable validator output; workflow_integrated=true for spec-work, spec-debug, and spec-code-review structured closeout; validation claims consume verification-run-summary.v1; spec-work alone owns spec-work-run-artifact/v2 |
+| spec-first spec-work append-only decision ledger record<br>docs/contracts/workflows/spec-work-decision-ledger.schema.json | producer_available | internal spec-work-decision-log append and read | true | false | .spec-first/workflows/spec-work/<workspace-slug>/<run-id>/decisions.jsonl | run-local append-only evidence ledger with CAS sequence and hash-chain protection; supplements spec-work run state and verification receipts and never proves completion by itself |
+| spec-work recovery reconciliation snapshot<br>docs/contracts/workflows/spec-work-recovery-reconciliation.schema.json | validator_available | internal spec-work-recovery reconcile | false | true | in-band JSON report; reads .spec-first/workflows/spec-work/<workspace-slug>/<run-id>/run.json, state/<generation>.json and decisions.jsonl | read-only advisory reconciliation; never mutates state, never retries side effects, never replaces run state or verification receipts; decision ledger remains supplementary evidence |
 | spec-first spec-work run artifact producer-available contract<br>docs/contracts/workflows/spec-work-run-artifact.schema.json | producer_available | internal spec-work-run-artifact write | true | true | .spec-first/workflows/spec-work/<workspace-slug>/<run-id>/run.json | source-owned write-side producer; spec-work-run-artifact/v2 is owned by spec-work only; same workspace/run-id artifacts are immutable and return artifact-already-exists instead of overwriting; workflow_integrated true only when spec-work closeout calls the producer with durable evidence trigger reason_code |
 | spec-work append-only run state snapshot<br>docs/contracts/workflows/spec-work-run-state.schema.json |  |  | false | false |  |  |
 
