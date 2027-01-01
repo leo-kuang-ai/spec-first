@@ -15,6 +15,6 @@ spec-first internal spec-work-decision-log append \
 
 The input JSON contains run_id, phase, decision, why, evidence and result. Evidence is a short pointer to a source file, test, command result, artifact or commit. Do not put raw logs, credentials, transcript text or absolute machine paths in a record.
 
-The producer assigns a contiguous sequence, links each row to the preceding SHA-256, and refuses a stale sequence, a malformed chain, a symlinked run path or a concurrent writer lock. The ledger is review evidence. run.json, append-only state snapshots and verification receipts remain the authority for execution state and completion claims.
+The producer assigns a contiguous sequence, links each row to the preceding SHA-256, and refuses a stale sequence, a malformed chain, a symlinked run path or a concurrent writer lock. A valid ledger whose final line lacks a trailing newline is still readable; the next append inserts the line separator before its record instead of concatenating rows. The ledger is review evidence. run.json, append-only state snapshots and verification receipts remain the authority for execution state and completion claims.
 
 Log decisions and checkpoints, not every command. If a record is wrong, append a superseding record. Never edit or truncate the ledger.

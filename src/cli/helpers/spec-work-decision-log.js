@@ -155,7 +155,11 @@ function appendDecision({ targetRepo, workspaceSlug, runId, inputPath, expectedS
       sequence: ledger.sequence + 1,
       previousRecordSha256: ledger.lastRecordSha256,
     });
-    const serialized = `${JSON.stringify(record)}\n`;
+    // JSON Lines accepts a final line without a newline terminator. When an
+    // existing valid ledger ends that way, inserting a separator keeps the new
+    // record on its own line instead of concatenating it into the last record.
+    const separator = ledger.needsRecordSeparator ? '\n' : '';
+    const serialized = `${separator}${JSON.stringify(record)}\n`;
     fs.mkdirSync(context.runDir, { recursive: true });
     const handle = fs.openSync(context.ledgerPath, 'a', 0o600);
     try {
@@ -237,7 +241,16 @@ function readLedgerFile(ledgerPath, expectedRunId = '') {
   }
   try { raw = fs.readFileSync(ledgerPath, 'utf8'); }
   catch (error) {
-    if (error && error.code === 'ENOENT') return { ok: true, sequence: 0, lastRecordSha256: GENESIS_SHA256, ledgerSha256: sha256(''), records: [] };
+    if (error && error.code === 'ENOENT') {
+      return {
+        ok: true,
+        sequence: 0,
+        lastRecordSha256: GENESIS_SHA256,
+        ledgerSha256: sha256(''),
+        needsRecordSeparator: false,
+        records: [],
+      };
+    }
     return { ok: false, errors: [error.message] };
   }
   const records = [];
@@ -256,7 +269,14 @@ function readLedgerFile(ledgerPath, expectedRunId = '') {
     records.push(record);
     previous = record.record_sha256;
   }
-  return { ok: true, sequence: records.length, lastRecordSha256: previous, ledgerSha256: sha256(raw), records };
+  return {
+    ok: true,
+    sequence: records.length,
+    lastRecordSha256: previous,
+    ledgerSha256: sha256(raw),
+    needsRecordSeparator: raw.length > 0 && !raw.endsWith('\n'),
+    records,
+  };
 }
 
 function validateDecisionInput(input, runId) {

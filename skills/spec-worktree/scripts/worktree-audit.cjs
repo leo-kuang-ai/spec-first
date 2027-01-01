@@ -143,6 +143,45 @@ function parseWorktreePorcelain(text) {
   return blocks;
 }
 
+function parseWorktreePorcelainZ(text) {
+  const tokens = text.split('\0');
+  if (tokens.length > 0 && tokens[tokens.length - 1] === '') tokens.pop();
+  const blocks = [];
+  let current = null;
+  const push = () => {
+    if (current) blocks.push(current);
+    current = null;
+  };
+  for (const token of tokens) {
+    if (token === '') {
+      push();
+      continue;
+    }
+    if (token.startsWith('worktree ')) {
+      push();
+      current = {
+        path: token.slice('worktree '.length),
+        head: null,
+        branch: null,
+        detached: false,
+        bare: false,
+        prunable: false,
+        locked: false,
+      };
+      continue;
+    }
+    if (!current) continue;
+    if (token.startsWith('HEAD ')) current.head = token.slice('HEAD '.length);
+    else if (token.startsWith('branch ')) current.branch = token.slice('branch '.length).replace(/^refs\/heads\//, '');
+    else if (token === 'detached') current.detached = true;
+    else if (token === 'bare') current.bare = true;
+    else if (token === 'prunable' || token.startsWith('prunable ')) current.prunable = true;
+    else if (token === 'locked' || token.startsWith('locked ')) current.locked = true;
+  }
+  push();
+  return blocks;
+}
+
 function loadPrIndex(repoRoot, env) {
   const result = spawnSync(
     'gh',
@@ -316,11 +355,21 @@ function auditWorktrees(options = {}) {
     if (refreshedSha) resolvedBase = { ...resolvedBase, sha: refreshedSha };
   }
 
-  const listing = git(repoRoot, ['worktree', 'list', '--porcelain'], { env });
-  if (!listing.ok) {
-    return failure('git-query-failed', [firstLine(listing.stderr) || 'git worktree list failed'], 1);
+  // `-z` preserves paths containing newlines and other special characters.
+  // Older Git versions that reject `-z` fall back to the line-oriented parser.
+  const listing = git(repoRoot, ['worktree', 'list', '--porcelain', '-z'], { env });
+  let blocks;
+  if (listing.ok && listing.stdout.includes('\0')) {
+    blocks = parseWorktreePorcelainZ(listing.stdout);
+  } else {
+    const fallbackListing = listing.ok
+      ? listing
+      : git(repoRoot, ['worktree', 'list', '--porcelain'], { env });
+    if (!fallbackListing.ok) {
+      return failure('git-query-failed', [firstLine(fallbackListing.stderr) || 'git worktree list failed'], 1);
+    }
+    blocks = parseWorktreePorcelain(fallbackListing.stdout);
   }
-  const blocks = parseWorktreePorcelain(listing.stdout);
   const mainPath = blocks[0]?.path ? path.resolve(blocks[0].path) : null;
   const prIndex = loadPrIndex(repoRoot, env);
   const mainReal = mainPath && fs.existsSync(mainPath) ? fs.realpathSync(mainPath) : mainPath;
@@ -527,6 +576,7 @@ module.exports = {
   loadPrIndex,
   parseArgs,
   parseWorktreePorcelain,
+  parseWorktreePorcelainZ,
   renderPretty,
   runCli,
 };

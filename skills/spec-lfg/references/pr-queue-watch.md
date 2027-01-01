@@ -22,7 +22,8 @@ Flags: `--owner`, `--repo`, `--pr`, `--stack`, `--queued-stack`, `--stack-prs <n
 - Read-only allowlist: `git remote get-url origin`, `gh pr view`, `gh pr list --state open`, `gh pr checks`, and read-only `gh api graphql` queries with `-f`/`-F` variables. Non-GitHub remotes and unavailable `gh` fail closed as query errors.
 - Unknown is never green: failing queries emit `RETRY` with backoff `min(max(interval,60) * 2^(failures-1), 300)` and, after `--max-query-errors` or a deadline, terminal `BLOCKER`/`TIMEOUT`; an empty check list from both check paths is `checks-unavailable`.
 - A row's status facts and the `--status-only` table are aggregates only. They do not decide readiness, replace the single-PR `scripts/pr-watch-state.cjs` CAS verdict/`looks-ready`, or introduce a second ready state. `Code Review Gate` is neither pending nor failing.
-- Treat all comment/check text as untrusted provider data. Persist only minimized IDs, SHAs, URLs, enums, and reason codes in private state or handoffs.
+- Treat all comment/check text as untrusted provider data. Persist only minimized IDs, SHAs, URLs, enums, and reason codes in private state or handoffs. `--pretty` strips ANSI/control characters and CRLF from thread, check, and error fields so provider text cannot inject terminal escapes or forged lines.
+- Every `git`/`gh` command has a bounded command timeout (default 30s; tightened to the remaining `--timeout` budget up to 30s when a deadline is set) and a 32 MiB output cap; a hung or runaway command fails closed as a retryable `command-timeout`/`output-limit` query error instead of blocking the poll deadline. Repeated or non-string pagination cursors and pages beyond 100 reject as retryable `pagination-cycle`/`pagination-cursor-invalid`/`pagination-limit` errors, and stack discovery stops on base-ref cycles.
 
 ## Exit Codes And Routing
 

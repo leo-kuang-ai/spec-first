@@ -53,6 +53,7 @@ and `limitations[]`.
 - **No implicit network.** Without `--fetch`, `merged` is checked against existing refs and
   may be stale. Squash merges are only detected through `pr.state: merged`.
 - **Untracked files are never `safe`.** Confirm scratch/disposable contents by hand.
+- **Worktree paths are NUL-parsed when Git supports `worktree list --porcelain -z`.** Paths containing newlines or other special characters stay intact; older Git falls back to the line-oriented parser, where a newline path can be misread and therefore lands in `review`, never `safe`.
 
 ## Cleanup handoff (human-gated)
 

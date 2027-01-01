@@ -65,7 +65,7 @@
     "spec-lfg": {
       "skill_md_max_lines": 38,
       "skill_md_max_bytes": 5619,
-      "total_md_max_bytes": 42998
+      "total_md_max_bytes": 43668
     },
     "spec-optimize": {
       "skill_md_max_lines": 30,
@@ -145,12 +145,12 @@
     "spec-work": {
       "skill_md_max_lines": 52,
       "skill_md_max_bytes": 5196,
-      "total_md_max_bytes": 86669
+      "total_md_max_bytes": 86837
     },
     "spec-worktree": {
       "skill_md_max_lines": 52,
       "skill_md_max_bytes": 6533,
-      "total_md_max_bytes": 15250
+      "total_md_max_bytes": 15536
     },
     "spec-write-skill": {
       "skill_md_max_lines": 47,

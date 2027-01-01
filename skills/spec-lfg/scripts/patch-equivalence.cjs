@@ -127,8 +127,15 @@ function resolveCommit(repoRoot, ref) {
 }
 
 function listChangedPaths(repoRoot, from, to) {
-  const output = runGit(repoRoot, ['diff', '--name-only', from, to]);
-  return output.split(/\r?\n/).map((value) => value.trim()).filter(Boolean);
+  // `-z` disables Git path quoting and uses NUL delimiters, preserving non-ASCII,
+  // leading/trailing spaces, and newline characters in behavior paths. Trimming
+  // or line-splitting here would turn such paths into a wrong file name, letting
+  // per-file fingerprint queries miss real drift.
+  const output = runGitBuffer(repoRoot, ['diff', '--name-only', '-z', from, to]);
+  return output
+    .toString('utf8')
+    .split('\0')
+    .filter((value) => value.length > 0);
 }
 
 function patchId(repoRoot, base, head) {

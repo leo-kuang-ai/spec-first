@@ -710,6 +710,21 @@ function readSpecWorkRunState({ targetRepo, workspaceSlug, runId }) {
   const runPath = path.join(targetRepoRoot, runRelativePath);
   const containment = validateOutputContainment(targetRepoRoot, runPath);
   if (containment.errors.length > 0) return rejected('artifact-path-escape', containment.errors);
+  const safeRun = resolveSafeArtifactFile(targetRepoRoot, runPath, runRelativePath);
+  if (!safeRun.ok) {
+    if (safeRun.reason_code === 'artifact-path-escape') {
+      return rejected('artifact-path-escape', safeRun.errors || [`artifact path escapes target repo: ${runRelativePath}`]);
+    }
+    return {
+      exitCode: 1,
+      output: {
+        status: 'not-readable',
+        reason_code: 'artifact-unreadable',
+        artifact_path: runRelativePath,
+        errors: safeRun.errors || [`run artifact is not readable: ${runRelativePath}`],
+      },
+    };
+  }
   let runRaw;
   let runArtifact;
   try {
@@ -735,13 +750,22 @@ function readSpecWorkRunState({ targetRepo, workspaceSlug, runId }) {
   let state = null;
   const warnings = [];
   const stateDir = path.join(path.dirname(runPath), 'state');
-  if (fs.existsSync(stateDir)) {
+  let stateDirStat = null;
+  try {
+    stateDirStat = fs.lstatSync(stateDir);
+  } catch (error) {
+    if (!error || error.code !== 'ENOENT') {
+      return rejected('run-state-unreadable', [error.message]);
+    }
+  }
+  if (stateDirStat) {
     const stateContainment = validateOutputContainment(targetRepoRoot, path.join(stateDir, '000001.json'));
     if (stateContainment.errors.length > 0) return rejected('artifact-path-escape', stateContainment.errors);
     let entries;
     try {
-      const stat = fs.lstatSync(stateDir);
-      if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error('state path is not a real directory');
+      if (!stateDirStat.isDirectory() || stateDirStat.isSymbolicLink()) {
+        throw new Error('state path is not a real directory');
+      }
       entries = fs.readdirSync(stateDir)
         .filter((entry) => /^\d{6}\.json$/.test(entry))
         .sort();

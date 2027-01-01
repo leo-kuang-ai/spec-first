@@ -12,6 +12,9 @@ const { spawn } = require('node:child_process');
 const { setTimeout: delay } = require('node:timers/promises');
 
 const SCHEMA_VERSION = 1;
+const DEFAULT_COMMAND_TIMEOUT_MS = 30000;
+const DEFAULT_MAX_COMMAND_OUTPUT_BYTES = 32 * 1024 * 1024;
+const MAX_PAGINATION_PAGES = 100;
 
 function nonEmpty(items) {
   return items.length === 0 ? null : [items[0], ...items.slice(1)];
@@ -49,30 +52,78 @@ class CliExit extends Error {
 
 const firstLine = (value) => value.trim().split(/\r?\n/, 1)[0]?.slice(0, 240) ?? '';
 
-function run(argv) {
+function run(argv, options = {}) {
+  const timeoutMs = Number.isFinite(options.timeoutMs) && options.timeoutMs > 0
+    ? options.timeoutMs
+    : DEFAULT_COMMAND_TIMEOUT_MS;
+  const maxOutputBytes = Number.isFinite(options.maxOutputBytes) && options.maxOutputBytes > 0
+    ? options.maxOutputBytes
+    : DEFAULT_MAX_COMMAND_OUTPUT_BYTES;
   return new Promise((resolve) => {
     let settled = false;
+    let child = null;
+    let timer = null;
+    let stdout = '';
+    let stderr = '';
+    let outputBytes = 0;
     const finish = (result) => {
       if (settled) return;
       settled = true;
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
       resolve(result);
     };
-    let child;
+    const abortChild = () => {
+      try {
+        if (child && child.exitCode === null) child.kill('SIGTERM');
+      } catch {
+        // the child may already be gone
+      }
+      try { child?.stdout?.destroy(); } catch { /* stream already closed */ }
+      try { child?.stderr?.destroy(); } catch { /* stream already closed */ }
+      try { child?.unref?.(); } catch { /* best effort */ }
+    };
+    const appendOutput = (chunk, streamName) => {
+      outputBytes += Buffer.byteLength(chunk, 'utf8');
+      if (outputBytes > maxOutputBytes) {
+        abortChild();
+        finish({
+          code: -1,
+          stdout,
+          stderr: stderr || `command output exceeded ${maxOutputBytes} bytes`,
+          outputExceeded: true,
+        });
+        return;
+      }
+      if (streamName === 'stdout') stdout += chunk;
+      else stderr += chunk;
+    };
     try {
       child = spawn(argv[0], argv.slice(1), { stdio: ['ignore', 'pipe', 'pipe'] });
     } catch (error) {
       finish({ code: -1, stdout: '', stderr: error instanceof Error ? error.message : String(error) });
       return;
     }
-    let stdout = '';
-    let stderr = '';
+    if (timeoutMs > 0) {
+      timer = setTimeout(() => {
+        abortChild();
+        finish({
+          code: -1,
+          stdout,
+          stderr: stderr || `command timed out after ${timeoutMs}ms`,
+          timedOut: true,
+        });
+      }, timeoutMs);
+    }
     if (child.stdout) {
       child.stdout.setEncoding('utf8');
-      child.stdout.on('data', (chunk) => { stdout += chunk; });
+      child.stdout.on('data', (chunk) => appendOutput(chunk, 'stdout'));
     }
     if (child.stderr) {
       child.stderr.setEncoding('utf8');
-      child.stderr.on('data', (chunk) => { stderr += chunk; });
+      child.stderr.on('data', (chunk) => appendOutput(chunk, 'stderr'));
     }
     child.on('error', (error) => {
       finish({ code: -1, stdout, stderr: stderr || (error instanceof Error ? error.message : String(error)) });
@@ -93,8 +144,22 @@ function parseJson(text, label) {
   }
 }
 
-async function runJson(argv) {
-  const result = await run(argv);
+async function runJson(argv, options = {}) {
+  const result = await run(argv, options);
+  if (result.timedOut) {
+    throw new WatcherQueryError({
+      kind: 'command-timeout',
+      retryable: true,
+      detail: firstLine(result.stderr) || `${argv.join(' ')} timed out`,
+    });
+  }
+  if (result.outputExceeded) {
+    throw new WatcherQueryError({
+      kind: 'output-limit',
+      retryable: true,
+      detail: firstLine(result.stderr) || `${argv.join(' ')} output exceeded the limit`,
+    });
+  }
   if (result.code !== 0) {
     throw new WatcherQueryError({
       kind: 'command-exit',
@@ -434,8 +499,23 @@ const PR_COMMIT_STATUS_QUERY = '\nquery PrCommitStatuses($owner: String!, $repo:
 const PR_CHECK_ROLLUP_QUERY = '\nquery PrCheckRollup($owner: String!, $repo: String!, $pr: Int!, $after: String) {\n  repository(owner: $owner, name: $repo) {\n    pullRequest(number: $pr) {\n      commits(last: 1) {\n        nodes {\n          commit {\n            statusCheckRollup {\n              contexts(first: 100, after: $after) {\n                pageInfo {\n                  hasNextPage\n                  endCursor\n                }\n                nodes {\n                  __typename\n                  ... on CheckRun {\n                    name\n                    status\n                    conclusion\n                    detailsUrl\n                  }\n                  ... on StatusContext {\n                    context\n                    state\n                    targetUrl\n                  }\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}\n';
 
 class GhGitHubReader {
+  constructor(options = {}) {
+    this.commandTimeoutMs = Number.isFinite(options.commandTimeoutMs) && options.commandTimeoutMs > 0
+      ? options.commandTimeoutMs
+      : DEFAULT_COMMAND_TIMEOUT_MS;
+  }
+
+  setCommandTimeoutMs(timeoutMs) {
+    if (Number.isFinite(timeoutMs) && timeoutMs > 0) this.commandTimeoutMs = timeoutMs;
+    return this.commandTimeoutMs;
+  }
+
+  commandOptions() {
+    return { timeoutMs: this.commandTimeoutMs };
+  }
+
   async originRepo() {
-    const result = await run(['git', 'remote', 'get-url', 'origin']);
+    const result = await run(['git', 'remote', 'get-url', 'origin'], this.commandOptions());
     return result.code === 0 ? parseRemote(result.stdout) : null;
   }
 
@@ -443,7 +523,7 @@ class GhGitHubReader {
     const argv = ['gh', 'pr', 'view'];
     if (pr !== null) argv.push(String(pr));
     argv.push('--json', 'number,url');
-    const object = record(await runJson(argv), 'current PR');
+    const object = record(await runJson(argv, this.commandOptions()), 'current PR');
     const parsed = parsePrUrl(string(object.url, 'current PR.url'));
     return {
       ...parsed,
@@ -462,7 +542,7 @@ class GhGitHubReader {
         `${context.owner}/${context.repo}`,
         '--json',
         'mergeable,mergeStateStatus,reviewDecision,headRefOid,baseRefOid,headRefName,baseRefName,headRepository,headRepositoryOwner,isCrossRepository,state,mergedAt,isDraft',
-      ]),
+      ], this.commandOptions()),
       context,
     );
   }
@@ -480,7 +560,7 @@ class GhGitHubReader {
       '300',
       '--json',
       'number,headRefName,baseRefName,isCrossRepository',
-    ]);
+    ], this.commandOptions());
     return list(value, 'open PRs').map((item, index) => {
       const object = record(item, `open PRs[${index}]`);
       if (typeof object.isCrossRepository !== 'boolean') {
@@ -505,7 +585,7 @@ class GhGitHubReader {
       `${context.owner}/${context.repo}`,
       '--json',
       'name,state,description,link,workflow,bucket',
-    ]);
+    ], this.commandOptions());
     if ([0, 1, 8].includes(result.code) && result.stdout.trim()) {
       try {
         const value = parseJson(result.stdout, 'gh pr checks');
@@ -520,7 +600,7 @@ class GhGitHubReader {
   async checkRollupPage(context, after) {
     const argv = graphqlArgs(PR_CHECK_ROLLUP_QUERY, context);
     if (after !== null) argv.push('-f', `after=${after}`);
-    const value = await runJson(argv);
+    const value = await runJson(argv, this.commandOptions());
     const commits = list(
       at(value, ['data', 'repository', 'pullRequest', 'commits', 'nodes']),
       'commits.nodes',
@@ -541,11 +621,11 @@ class GhGitHubReader {
   async reviewThreadPage(context, after) {
     const argv = graphqlArgs(REVIEW_THREADS_QUERY, context);
     if (after !== null) argv.push('-f', `after=${after}`);
-    return parseReviewThreadPage(await runJson(argv));
+    return parseReviewThreadPage(await runJson(argv, this.commandOptions()));
   }
 
   async commitRollups(context) {
-    const value = await runJson(graphqlArgs(PR_COMMIT_STATUS_QUERY, context));
+    const value = await runJson(graphqlArgs(PR_COMMIT_STATUS_QUERY, context), this.commandOptions());
     const commits = list(
       at(value, ['data', 'repository', 'pullRequest', 'commits', 'nodes']),
       'commits.nodes',
@@ -567,17 +647,46 @@ class GhGitHubReader {
   }
 }
 
+function nextPaginationCursor(seenCursors, after, label) {
+  if (after === null) return null;
+  if (typeof after !== 'string') {
+    throw new WatcherQueryError({
+      kind: 'pagination-cursor-invalid',
+      retryable: true,
+      detail: `${label} pagination returned a non-string cursor`,
+    });
+  }
+  if (seenCursors.has(after)) {
+    throw new WatcherQueryError({
+      kind: 'pagination-cycle',
+      retryable: true,
+      detail: `${label} pagination repeated a cursor`,
+    });
+  }
+  seenCursors.add(after);
+  return after;
+}
+
 async function resolveChecks(reader, context) {
   const fast = await reader.checksFastPath(context);
   const direct = fast.kind === 'checks' ? nonEmpty(fast.checks) : null;
   if (direct !== null) return { source: 'gh-pr-checks', checks: direct };
   const checks = [];
+  const seenCursors = new Set();
   let after = null;
-  do {
+  for (let pages = 0; ; pages += 1) {
+    if (pages >= MAX_PAGINATION_PAGES) {
+      throw new WatcherQueryError({
+        kind: 'pagination-limit',
+        retryable: true,
+        detail: `check rollup pagination exceeded ${MAX_PAGINATION_PAGES} pages`,
+      });
+    }
     const page = await reader.checkRollupPage(context, after);
     checks.push(...page.checks);
-    after = page.endCursor;
-  } while (after !== null);
+    after = nextPaginationCursor(seenCursors, page.endCursor, 'check rollup');
+    if (after === null) break;
+  }
   const fallback = nonEmpty(checks);
   if (fallback !== null) return { source: 'graphql-rollup', checks: fallback };
   const suffix = fast.kind === 'unusable'
@@ -588,12 +697,21 @@ async function resolveChecks(reader, context) {
 
 async function resolveReviewThreads(reader, context) {
   const threads = [];
+  const seenCursors = new Set();
   let after = null;
-  do {
+  for (let pages = 0; ; pages += 1) {
+    if (pages >= MAX_PAGINATION_PAGES) {
+      throw new WatcherQueryError({
+        kind: 'pagination-limit',
+        retryable: true,
+        detail: `review threads pagination exceeded ${MAX_PAGINATION_PAGES} pages`,
+      });
+    }
     const page = await reader.reviewThreadPage(context, after);
     threads.push(...page.threads);
-    after = page.endCursor;
-  } while (after !== null);
+    after = nextPaginationCursor(seenCursors, page.endCursor, 'review threads');
+    if (after === null) break;
+  }
   return buildReviewThreads(threads);
 }
 
@@ -633,14 +751,16 @@ function orderStack(context, open) {
   const start = byNumber.get(context.number);
   if (start === undefined) return [context];
   const down = [];
+  const seen = new Set([start.number]);
   let current = start;
   while (byHead.has(current.baseRefName)) {
     const parent = byHead.get(current.baseRefName);
     if (parent === undefined) break;
+    if (seen.has(parent.number)) break;
+    seen.add(parent.number);
     down.push(parent);
     current = parent;
   }
-  const seen = new Set([...down.map((pr) => pr.number), start.number]);
   const up = [];
   const visit = (parent) => {
     if (parent.isCrossRepository) return;
@@ -1309,7 +1429,7 @@ function renderStatusTable(rows) {
 }
 
 function sanitizeText(value) {
-  return value
+  return String(value ?? '')
     .replace(/\x1b\[[0-9;]*[a-zA-Z]/g, '')
     .replace(/[\x00-\x1f\x7f-\x9f]/g, '');
 }
@@ -1321,7 +1441,7 @@ function threadLine(thread) {
   const bodyLine = (comment?.body ?? '').split(/\r?\n/, 1)[0] ?? '';
   const sanitizedBody = sanitizeText(bodyLine).slice(0, 180);
   return [
-    thread.id,
+    sanitizeText(thread.id),
     path,
     comment?.line ?? 'None',
     authorLogin,
@@ -1351,7 +1471,12 @@ function renderBlocker(blocker) {
     case 'failing-checks': {
       const failed = blocker.ci.kind === 'ci-failing' ? blocker.ci.failed : [];
       const details = failed.map(
-        (check) => `${check.name} ${check.reportedState} ${check.description} ${check.link}`,
+        (check) => [
+          sanitizeText(check.name),
+          sanitizeText(check.reportedState),
+          sanitizeText(check.description),
+          sanitizeText(check.link),
+        ].join(' '),
       );
       if (blocker.ci.kind === 'ci-github-rejected') {
         details.push(
@@ -1382,7 +1507,7 @@ function renderBlocker(blocker) {
       return [
         'BLOCKER: status-query',
         `failures=${blocker.failures}`,
-        `detail=${blocker.failure.detail}`,
+        `detail=${sanitizeText(blocker.failure?.detail)}`,
         'action=verify current PR context, GitHub authentication, and API availability, then rearm',
       ].join('\n');
     default:
@@ -1403,7 +1528,7 @@ function renderPretty(verdict) {
     case 'ADVANCE':
       return `ADVANCE: merged #${verdict.merged.number}; next=#${verdict.frontier.number}; remaining=${verdict.remaining}\n`;
     case 'RETRY':
-      return `RETRY: GitHub status query failed; retrying in ${verdict.retryInSeconds}s\ndetail=${verdict.failure.detail}\n`;
+      return `RETRY: GitHub status query failed; retrying in ${verdict.retryInSeconds}s\ndetail=${sanitizeText(verdict.failure?.detail)}\n`;
     case 'BLOCKER':
       return `${renderBlocker(verdict.blocker)}\n`;
     case 'READY': {
@@ -1597,6 +1722,11 @@ async function main(argv, runtime = realRuntime()) {
     if (error.printError) runtime.stderr(`error: ${error.message}\n`);
     return error.exitCode === 0 ? 0 : 64;
   }
+  if (options.polling.timeout > 0 && typeof runtime.reader?.setCommandTimeoutMs === 'function') {
+    runtime.reader.setCommandTimeoutMs(
+      Math.max(250, Math.min(DEFAULT_COMMAND_TIMEOUT_MS, Math.ceil(options.polling.timeout * 1000))),
+    );
+  }
   const render = options.pretty ? renderPretty : renderJson;
   const emit = (verdict) => runtime.stdout(render(verdict));
   let contexts;
@@ -1646,10 +1776,13 @@ if (require.main === module) {
 
 module.exports = {
   SCHEMA_VERSION,
+  DEFAULT_COMMAND_TIMEOUT_MS,
+  MAX_PAGINATION_PAGES,
   CliExit,
   ChecksUnavailable,
   GhGitHubReader,
   WatcherQueryError,
+  run,
   assessGitHubMerge,
   buildReviewThreads,
   classifyPr,
