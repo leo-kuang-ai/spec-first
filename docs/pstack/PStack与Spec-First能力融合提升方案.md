@@ -1,6 +1,16 @@
 # PStack 与 Spec-First 能力融合提升方案
 
-2026-12-08 研发交付质量设计稿。技术基线为 Spec-First `095165b5c` 和 PStack 镜像 `backnotprop/pstack@bbbb41f`（0.15.51）。读者为研发负责人、工作流维护者和验证负责人。上游能力与历史候选分别见[架构盘点](pstack架构与能力深度盘点.md)和[长任务候选清单](长任务执行体系融合方案.md)。
+2026-12-08 研发交付质量设计稿。历史技术基线为 Spec-First `095165b5c` 和 PStack 镜像 `backnotprop/pstack@bbbb41f`（0.15.51）。当前 PStack checkout 验证基线为 `b5c32a3cc6cf2cefbaf1e5c35b933d614635ad5f`，版本仍为 0.15.51。历史源码链接保留用于解释当时的设计来源，当前实现状态以本仓库源码、测试和 2027-01-01 计划为准。读者为研发负责人、工作流维护者和验证负责人。上游能力与历史候选分别见[架构盘点](pstack架构与能力深度盘点.md)和[长任务候选清单](长任务执行体系融合方案.md)。
+
+## 当前实施状态（2027-01-01）
+
+第一批源码集成已经落在 Spec-First source-of-truth 中。`spec-work` 获得 run-local、CAS 保护、链式 SHA-256 的 `decisions.jsonl` 和内部 CLI 入口，`spec-lfg` 获得只准备事实的 `patch-equivalence.cjs`，在 rebase 或 stack move 后区分 `equivalent`、`needs-recheck` 和 `invalidated`。探针的 `patch_identity_match` 只表示 patch 身份证据，不能替代当前检查、reviewer 判断或完成收口。
+
+本批复用了既有 run artifact、state snapshot、handoff、worktree fingerprint、PR watch 和验证收据，没有复制 PStack 的 `/tmp` 恢复笔记、第二套执行状态机或宿主专有模型配置。39 项候选能力仍未逐项闭包，真实宿主缓存、Forge API、外部模型收益、现场返工/成本变化和跨宿主自然入口均保留为未验证项。
+
+第二批源码集成（2027-01-01）补齐并行交付的只读事实面，详见 `docs/plans/2027-01-01-002-feat-pstack-parallel-delivery-facts-plan.md`：`spec-lfg` 新增只读 PR 队列观察脚本 `pr-queue-watch.cjs`（`single`/`stack`/`queued-stack`，队列摘要只聚合、不替代单 PR CAS 判定）；`spec-worktree` 新增只读清理审计 `worktree-audit.cjs`（经 `worktree-manager.sh audit` 暴露，分桶建议不是删除权限，不扫描会话、默认不联网）；`spec-handoff` 补齐安全边界与在途副作用的记录/恢复约束。两份改编脚本附 MIT NOTICE 与本地差异；真实 GitHub 现场、真实多 PR 队列时序与 Windows 路径未验证。
+
+第三批（2027-01-01）补齐会话接管对账，详见 `docs/plans/2027-01-01-003-feat-pstack-recovery-reconciliation-plan.md`：新增只读 `spec-first internal spec-work-recovery reconcile` 汇总最新 state、当前 worktree identity、decision ledger 完整性与逐 unit 证据新鲜度，输出 `complete`/`reverify`/`resume`/`reconcile-before-retry` 建议；`spec-work` 与 `spec-handoff` 的恢复路径接入该调用，并统一 `worktree_identity` 由 `working-tree-fingerprint.cjs` 计算的公式。只读对账不改写状态、不重试副作用；真实宿主刷新、外部 Forge 与现场收益仍未验证。
 
 ## 一、决策摘要
 

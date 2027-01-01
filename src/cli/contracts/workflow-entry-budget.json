@@ -50,7 +50,7 @@
     "spec-handoff": {
       "skill_md_max_lines": 30,
       "skill_md_max_bytes": 3570,
-      "total_md_max_bytes": 6901
+      "total_md_max_bytes": 7471
     },
     "spec-harden": {
       "skill_md_max_lines": 60,
@@ -65,7 +65,7 @@
     "spec-lfg": {
       "skill_md_max_lines": 38,
       "skill_md_max_bytes": 5619,
-      "total_md_max_bytes": 35076
+      "total_md_max_bytes": 43668
     },
     "spec-optimize": {
       "skill_md_max_lines": 30,
@@ -143,14 +143,14 @@
       "total_md_max_bytes": 5854
     },
     "spec-work": {
-      "skill_md_max_lines": 51,
-      "skill_md_max_bytes": 4952,
-      "total_md_max_bytes": 83651
+      "skill_md_max_lines": 52,
+      "skill_md_max_bytes": 5196,
+      "total_md_max_bytes": 86837
     },
     "spec-worktree": {
-      "skill_md_max_lines": 45,
-      "skill_md_max_bytes": 5934,
-      "total_md_max_bytes": 5934
+      "skill_md_max_lines": 52,
+      "skill_md_max_bytes": 6533,
+      "total_md_max_bytes": 15536
     },
     "spec-write-skill": {
       "skill_md_max_lines": 47,
@@ -460,6 +460,7 @@
         ],
         "on_demand": [
           "references/plan-brief.md",
+          "references/pr-queue-watch.md",
           "references/pr-watch-loop.md",
           "references/review-followup.md",
           "references/shipping-tail.md",
@@ -793,10 +794,11 @@
           "references/review-findings-followup.md",
           "references/test-design-and-proof-catalog.md",
           "references/tracker-defer.md",
-          "references/work-intake-and-task-pack.md"
+          "references/work-intake-and-task-pack.md",
+          "references/decision-ledger.md"
         ],
-        "max_lines": 283,
-        "max_bytes": 48490
+        "max_lines": 284,
+        "max_bytes": 48749
       }
     },
     "spec-worktree": {
@@ -804,9 +806,11 @@
         "must_read": [
           "SKILL.md"
         ],
-        "on_demand": [],
-        "max_lines": 45,
-        "max_bytes": 5934
+        "on_demand": [
+          "references/audit.md"
+        ],
+        "max_lines": 52,
+        "max_bytes": 6533
       }
     },
     "spec-write-skill": {

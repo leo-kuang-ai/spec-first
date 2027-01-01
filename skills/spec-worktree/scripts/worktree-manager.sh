@@ -250,6 +250,7 @@ Usage:
   worktree-manager.sh detect --json
   worktree-manager.sh create [--copy-env] <branch-name> [from-branch]
   worktree-manager.sh isolate [--copy-env] <target-ref|pr:<number>|#<number>> [worktree-slug]
+  worktree-manager.sh audit [--base <ref>] [--fetch] [--pretty] [--repo <path>]
 
 Creates .worktrees/<branch-name> with <branch-name> branched from
 [from-branch] (default: origin's default branch, or main).
@@ -273,6 +274,13 @@ Exit code: 0 when the state was determined (ordinary-checkout, linked-worktree,
 or submodule) -- always parse the state field to choose the next action, since
 exit 0 alone does not mean "safe to create". Non-zero (state=unknown) means
 detection failed; read reason_code. node is required to emit the JSON.
+
+audit is read-only: it classifies every linked worktree (buckets hold-wip |
+hold-open-pr | hold-locked | review | safe), prints JSON by default or a table
+with --pretty, and exits 0 (2 invalid arguments, 1 git/repo errors). Buckets
+are advice, not permission: audit never deletes worktrees or branches. --fetch
+opts in to refreshing origin/<base>; live session usage is not observable, so
+confirm nothing active uses a worktree before removal. node is required.
 EOF
 }
 
@@ -753,6 +761,12 @@ isolate_existing_ref() {
   echo "Switch with: cd $worktree_path"
 }
 
+audit_command() {
+  local script_dir
+  script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+  exec node "$script_dir/worktree-audit.cjs" "$@"
+}
+
 main() {
   local command="${1:-}"
   shift || true
@@ -760,6 +774,7 @@ main() {
     detect) detect_command "$@" ;;
     create) create_worktree "$@" ;;
     isolate) isolate_existing_ref "$@" ;;
+    audit) audit_command "$@" ;;
     ""|help|-h|--help) usage ;;
     *)
       echo "Error: unknown command '$command'" >&2

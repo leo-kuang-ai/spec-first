@@ -9,6 +9,10 @@ Watches review, CI, head currency, and base currency after authorized LFG landin
 - Poll every 30s with actual `observed_at` and complete `checks` + `review_items` arrays (fetch failure ≠ empty set; never synthesize missed polls). On rejected/unavailable observation or unproven resume continuity, set `observation_interrupted: true` until a valid snapshot persists. Policy `cadence-30-max-gap-60/v2`: gaps `>60s` reset the quiet window while preserving budget start; backward timestamps reject.
 - Supply distinct `key` per check (for duplicate keys, supply verified `rerun_group`, distinct `run_id`, and provider-backed numeric `run_attempt` from job/workflow-attempt records; keep job IDs as strings; highest proved attempt wins).
 
+## Stack / Queue Observation (Read-Only)
+
+When several open PRs form a connected stack or a frozen bottom-to-top queue, load `references/pr-queue-watch.md` and run `scripts/pr-queue-watch.cjs` (`--status-only`, `--stack`, or `--queued-stack --stack-prs`) with an explicit `--timeout`. It returns per-PR facts with head/base identity and per-row `observedAt`, plus terminal blockers/timeouts; its queue summary only aggregates and never replaces this loop's single-PR CAS state, `looks-ready`, or merge authority. Each blocker routes through the owners below.
+
 ## Event Routing
 
 - **Review item:** invoke `spec-resolve-pr-feedback mode:pipeline-return`; re-read current source before accepting fixes; consume `pending_conversation_actions` below.

@@ -5,6 +5,7 @@ const path = require('node:path');
 
 const repoRoot = path.resolve(__dirname, '../..');
 const skillDir = path.join(repoRoot, 'skills/spec-work');
+const workflowEntryBudget = require('../../src/cli/contracts/workflow-entry-budget.json');
 
 const mustReadFiles = [
   'SKILL.md',
@@ -19,11 +20,13 @@ const mustReadFiles = [
 ];
 
 describe('spec-work default-implement route slimming and on-demand reference split', () => {
-  test('default-implement must_read route stays within the tightened 48,490-byte ceiling', () => {
+  test('default-implement must_read route stays within its registered byte ceiling', () => {
     const totalBytes = mustReadFiles.reduce((sum, rel) => (
       sum + Buffer.byteLength(fs.readFileSync(path.join(skillDir, rel), 'utf8'), 'utf8')
     ), 0);
-    expect(totalBytes).toBeLessThanOrEqual(48490);
+    expect(totalBytes).toBeLessThanOrEqual(
+      workflowEntryBudget.routes['spec-work']['default-implement'].max_bytes,
+    );
   });
 
   test('must_read files route conditional details to one-hop on_demand references', () => {
